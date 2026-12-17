@@ -31,6 +31,7 @@ import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
 import { ENCOUNTER_SOUNDS_MAX } from "@/modules/audio/musicFields";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullEncounter } from "../api";
 import BattlemapPlanner from "../components/BattlemapPlanner.vue";
@@ -58,6 +59,7 @@ type Section =
   | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -79,6 +81,7 @@ const editing = useEncounterEditing({ campaignId, encounter, share, key: () => e
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("encounters.editor.sections.basics"), icon: "orig-info" as const, description: t("encounters.editor.sections.basicsHint") },
   {
@@ -108,7 +111,7 @@ const sections = computed(() => [
   { id: "picture", label: t("encounters.editor.sections.picture"), icon: "ui-image" as const, description: t("encounters.editor.sections.pictureHint") },
   { id: "links", label: t("encounters.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("encounters.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-encounters", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {

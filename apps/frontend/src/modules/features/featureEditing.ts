@@ -6,6 +6,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { freeKey } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { type FullFeature, updateCampaignFeature, type UpdateFeatureBody } from "./api";
 import { blankParts, checkParts, type FeatureParts, graphOf, type Issue, partsOf } from "./featureParts";
@@ -33,6 +34,8 @@ export type FeatureForm = FeatureParts & {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   featureType: FeatureType;
   stackingMode: (typeof STACKING_MODES)[number];
   description: string;
@@ -46,6 +49,7 @@ export function formOf(feature: FullFeature): FeatureForm {
     summary: feature.summary ?? "",
     status: feature.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: feature.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(feature),
     featureType: (FEATURE_TYPES as readonly string[]).includes(feature.featureType) ? feature.featureType : "PASSIVE",
     stackingMode: feature.stackingMode,
     description: feature.description ?? "",
@@ -61,6 +65,7 @@ export function blankFeatureForm(): FeatureForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     featureType: "PASSIVE",
     stackingMode: "NONE",
     description: "",
@@ -77,6 +82,7 @@ function valuesOf(form: FeatureForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     featureType: form.featureType,
     stackingMode: form.stackingMode,
     description: form.description.trim() || null,
@@ -175,11 +181,12 @@ function refusalOf(error: unknown): FeatureErrorField[] | null {
 export function useFeatureEditing(options: { campaignId: Ref<string | null>; item: Ref<FullFeature | null> }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateCampaignFeature>) => updateCampaignFeature(...args) });
 
   const editing = useVersionedForm<FeatureForm>({
     stored: () => (options.item.value ? formOf(options.item.value) : null),
-    blank: blankFeatureForm,
+    blank: () => ({ ...blankFeatureForm(), rulesetIds: libraryRulesets.defaults() }),
     key: () => options.item.value?.id ?? null,
     same,
   });

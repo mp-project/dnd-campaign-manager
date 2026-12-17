@@ -31,6 +31,8 @@ export type ItemForm = ItemPartsForm & {
   status: "DRAFT" | "ACTIVE";
   category: ItemCategory;
   releasedToPlayers: boolean;
+  /** The rulesets the item is for (library only); none: it fits every ruleset. */
+  rulesetIds: string[];
   costAmount: string;
   costCurrency: NonNullable<Full["costCurrency"]>;
   weight: string;
@@ -86,6 +88,7 @@ function formOf(item: Full): ItemForm {
     status: item.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     category: item.category,
     releasedToPlayers: item.releasedToPlayers,
+    rulesetIds: item.rulesetPolicy === "NEUTRAL" ? [] : [...item.rulesetIds].sort(),
     costAmount: text(item.costAmount),
     costCurrency: item.costCurrency ?? "GP",
     weight: text(item.weight),
@@ -135,6 +138,7 @@ export function blankForm(): ItemForm {
     status: "ACTIVE",
     category: "ADVENTURING_GEAR",
     releasedToPlayers: false,
+    rulesetIds: [],
     costAmount: "",
     costCurrency: "GP",
     weight: "",
@@ -205,6 +209,8 @@ function valuesOf(form: ItemForm) {
     status: form.status,
     category: form.category,
     releasedToPlayers: form.releasedToPlayers,
+    rulesetPolicy: form.rulesetIds.length ? ("RESTRICTED" as const) : ("NEUTRAL" as const),
+    rulesetIds: [...form.rulesetIds].sort(),
     costAmount,
     costCurrency: costAmount === null ? null : form.costCurrency,
     weight: numberOf(form.weight),
@@ -338,10 +344,13 @@ const PART_FIELDS = ["effects", "featureGrants", "spells", "recharge", "sentienc
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** A create request: the fields every category takes plus the chosen category's, without empty ones. */
-export function createBodyOf(form: ItemForm): Record<string, unknown> {
+/**
+ * A create request: the fields every category takes plus the chosen category's, without empty ones.
+ * Only a library's items name their rulesets; a campaign's always use the campaign's.
+ */
+export function createBodyOf(form: ItemForm, library = false): Record<string, unknown> {
   const values = valuesOf(form);
-  const keys = [...COMMON_KEYS, ...(CATEGORY_KEYS[values.category] ?? [])];
+  const keys = [...COMMON_KEYS, ...(library ? (["rulesetPolicy", "rulesetIds"] as const) : []), ...(CATEGORY_KEYS[values.category] ?? [])];
   return Object.fromEntries(keys.map((key) => [key, values[key]]).filter(([, value]) => value !== null));
 }
 
@@ -366,6 +375,8 @@ export function useItemEditing(options: {
   /** The item being edited; null for a new one (or while it loads). */
   item: Ref<Full | null>;
   key: () => unknown;
+  /** In the account's library: a new item starts with these rulesets (its default), and names them. */
+  library?: () => { rulesetIds: string[] } | null;
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
@@ -374,7 +385,7 @@ export function useItemEditing(options: {
 
   const editing = useVersionedForm<ItemForm>({
     stored: () => (options.item.value ? formOf(options.item.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: [...(options.library?.()?.rulesetIds ?? [])] }),
     key: options.key,
     same,
   });
@@ -558,7 +569,7 @@ export function useItemEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateItemBody,
           ])) as unknown as Full;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateItemBody])) as Full;
+        return (await createMutation.mutateAsync([campaignId, createBodyOf(form, !!options.library?.()) as unknown as CreateItemBody])) as Full;
       },
       {
         messageOf,

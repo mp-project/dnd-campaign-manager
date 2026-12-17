@@ -114,6 +114,21 @@ export class CampaignsService {
     return this.repository.findMembershipCampaign(db, campaignId);
   }
 
+  /** The account's library, or null before it was set up. */
+  async findLibraryOf(ownerUserId: string): Promise<{ id: string; slug: string; rulesetId: string } | null> {
+    const library = await this.repository.findLibraryOf(this.db, ownerUserId);
+
+    return library ? { id: library.id, slug: library.slug, rulesetId: library.rulesetId } : null;
+  }
+
+  /** Default ruleset of a new library: the newest active ruleset (by edition), else null. */
+  async defaultLibraryRulesetId(): Promise<string | null> {
+    const active = (await this.rulesetDependencies.service.listAll(this.db)).filter((ruleset) => ruleset.status === "ACTIVE");
+    active.sort((a, b) => b.editionYear - a.editionYear || a.code.localeCompare(b.code));
+
+    return active[0]?.id ?? null;
+  }
+
   /** What an export names of its campaign (import-export). */
   async findExportedCampaign(
     db: AppDatabase,

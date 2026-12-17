@@ -56,8 +56,11 @@ import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const { list } = useFormat();
 const rules = useRuleLabels();
@@ -210,7 +213,7 @@ function menu(background: BackgroundListItem): DropdownItem[] {
     ...(can("backgrounds.update")
       ? [{ label: t("backgrounds.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(background) }]
       : []),
-    ...(can("backgrounds.update")
+    ...(can("backgrounds.update") && !inLibrary()
       ? [
           background.releasedToPlayers
             ? { label: t("backgrounds.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(background, false, id) }

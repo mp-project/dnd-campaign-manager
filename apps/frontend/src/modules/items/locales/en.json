@@ -24,7 +24,8 @@
     "rarity": "Rarity",
     "attunement": "Attunement",
     "cost": "Cost",
-    "visibility": "Visibility"
+    "visibility": "Visibility",
+    "rulesets": "Rulesets"
   },
   "count": "One item | {count} items",
   "shown": "{count} item shown | {count} items shown",
@@ -33,6 +34,7 @@
   "emptyPlayer": "No items visible yet.",
   "emptyFilter": "No item matches the search and filters.",
   "caption": "Items of the campaign",
+  "libraryCaption": "Items of your library",
   "actions": {
     "menu": "Actions for {name}",
     "view": "View",
@@ -406,5 +408,9 @@
     "personality": "Personality",
     "purpose": "Purpose",
     "conflict": "Conflict"
+  },
+  "librarySubtitle": "Items of your library, for every campaign with a fitting ruleset",
+  "rulesets": {
+    "neutral": "Any ruleset"
   }
 }

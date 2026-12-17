@@ -15,6 +15,7 @@ import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { QUEST_TYPES } from "../model";
 import type { QuestForm } from "../questEditing";
@@ -27,6 +28,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const error = (path: string) => props.errors[path] ?? "";
 
 // i18n-dynamic: quests.types.*
@@ -86,7 +88,7 @@ const statusOptions = computed(() => [
       <FormField
         :label="t('quests.editor.status')"
         name="status"
-        :hint="t('quests.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('quests.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

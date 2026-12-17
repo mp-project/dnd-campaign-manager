@@ -5,9 +5,10 @@
  * compendium; in the player view play, compendium) collapse; the group of the current page is always open. `compact` shows symbols
  * only (collapsed sidebar), the labels stay for screen readers.
  */
-import { reactive, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
+import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import type { NavEntry, NavGroupId, NavLink } from "@/core/navigation/navigation";
 
@@ -25,6 +26,10 @@ defineSlots<{
   /** Instead of the campaign's entries when there are none (no campaign chosen). */
   "campaign-empty"?(): unknown;
 }>();
+
+const openCampaign = useCurrentCampaign().campaign;
+/** In the account's library the entries below are its content, not a campaign's. */
+const library = computed(() => openCampaign.value?.kind === "LIBRARY");
 
 const { t } = useAppI18n();
 const open = reactive<Record<NavGroupId, boolean>>({
@@ -91,7 +96,7 @@ const current = (id: string) => (props.activeId === id ? "page" : undefined);
       v-if="!compact"
       class="eyebrow mb-1 px-6 text-gold-light"
     >
-      {{ t("common.nav.campaign") }}
+      {{ library ? t("common.nav.library") : t("common.nav.campaign") }}
     </p>
     <slot name="campaign" />
     <ul v-if="campaign.length > 0">

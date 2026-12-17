@@ -19,6 +19,7 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignQuery, myCampaignsQuery } from "@/core/campaign/campaign";
+import { myLibraryQuery } from "@/core/campaign/library";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
@@ -36,17 +37,23 @@ const { t } = useAppI18n();
 const format = useFormat();
 
 const campaigns = useQuery(myCampaignsQuery);
+const library = useQuery(myLibraryQuery);
 const ownCampaigns = computed(() => (campaigns.data.value?.data ?? []).filter((campaign) => campaign.role === "OWNER"));
 // A workbench (official content, opened by an administrator) is in no campaign list: it is offered as it was preset.
 const preset = useQuery(
   computed(() => ({
     ...campaignQuery(form.value.campaignId),
-    enabled: !!form.value.campaignId && !!campaigns.data.value && !ownCampaigns.value.some((campaign) => campaign.id === form.value.campaignId),
+    enabled:
+      !!form.value.campaignId &&
+      !!campaigns.data.value &&
+      form.value.campaignId !== library.data.value?.id &&
+      !ownCampaigns.value.some((campaign) => campaign.id === form.value.campaignId),
   })),
 );
 const workbench = computed(() => (preset.data.value?.kind === "WORKBENCH" ? preset.data.value : null));
 const campaignOptions = computed(() => [
   { value: "", label: t("marketplace.publish.chooseCampaign") },
+  ...(library.data.value && !workbench.value ? [{ value: library.data.value.id, label: t("marketplace.publish.fromLibrary") }] : []),
   ...(workbench.value ? [{ value: workbench.value.id, label: t("marketplace.publish.workbench", { name: workbench.value.name }) }] : []),
   ...ownCampaigns.value.map((campaign) => ({ value: campaign.id, label: campaign.name })),
 ]);

@@ -5,6 +5,7 @@ import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { createSpell, type CreateSpellBody, type FullSpell, updateSpell, type UpdateSpellBody } from "./api";
 import { editableSpellQuery } from "./queries";
@@ -73,6 +74,8 @@ export type SpellForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   level: string;
   school: Full["school"];
   isRitual: boolean;
@@ -122,6 +125,7 @@ function formOf(spell: Full): SpellForm {
     summary: spell.summary ?? "",
     status: spell.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: spell.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(spell),
     level: String(spell.level),
     school: spell.school,
     isRitual: spell.isRitual,
@@ -175,6 +179,7 @@ export function blankForm(): SpellForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     level: "1",
     school: "EVOCATION",
     isRitual: false,
@@ -229,6 +234,7 @@ function valuesOf(form: SpellForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     level,
     school: form.school,
     isRitual: level > 0 && form.isRitual,
@@ -406,12 +412,13 @@ export function useSpellEditing(options: {
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createSpell>) => createSpell(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateSpell>) => updateSpell(...args) });
 
   const editing = useVersionedForm<SpellForm>({
     stored: () => (options.spell.value ? formOf(options.spell.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -517,7 +524,7 @@ export function useSpellEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateSpellBody,
           ])) as unknown as Full;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateSpellBody])) as Full;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateSpellBody])) as Full;
       },
       {
         messageOf,

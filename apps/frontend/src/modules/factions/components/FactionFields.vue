@@ -17,6 +17,7 @@ import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
 import type { LocationListItem } from "@/modules/locations/api";
 import { toTree } from "@/modules/locations/model";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FactionErrors, FactionForm } from "../factionEditing";
 import { FACTION_STATES, FACTION_TYPES } from "../model";
@@ -34,6 +35,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 
 // i18n-dynamic: factions.types.*, factions.states.*
 const typeOptions = computed(() => FACTION_TYPES.map((value) => ({ value, label: t(`factions.types.${value}`) })));
@@ -118,7 +120,7 @@ const placeOptions = computed(() => {
       <FormField
         :label="t('factions.editor.status')"
         name="status"
-        :hint="t('factions.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('factions.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

@@ -14,6 +14,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import type { FeatCategory } from "../api";
 import { type FeatErrors, type FeatForm, REPEATABILITY_MODES } from "../featEditing";
@@ -27,6 +29,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 // i18n-dynamic: feats.categories.*, feats.editor.repeatabilityModes.*
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },
@@ -157,7 +160,7 @@ const choiceOptions = computed(() => form.value.choices.map((row) => ({ value: r
       <FormField
         :label="t('feats.editor.status')"
         name="status"
-        :hint="t('feats.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('feats.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -165,7 +168,9 @@ const choiceOptions = computed(() => form.value.choices.map((row) => ({ value: r
           :label="t('feats.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('feats.editor.release')"
         :description="t('feats.editor.releaseHint')"

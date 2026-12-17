@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
 import type { AppDatabase } from "#core/db/pool";
+import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import { CampaignExportsRepository } from "#src/modules/import-export/domain/repository/CampaignExportsRepository";
 import { BuildCampaignExportHandler } from "#src/modules/import-export/events/BuildCampaignExportHandler";
@@ -158,6 +159,11 @@ export type ImportExportModuleDependencies = {
     /** A built package file opened for reading its pictures and music (closed by the caller). */
     open: PackageInspector["open"];
     startImport: CampaignImportsService["startPackageImport"];
+    /**
+     * The newest history entry of the chosen content and everything going along with it: a library
+     * entry built at an older one is behind its content.
+     */
+    sourceSequence(db: AppDatabase, campaignId: string, actorId: string, assetIds: readonly string[]): Promise<number>;
   };
   /**
    * Updates of what campaigns took over: the marketplace tells how its versions are found and
@@ -170,6 +176,9 @@ export type ImportExportModuleDependencies = {
     listReleases: ContentUpdatesService["listReleases"];
     releaseFile: ContentUpdatesService["releaseFile"];
     pendingChanges: ContentUpdatesService["pendingChanges"];
+    findInstall: ContentUpdatesService["findInstallOf"];
+    /** Starts updating an install to its newest version (an import, confirmed like any). */
+    startUpdate(input: { campaignId: string; installId: string; actorId: string; now: Date }): Promise<CampaignImportRow>;
   };
 };
 
@@ -269,6 +278,14 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     ),
     campaigns,
     isDataFile,
+    async (db, campaignId, ruleset) => {
+      const target = await campaigns.service.findExportedCampaign(db, campaignId);
+
+      if (target?.kind !== "LIBRARY") return undefined;
+      const named = ruleset ? await rulesets.service.listSummaries(db, { code: ruleset.code }) : [];
+
+      return [named[0]?.id ?? target.rulesetId];
+    },
     {
       archive: async (db, rulesetId, campaignId) =>
         officialPackage((await officialData(db, rulesetId, campaignId, campaigns, imports, builder)).data),
@@ -315,6 +332,15 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       inspect: (storageKey) => inspector.inspect(storageKey),
       open: (storageKey) => inspector.open(storageKey),
       startImport: (input) => importsService.startPackageImport(input),
+      sourceSequence: async (db, campaignId, actorId, assetIds) => {
+        const { included } = await snapshots.selection(db, campaignId, actorId, assetIds);
+        const sequences = await container.requirePort("history").latestAssetSequences(
+          db,
+          included.map((entry) => entry.assetId),
+        );
+
+        return Math.max(0, ...sequences.values());
+      },
     },
     updates: {
       registerPackageSource: (source) => updates.registerPackageSource(source),
@@ -323,6 +349,21 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       listReleases: (rulesetId) => updates.listReleases(rulesetId),
       releaseFile: (releaseId) => updates.releaseFile(releaseId),
       pendingChanges: (rulesetId) => updates.pendingChanges(rulesetId),
+      findInstall: (db, campaignId, sourceKind, sourceId) => updates.findInstallOf(db, campaignId, sourceKind, sourceId),
+      startUpdate: (input) =>
+        updates.start(input, (file) =>
+          importsService.startPackageImport({
+            campaignId: input.campaignId,
+            actorId: input.actorId,
+            packageId: file.packageId,
+            packageVersionId: file.packageVersionId,
+            update: { installId: file.updateInstallId, officialReleaseId: file.officialReleaseId },
+            storageKey: file.storageKey,
+            sizeBytes: file.sizeBytes,
+            fileName: file.fileName,
+            now: input.now,
+          }),
+        ),
     },
   });
 

@@ -31,6 +31,7 @@ import SubjectReputation from "@/modules/reputation/components/SubjectReputation
 import { useReputationSection } from "@/modules/reputation/subject";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullFaction } from "../api";
 import FactionFields from "../components/FactionFields.vue";
@@ -52,6 +53,7 @@ type Section =
   | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -78,6 +80,7 @@ const section = ref<Section>("basics");
 const historySection = useHistorySection();
 /** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
 const reputationSection = useReputationSection(() => (faction.value ? { assetId: faction.value.assetId, type: "FACTION" as const } : null));
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("factions.editor.sections.basics"), icon: "orig-info" as const, description: t("factions.editor.sections.basicsHint") },
   {
@@ -110,7 +113,7 @@ const sections = computed(() => [
   ...reputationSection.value,
   { id: "links", label: t("factions.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("factions.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-factions", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {

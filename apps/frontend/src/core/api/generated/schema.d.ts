@@ -1088,6 +1088,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The own library (the container of own content outside campaigns), null before it was set up. */
+        get: operations["getMyLibrary"];
+        put?: never;
+        /** @description Sets up the own library on first use (201) or answers it (200). Its id is the campaign id of the content routes; it is in no campaign list or limit and takes no members (409 `noRuleset` without an active ruleset). */
+        post: operations["openMyLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/exports": {
         parameters: {
             query?: never;
@@ -5942,6 +5960,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/marketplace/library-copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copies content of the actor's library (`assetIds`, or a library entry's content by `packageId`) into the campaign, linked for updates. `PREPARING` while the library entry holding it is built (ask again once realtime `marketplace` tells it is done), then `STARTED` with the campaign's import (an update when the campaign holds an older version). 409 `rulesetMismatch` with `assetIds` for content naming other rulesets than the campaign's, `contentUnavailable`, `packageKind` (no campaign), `importRunning`. */
+        post: operations["copyFromLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/marketplace/library-saves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copies chosen content of the campaign (with what it names) into the actor's library: an import there, checked and confirmed through the library's imports. 404 without a library, 409 `contentUnavailable` with `assetIds`, `importRunning`. */
+        post: operations["saveToLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/official/rulesets": {
         parameters: {
             query?: never;
@@ -8131,7 +8183,7 @@ export interface operations {
                             /** Format: uuid */
                             rulesetId: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN" | "WORKBENCH";
+                            kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                             name: string;
                             slug: string;
                             description: string | null;
@@ -8249,7 +8301,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -8387,7 +8439,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -8590,7 +8642,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -8933,7 +8985,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -9095,7 +9147,7 @@ export interface operations {
                         /** Format: uuid */
                         rulesetId: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN" | "WORKBENCH";
+                        kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                         name: string;
                         slug: string;
                         description: string | null;
@@ -9357,6 +9409,155 @@ export interface operations {
             };
             /** @description Default Response */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getMyLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        library: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            /** Format: uuid */
+                            rulesetId: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    openMyLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** Format: uuid */
+                        rulesetId: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** Format: uuid */
+                        rulesetId: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11761,6 +11962,7 @@ export interface operations {
                                 /** Format: date-time */
                                 releasedAt: string;
                             } | null;
+                            libraryChanged: boolean;
                             /** Format: date-time */
                             installedAt: string;
                             /** Format: date-time */
@@ -18217,7 +18419,7 @@ export interface operations {
                             /** Format: uuid */
                             rulesetId: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN" | "WORKBENCH";
+                            kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY";
                             name: string;
                             slug: string;
                             description: string | null;
@@ -101803,6 +102005,494 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     packageId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        campaignId: string | null;
+                        contentType: string;
+                        fileName: string;
+                        mimeType: string;
+                        sizeBytes: number;
+                        partSizeBytes: number;
+                        /** @enum {string} */
+                        status: "UPLOADING" | "CHECKING" | "CHECKED" | "APPLYING" | "DONE" | "FAILED";
+                        progress: {
+                            done: number;
+                            total: number;
+                        };
+                        uploadedParts: number[] | null;
+                        preview: {
+                            entries: {
+                                /** Format: uuid */
+                                key: string;
+                                file?: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "NEW" | "DUPLICATE";
+                                match: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    by: "ORIGIN" | "NAME";
+                                } | null;
+                                issues: {
+                                    path: string;
+                                    /** @enum {string} */
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                }[];
+                                invalid: boolean;
+                                mediaFiles: number;
+                                mediaBytes: number;
+                                /** @enum {string} */
+                                suggested?: "CREATE" | "SKIP" | "OVERWRITE" | "COPY";
+                                update?: {
+                                    /** @enum {string} */
+                                    change: "NEW" | "CHANGED" | "UNCHANGED";
+                                    sourceFields: string[] | null;
+                                    localChanges: {
+                                        entityType: string;
+                                        field: string;
+                                    }[];
+                                };
+                            }[];
+                            campaign?: {
+                                name: string;
+                                description: string | null;
+                                ruleset: {
+                                    code: string;
+                                    editionYear: number;
+                                } | null;
+                                files: {
+                                    file: string;
+                                    records: number;
+                                }[];
+                            };
+                            mediaFiles: number;
+                            mediaBytes: number;
+                            update?: {
+                                /** Format: uuid */
+                                installId: string;
+                                from: string | null;
+                                to: string;
+                            };
+                            dropped?: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                file: string;
+                            }[];
+                        } | null;
+                        options: {
+                            /** @enum {string} */
+                            strategy: "SKIP" | "OVERWRITE" | "COPY";
+                            actions: {
+                                [key: string]: "CREATE" | "SKIP" | "OVERWRITE" | "COPY";
+                            };
+                            campaign?: {
+                                name: string;
+                                /** Format: uuid */
+                                rulesetId: string;
+                            };
+                        } | null;
+                        result: {
+                            entries: {
+                                /** Format: uuid */
+                                key: string;
+                                file?: string;
+                                name: string;
+                                /** @enum {string} */
+                                outcome: "CREATED" | "UPDATED" | "COPIED" | "SKIPPED" | "FAILED";
+                                /** Format: uuid */
+                                assetId: string | null;
+                                error: {
+                                    code: string;
+                                    reason: string | null;
+                                } | null;
+                                issues: {
+                                    path: string;
+                                    /** @enum {string} */
+                                    code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                }[];
+                            }[];
+                            files?: {
+                                file: string;
+                                written: number;
+                                skipped: number;
+                                failed: number;
+                            }[];
+                            mediaFiles: number;
+                        } | null;
+                        failure: string | null;
+                        /** Format: uuid */
+                        requestedBy: string | null;
+                        /** Format: uuid */
+                        packageVersionId: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        checkedAt: string | null;
+                        /** Format: date-time */
+                        finishedAt: string | null;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    copyFromLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    assetIds?: string[];
+                    /** Format: uuid */
+                    packageId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "PREPARING" | "STARTED";
+                        /** Format: uuid */
+                        packageId: string;
+                        import: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            campaignId: string | null;
+                            contentType: string;
+                            fileName: string;
+                            mimeType: string;
+                            sizeBytes: number;
+                            partSizeBytes: number;
+                            /** @enum {string} */
+                            status: "UPLOADING" | "CHECKING" | "CHECKED" | "APPLYING" | "DONE" | "FAILED";
+                            progress: {
+                                done: number;
+                                total: number;
+                            };
+                            uploadedParts: number[] | null;
+                            preview: {
+                                entries: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    file?: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    status: "NEW" | "DUPLICATE";
+                                    match: {
+                                        /** Format: uuid */
+                                        assetId: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        by: "ORIGIN" | "NAME";
+                                    } | null;
+                                    issues: {
+                                        path: string;
+                                        /** @enum {string} */
+                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                    }[];
+                                    invalid: boolean;
+                                    mediaFiles: number;
+                                    mediaBytes: number;
+                                    /** @enum {string} */
+                                    suggested?: "CREATE" | "SKIP" | "OVERWRITE" | "COPY";
+                                    update?: {
+                                        /** @enum {string} */
+                                        change: "NEW" | "CHANGED" | "UNCHANGED";
+                                        sourceFields: string[] | null;
+                                        localChanges: {
+                                            entityType: string;
+                                            field: string;
+                                        }[];
+                                    };
+                                }[];
+                                campaign?: {
+                                    name: string;
+                                    description: string | null;
+                                    ruleset: {
+                                        code: string;
+                                        editionYear: number;
+                                    } | null;
+                                    files: {
+                                        file: string;
+                                        records: number;
+                                    }[];
+                                };
+                                mediaFiles: number;
+                                mediaBytes: number;
+                                update?: {
+                                    /** Format: uuid */
+                                    installId: string;
+                                    from: string | null;
+                                    to: string;
+                                };
+                                dropped?: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                    file: string;
+                                }[];
+                            } | null;
+                            options: {
+                                /** @enum {string} */
+                                strategy: "SKIP" | "OVERWRITE" | "COPY";
+                                actions: {
+                                    [key: string]: "CREATE" | "SKIP" | "OVERWRITE" | "COPY";
+                                };
+                                campaign?: {
+                                    name: string;
+                                    /** Format: uuid */
+                                    rulesetId: string;
+                                };
+                            } | null;
+                            result: {
+                                entries: {
+                                    /** Format: uuid */
+                                    key: string;
+                                    file?: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    outcome: "CREATED" | "UPDATED" | "COPIED" | "SKIPPED" | "FAILED";
+                                    /** Format: uuid */
+                                    assetId: string | null;
+                                    error: {
+                                        code: string;
+                                        reason: string | null;
+                                    } | null;
+                                    issues: {
+                                        path: string;
+                                        /** @enum {string} */
+                                        code: "REFERENCE_MISSING" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                    }[];
+                                }[];
+                                files?: {
+                                    file: string;
+                                    written: number;
+                                    skipped: number;
+                                    failed: number;
+                                }[];
+                                mediaFiles: number;
+                            } | null;
+                            failure: string | null;
+                            /** Format: uuid */
+                            requestedBy: string | null;
+                            /** Format: uuid */
+                            packageVersionId: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            checkedAt: string | null;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                            /** Format: date-time */
+                            expiresAt: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    saveToLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    assetIds: string[];
                 };
             };
         };

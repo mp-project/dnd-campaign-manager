@@ -140,6 +140,11 @@ export const marketplacePackageVersions = pgTable(
     /** Why building failed (`campaignGone`, `storage`, `unexpected`). */
     failure: varchar("failure", { length: 60 }),
     submittedBy: uuid("submitted_by").references(() => users.id, { onDelete: "set null" }),
+    /**
+     * Library entries: the newest history entry of the content going along when it was submitted,
+     * so a later change in the library is noticed (`copyFromLibrary` builds a new version then).
+     */
+    sourceSequence: bigint("source_sequence", { mode: "number" }),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
     builtAt: timestamp("built_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),

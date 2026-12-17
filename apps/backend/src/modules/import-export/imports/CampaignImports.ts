@@ -36,6 +36,11 @@ export type ImportWriter = {
   db: AppDatabase;
   /** Rule content is created released to the players (the official package). */
   release?: boolean;
+  /**
+   * Into a library: the rulesets new rule content names (the ruleset of the campaign the file
+   * came from, else the library's); campaign content always uses the campaign's own.
+   */
+  rulesetIds?: readonly string[] | undefined;
 };
 
 /**
@@ -439,7 +444,16 @@ export function ruleImportType<Command extends { status?: unknown; code?: unknow
       const code = command.code;
       const free = typeof code === "string" ? nextFreeCode(code, await takenCodes(writer.db, writer.campaignId, code), RULE_CODE_MAX_LENGTH) : code;
 
-      return type.create(writer, { ...command, code: free, ...(writer.release ? { releasedToPlayers: true } : {}) }, record);
+      return type.create(
+        writer,
+        {
+          ...command,
+          code: free,
+          ...(writer.release ? { releasedToPlayers: true } : {}),
+          ...(writer.rulesetIds?.length ? { rulesetPolicy: "RESTRICTED", rulesetIds: [...writer.rulesetIds] } : {}),
+        },
+        record,
+      );
     },
   };
 }

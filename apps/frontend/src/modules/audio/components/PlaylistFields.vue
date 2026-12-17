@@ -7,6 +7,7 @@ import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { AudioErrorField, PlaylistForm } from "../editing";
 import { PLAYLIST_MOODS } from "../model";
@@ -15,6 +16,7 @@ const form = defineModel<PlaylistForm>("form", { required: true });
 defineProps<{ errors: Record<AudioErrorField, string> }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 // i18n-dynamic: audio.moods.*
 const moodOptions = computed(() => PLAYLIST_MOODS.map((mood) => ({ value: mood, label: t(`audio.moods.${mood}`) })));
 const statusOptions = computed(() => [
@@ -71,7 +73,7 @@ const statusOptions = computed(() => [
     <FormField
       :label="t('audio.editor.status')"
       name="status"
-      :hint="t('audio.editor.statusHint')"
+      :hint="inLibrary() ? t('campaigns.library.statusHint') : t('audio.editor.statusHint')"
     >
       <SegmentedControl
         v-model="form.status"

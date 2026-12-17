@@ -5,6 +5,7 @@ import type { IconName } from "@/components/base/iconNames";
 import { useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignFeatures } from "@/core/campaign/campaignFeatures";
 import { useEditionI18n } from "@/core/i18n";
+import { LIBRARY_KINDS } from "@/core/campaign/library";
 import type { MessageKey } from "@/core/i18n/keys";
 import type { CampaignNavSection, NavItem, PlayerNavSection } from "@/core/modules";
 import { useCan } from "@/core/permissions/useCan";
@@ -186,6 +187,17 @@ function inWorkbench(item: NavItem): boolean {
   return ("section" in item && item.section === "compendium") || WORKBENCH_ENTRIES.has(item.id);
 }
 
+/** What an account's library holds so far: the kinds of content written there. */
+const LIBRARY_ENTRIES: ReadonlySet<string> = new Set(LIBRARY_KINDS.map((kind) => kind.nav));
+
+/** Campaign entries a container shows: a workbench and a library hold only some kinds. */
+function shownIn(kind: string | undefined, item: NavItem): boolean {
+  if (item.area !== "campaign" && item.area !== "player") return true;
+  if (kind === "WORKBENCH") return item.area !== "campaign" || inWorkbench(item);
+  if (kind === "LIBRARY") return item.area === "campaign" && LIBRARY_ENTRIES.has(item.id);
+  return true;
+}
+
 export function useNavigation() {
   const items = inject(NAV_ITEMS, []);
   const route = useRoute();
@@ -199,7 +211,7 @@ export function useNavigation() {
   const visible: Visible = (item) =>
     (!item.permission || (item.area === "account" ? canGlobally(item.permission) : canInCampaign(item.permission))) &&
     (!item.feature || features.isOn(item.feature)) &&
-    (campaign.value?.kind !== "WORKBENCH" || item.area !== "campaign" || inWorkbench(item));
+    shownIn(campaign.value?.kind, item);
 
   const campaignMode = computed<"campaign" | "player">(() =>
     route.meta.area === "player" || (route.meta.area !== "campaign" && role.value === "PLAYER") ? "player" : "campaign",
@@ -219,7 +231,7 @@ export function useNavigation() {
     playerBottom: computed(() => (segment.value ? playerBottomTargets(items, visible, t, segment.value) : [])),
     /** Game master, editors and administrators switch between the campaign area and the player view. */
     viewSwitch: computed(() => {
-      if (!segment.value || role.value === "PLAYER" || campaign.value?.kind === "WORKBENCH") return null;
+      if (!segment.value || role.value === "PLAYER" || campaign.value?.kind === "WORKBENCH" || campaign.value?.kind === "LIBRARY") return null;
       const base = `/k/${segment.value}`;
       if (route.meta.area === "campaign") return { label: t("common.shell.playerView"), to: `${base}/spiel` };
       if (route.meta.area === "player") return { label: t("common.shell.campaignView"), to: base };

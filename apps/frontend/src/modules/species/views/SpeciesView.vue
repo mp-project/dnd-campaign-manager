@@ -40,6 +40,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import {
   archiveSpecies,
@@ -54,6 +55,8 @@ import { speciesListQuery } from "../queries";
 import { useSpeciesI18n } from "../i18n";
 
 const { t } = useSpeciesI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const format = useSpeciesFormat();
 const toast = useToast();
@@ -211,7 +214,7 @@ function menu(species: SpeciesListItem): DropdownItem[] {
   return [
     ...head,
     ...(can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
-    ...(can("species.update")
+    ...(can("species.update") && !inLibrary()
       ? [
           species.releasedToPlayers
             ? { label: t("species.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(species, false, id) }

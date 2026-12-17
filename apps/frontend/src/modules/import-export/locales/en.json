@@ -394,7 +394,9 @@
     "officialPackage": "Official package · {name}",
     "takeOverTitle": "Take over the official content",
     "takeOverText": "The campaign was created without its ruleset's official content. Take it over now: you check first what comes along, and content of the same name can be skipped.",
-    "takeOver": "Take over official content"
+    "takeOver": "Take over official content",
+    "libraryChanged": "Changed in the library",
+    "fromLibrary": "Update from library"
   },
   "update": {
     "fromTo": "Update from version {from} to {to}.",

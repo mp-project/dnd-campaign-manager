@@ -666,6 +666,20 @@
       "when": 1797517485761,
       "tag": "0094_open_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797528208529,
+      "tag": "0095_campaign_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797530339212,
+      "tag": "0096_library_copies",
+      "breakpoints": true
     }
   ]
 }

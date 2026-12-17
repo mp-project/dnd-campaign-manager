@@ -106,7 +106,8 @@
     "labelTaken": "Diese Version gibt es im Paket schon.",
     "contentUnavailable": "Manche Inhalte können nicht ins Paket.",
     "coverUnavailable": "Das Bild ist noch nicht bereit. Warte einen Moment oder wähle ein anderes.",
-    "campaignImportRunning": "Du übernimmst schon eine Kampagne. Schließe diesen Import zuerst auf dem Dashboard ab oder verwirf ihn."
+    "campaignImportRunning": "Du übernimmst schon eine Kampagne. Schließe diesen Import zuerst auf dem Dashboard ab oder verwirf ihn.",
+    "rulesetMismatch": "Manche Inhalte nennen andere Regelwerke als die Kampagne. Ergänze das Regelwerk der Kampagne am Inhalt in der Bibliothek."
   },
   "publish": {
     "open": "Paket veröffentlichen",
@@ -196,7 +197,8 @@
       "list": "Inhalte der Kampagne",
       "empty": "Keine passenden Inhalte in dieser Kampagne.",
       "more": "Es werden die ersten {count} angezeigt. Suche oder wähle eine Art, um weitere zu finden."
-    }
+    },
+    "fromLibrary": "Meine Bibliothek"
   },
   "own": {
     "usage": "Veröffentlichte Pakete",
@@ -231,11 +233,11 @@
   "library": {
     "nav": "Bibliothek",
     "title": "Meine Bibliothek",
-    "subtitle": "Was du aus deinen Kampagnen gespeichert und im Marktplatz veröffentlicht hast.",
+    "subtitle": "Deine eigenen Inhalte, gespeicherte Bündel und was du im Marktplatz veröffentlicht hast.",
     "open": "In Bibliothek speichern",
     "menu": "In Bibliothek speichern",
     "usage": "Speicher deines Kontos",
-    "empty": "Deine Bibliothek ist noch leer. Speichere Inhalte aus einer Kampagne, um sie in anderen Kampagnen wiederzuverwenden.",
+    "empty": "Du hast noch keine Bündel. Fasse Inhalte deiner Bibliothek zu einem Bündel zusammen, um sie gemeinsam in Kampagnen zu übernehmen.",
     "view": "Ansehen und übernehmen",
     "newVersion": "Neue Version speichern",
     "publish": "Im Marktplatz veröffentlichen",
@@ -243,12 +245,12 @@
     "removeTitle": "Aus der Bibliothek entfernen?",
     "removeText": "„{name}“ wird mit allen Versionen endgültig gelöscht und gibt seinen Speicher frei. Kampagnen, die den Eintrag übernommen haben, behalten ihre Kopien, bekommen aber keine Updates mehr.",
     "removedToast": "„{name}“ ist gelöscht.",
-    "drawerTitle": "In Bibliothek speichern",
+    "drawerTitle": "Bündel speichern",
     "versionTitle": "Neue Version: {name}",
     "save": "Speichern",
     "saved": "„{name}“ wird in deiner Bibliothek gespeichert.",
     "savedVersion": "Die neue Version von „{name}“ wird gespeichert. Kampagnen mit einer älteren Version bekommen sie als Update angeboten.",
-    "saveNote": "Die Inhalte werden so eingefroren, wie sie jetzt sind. Nur du siehst den Eintrag; er wird nicht geprüft. Spätere Änderungen in der Kampagne kommen mit einer neuen Version dazu.",
+    "saveNote": "Das Bündel hält die gewählten Inhalte so fest, wie sie jetzt sind. Nur du siehst es; es wird nicht geprüft. Übernimmst du es in eine Kampagne, nachdem du Inhalte der Bibliothek geändert hast, wird es dabei neu gespeichert.",
     "savedVersionBadge": "Gespeichert",
     "inLibrary": "In deiner Bibliothek",
     "forCampaign": "Wähle einen Eintrag, um ihn in „{name}“ zu übernehmen.",
@@ -258,9 +260,29 @@
     },
     "summaryHint": "Ein Satz, an dem du den Eintrag in deiner Bibliothek wiedererkennst, höchstens 200 Zeichen.",
     "savedAt": "gespeichert {date}",
-    "sectionLibrary": "Bibliothek",
-    "sectionLibraryHint": "Nur du siehst diese Einträge und übernimmst sie in andere Kampagnen.",
-    "usageLibrary": "davon Bibliothek: {size}"
+    "sectionLibrary": "Bündel",
+    "sectionLibraryHint": "Inhalte deiner Bibliothek oder ganze Kampagnen, zusammen gespeichert. Nur du siehst sie und übernimmst sie in Kampagnen.",
+    "usageLibrary": "davon Bibliothek: {size}",
+    "contents": {
+      "title": "Eigene Inhalte",
+      "subtitle": "Inhalte, die du unabhängig von einer Kampagne schreibst. Nur du siehst sie; jeder Inhalt nennt die Regelwerke, zu denen er passt."
+    },
+    "createBundle": "Bündel erstellen"
   },
-  "official": "Offiziell"
+  "official": "Offiziell",
+  "libraryCopy": {
+    "menu": "In Kampagne kopieren",
+    "toCampaignTitle": "„{name}“ in eine Kampagne kopieren",
+    "fromLibraryTitle": "Aus deiner Bibliothek in „{name}“",
+    "toCampaignText": "Wähle die Kampagne, in die der Inhalt kopiert wird. Was er nennt, kommt mit.",
+    "fromLibraryText": "Wähle Inhalte deiner Bibliothek. Was sie nennen, kommt mit.",
+    "search": "Bibliothek durchsuchen …",
+    "contents": "Inhalte",
+    "empty": "In deiner Bibliothek gibt es davon noch nichts.",
+    "nothingChosen": "Wähle mindestens einen Inhalt.",
+    "note": "Die Kampagne bekommt eine Kopie. Änderst du den Inhalt später in der Bibliothek, bietet sie dir unter Einstellungen › Daten ein Update an.",
+    "preparing": "Die Inhalte werden für die Kampagne vorbereitet …",
+    "timeout": "Das Vorbereiten dauert länger als erwartet. Versuche es gleich noch einmal.",
+    "start": "Kopieren"
+  }
 }

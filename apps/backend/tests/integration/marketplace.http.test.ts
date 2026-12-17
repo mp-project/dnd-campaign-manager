@@ -406,7 +406,7 @@ describe("the marketplace", () => {
     expect(await browse()).toEqual([]);
   });
 
-  it("keeps library entries for their author: no review, nobody else sees or adopts them, new versions offered as updates", async () => {
+  it("keeps library entries for their author: no review, nobody else sees or adopts them, new versions offered as updates without a letter", async () => {
     const source = await createCampaign(AUTHOR, "Test Quelle");
     const { innkeeper } = await harbourWithInnkeeper(source);
     const entry = await submitted(AUTHOR, source, { visibility: "PRIVATE", assetIds: [innkeeper.assetId] });
@@ -465,9 +465,8 @@ describe("the marketplace", () => {
     expect(updates.json()).toMatchObject({
       data: [{ source: { kind: "PACKAGE", id: entry.id, title: "Test Hafenpaket", library: true }, installed: { label: "1.0" }, available: { label: "1.1" } }],
     });
-    expect(await db.select().from(notifications)).toEqual([
-      expect.objectContaining({ userId: ID.author, kind: "CONTENT_UPDATE", campaignId: target }),
-    ]);
+    // The author changed it themselves: offered in settings › Daten, without a letter.
+    expect(await db.select().from(notifications)).toEqual([]);
     expect((await own()).data[0]?.adoptionCount).toBe(0);
   });
 

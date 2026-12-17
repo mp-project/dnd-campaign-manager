@@ -7,6 +7,13 @@ import { sendHttpResponse } from "#core/http/httpResponse";
 import { ResponseCampaignImportSchema } from "#src/modules/import-export/index";
 import { AdoptMarketplacePackageSchema } from "#src/modules/marketplace/domain/dto/AdoptMarketplacePackageDto";
 import {
+  CopyFromLibrarySchema,
+  ResponseLibraryCopySchema,
+  SaveToLibrarySchema,
+} from "#src/modules/marketplace/domain/dto/LibraryCopyDto";
+import type { CopyFromLibraryController } from "#src/modules/marketplace/http/controller/CopyFromLibraryController";
+import type { SaveToLibraryController } from "#src/modules/marketplace/http/controller/SaveToLibraryController";
+import {
   CreateMarketplacePackageSchema,
   MarketplaceSelectionSchema,
 } from "#src/modules/marketplace/domain/dto/CreateMarketplacePackageDto";
@@ -37,6 +44,8 @@ import type { DeleteMarketplacePackageController } from "#src/modules/marketplac
 import { MARKETPLACE_PERMISSIONS } from "#src/modules/marketplace/permissions/MarketplacePermissions";
 
 type MarketplaceRouteControllers = {
+  copyFromLibraryController: CopyFromLibraryController;
+  saveToLibraryController: SaveToLibraryController;
   listMarketplacePackagesController: ListMarketplacePackagesController;
   getMarketplacePackageController: GetMarketplacePackageController;
   getMarketplaceCoverController: GetMarketplaceCoverController;
@@ -224,5 +233,41 @@ export function registerMarketplaceRoutes(app: FastifyInstance, controllers: Mar
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.adoptMarketplacePackageController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/marketplace/library-copies",
+    {
+      config: { permission: { key: MARKETPLACE_PERMISSIONS.adopt } },
+      schema: {
+        tags,
+        operationId: "copyFromLibrary",
+        description:
+          "Copies content of the actor's library (`assetIds`, or a library entry's content by `packageId`) into the campaign, linked for updates. `PREPARING` while the library entry holding it is built (ask again once realtime `marketplace` tells it is done), then `STARTED` with the campaign's import (an update when the campaign holds an older version). 409 `rulesetMismatch` with `assetIds` for content naming other rulesets than the campaign's, `contentUnavailable`, `packageKind` (no campaign), `importRunning`.",
+        security,
+        params: RequestMarketplaceCampaignParamsSchema,
+        body: CopyFromLibrarySchema,
+        response: { 200: ResponseLibraryCopySchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.copyFromLibraryController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/marketplace/library-saves",
+    {
+      config: { permission: { key: MARKETPLACE_PERMISSIONS.publish }, whileReadOnly: publishWhileReadOnly },
+      schema: {
+        tags,
+        operationId: "saveToLibrary",
+        description:
+          "Copies chosen content of the campaign (with what it names) into the actor's library: an import there, checked and confirmed through the library's imports. 404 without a library, 409 `contentUnavailable` with `assetIds`, `importRunning`.",
+        security,
+        params: RequestMarketplaceCampaignParamsSchema,
+        body: SaveToLibrarySchema,
+        response: { 202: ResponseCampaignImportSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.saveToLibraryController.handle(request)),
   );
 }

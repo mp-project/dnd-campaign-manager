@@ -28,6 +28,7 @@ import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullQuest } from "../api";
 import QuestFields from "../components/QuestFields.vue";
@@ -52,6 +53,7 @@ type Section =
   | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -73,6 +75,7 @@ const editing = useQuestEditing({ campaignId, quest, share, key: () => questId.v
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("quests.editor.sections.basics"), icon: "orig-info" as const, description: t("quests.editor.sections.basicsHint") },
   { id: "visibility", label: t("quests.editor.sections.visibility"), icon: "ui-eye" as const, description: t("quests.editor.sections.visibilityHint") },
@@ -90,7 +93,7 @@ const sections = computed(() => [
   { id: "picture", label: t("quests.editor.sections.picture"), icon: "ui-image" as const, description: t("quests.editor.sections.pictureHint") },
   { id: "links", label: t("quests.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("quests.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-quests", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {

@@ -119,5 +119,11 @@
     "confirmTitle": "Bearbeiten erlauben?",
     "confirmText": "Du bist kein Mitglied von „{name}“. Wenn du Änderungen erlaubst, kannst du in diesem Tab alles ändern, was Spielleitung und Editoren ändern können. Jede Änderung steht im Verlauf, der Zugriff wird protokolliert.",
     "unlock": "Bearbeiten erlauben"
+  },
+  "library": {
+    "rulesets": "Regelwerke",
+    "rulesetsHint": "Der Inhalt passt nur in Kampagnen dieser Regelwerke.",
+    "rulesetsNeutral": "Keins gewählt: Der Inhalt passt zu jedem Regelwerk.",
+    "statusHint": "Entwürfe sind noch in Arbeit. Deine Bibliothek siehst nur du."
   }
 }

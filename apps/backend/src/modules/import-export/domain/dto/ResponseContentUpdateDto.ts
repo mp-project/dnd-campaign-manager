@@ -24,6 +24,11 @@ const ResponseContentInstallSchema = z.strictObject({
   available: z
     .strictObject({ versionId: z.uuid(), label: z.string(), note: z.string().nullable(), releasedAt: z.date() })
     .nullable(),
+  /**
+   * A library entry whose content changed in the library since its newest version: copying it
+   * again (`POST …/marketplace/library-copies` with the entry) builds a new version and updates.
+   */
+  libraryChanged: z.boolean(),
   installedAt: z.date(),
   updatedAt: z.date(),
 });

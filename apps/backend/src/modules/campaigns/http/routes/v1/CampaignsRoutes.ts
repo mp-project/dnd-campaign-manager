@@ -32,7 +32,10 @@ import { RestoreCampaignController } from "#src/modules/campaigns/http/controlle
 import { PurgeCampaignController } from "#src/modules/campaigns/http/controller/PurgeCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
+import { GetOwnLibraryController } from "#src/modules/campaigns/http/controller/GetOwnLibraryController";
 import { ListWritableCampaignsController } from "#src/modules/campaigns/http/controller/ListWritableCampaignsController";
+import { OpenLibraryController } from "#src/modules/campaigns/http/controller/OpenLibraryController";
+import { ResponseLibrarySchema, ResponseOwnLibrarySchema } from "#src/modules/campaigns/domain/dto/LibraryDto";
 import { ChooseWritableCampaignsController } from "#src/modules/campaigns/http/controller/ChooseWritableCampaignsController";
 
 type CampaignsRouteControllers = {
@@ -46,6 +49,8 @@ type CampaignsRouteControllers = {
   advanceCampaignTimeController: AdvanceCampaignTimeController;
   correctCampaignTimeController: CorrectCampaignTimeController;
   listWritableCampaignsController: ListWritableCampaignsController;
+  getOwnLibraryController: GetOwnLibraryController;
+  openLibraryController: OpenLibraryController;
   chooseWritableCampaignsController: ChooseWritableCampaignsController;
 };
 
@@ -311,5 +316,36 @@ export function registerCampaignsRoutes(
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.chooseWritableCampaignsController.handle(request)),
+  );
+
+  app.get(
+    "/me/library",
+    {
+      config: { cache: "private", permission: { key: CAMPAIGNS_PERMISSIONS.library } },
+      schema: {
+        tags,
+        operationId: "getMyLibrary",
+        description: "The own library (the container of own content outside campaigns), null before it was set up.",
+        security,
+        response: { 200: ResponseOwnLibrarySchema, ...errorResponses(401, 403) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getOwnLibraryController.handle(request)),
+  );
+
+  app.post(
+    "/me/library",
+    {
+      config: { permission: { key: CAMPAIGNS_PERMISSIONS.library } },
+      schema: {
+        tags,
+        operationId: "openMyLibrary",
+        description:
+          "Sets up the own library on first use (201) or answers it (200). Its id is the campaign id of the content routes; it is in no campaign list or limit and takes no members (409 `noRuleset` without an active ruleset).",
+        security,
+        response: { 200: ResponseLibrarySchema, 201: ResponseLibrarySchema, ...errorResponses(401, 403, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.openLibraryController.handle(request)),
   );
 }

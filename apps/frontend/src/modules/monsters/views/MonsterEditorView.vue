@@ -31,6 +31,7 @@ import { contentSharesQuery } from "@/modules/content-shares/queries";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullMonster } from "../api";
 import MonsterFields from "../components/MonsterFields.vue";
@@ -41,6 +42,7 @@ import { editableMonsterQuery } from "../queries";
 type Section = MonsterSection | "picture" | "links" | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -64,6 +66,7 @@ const editing = useMonsterEditing({ campaignId, monster, share, key: () => monst
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("monsters.editor.sections.basics"), icon: "orig-info" as const, description: t("monsters.editor.sections.basicsHint") },
   {
@@ -90,7 +93,7 @@ const sections = computed(() => [
   { id: "picture", label: t("monsters.editor.sections.picture"), icon: "ui-image" as const, description: t("monsters.editor.sections.pictureHint") },
   { id: "links", label: t("monsters.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("monsters.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-monsters", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {

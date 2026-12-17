@@ -110,7 +110,9 @@ export class SpeciesVariantsService {
 
     const inherit = input.rulesetPolicy === undefined;
     const speciesRulesets =
-      inherit && base.campaignId === null && baseAsset.rulesetPolicy === "RESTRICTED"
+      inherit &&
+      baseAsset.rulesetPolicy === "RESTRICTED" &&
+      (await this.speciesService.assets.namesOwnRulesets(scope.tx, base.campaignId))
         ? ((await this.speciesService.assets.ownRulesets(scope.tx, baseAsset.id)) ?? [])
         : undefined;
     const rulesetIds = input.rulesetIds ?? speciesRulesets;

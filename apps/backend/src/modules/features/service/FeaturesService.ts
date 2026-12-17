@@ -608,10 +608,9 @@ export class FeaturesService {
       references.map((reference) => reference.assetId),
       db,
     );
-    const ownRulesets =
-      row.campaignId === null
-        ? await this.ownRulesets(db, row.assetId)
-        : null;
+    // Global and library features may only rely on content valid wherever they are valid.
+    const checksRulesets = await this.assets.namesOwnRulesets(db, row.campaignId);
+    const ownRulesets = checksRulesets ? await this.ownRulesets(db, row.assetId) : null;
 
     for (const reference of references) {
       const target = referenced.get(reference.assetId);
@@ -638,17 +637,13 @@ export class FeaturesService {
         continue;
       }
 
-      if (row.campaignId === null) {
-        // Global definitions may only rely on global content valid wherever they are valid.
-        if (target.scope !== "SYSTEM" || target.status !== "ACTIVE") {
-          issues.push({ path: reference.path, message: "Global features can only refer to active global assets" });
-          continue;
-        }
+      if (row.campaignId === null && (target.scope !== "SYSTEM" || target.status !== "ACTIVE")) {
+        issues.push({ path: reference.path, message: "Global features can only refer to active global assets" });
+        continue;
+      }
 
-        if (!(await this.coversRulesets(db, target, ownRulesets))) {
-          issues.push({ path: reference.path, message: "The asset is not available for the rulesets of the feature" });
-        }
-
+      if (checksRulesets && !(await this.coversRulesets(db, target, ownRulesets))) {
+        issues.push({ path: reference.path, message: "The asset is not available for the rulesets of the feature" });
       }
     }
 

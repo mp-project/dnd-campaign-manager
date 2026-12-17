@@ -9,6 +9,7 @@ import { api, type ApiData, unwrap } from "@/core/api/client";
 import { isApiError } from "@/core/api/errors";
 import { campaignKey, globalKey, meKey } from "@/core/api/queryClient";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { LIBRARY_SEGMENT, libraryId } from "@/core/campaign/library";
 import { realtimeCampaign } from "@/core/realtime/status";
 
 /**
@@ -45,13 +46,17 @@ export function useMyCampaigns() {
   return useQuery(myCampaignsQuery);
 }
 
-/** URL segment of a campaign; only the short id counts, the slug is for people. */
-export function campaignSegment(campaign: Pick<Campaign, "id" | "slug">): string {
-  return toRefSegment(campaign.id, campaign.slug);
+/** URL segment of a campaign; only the short id counts, the slug is for people. A library has its fixed one. */
+export function campaignSegment(campaign: Pick<Campaign, "id" | "slug"> & { kind?: Campaign["kind"] }): string {
+  return campaign.kind === "LIBRARY" ? LIBRARY_SEGMENT : toRefSegment(campaign.id, campaign.slug);
 }
 
-/** Players get the player view; game master, editors and administrators the campaign area. */
-export function campaignHomePath(campaign: Pick<Campaign, "id" | "slug" | "role">): string {
+/**
+ * Players get the player view; game master, editors and administrators the campaign area; a
+ * library leads to the library page.
+ */
+export function campaignHomePath(campaign: Pick<Campaign, "id" | "slug" | "role"> & { kind?: Campaign["kind"] }): string {
+  if (campaign.kind === "LIBRARY") return "/bibliothek";
   const base = `/k/${campaignSegment(campaign)}`;
   return campaign.role === "PLAYER" ? `${base}/spiel` : base;
 }
@@ -81,6 +86,7 @@ export function rememberCampaign(campaignId: string | null): void {
 
 /** The id in the URL, or null when the route has none or it isn't a valid short id. */
 export function campaignIdOfParam(param: unknown): string | null {
+  if (param === LIBRARY_SEGMENT) return libraryId.value;
   return typeof param === "string" ? (parseRefSegment(param)?.id ?? null) : null;
 }
 
@@ -105,8 +111,9 @@ export function useCurrentCampaign() {
     return isApiError(error) && (error.status === 403 || error.status === 404);
   });
   const loaded = computed(() => (campaignId.value && !gone.value ? (query.data.value ?? null) : null));
-  // An archived campaign or a workbench is only current where its address is open; remembered, it is dropped.
-  const onlyInUrl = (current: Campaign | null) => Boolean(current?.archivedAt || current?.kind === "WORKBENCH");
+  // An archived campaign, a workbench or a library is only current where its address is open; remembered, it is dropped.
+  const onlyInUrl = (current: Campaign | null) =>
+    Boolean(current?.archivedAt || current?.kind === "WORKBENCH" || current?.kind === "LIBRARY");
   const campaign = computed(() => (onlyInUrl(loaded.value) && !fromUrl.value ? null : loaded.value));
 
   watch(

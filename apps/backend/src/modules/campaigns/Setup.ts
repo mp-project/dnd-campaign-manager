@@ -43,9 +43,13 @@ import { DeleteCampaignController } from "#src/modules/campaigns/http/controller
 import { RestoreCampaignController } from "#src/modules/campaigns/http/controller/RestoreCampaignController";
 import { AdvanceCampaignTimeController } from "#src/modules/campaigns/http/controller/AdvanceCampaignTimeController";
 import { CorrectCampaignTimeController } from "#src/modules/campaigns/http/controller/CorrectCampaignTimeController";
+import { GetOwnLibraryController } from "#src/modules/campaigns/http/controller/GetOwnLibraryController";
 import { ListWritableCampaignsController } from "#src/modules/campaigns/http/controller/ListWritableCampaignsController";
+import { OpenLibraryController } from "#src/modules/campaigns/http/controller/OpenLibraryController";
 import { ChooseWritableCampaignsController } from "#src/modules/campaigns/http/controller/ChooseWritableCampaignsController";
+import { GetOwnLibraryUseCase } from "#src/modules/campaigns/useCase/GetOwnLibraryUseCase";
 import { ListWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ListWritableCampaignsUseCase";
+import { OpenLibraryUseCase } from "#src/modules/campaigns/useCase/OpenLibraryUseCase";
 import { ChooseWritableCampaignsUseCase } from "#src/modules/campaigns/useCase/ChooseWritableCampaignsUseCase";
 import { CampaignSupportAccess } from "#src/modules/campaigns/service/CampaignSupportAccess";
 import { CampaignPlanLimits } from "#src/modules/campaigns/service/CampaignPlanLimits";
@@ -190,6 +194,8 @@ async function registerCampaignsModule(
       chooseWritableCampaignsController: new ChooseWritableCampaignsController(
         new ChooseWritableCampaignsUseCase(service, planLimits),
       ),
+      getOwnLibraryController: new GetOwnLibraryController(new GetOwnLibraryUseCase(service)),
+      openLibraryController: new OpenLibraryController(new OpenLibraryUseCase(service, createCampaign)),
     });
   });
 }

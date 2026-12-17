@@ -15,6 +15,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import { blankSection, type FeatureErrorField, type FeatureForm, STACKING_MODES } from "../featureEditing";
 import { FEATURE_TYPES } from "../model";
@@ -23,6 +25,7 @@ const form = defineModel<FeatureForm>("form", { required: true });
 const props = defineProps<{ errors: Record<FeatureErrorField, string>; partErrors: Record<string, string>; part: "basics" | "text" }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const error = (path: string) => props.partErrors[path] ?? "";
 // i18n-dynamic: features.types.*, features.editor.stackingModes.*
 const typeOptions = computed(() => FEATURE_TYPES.map((value) => ({ value, label: t(`features.types.${value}`) })));
@@ -99,7 +102,7 @@ function move(index: number, by: -1 | 1): void {
       <FormField
         :label="t('features.editor.status')"
         name="status"
-        :hint="t('features.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('features.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -107,7 +110,9 @@ function move(index: number, by: -1 | 1): void {
           :label="t('features.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('features.editor.release')"
         :description="t('features.create.release')"

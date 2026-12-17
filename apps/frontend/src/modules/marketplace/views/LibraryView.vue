@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * „Meine Bibliothek“ (`/bibliothek`): what the account keeps of its own, in two sections. Bibliothek:
- * private packages saved from a campaign that only their author sees and takes into other
- * campaigns, counting towards the account's storage (meter with the library's share); saving
- * content (the drawer `…/speichern`), a new version, opening an entry to take it over
+ * „Meine Bibliothek“ (`/bibliothek`, set up on the first visit): what the account keeps of its own.
+ * Eigene Inhalte: the kinds of content written in the library (`LibraryContents`). Bündel: private
+ * packages of library content or whole campaigns that only their author sees and takes into
+ * campaigns, counting towards the account's storage (meter with the library's share); saving one
+ * (the drawer `…/speichern`, from the library), a new version, opening an entry to take it over
  * (`…/:package`), publishing it in the marketplace. Im Marktplatz veröffentlicht (only while the
  * account has published packages, pending ones included): each with its versions and their review,
  * the plan's package limit, a new version and „Paket veröffentlichen“ (the drawer
@@ -27,11 +28,13 @@ import PageHeader from "@/components/page/PageHeader.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { globalKey, meKey } from "@/core/api/queryClient";
 import { myCampaignsQuery } from "@/core/campaign/campaign";
+import { libraryQuery } from "@/core/campaign/library";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useToast } from "@/core/ui/toast";
 
 import { deletePackage, type OwnPackage } from "../api";
+import LibraryContents from "../components/LibraryContents.vue";
 import OwnPackageCard from "../components/OwnPackageCard.vue";
 import { usePublishErrorText } from "../errors";
 import { ownPackagesQuery } from "../queries";
@@ -47,6 +50,7 @@ const target = computed(() => (typeof route.query.ziel === "string" ? route.quer
 const campaigns = useQuery(myCampaignsQuery);
 const targetName = computed(() => campaigns.data.value?.data.find((campaign) => campaign.id === target.value)?.name);
 
+const library = useQuery(libraryQuery);
 const own = useQuery(ownPackagesQuery);
 const entries = computed(() => (own.data.value?.data ?? []).filter((entry) => entry.visibility === "PRIVATE" && !entry.withdrawnAt));
 // Packages withdrawn before packages were deleted instead are neither published nor pending.
@@ -81,10 +85,10 @@ const remove = useMutation({
       <BaseButton
         variant="primary"
         icon="nav-bibliothek"
-        :to="{ name: 'library-save' }"
-        data-track="marketplace.library.open"
+        :to="{ name: 'library-save', query: library.data.value ? { kampagne: library.data.value.id } : {} }"
+        data-track="marketplace.library.createBundle"
       >
-        {{ t("marketplace.library.open") }}
+        {{ t("marketplace.library.createBundle") }}
       </BaseButton>
     </template>
   </PageHeader>
@@ -110,6 +114,7 @@ const remove = useMutation({
       v-else-if="own.data.value"
       class="mt-4 grid gap-9"
     >
+      <LibraryContents />
       <section
         class="grid gap-4"
         aria-labelledby="library-entries"

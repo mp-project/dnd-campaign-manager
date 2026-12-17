@@ -33,6 +33,7 @@ import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullSpecies, FullVariant } from "../api";
 import { useSpeciesI18n } from "../i18n";
@@ -41,6 +42,7 @@ import { blankSpeciesGrant } from "../speciesEditing";
 import { useVariantEditing, VARIANT_FIELD_SECTIONS, type VariantErrorField, type VariantSection } from "../variantEditing";
 
 const { t } = useSpeciesI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -245,7 +247,7 @@ async function save(): Promise<void> {
           <FormField
             :label="t('species.editor.status')"
             name="status"
-            :hint="t('species.variants.editor.statusHint')"
+            :hint="inLibrary() ? t('campaigns.library.statusHint') : t('species.variants.editor.statusHint')"
           >
             <SegmentedControl
               v-model="editing.form.status"
@@ -254,6 +256,7 @@ async function save(): Promise<void> {
             />
           </FormField>
           <ToggleSwitch
+            v-if="!inLibrary()"
             v-model="editing.form.releasedToPlayers"
             :label="t('species.variants.editor.withSpecies')"
             :description="t('species.variants.editor.withSpeciesHint')"

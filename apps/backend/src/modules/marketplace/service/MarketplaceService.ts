@@ -18,7 +18,9 @@ import { downloadUrlWindow } from "#core/storage/downloadWindow";
 import { StorageError } from "#core/storage/errors";
 import { LinkSigner } from "#core/storage/linkSigner";
 import type { StoragePort } from "#core/storage/port";
+import type { AssetsModuleDependencies } from "#src/modules/assets/index";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
+import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import type { MediaModuleDependencies } from "#src/modules/media/index";
 import type { CreateMarketplacePackageDto } from "#src/modules/marketplace/domain/dto/CreateMarketplacePackageDto";
@@ -64,6 +66,7 @@ export class MarketplaceService {
     private readonly eventBus: EventBus,
     private readonly media: MediaModuleDependencies["service"],
     private readonly accountStorage: MediaModuleDependencies["accountStorage"],
+    private readonly assets: AssetsModuleDependencies["service"],
     private readonly downloadUrlTtlSeconds: number,
     private readonly linkSigner: LinkSigner = new LinkSigner(),
   ) {}
@@ -83,6 +86,25 @@ export class MarketplaceService {
         const row = version ? await this.repository.findPackage(db, version.packageId) : null;
 
         return version && row ? versionInfo(version, row) : null;
+      },
+      libraryBehind: async (db, packageIds) => {
+        const rows = await Promise.all(packageIds.map((id) => this.repository.findPackage(db, id)));
+        const entries = rows.filter((row): row is MarketplacePackageRow => row?.visibility === "PRIVATE" && row.sourceCampaignId !== null);
+        const versions = await this.repository.listVersions(db, entries.map((row) => row.id));
+        const behind = new Set<string>();
+
+        for (const row of entries) {
+          const newest = versions
+            .filter((version) => version.packageId === row.id && version.status === "APPROVED")
+            .sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime())[0];
+
+          if (!newest || newest.assetIds.length === 0 || newest.sourceSequence === null) continue;
+          const current = await this.packages.sourceSequence(db, row.sourceCampaignId as string, row.authorId, newest.assetIds);
+
+          if (current > newest.sourceSequence) behind.add(row.id);
+        }
+
+        return behind;
       },
     });
   }
@@ -150,6 +172,10 @@ export class MarketplaceService {
       }
     }
 
+    const sourceSequence =
+      ruleset.kind === "LIBRARY" && command.kind === "CONTENT"
+        ? await this.packages.sourceSequence(this.db, campaignId, actorId, command.assetIds)
+        : null;
     const result = await this.transactionManager.inTransaction(async (tx) => {
       let row: MarketplacePackageRow;
 
@@ -218,6 +244,7 @@ export class MarketplaceService {
         rulesetCode: ruleset.code,
         editionYear: ruleset.editionYear,
         status: "BUILDING",
+        sourceSequence,
         submittedBy: actorId,
         submittedAt: now,
       });
@@ -259,7 +286,7 @@ export class MarketplaceService {
 
   private async rulesetOf(
     campaignId: string,
-  ): Promise<{ code: string; editionYear: number; name: string; description: string | null; kind: "CAMPAIGN" | "WORKBENCH" }> {
+  ): Promise<{ code: string; editionYear: number; name: string; description: string | null; kind: "CAMPAIGN" | "WORKBENCH" | "LIBRARY" }> {
     const campaign = await this.campaigns.findExportedCampaign(this.db, campaignId);
 
     if (!campaign) throw new NotFoundError("Campaign not found");
@@ -327,7 +354,10 @@ export class MarketplaceService {
 
         if (updated && direct) {
           await this.listVersion(tx, row.id, updated, builtAt);
-          await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: updated.id, at: updated.submittedAt });
+          // A library entry's author made the change: their campaigns offer it in settings › Daten, no letter.
+          if (row.visibility !== "PRIVATE") {
+            await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: updated.id, at: updated.submittedAt });
+          }
         }
         if (updated) await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
         return updated;
@@ -570,6 +600,147 @@ export class MarketplaceService {
       { id: row.id, versionId: version.id, importId: started.id, intoCampaign: Boolean(input.campaignId) },
       { campaignId: input.campaignId },
     );
+    return started;
+  }
+
+  /**
+   * Copies content of the actor's library into a campaign the actor leads or edits, keeping it
+   * linked for updates: through a library entry holding exactly that content (`packageId`: the
+   * entry's content), made when there is none and given a new version when the library's content
+   * changed since. While that version is built the answer is `PREPARING` (the author hears of it
+   * over realtime `marketplace` and asks again); once it is there the campaign's import of it starts
+   * (`STARTED`): an update of the entry when the campaign holds an older version, else a new copy.
+   * Rule content naming rulesets must name the campaign's (409 `rulesetMismatch` with `assetIds`);
+   * content that isn't the library's is 409 `contentUnavailable`.
+   */
+  async copyFromLibrary(input: {
+    actorId: string;
+    campaignId: string;
+    assetIds?: readonly string[] | undefined;
+    packageId?: string | undefined;
+    now: Date;
+  }): Promise<{ status: "PREPARING" | "STARTED"; packageId: string; started: CampaignImportRow | null }> {
+    const library = await this.campaigns.findLibraryOf(input.actorId);
+    const target = await this.campaigns.findExportedCampaign(this.db, input.campaignId);
+
+    if (!library || !target) throw new NotFoundError("Library not found");
+    if (target.kind !== "CAMPAIGN") throw new ConflictError("Only campaigns take library content", { reason: "packageKind", kind: target.kind });
+
+    const own = (await this.repository.listOwn(this.db, input.actorId)).filter(
+      (row) => row.visibility === "PRIVATE" && row.sourceCampaignId === library.id,
+    );
+    const versions = await this.repository.listVersions(this.db, own.map((row) => row.id));
+    const newestOf = (packageId: string) =>
+      versions.filter((version) => version.packageId === packageId).sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime())[0] ?? null;
+    let entry = input.packageId ? (own.find((row) => row.id === input.packageId) ?? null) : null;
+
+    if (input.packageId && !entry) throw new NotFoundError("Package not found");
+    const assetIds = [...new Set(entry ? (newestOf(entry.id)?.assetIds ?? []) : (input.assetIds ?? []))].sort();
+    const selection = await this.selection(library.id, input.actorId, assetIds);
+
+    if (assetIds.length === 0 || selection.refused.length > 0) {
+      throw new ConflictError("Content can't be copied", { reason: "contentUnavailable", assetIds: selection.refused });
+    }
+    const rulesets = await this.assets.rulesetsOfContents(
+      this.db,
+      selection.included.map((included) => ({ campaignId: library.id, assetId: included.assetId })),
+    );
+    const unfitting = [...rulesets].flatMap(([assetId, ids]) => (ids === null || ids.includes(target.rulesetId) ? [] : [assetId]));
+
+    if (unfitting.length > 0) {
+      throw new ConflictError("Content names other rulesets than the campaign's", { reason: "rulesetMismatch", assetIds: unfitting });
+    }
+
+    entry ??= own.find((row) => {
+      const held = newestOf(row.id)?.assetIds ?? [];
+
+      return held.length === assetIds.length && [...held].sort().every((id, index) => id === assetIds[index]);
+    }) ?? null;
+    const newest = entry ? newestOf(entry.id) : null;
+    const current = await this.packages.sourceSequence(this.db, library.id, input.actorId, assetIds);
+
+    if (newest && (newest.status === "BUILDING" || newest.status === "IN_REVIEW")) {
+      return { status: "PREPARING", packageId: (entry as MarketplacePackageRow).id, started: null };
+    }
+    if (!entry || !newest || newest.status !== "APPROVED" || (newest.sourceSequence ?? 0) < current) {
+      const labels = new Set(versions.filter((version) => version.packageId === entry?.id).map((version) => version.label));
+      let number = labels.size + 1;
+
+      while (labels.has(String(number))) number += 1;
+      const title = selection.included
+        .filter((included) => assetIds.includes(included.assetId))
+        .map((included) => included.title)
+        .join(", ")
+        .slice(0, 120) || "Bibliothek";
+      const submitted = await this.submit(
+        input.actorId,
+        library.id,
+        {
+          kind: "CONTENT",
+          title: entry?.title ?? title,
+          summary: entry?.summary ?? title.slice(0, 200),
+          language: (entry?.language as "de" | "en" | undefined) ?? "de",
+          label: String(number),
+          assetIds,
+          description: "",
+          tags: [],
+          ...(entry ? { packageId: entry.id } : { visibility: "PRIVATE" as const }),
+        },
+        input.now,
+      );
+
+      return { status: "PREPARING", packageId: submitted.package.id, started: null };
+    }
+
+    const install = await this.updates.findInstall(this.db, input.campaignId, "PACKAGE", entry.id);
+    const started =
+      install && install.versionId !== newest.id
+        ? await this.updates.startUpdate({ campaignId: input.campaignId, installId: install.id, actorId: input.actorId, now: input.now })
+        : await this.adopt({ packageId: entry.id, actorId: input.actorId, campaignId: input.campaignId, now: input.now });
+
+    return { status: "STARTED", packageId: entry.id, started };
+  }
+
+  /**
+   * Copies content of a campaign into the actor's library (set up before, else 404): its frozen
+   * file is built right away and imported into the library, checked and confirmed like any import.
+   * The copies there are the actor's own, without a link back to the campaign.
+   */
+  async saveToLibrary(input: { actorId: string; campaignId: string; assetIds: readonly string[]; now: Date }): Promise<CampaignImportRow> {
+    const library = await this.campaigns.findLibraryOf(input.actorId);
+    const source = await this.rulesetOf(input.campaignId);
+
+    if (!library) throw new NotFoundError("Library not found");
+    if (source.kind === "LIBRARY") throw new ConflictError("Content of the library is there already", { reason: "packageKind", kind: source.kind });
+
+    const selection = await this.selection(input.campaignId, input.actorId, input.assetIds);
+
+    if (selection.refused.length > 0) {
+      throw new ConflictError("Content can't go into the library", { reason: "contentUnavailable", assetIds: selection.refused });
+    }
+    const key = `library-saves/${library.id}/${randomUUID()}.zip`;
+    const built = await this.packages.build({
+      db: this.db,
+      campaignId: input.campaignId,
+      actorId: input.actorId,
+      kind: "CONTENT",
+      assetIds: input.assetIds,
+      key,
+      campaign: { name: source.name, description: source.description, ruleset: { code: source.code, editionYear: source.editionYear } },
+      builtAt: input.now,
+    });
+    const started = await this.packages.startImport({
+      campaignId: library.id,
+      actorId: input.actorId,
+      packageId: null,
+      packageVersionId: null,
+      storageKey: key,
+      sizeBytes: built.sizeBytes,
+      fileName: `${source.name}.zip`,
+      now: input.now,
+    });
+
+    logEvent(LOG_EVENTS.marketplace.savedToLibrary, { id: started.id, assets: input.assetIds.length }, { campaignId: input.campaignId });
     return started;
   }
 

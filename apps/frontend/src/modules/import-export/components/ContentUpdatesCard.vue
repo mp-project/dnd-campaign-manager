@@ -6,6 +6,8 @@
  * tab's drawer to be checked like a file: what changed in the package, what changed here, and
  * what to take over. A campaign holding no official content (created without it) is offered to
  * take it over („Offizielle Inhalte übernehmen“, the same way); a workbench is its source and isn't.
+ * Content copied from the account's library whose library content changed since offers „Aus
+ * Bibliothek aktualisieren“: the library entry is saved anew, then its update opens the same way.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -26,6 +28,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
+import { useLibraryCopy } from "@/modules/marketplace/libraryCopy";
 
 import { type CampaignImport, type ContentInstall, startContentUpdate, startOfficialContent } from "../api";
 import { useImportErrorText } from "../errors";
@@ -43,6 +46,7 @@ const importErrorText = useImportErrorText();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 
+const libraryCopy = useLibraryCopy();
 const canUpdate = computed(() => can("importExport.import") && !!campaign.value && !campaign.value.readOnly);
 const installs = useCampaignQuery(campaignId, contentUpdatesQuery);
 
@@ -189,6 +193,24 @@ function titleOf(install: ContentInstall): string {
                   @click="start.mutate(install)"
                 >
                   {{ t("import-export.updates.update") }}
+                </BaseButton>
+              </template>
+              <template v-else-if="install.libraryChanged">
+                <Badge
+                  tone="info"
+                  icon="nav-bibliothek"
+                >
+                  {{ t("import-export.updates.libraryChanged") }}
+                </Badge>
+                <BaseButton
+                  v-if="canUpdate && campaign"
+                  size="sm"
+                  icon="ui-refresh"
+                  :loading="libraryCopy.copy.isPending"
+                  data-track="import-export.updates.fromLibrary"
+                  @click="libraryCopy.copy.mutate({ campaign, packageId: install.source.id })"
+                >
+                  {{ t("import-export.updates.fromLibrary") }}
                 </BaseButton>
               </template>
               <Badge

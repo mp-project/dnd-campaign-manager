@@ -64,6 +64,17 @@ export class CampaignsRepository {
       .where(and(eq(campaigns.kind, "WORKBENCH"), isNull(campaigns.deletedAt)));
   }
 
+  /** The account's library (`LIBRARY`), if it has one. */
+  async findLibraryOf(db: AppDatabase, ownerUserId: string): Promise<CampaignRow | null> {
+    const [row] = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.ownerUserId, ownerUserId), eq(campaigns.kind, "LIBRARY"), isNull(campaigns.deletedAt)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
   async findMembershipCampaign(db: AppDatabase, campaignId: string) {
     const [campaign] = await db
       .select({
@@ -459,6 +470,7 @@ export class CampaignsRepository {
       .where(
         and(
           inArray(campaigns.ownerUserId, [...ownerUserIds]),
+          eq(campaigns.kind, "CAMPAIGN"),
           isNull(campaigns.deletedAt),
           isNull(campaigns.archivedAt),
         ),
@@ -471,7 +483,12 @@ export class CampaignsRepository {
       .select({ total: sql<number>`count(*)::int` })
       .from(campaigns)
       .where(
-        and(eq(campaigns.ownerUserId, ownerUserId), isNull(campaigns.deletedAt), isNull(campaigns.archivedAt)),
+        and(
+          eq(campaigns.ownerUserId, ownerUserId),
+          eq(campaigns.kind, "CAMPAIGN"),
+          isNull(campaigns.deletedAt),
+          isNull(campaigns.archivedAt),
+        ),
       );
 
     return row?.total ?? 0;

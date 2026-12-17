@@ -48,7 +48,12 @@ const loaded = useCampaignQuery(
 );
 const item = computed<FullItem | null>(() => (loaded.data.value?.view === "FULL" ? loaded.data.value : null));
 
-const editing = useItemEditing({ campaignId, item, key: () => itemId.value });
+const editing = useItemEditing({
+  campaignId,
+  item,
+  key: () => itemId.value,
+  library: () => (campaign.value?.kind === "LIBRARY" ? { rulesetIds: [campaign.value.rulesetId] } : null),
+});
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
@@ -175,6 +180,7 @@ async function save(): Promise<void> {
           :part="(current as 'basics' | 'properties' | 'text') ?? 'basics'"
           :stored-category="item?.category ?? null"
           :part-errors="editing.partErrors"
+          :library="campaign?.kind === 'LIBRARY'"
         />
       </template>
     </template>

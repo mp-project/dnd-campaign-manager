@@ -71,12 +71,19 @@ export class AssetLifecycle {
     if (isSystem) {
       rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [...new Set(data.rulesetIds ?? [])] : [];
     } else {
-      if (data.rulesetIds !== undefined) {
-        throw new ValidationError("Campaign assets always use the campaign ruleset");
-      }
-
       const campaign = await this.requireCampaign(db, params.campaignId as string, params.actorId);
-      rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [campaign.rulesetId] : [];
+
+      if (campaign.kind === "LIBRARY") {
+        // Library content names its own rulesets; the library's is only the default.
+        const named = data.rulesetIds?.length ? data.rulesetIds : [campaign.rulesetId];
+        rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [...new Set(named)] : [];
+      } else {
+        if (data.rulesetIds !== undefined) {
+          throw new ValidationError("Campaign assets always use the campaign ruleset");
+        }
+
+        rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [campaign.rulesetId] : [];
+      }
     }
 
     if (data.rulesetPolicy === "RESTRICTED" && rulesetIds.length === 0) {
@@ -141,7 +148,9 @@ export class AssetLifecycle {
           await this.assertFamilyMatches(db, fields.assetFamilyId, current.assetType);
         }
 
-        if (current.scope === "CAMPAIGN" && rulesetIds !== undefined) {
+        const library = await this.libraryOf(db, current, params.actorId);
+
+        if (current.scope === "CAMPAIGN" && !library && rulesetIds !== undefined) {
           throw new ValidationError("Campaign assets always use the campaign ruleset");
         }
 
@@ -156,6 +165,7 @@ export class AssetLifecycle {
           nextPolicy,
           rulesetIds,
           actorId: params.actorId,
+          library,
         });
         const set: Record<string, unknown> = Object.fromEntries(
           Object.entries(fields).filter(([, value]) => value !== undefined),
@@ -240,6 +250,14 @@ export class AssetLifecycle {
     return { asset, rulesetIds: rulesetIds.get(asset.id) ?? [] };
   }
 
+  /** The library an asset lies in (with its default ruleset), else null. */
+  private async libraryOf(db: AppDatabase, asset: AssetRow, actorId: string): Promise<{ defaultRulesetId: string } | null> {
+    if (asset.scope !== "CAMPAIGN" || !asset.campaignId) return null;
+    const campaign = await this.requireCampaign(db, asset.campaignId, actorId);
+
+    return campaign.kind === "LIBRARY" ? { defaultRulesetId: campaign.rulesetId } : null;
+  }
+
   private async requireCampaign(db: AppDatabase, campaignId: string, actorId: string) {
     const campaign = await this.campaignAccess.findCampaignRole(campaignId, actorId, db);
 
@@ -277,6 +295,8 @@ export class AssetLifecycle {
       nextPolicy: AssetRow["rulesetPolicy"];
       rulesetIds: string[] | undefined;
       actorId: string;
+      /** The library's default ruleset when the asset lies in a library. */
+      library: { defaultRulesetId: string } | null;
     },
   ): Promise<string[] | null> {
     const policyChanged = input.nextPolicy !== input.current.rulesetPolicy;
@@ -287,6 +307,11 @@ export class AssetLifecycle {
 
     if (input.current.scope === "SYSTEM") {
       return input.rulesetIds ?? null;
+    }
+
+    if (input.library) {
+      if (input.rulesetIds?.length) return [...new Set(input.rulesetIds)];
+      return policyChanged || input.rulesetIds !== undefined ? [input.library.defaultRulesetId] : null;
     }
 
     if (!policyChanged) {

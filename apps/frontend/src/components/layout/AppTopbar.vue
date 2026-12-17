@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Desktop top bar (76 px). In a campaign: switcher, ruleset, role (skeleton chips while they load);
+ * Desktop top bar (76 px). In a campaign: switcher, ruleset, role (skeleton chips while they load;
+ * in the library only what it is, since its content names its own rulesets);
  * on account pages the area.
  * Modules add their parts before the account menu (`FrontendModule.shell.header`: letters).
  */
@@ -68,7 +69,15 @@ const campaignItems = computed<DropdownItem[]>(() => [
         </template>
       </DropdownMenu>
       <span
-        v-if="ruleset.data.value"
+        v-if="campaign.kind === 'LIBRARY'"
+        class="shell-chip"
+      ><Icon
+        name="nav-bibliothek"
+        :size="22"
+        class="text-gold-light"
+      />{{ t("common.shell.libraryHint") }}</span>
+      <span
+        v-else-if="ruleset.data.value"
         class="shell-chip"
         :title="t('common.shell.ruleset')"
       ><Icon
@@ -83,7 +92,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
         width="10rem"
       />
       <span
-        v-if="campaign.role"
+        v-if="campaign.role && campaign.kind !== 'LIBRARY'"
         class="shell-chip"
         :title="t('common.shell.role')"
       ><Icon

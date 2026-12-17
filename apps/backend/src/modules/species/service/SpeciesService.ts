@@ -766,8 +766,6 @@ export class SpeciesService {
       ),
       { lock: options.lock },
     );
-    const campaignRulesetId =
-      owner.campaignId === null ? null : await this.campaignAccess.findRulesetId(owner.campaignId, db);
     const abilityRuleApplies =
       grants.some((grant) => {
         const feature = inspected.get(grant.featureAssetId);
@@ -778,7 +776,6 @@ export class SpeciesService {
         await this.abilityRuleOwners(
           db,
           [owner],
-          new Map(owner.campaignId === null ? [] : [[owner.campaignId, campaignRulesetId]]),
         )
       ).size > 0;
 
@@ -863,42 +860,13 @@ export class SpeciesService {
 
   /**
    * Those of the owners that are used with a ruleset from 2024 on: the campaign ruleset for custom
-   * content; for global content one of its rulesets, or any when it is neutral. Loads the rulesets
-   * and edition years of all owners at once. `campaignRulesets` caches campaign rulesets a caller
-   * already loaded.
+   * content; for global and library content one of its rulesets, or any when it is neutral. Loads
+   * the rulesets and edition years of all owners at once.
    */
-  private async abilityRuleOwners(
-    db: AppDatabase,
-    owners: readonly GrantOwner[],
-    campaignRulesets: Map<string, string | null> = new Map(),
-  ): Promise<Set<string>> {
-    const unknownCampaigns = owners.flatMap((owner) =>
-      owner.campaignId !== null && !campaignRulesets.has(owner.campaignId) ? [owner.campaignId] : [],
-    );
-
-    if (unknownCampaigns.length > 0) {
-      const found = await this.campaignAccess.findRulesetIds(unknownCampaigns, db);
-
-      for (const campaignId of unknownCampaigns) {
-        campaignRulesets.set(campaignId, found.get(campaignId) ?? null);
-      }
-    }
-
-    const globalIds = owners.filter((owner) => owner.campaignId === null).map((owner) => owner.assetId);
-    const globalAssets = await this.assets.findMany(globalIds, db);
-    const globalRulesets = await this.assets.listRulesetIds(db, globalIds);
+  private async abilityRuleOwners(db: AppDatabase, owners: readonly GrantOwner[]): Promise<Set<string>> {
     // null: neutral, used with every ruleset.
-    const rulesetsOf = (owner: GrantOwner): readonly string[] | null => {
-      if (owner.campaignId !== null) {
-        const rulesetId = campaignRulesets.get(owner.campaignId);
-
-        return rulesetId ? [rulesetId] : [];
-      }
-
-      return globalAssets.get(owner.assetId)?.rulesetPolicy === "NEUTRAL"
-        ? null
-        : (globalRulesets.get(owner.assetId) ?? []);
-    };
+    const rulesets = await this.assets.rulesetsOfContents(db, owners);
+    const rulesetsOf = (owner: GrantOwner): readonly string[] | null => rulesets.get(owner.assetId) ?? [];
     const years = await this.rulesetEditions.listEditionYears(
       owners.flatMap((owner) => rulesetsOf(owner) ?? []),
       db,
@@ -927,7 +895,7 @@ export class SpeciesService {
     speciesAsset: AssetRow,
     variantAssetId: string,
   ): Promise<DefinitionIssue[]> {
-    if (speciesAsset.campaignId !== null || speciesAsset.rulesetPolicy === "NEUTRAL") {
+    if (speciesAsset.rulesetPolicy === "NEUTRAL" || !(await this.assets.namesOwnRulesets(db, speciesAsset.campaignId))) {
       return [];
     }
 
@@ -959,6 +927,7 @@ export class SpeciesService {
     }
 
     const speciesAsset = await this.assets.requireAsset(db, speciesAssetId);
+    const ownsRulesets = await this.assets.namesOwnRulesets(db, speciesAsset.campaignId);
     const rulesets = await this.assets.listRulesetIds(db, [
       speciesAssetId,
       ...variants.map(({ asset }) => asset.id),
@@ -979,7 +948,7 @@ export class SpeciesService {
           definition,
           siblingVariants(variants, asset.id),
         ),
-        ...rulesetCoverageIssues(speciesAsset, asset, rulesets),
+        ...(ownsRulesets ? rulesetCoverageIssues(speciesAsset, asset, rulesets) : []),
       ];
 
       issues.push(
@@ -1172,13 +1141,16 @@ function siblingVariants(
   });
 }
 
-/** Rule of `collectRulesetCoverageIssues` with the rulesets already loaded. */
+/**
+ * Rule of `collectRulesetCoverageIssues` with the rulesets already loaded; only for species naming
+ * their own rulesets (global and library ones).
+ */
 function rulesetCoverageIssues(
   speciesAsset: AssetRow,
   variantAsset: AssetRow,
   rulesets: ReadonlyMap<string, readonly string[]>,
 ): DefinitionIssue[] {
-  if (speciesAsset.campaignId !== null || speciesAsset.rulesetPolicy === "NEUTRAL") {
+  if (speciesAsset.rulesetPolicy === "NEUTRAL") {
     return [];
   }
 

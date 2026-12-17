@@ -11,6 +11,7 @@ import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { AudioErrorField, SoundForm } from "../editing";
 
@@ -18,6 +19,7 @@ const form = defineModel<SoundForm>("form", { required: true });
 defineProps<{ errors: Record<AudioErrorField, string>; part: "basics" | "playback" }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const kindOptions = computed(() => [
   { value: "AMBIENCE" as const, label: t("audio.kinds.AMBIENCE"), icon: "ui-volume" as const },
   { value: "EFFECT" as const, label: t("audio.kinds.EFFECT"), icon: "ui-sparkle" as const },
@@ -75,7 +77,7 @@ const statusOptions = computed(() => [
       <FormField
         :label="t('audio.editor.status')"
         name="status"
-        :hint="t('audio.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('audio.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

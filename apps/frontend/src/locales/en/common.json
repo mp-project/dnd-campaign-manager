@@ -191,7 +191,8 @@
     "discoveries": "Discoveries",
     "game": "Play",
     "content": "Content",
-    "more": "More"
+    "more": "More",
+    "library": "Library"
   },
   "shell": {
     "toHome": "Questaria – to the start page",
@@ -220,7 +221,8 @@
     "signOut": "Sign out",
     "signOutEverywhere": "Sign out everywhere",
     "cookieSettings": "Cookie settings",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "libraryHint": "Your own content"
   },
   "notFound": {
     "title": "Page not found",

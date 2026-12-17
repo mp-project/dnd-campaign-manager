@@ -40,8 +40,11 @@ import { archiveSpellList, restoreSpellList, type SpellListFilter, type SpellLis
 import SpellsTabs from "../components/SpellsTabs.vue";
 import { spellListsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const { number } = useFormat();
 const toast = useToast();
@@ -166,9 +169,9 @@ function menu(list: SpellListListItem): DropdownItem[] {
     ...(can("spells.update")
       ? [
           { label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(list) },
-          list.releasedToPlayers
+          ...(inLibrary() ? [] : [list.releasedToPlayers
             ? { label: t("spells.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(list, false, id) }
-            : { label: t("spells.actions.release"), icon: "ui-eye" as const, action: () => void release(list, true, id) },
+            : { label: t("spells.actions.release"), icon: "ui-eye" as const, action: () => void release(list, true, id) }]),
         ]
       : []),
     ...(can("spells.delete")

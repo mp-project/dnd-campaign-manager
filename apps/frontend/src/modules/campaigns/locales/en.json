@@ -119,5 +119,11 @@
     "confirmTitle": "Allow editing?",
     "confirmText": "You aren't a member of “{name}”. If you allow changes, you can change in this tab everything the game master and editors can. Every change is in the history, and the access is recorded.",
     "unlock": "Allow editing"
+  },
+  "library": {
+    "rulesets": "Rulesets",
+    "rulesetsHint": "The content fits only campaigns of these rulesets.",
+    "rulesetsNeutral": "None chosen: the content fits every ruleset.",
+    "statusHint": "Drafts are still in progress. Only you see your library."
   }
 }

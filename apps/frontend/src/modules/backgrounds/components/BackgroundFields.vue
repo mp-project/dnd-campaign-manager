@@ -12,6 +12,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import { type BackgroundErrors, type BackgroundForm, CUSTOMIZATION_MODES } from "../backgroundEditing";
 import { EDITION_2024 } from "../backgroundParts";
@@ -25,6 +27,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },
   { value: "DRAFT" as const, label: t("common.status.DRAFT") },
@@ -86,7 +89,7 @@ const showCustomization = computed(
       <FormField
         :label="t('backgrounds.editor.status')"
         name="status"
-        :hint="t('backgrounds.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('backgrounds.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -94,7 +97,9 @@ const showCustomization = computed(
           :label="t('backgrounds.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('backgrounds.editor.release')"
         :description="t('backgrounds.editor.releaseHint')"

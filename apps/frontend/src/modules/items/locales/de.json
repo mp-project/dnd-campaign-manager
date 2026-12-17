@@ -24,7 +24,8 @@
     "rarity": "Seltenheit",
     "attunement": "Einstimmung",
     "cost": "Preis",
-    "visibility": "Sichtbarkeit"
+    "visibility": "Sichtbarkeit",
+    "rulesets": "Regelwerke"
   },
   "count": "Ein Gegenstand | {count} Gegenstände",
   "shown": "{count} Gegenstand angezeigt | {count} Gegenstände angezeigt",
@@ -33,6 +34,7 @@
   "emptyPlayer": "Noch keine Gegenstände sichtbar.",
   "emptyFilter": "Kein Gegenstand passt zu Suche und Filtern.",
   "caption": "Gegenstände der Kampagne",
+  "libraryCaption": "Gegenstände deiner Bibliothek",
   "actions": {
     "menu": "Aktionen für {name}",
     "view": "Ansehen",
@@ -406,5 +408,9 @@
     "personality": "Persönlichkeit",
     "purpose": "Ziel",
     "conflict": "Konflikt"
+  },
+  "librarySubtitle": "Gegenstände deiner Bibliothek, für jede Kampagne mit passendem Regelwerk",
+  "rulesets": {
+    "neutral": "Jedes Regelwerk"
   }
 }

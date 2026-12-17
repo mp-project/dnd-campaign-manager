@@ -5,6 +5,7 @@ import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { createSpellList, type CreateSpellListBody, type FullSpellList, updateSpellList, type UpdateSpellListBody } from "./api";
 import { editableSpellListQuery } from "./queries";
@@ -21,6 +22,8 @@ export type SpellListForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   description: string;
   spellIds: string[];
 };
@@ -31,13 +34,14 @@ export function spellListFormOf(list: FullSpellList): SpellListForm {
     summary: list.summary ?? "",
     status: list.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: list.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(list),
     description: list.description ?? "",
     spellIds: [...list.spellIds],
   };
 }
 
 export function blankSpellListForm(): SpellListForm {
-  return { name: "", summary: "", status: "ACTIVE", releasedToPlayers: false, description: "", spellIds: [] };
+  return { name: "", summary: "", status: "ACTIVE", releasedToPlayers: false, rulesetIds: [], description: "", spellIds: [] };
 }
 
 const trimmed = (value: string) => value.trim() || null;
@@ -48,6 +52,7 @@ function valuesOf(form: SpellListForm) {
     summary: trimmed(form.summary),
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     description: trimmed(form.description),
     spellIds: form.spellIds,
   };
@@ -109,12 +114,13 @@ export function useSpellListEditing(options: {
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createSpellList>) => createSpellList(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateSpellList>) => updateSpellList(...args) });
 
   const editing = useVersionedForm<SpellListForm>({
     stored: () => (options.list.value ? spellListFormOf(options.list.value) : null),
-    blank: blankSpellListForm,
+    blank: () => ({ ...blankSpellListForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -199,7 +205,7 @@ export function useSpellListEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateSpellListBody,
           ])) as unknown as FullSpellList;
         }
-        return (await createMutation.mutateAsync([campaignId, createListBodyOf(form) as unknown as CreateSpellListBody])) as FullSpellList;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createListBodyOf(form)) as unknown as CreateSpellListBody])) as FullSpellList;
       },
       {
         messageOf,

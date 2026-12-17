@@ -3,12 +3,28 @@ import { type RouteRecordRaw, useRoute } from "vue-router";
 
 import type { DropdownItem } from "@/components/base/DropdownMenu.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { openLibraryCopy } from "@/core/campaign/libraryCopyRequest";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 
 import { type ImportContentType, importKindOf } from "./model";
 
 const drawer = () => import("./views/ImportDrawerPage.vue");
+
+/** The content kind of each list's imports, for copying that kind from the library. */
+const ASSET_TYPES: Partial<Record<ImportContentType, string>> = {
+  locations: "LOCATION",
+  npcs: "NPC",
+  factions: "FACTION",
+  monsters: "MONSTER",
+  quests: "QUEST",
+  encounters: "ENCOUNTER",
+  items: "ITEM",
+  spells: "SPELL",
+  "spell-lists": "SPELL_LIST",
+  feats: "FEAT",
+  backgrounds: "BACKGROUND",
+};
 
 /**
  * The import drawer of a kind as a child route of its list (`…/importieren`, name `<list>-import`;
@@ -43,11 +59,14 @@ export function useImportMenu(contentType: ImportContentType) {
               to: { name: `${kind.list}-import`, params: route.params },
               track: `import-export.open.${contentType}`,
             },
-            ...(can("marketplace.adopt")
+            ...(can("marketplace.adopt") && campaign.value.kind === "CAMPAIGN" && ASSET_TYPES[contentType]
               ? [{ divider: true as const }, { heading: t("import-export.menu.libraryHeading") }, {
                   label: t("import-export.menu.library"),
                   icon: "nav-bibliothek" as const,
-                  to: { name: "library", query: { ziel: campaign.value.id } },
+                  action: () => {
+                    const open = campaign.value;
+                    if (open) openLibraryCopy({ mode: "fromLibrary", campaign: open, assetType: ASSET_TYPES[contentType] as string });
+                  },
                   track: "import-export.open.library",
                 }]
               : []),

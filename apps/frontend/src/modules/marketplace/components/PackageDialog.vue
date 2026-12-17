@@ -34,6 +34,7 @@ import { EXPORT_AREAS } from "@/modules/import-export/model";
 
 import { adoptAsCampaign, adoptIntoCampaign, reportMarketplacePackage, type ReportReason } from "../api";
 import { useMarketplaceErrorText } from "../errors";
+import { useLibraryCopy } from "../libraryCopy";
 import { packageKindIcon, REPORT_REASONS } from "../model";
 import { marketplacePackageQuery } from "../queries";
 import PackageCover from "./PackageCover.vue";
@@ -81,6 +82,10 @@ watch(targets, (list) => {
 }, { immediate: true });
 const targetError = ref("");
 
+/** Content of the viewer's own library goes in as a copy linked to the library (built anew when it changed there). */
+const libraryCopy = useLibraryCopy();
+const fromLibrary = computed(() => entry.value?.kind === "CONTENT" && entry.value.visibility === "PRIVATE");
+
 const adopt = useMutation({
   mutationFn: async () => {
     if (entry.value?.kind === "CAMPAIGN") return { campaign: null, started: await adoptAsCampaign(props.packageId) };
@@ -113,6 +118,11 @@ function submitAdopt(): void {
   targetError.value = "";
   if (entry.value?.kind === "CONTENT" && !target.value) {
     targetError.value = t("marketplace.adopt.targetMissing");
+    return;
+  }
+  const campaign = targets.value.find((candidate) => candidate.id === target.value);
+  if (fromLibrary.value && campaign) {
+    libraryCopy.copy.mutate({ campaign, packageId: props.packageId });
     return;
   }
   adopt.mutate();
@@ -158,7 +168,7 @@ function partLabel(file: string, count: number): string {
 }
 
 const mayAdopt = computed(() => (entry.value?.kind === "CAMPAIGN" ? canGlobally("marketplace.adoptCampaign") : true));
-const busy = computed(() => adopt.isPending.value || sendReport.isPending.value);
+const busy = computed(() => adopt.isPending.value || libraryCopy.copy.isPending || sendReport.isPending.value);
 const title = computed(() => {
   if (mode.value === "adopt") return t("marketplace.adopt.title", { name: entry.value?.title ?? "" });
   if (mode.value === "report") return t("marketplace.report.title", { name: entry.value?.title ?? "" });
@@ -418,6 +428,12 @@ const title = computed(() => {
           <InfoNote icon="ui-info">
             {{ t("marketplace.adopt.contentNote") }}
           </InfoNote>
+          <InfoNote
+            v-if="libraryCopy.preparing"
+            icon="ui-refresh"
+          >
+            {{ t("marketplace.libraryCopy.preparing") }}
+          </InfoNote>
         </template>
       </div>
 
@@ -505,7 +521,7 @@ const title = computed(() => {
         <BaseButton
           variant="primary"
           icon="aktion-import"
-          :loading="adopt.isPending.value"
+          :loading="adopt.isPending.value || libraryCopy.copy.isPending"
           :disabled="entry.kind === 'CONTENT' && !targets.length"
           data-track="marketplace.adopt.start"
           @click="submitAdopt"

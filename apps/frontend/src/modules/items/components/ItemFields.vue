@@ -21,6 +21,8 @@ import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES, CURRENCIES, DAMAGE_TYPES, DIE_FACES } from "@/core/rules/vocabulary";
 import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
 import {
@@ -49,9 +51,12 @@ const props = defineProps<{
   part: "basics" | "properties" | "text";
   /** The category the stored item has; a different one empties its values on saving. */
   storedCategory: ItemForm["category"] | null;
+  /** In the account's library: no release to players, the item names its rulesets instead. */
+  library?: boolean;
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 /** The yes/no of attunement on the stored mode (`ATTUNEMENT_REQUIRED` or `NONE`). */
 const requiresAttunement = computed({
   get: () => form.value.attunementMode === ATTUNEMENT_REQUIRED,
@@ -150,7 +155,7 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
         <FormField
           :label="t('items.editor.status')"
           name="status"
-          :hint="t('items.editor.statusHint')"
+          :hint="inLibrary() ? t('campaigns.library.statusHint') : t('items.editor.statusHint')"
         >
           <SegmentedControl
             v-model="form.status"
@@ -159,7 +164,12 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
           />
         </FormField>
       </div>
+      <LibraryRulesetsField
+        v-if="library"
+        v-model="form.rulesetIds"
+      />
       <ToggleSwitch
+        v-else
         v-model="form.releasedToPlayers"
         :label="t('items.editor.release')"
         :description="t('items.editor.releaseHint')"

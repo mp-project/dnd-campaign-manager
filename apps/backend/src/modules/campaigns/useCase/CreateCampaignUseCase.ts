@@ -85,7 +85,8 @@ export class CreateCampaignUseCase extends MutationUseCase<CreateCampaignInput, 
     const slug = this.campaignsService.slugify(campaignInput.slug ?? campaignInput.name);
 
     await this.campaignsService.rulesetDependencies.service.requireUsableForCampaign(scope.tx, campaignInput.rulesetId);
-    await this.planLimits.assertPlaceFree(scope.tx, ownerUserId, activeLimit);
+    // A library is no campaign of the plan.
+    if (kind !== "LIBRARY") await this.planLimits.assertPlaceFree(scope.tx, ownerUserId, activeLimit);
 
     const campaign = await scope.create(trackedCampaign, {
         ownerUserId,

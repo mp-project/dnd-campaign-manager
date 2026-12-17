@@ -8,6 +8,7 @@ import { MOVEMENT_MODES } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { blankGrant, checkGrant, grantOf, grantRowOf, type GrantRow, plainBindingOf } from "@/modules/features/grants";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { createSpecies, type CreateSpeciesBody, type FullSpecies, updateSpecies, type UpdateSpeciesBody } from "./api";
 import { SPECIES_SIZES } from "./format";
@@ -48,6 +49,8 @@ export type SpeciesForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   creatureType: FullSpecies["creatureType"];
   sizes: Size[];
   defaultSize: Size | "";
@@ -78,6 +81,7 @@ function formOf(species: FullSpecies): SpeciesForm {
     summary: species.summary ?? "",
     status: species.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: species.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(species),
     creatureType: species.creatureType,
     sizes: SPECIES_SIZES.filter((size) => offered.has(size)),
     defaultSize: species.sizeOptions.find((option) => option.isDefault)?.size ?? "",
@@ -114,6 +118,7 @@ export function blankForm(): SpeciesForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     creatureType: "HUMANOID",
     sizes: ["MEDIUM"],
     defaultSize: "MEDIUM",
@@ -158,6 +163,7 @@ function valuesOf(form: SpeciesForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     creatureType: form.creatureType,
     lifespanMode: form.lifespanMode,
     sizeOptions: sizes.map((size, displayOrder) => ({ size, isDefault: size === form.defaultSize || sizes.length === 1, displayOrder })),
@@ -411,12 +417,13 @@ export function useSpeciesEditing(options: {
 }) {
   const { t } = useSpeciesI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createSpecies>) => createSpecies(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateSpecies>) => updateSpecies(...args) });
 
   const editing = useVersionedForm<SpeciesForm>({
     stored: () => (options.species.value ? formOf(options.species.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -516,7 +523,7 @@ export function useSpeciesEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateSpeciesBody,
           ])) as unknown as FullSpecies;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateSpeciesBody])) as unknown as FullSpecies;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateSpeciesBody])) as unknown as FullSpecies;
       },
       {
         messageOf,

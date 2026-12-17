@@ -644,20 +644,10 @@ export class FeatsService {
     }
 
     const message = `${row.category} feats exist from the ${FEAT_CATEGORY_EDITION_YEAR} rules on`;
-    let rulesetIds: readonly string[];
+    const rulesetIds = await this.assets.rulesetsOfContent(db, row);
 
-    if (row.campaignId !== null) {
-      const rulesetId = await this.campaignAccess.findRulesetId(row.campaignId, db);
-
-      rulesetIds = rulesetId ? [rulesetId] : [];
-    } else {
-      const own = await this.assets.ownRulesets(db, row.assetId);
-
-      if (own === null) {
-        return [{ path: ["category"], message: `${message}; neutral feats are GENERAL` }];
-      }
-
-      rulesetIds = own;
+    if (rulesetIds === null) {
+      return [{ path: ["category"], message: `${message}; neutral feats are GENERAL` }];
     }
 
     const years = await this.rulesetEditions.listEditionYears(rulesetIds, db);

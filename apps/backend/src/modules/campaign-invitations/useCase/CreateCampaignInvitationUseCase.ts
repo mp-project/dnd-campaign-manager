@@ -31,6 +31,10 @@ export class CreateCampaignInvitationUseCase {
       throw new ConflictError("An official workbench has no members", { reason: "workbench" });
     }
 
+    if (kind === "LIBRARY") {
+      throw new ConflictError("A library has no members", { reason: "library" });
+    }
+
     const target = await this.invitationsService.resolveTarget(input);
     this.invitationsService.assertNotSelf(target, { actorId, actorEmail });
     const mail = await this.invitationsService.planInvitationMail(target, actorId);

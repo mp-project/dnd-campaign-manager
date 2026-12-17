@@ -14,6 +14,7 @@ import TextInput from "@/components/base/TextInput.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { EncounterForm } from "../encounterEditing";
 import { ENCOUNTER_ALIGNMENTS, ENCOUNTER_TRIGGERS, ENCOUNTER_TYPES } from "../model";
@@ -26,6 +27,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const error = (path: string) => props.errors[path] ?? "";
 
 // i18n-dynamic: encounters.types.*, encounters.triggers.*, encounters.alignments.*
@@ -93,7 +95,7 @@ const alignmentOptions = computed(() => [
       <FormField
         :label="t('encounters.editor.status')"
         name="status"
-        :hint="t('encounters.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('encounters.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

@@ -93,9 +93,12 @@ export class CampaignPlanLimits {
     return campaign ? ((await this.readOnlyStates([campaign])).get(campaign.id) ?? null) : null;
   }
 
-  /** Read-only reason per campaign (missing = writable), one query per call. */
+  /**
+   * Read-only reason per campaign (missing = writable), one query per call. Only campaigns count
+   * towards the plan: a library or workbench is never read-only for it.
+   */
   async readOnlyStates(
-    campaigns: ReadonlyArray<Pick<CampaignRow, "id" | "ownerUserId" | "archivedAt">>,
+    campaigns: ReadonlyArray<Pick<CampaignRow, "id" | "ownerUserId" | "archivedAt" | "kind">>,
   ): Promise<Map<string, CampaignReadOnly>> {
     const states = new Map<string, CampaignReadOnly>();
     const owners = [...new Set(campaigns.filter((campaign) => !campaign.archivedAt).map((c) => c.ownerUserId))];
@@ -107,7 +110,7 @@ export class CampaignPlanLimits {
         states.set(campaign.id, "ARCHIVED");
       } else if (importing.has(campaign.id)) {
         states.set(campaign.id, "IMPORTING");
-      } else if (!writable.has(campaign.id)) {
+      } else if (campaign.kind === "CAMPAIGN" && !writable.has(campaign.id)) {
         states.set(campaign.id, "PLAN_LIMIT");
       }
     }

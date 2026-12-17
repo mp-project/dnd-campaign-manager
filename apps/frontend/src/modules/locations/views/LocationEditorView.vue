@@ -31,6 +31,7 @@ import { AMBIENCE_MAX } from "@/modules/audio/musicFields";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { useReputationSection } from "@/modules/reputation/subject";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullLocation, LocationType } from "../api";
 import LocationFields from "../components/LocationFields.vue";
@@ -42,6 +43,7 @@ import { editableLocationQuery, locationsQuery } from "../queries";
 type Section = "basics" | "visibility" | "access" | "texts" | "ways" | "music" | "picture" | "links" | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -89,6 +91,7 @@ const section = ref<Section>(route.query.abschnitt === "bild" ? "picture" : "bas
 const historySection = useHistorySection();
 /** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
 const reputationSection = useReputationSection(() => (place.value ? { assetId: place.value.assetId, type: "LOCATION" as const, locationType: place.value.type } : null));
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("locations.editor.sections.basics"), icon: "orig-info" as const, description: t("locations.editor.sections.basicsHint") },
   { id: "visibility", label: t("locations.editor.sections.visibility"), icon: "ui-eye" as const, description: t("locations.editor.sections.visibilityHint") },
@@ -100,7 +103,7 @@ const sections = computed(() => [
   ...reputationSection.value,
   { id: "links", label: t("locations.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("locations.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 /** Back to where the editor was opened from: the list, or (`?zurueck=atlas|board`) this place there. */
 const back = computed(() =>
   route.query.zurueck === "atlas" || route.query.zurueck === "board"

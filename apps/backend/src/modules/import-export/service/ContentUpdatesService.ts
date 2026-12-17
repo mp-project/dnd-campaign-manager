@@ -69,6 +69,8 @@ type PackageUpdateSource = {
   /** The listed version of each package; packages not listed (withdrawn, locked) are missing. */
   listed(db: AppDatabase, packageIds: readonly string[]): Promise<Map<string, PackageVersionInfo>>;
   version(db: AppDatabase, versionId: string): Promise<PackageVersionInfo | null>;
+  /** Library entries among these packages whose content changed in the library since their newest version. */
+  libraryBehind(db: AppDatabase, packageIds: readonly string[]): Promise<Set<string>>;
 };
 
 type VersionInfo = Omit<PackageVersionInfo, "packageId">;
@@ -381,10 +383,21 @@ export class ContentUpdatesService {
     await this.repository.markSynced(this.db, new Map(attached.map((assetId) => [assetId, sequences.get(assetId) ?? 0])));
   }
 
+  /** The campaign's install of a package or official content, if it took it over. */
+  async findInstallOf(db: AppDatabase, campaignId: string, sourceKind: SourceKind, sourceId: string): Promise<ContentInstallRow | null> {
+    return (
+      (await this.repository.listInstalls(db, campaignId)).find(
+        (install) => install.sourceKind === sourceKind && install.sourceId === sourceId,
+      ) ?? null
+    );
+  }
+
   /** What the campaign took over, each with the version it holds and a newer one when there is. */
   async list(campaignId: string) {
     const installs = await this.repository.listInstalls(this.db, campaignId);
     const described = await this.describe(installs);
+    const libraryIds = installs.filter((install) => described.get(install.id)?.library).map((install) => install.sourceId);
+    const behind = libraryIds.length > 0 && this.packageSource ? await this.packageSource.libraryBehind(this.db, libraryIds) : new Set<string>();
 
     return installs.map((install) => {
       const source = described.get(install.id) as DescribedSource;
@@ -394,6 +407,7 @@ export class ContentUpdatesService {
         source: { kind: install.sourceKind, id: install.sourceId, title: source.title, library: source.library, official: source.official },
         installed: source.installed ? { versionId: source.installed.versionId, label: source.installed.label } : null,
         available: availableOf(install, source),
+        libraryChanged: install.sourceKind === "PACKAGE" && behind.has(install.sourceId),
         installedAt: install.installedAt,
         updatedAt: install.updatedAt,
       };

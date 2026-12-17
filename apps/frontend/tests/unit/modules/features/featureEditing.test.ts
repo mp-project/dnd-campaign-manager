@@ -14,6 +14,8 @@ const stored = {
   summary: null,
   status: "ACTIVE",
   releasedToPlayers: false,
+  rulesetPolicy: "RESTRICTED",
+  rulesetIds: ["r"],
   featureType: "ACTIVE",
   stackingMode: "NONE",
   description: null,

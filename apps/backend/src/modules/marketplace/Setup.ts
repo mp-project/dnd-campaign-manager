@@ -1,3 +1,8 @@
+import { CopyFromLibraryController } from "#src/modules/marketplace/http/controller/CopyFromLibraryController";
+import { SaveToLibraryController } from "#src/modules/marketplace/http/controller/SaveToLibraryController";
+import { CopyFromLibraryUseCase } from "#src/modules/marketplace/useCase/CopyFromLibraryUseCase";
+import { SaveToLibraryUseCase } from "#src/modules/marketplace/useCase/SaveToLibraryUseCase";
+import { ASSETS_MODULE_DEPENDENCIES, type AssetsModuleDependencies } from "#src/modules/assets/index";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -59,6 +64,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
     container.ports.eventBus,
     media.service,
     media.accountStorage,
+    container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES).service,
     container.config.STORAGE_DOWNLOAD_URL_TTL_SECONDS,
   );
 
@@ -80,6 +86,8 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
 
   app.register(async (marketplaceApp) => {
     registerMarketplaceRoutes(marketplaceApp, {
+      copyFromLibraryController: new CopyFromLibraryController(new CopyFromLibraryUseCase(service, campaigns.service)),
+      saveToLibraryController: new SaveToLibraryController(new SaveToLibraryUseCase(service, campaigns.service)),
       listMarketplacePackagesController: new ListMarketplacePackagesController(new ListMarketplacePackagesUseCase(service)),
       getMarketplacePackageController: new GetMarketplacePackageController(new GetMarketplacePackageUseCase(service, campaigns.service)),
       getMarketplaceCoverController: new GetMarketplaceCoverController(new GetMarketplaceCoverUseCase(service)),
@@ -116,6 +124,6 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
  */
 export const marketplaceModule: AppModule = {
   name: "marketplace",
-  dependencies: ["system", "auth", "users", "campaigns", "ruleset", "notifications", "import-export", "media"],
+  dependencies: ["system", "auth", "users", "campaigns", "ruleset", "notifications", "import-export", "media", "assets"],
   register: registerMarketplaceModule,
 };

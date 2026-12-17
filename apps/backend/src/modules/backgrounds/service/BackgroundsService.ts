@@ -564,20 +564,12 @@ export class BackgroundsService {
     db: AppDatabase,
     owner: BackgroundOwner,
   ): Promise<{ editions: number[] | null; campaignRulesetId: string | null; uses2024: boolean }> {
-    let rulesetIds: readonly string[];
-    let campaignRulesetId: string | null = null;
+    const ownsRulesets = await this.assets.namesOwnRulesets(db, owner.campaignId);
+    const campaignRulesetId = ownsRulesets ? null : await this.campaignAccess.findRulesetId(owner.campaignId as string, db);
+    const rulesetIds = ownsRulesets ? await this.assets.ownRulesets(db, owner.assetId) : campaignRulesetId ? [campaignRulesetId] : [];
 
-    if (owner.campaignId !== null) {
-      campaignRulesetId = await this.campaignAccess.findRulesetId(owner.campaignId, db);
-      rulesetIds = campaignRulesetId ? [campaignRulesetId] : [];
-    } else {
-      const own = await this.assets.ownRulesets(db, owner.assetId);
-
-      if (own === null) {
-        return { editions: null, campaignRulesetId, uses2024: true };
-      }
-
-      rulesetIds = own;
+    if (rulesetIds === null) {
+      return { editions: null, campaignRulesetId, uses2024: true };
     }
 
     const years = await this.rulesetEditions.listEditionYears(rulesetIds, db);

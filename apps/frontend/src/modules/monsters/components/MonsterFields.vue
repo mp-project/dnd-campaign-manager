@@ -18,6 +18,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { CHALLENGE_RATING_CODES } from "@/core/rules/vocabulary";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { MonsterHabitat, RevealedSection } from "../api";
 import { MONSTER_HABITATS, MONSTER_KNOWLEDGE_LEVELS, REVEALED_SECTIONS } from "../model";
@@ -31,6 +32,7 @@ const props = defineProps<{
 
 // i18n-dynamic: monsters.habitats.*, monsters.knowledge.*, monsters.sections.*, monsters.editor.knowledgeHints.*, monsters.editor.seen.*
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const format = useFormat();
 const error = (path: string) => props.errors[path] ?? "";
 
@@ -167,7 +169,7 @@ const seen = computed(() => {
       <FormField
         :label="t('monsters.editor.status')"
         name="status"
-        :hint="t('monsters.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('monsters.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

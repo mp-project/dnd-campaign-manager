@@ -394,7 +394,9 @@
     "officialPackage": "Offizielles Paket · {name}",
     "takeOverTitle": "Offizielle Inhalte übernehmen",
     "takeOverText": "Die Kampagne wurde ohne die offiziellen Inhalte ihres Regelwerks angelegt. Übernimm sie jetzt: Du prüfst vorher, was dazukommt, und Gleichnamiges lässt sich überspringen.",
-    "takeOver": "Offizielle Inhalte übernehmen"
+    "takeOver": "Offizielle Inhalte übernehmen",
+    "libraryChanged": "In der Bibliothek geändert",
+    "fromLibrary": "Aus Bibliothek aktualisieren"
   },
   "update": {
     "fromTo": "Update von Version {from} auf {to}.",

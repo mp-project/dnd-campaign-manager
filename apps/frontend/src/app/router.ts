@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw, START_LOCATION } from "vue-router";
 
+import { libraryHistory } from "@/core/campaign/library";
+
 import { frontendModules } from "@/app/modules";
 import type { FrontendModule, RouteArea } from "@/core/modules";
 import BareLayout from "@/layouts/BareLayout.vue";
@@ -75,7 +77,8 @@ function when(ready: () => boolean): Promise<void> {
 }
 
 export const router = createRouter({
-  history: createWebHistory(),
+  // Library pages are campaign pages under `/k/bibliothek`, shown as `/bibliothek/<kind>`.
+  history: libraryHistory(createWebHistory()),
   routes: buildRoutes(frontendModules),
   /**
    * Pages that scroll the window (start page, sign-in, legal pages): a reload and back and forward

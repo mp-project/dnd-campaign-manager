@@ -85,6 +85,15 @@ export class CampaignImportsService {
     /** Whether a data file is one an export writes (read lazily: modules register after this one). */
     private readonly isDataFile: (name: string) => boolean,
     /**
+     * For an import into a library: the rulesets its new rule content names (the file's ruleset when
+     * the app has it, else the library's); undefined for a campaign.
+     */
+    private readonly libraryRulesets: (
+      db: AppDatabase,
+      campaignId: string,
+      ruleset: { code: string; editionYear: number } | null,
+    ) => Promise<string[] | undefined>,
+    /**
      * The official package of a ruleset as it is now, as an import reads it, and how many entries it
      * has: from its workbench, else the global rule content fitting it (`campaignId`: for whom).
      */
@@ -576,7 +585,13 @@ export class CampaignImportsService {
         // Official content comes released to players, an update of it too where it creates content.
         const release =
           official || ((row.contentType === UPDATE_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE) && row.officialReleaseId !== null);
-        const writer = { context: { actorId: user.id, systemRole: user.systemRole }, campaignId, db: this.db, release };
+        const writer = {
+          context: { actorId: user.id, systemRole: user.systemRole },
+          campaignId,
+          db: this.db,
+          release,
+          rulesetIds: campaignId ? await this.libraryRulesets(this.db, campaignId, archive.campaign?.ruleset ?? null) : undefined,
+        };
         const result =
           row.contentType === CAMPAIGN_IMPORT_TYPE || official
             ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })

@@ -7,6 +7,7 @@ import { useAppI18n } from "@/core/i18n";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { bindingOf, checkGrant, grantOf, grantRowOf, type GrantRow } from "@/modules/features/grants";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { createFeat, type CreateFeatBody, type FeatCategory, type FullFeat, updateFeat, type UpdateFeatBody } from "./api";
 import { checkPrerequisites, type GroupForm, groupOf, prerequisitesOf } from "./featPrerequisites";
@@ -85,6 +86,8 @@ export type FeatForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   category: FeatCategory;
   minimumCharacterLevel: string;
   prerequisiteCheckMode: FullFeat["prerequisiteCheckMode"];
@@ -123,6 +126,7 @@ function formOf(feat: FullFeat): FeatForm {
     summary: feat.summary ?? "",
     status: feat.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: feat.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(feat),
     category: feat.category,
     minimumCharacterLevel: text(feat.minimumCharacterLevel),
     prerequisiteCheckMode: feat.prerequisiteCheckMode,
@@ -153,6 +157,7 @@ export function blankForm(): FeatForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     category: "GENERAL",
     minimumCharacterLevel: "",
     prerequisiteCheckMode: "ON_ACQUISITION",
@@ -178,6 +183,7 @@ function valuesOf(form: FeatForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     category: form.category,
     minimumCharacterLevel: numberOf(form.minimumCharacterLevel),
     prerequisiteCheckMode: form.prerequisiteCheckMode,
@@ -353,12 +359,13 @@ export function useFeatEditing(options: {
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createFeat>) => createFeat(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateFeat>) => updateFeat(...args) });
 
   const editing = useVersionedForm<FeatForm>({
     stored: () => (options.feat.value ? formOf(options.feat.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -465,7 +472,7 @@ export function useFeatEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateFeatBody,
           ])) as unknown as FullFeat;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateFeatBody])) as unknown as FullFeat;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateFeatBody])) as unknown as FullFeat;
       },
       {
         messageOf,

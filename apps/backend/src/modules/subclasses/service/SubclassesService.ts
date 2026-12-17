@@ -514,7 +514,9 @@ export class SubclassesService {
 
     const inherit = input.rulesetPolicy === undefined;
     const classRulesets =
-      inherit && params.campaignId === null && base.asset.rulesetPolicy === "RESTRICTED"
+      inherit &&
+      base.asset.rulesetPolicy === "RESTRICTED" &&
+      (await this.assets.namesOwnRulesets(scope.tx, params.campaignId))
         ? ((await this.assets.ownRulesets(scope.tx, base.asset.id)) ?? [])
         : undefined;
     const rulesetIds = input.rulesetIds ?? classRulesets;
@@ -912,11 +914,11 @@ export class SubclassesService {
       return issues;
     }
 
-    if (found.subclass.campaignId === null) {
-      if (found.asset.status === "ACTIVE" && classAsset.status !== "ACTIVE") {
-        add("An active global subclass needs an active class");
-      }
+    if (found.subclass.campaignId === null && found.asset.status === "ACTIVE" && classAsset.status !== "ACTIVE") {
+      add("An active global subclass needs an active class");
+    }
 
+    if (await this.assets.namesOwnRulesets(db, found.subclass.campaignId)) {
       const classRulesets = check.rulesets;
 
       if (

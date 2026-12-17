@@ -20,7 +20,7 @@ function useReasonText(reasons: ReadonlySet<string>) {
 
 /** What to tell when adopting or reporting a package fails: the reason of a 409, else the general text. */
 export function useMarketplaceErrorText() {
-  return useReasonText(new Set(["packageKind", "alreadyReported", "ownPackage", "importRunning"]));
+  return useReasonText(new Set(["packageKind", "alreadyReported", "ownPackage", "importRunning", "rulesetMismatch", "contentUnavailable"]));
 }
 
 /** What to tell when submitting a package or withdrawing one fails. */

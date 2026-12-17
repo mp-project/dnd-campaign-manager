@@ -35,6 +35,7 @@ import { useReputationSection } from "@/modules/reputation/subject";
 import MembershipsField from "@/modules/factions/components/MembershipsField.vue";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { FullNpc } from "../api";
 import NpcFields from "../components/NpcFields.vue";
@@ -59,6 +60,7 @@ type Section =
   | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -83,6 +85,7 @@ const section = ref<Section>("basics");
 const historySection = useHistorySection();
 /** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
 const reputationSection = useReputationSection(() => (npc.value ? { assetId: npc.value.assetId, type: "NPC" as const } : null));
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("npcs.editor.sections.basics"), icon: "orig-info" as const, description: t("npcs.editor.sections.basicsHint") },
   { id: "visibility", label: t("npcs.editor.sections.visibility"), icon: "ui-eye" as const, description: t("npcs.editor.sections.visibilityHint") },
@@ -127,7 +130,7 @@ const sections = computed(() => [
   ...reputationSection.value,
   { id: "links", label: t("npcs.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("npcs.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-npcs", params: { campaign: segment.value ?? "" }, query: route.query }));
 
 async function save(): Promise<void> {

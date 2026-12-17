@@ -8,6 +8,7 @@ import { useAppI18n } from "@/core/i18n";
 import { numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { checkGrant, grantOf, grantRowOf, type GrantRow, plainBindingOf } from "@/modules/features/grants";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import {
   createBackground,
@@ -60,6 +61,8 @@ export type BackgroundForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   customizationMode: FullBackground["customizationMode"];
   abilities: AbilitiesForm;
   proficiencyGrants: ProficiencyRow[];
@@ -77,6 +80,7 @@ function formOf(background: FullBackground): BackgroundForm {
     summary: background.summary ?? "",
     status: background.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: background.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(background),
     customizationMode: background.customizationMode,
     abilities: abilitiesOf(background.abilityRule),
     ...rowsOf(background),
@@ -95,6 +99,7 @@ export function blankForm(edition: number | null): BackgroundForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     customizationMode: "FIXED",
     abilities: { mode: edition !== null && edition >= EDITION_2024 ? "CHOOSE_2024" : "NONE", increases: [], allowed: ["", "", ""] },
     proficiencyGrants: [],
@@ -114,6 +119,7 @@ function valuesOf(form: BackgroundForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     customizationMode: form.customizationMode,
     abilityRule: abilityRuleOf(form.abilities),
     proficiencyGrants: form.proficiencyGrants.map(proficiencyOf),
@@ -266,12 +272,13 @@ export function useBackgroundEditing(options: {
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createBackground>) => createBackground(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateBackground>) => updateBackground(...args) });
 
   const editing = useVersionedForm<BackgroundForm>({
     stored: () => (options.background.value ? formOf(options.background.value) : null),
-    blank: () => blankForm(options.edition.value),
+    blank: () => ({ ...blankForm(options.edition.value), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -389,7 +396,7 @@ export function useBackgroundEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateBackgroundBody,
           ])) as unknown as FullBackground;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateBackgroundBody])) as unknown as FullBackground;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateBackgroundBody])) as unknown as FullBackground;
       },
       {
         messageOf,

@@ -72,3 +72,13 @@ export async function listCampaignImages(campaignId: string): Promise<CampaignIm
 
   return answer.data.filter((file): file is CampaignImage => file.view === "FULL");
 }
+
+/** Copies library content (or a library entry's content) into the campaign; `PREPARING` while its entry is built. */
+export function copyFromLibrary(campaignId: string, body: { assetIds: string[] } | { packageId: string }) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/marketplace/library-copies", { params: { path: { campaignId } }, body }));
+}
+
+/** Copies campaign content into the account's library: an import there. */
+export function saveToLibrary(campaignId: string, assetIds: string[]) {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/marketplace/library-saves", { params: { path: { campaignId } }, body: { assetIds } }));
+}

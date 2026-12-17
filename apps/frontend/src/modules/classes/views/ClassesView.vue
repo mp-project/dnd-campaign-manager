@@ -45,6 +45,7 @@ import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { archiveClass, type CastingType, type ClassCatalogFilter, type ClassListItem, forkClass, type HitDie, restoreClass, setClassReleased } from "../api";
 import { useClassFormat } from "../format";
@@ -52,6 +53,8 @@ import { CASTING_TONE, CASTING_TYPES, HIT_DICE } from "../model";
 import { classesQuery } from "../queries";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const format = useClassFormat();
 const rules = useRuleLabels();
@@ -207,7 +210,7 @@ function menu(item: ClassListItem): DropdownItem[] {
   return [
     ...head,
     ...(can("classes.update") ? [{ label: t("classes.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }] : []),
-    ...(can("classes.update")
+    ...(can("classes.update") && !inLibrary()
       ? [
           item.releasedToPlayers
             ? { label: t("classes.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }

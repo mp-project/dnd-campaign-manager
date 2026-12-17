@@ -156,6 +156,12 @@ const marketplace = {
     subject: "marketplacePackage",
     schema: z.object({ id, versionId: id, importId: id, intoCampaign: z.boolean() }),
   }),
+  savedToLibrary: defineLogEvent({
+    type: "campaignImport.savedToLibrary",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({ id, assets: z.number().int() }),
+  }),
 };
 
 /** A campaign deleted for good: with its history gone, this line is what remains of it. */

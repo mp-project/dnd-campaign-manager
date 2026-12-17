@@ -106,7 +106,8 @@
     "labelTaken": "The package has this version already.",
     "contentUnavailable": "Some content can't go into a package.",
     "coverUnavailable": "The picture isn't ready yet. Wait a moment or choose another one.",
-    "campaignImportRunning": "You are already taking over a campaign. Finish or discard that import on the dashboard first."
+    "campaignImportRunning": "You are already taking over a campaign. Finish or discard that import on the dashboard first.",
+    "rulesetMismatch": "Some content names other rulesets than the campaign. Add the campaign's ruleset to the content in the library."
   },
   "publish": {
     "open": "Publish package",
@@ -196,7 +197,8 @@
       "list": "Content of the campaign",
       "empty": "No matching content in this campaign.",
       "more": "Showing the first {count}. Search or choose a kind to find more."
-    }
+    },
+    "fromLibrary": "My library"
   },
   "own": {
     "usage": "Published packages",
@@ -231,11 +233,11 @@
   "library": {
     "nav": "Library",
     "title": "My library",
-    "subtitle": "What you saved from your campaigns and published in the marketplace.",
+    "subtitle": "Your own content, saved bundles and what you published in the marketplace.",
     "open": "Save to library",
     "menu": "Save to library",
     "usage": "Your account's storage",
-    "empty": "Your library is empty so far. Save content from a campaign to reuse it in other campaigns.",
+    "empty": "You have no bundles yet. Put content of your library together in a bundle to take it into campaigns as one.",
     "view": "View and take over",
     "newVersion": "Save a new version",
     "publish": "Publish in the marketplace",
@@ -243,12 +245,12 @@
     "removeTitle": "Remove from the library?",
     "removeText": "“{name}” is deleted for good with every version and frees its storage. Campaigns that took the entry over keep their copies but get no more updates.",
     "removedToast": "“{name}” was deleted.",
-    "drawerTitle": "Save to library",
+    "drawerTitle": "Save bundle",
     "versionTitle": "New version: {name}",
     "save": "Save",
     "saved": "“{name}” is being saved to your library.",
     "savedVersion": "The new version of “{name}” is being saved. Campaigns holding an older version are offered it as an update.",
-    "saveNote": "The content is frozen as it is now. Only you see the entry; it isn't reviewed. Later changes in the campaign come with a new version.",
+    "saveNote": "The bundle keeps the chosen content as it is now. Only you see it; it isn't reviewed. If you take it into a campaign after changing content of the library, it is saved anew on the way.",
     "savedVersionBadge": "Saved",
     "inLibrary": "In your library",
     "forCampaign": "Choose an entry to take it into “{name}”.",
@@ -258,9 +260,29 @@
     },
     "summaryHint": "A sentence to recognise the entry by in your library, at most 200 characters.",
     "savedAt": "saved {date}",
-    "sectionLibrary": "Library",
-    "sectionLibraryHint": "Only you see these entries and take them into other campaigns.",
-    "usageLibrary": "of which library: {size}"
+    "sectionLibrary": "Bundles",
+    "sectionLibraryHint": "Content of your library or whole campaigns, saved together. Only you see them and take them into campaigns.",
+    "usageLibrary": "of which library: {size}",
+    "contents": {
+      "title": "Own content",
+      "subtitle": "Content you write apart from any campaign. Only you see it; each piece names the rulesets it fits."
+    },
+    "createBundle": "Create bundle"
   },
-  "official": "Official"
+  "official": "Official",
+  "libraryCopy": {
+    "menu": "Copy into campaign",
+    "toCampaignTitle": "Copy “{name}” into a campaign",
+    "fromLibraryTitle": "From your library into “{name}”",
+    "toCampaignText": "Choose the campaign the content is copied into. What it names comes along.",
+    "fromLibraryText": "Choose content of your library. What it names comes along.",
+    "search": "Search library …",
+    "contents": "Content",
+    "empty": "Your library holds nothing of this kind yet.",
+    "nothingChosen": "Choose at least one piece of content.",
+    "note": "The campaign gets a copy. If you change the content in the library later, the campaign offers you an update under Settings › Data.",
+    "preparing": "Preparing the content for the campaign …",
+    "timeout": "Preparing takes longer than expected. Try again in a moment.",
+    "start": "Copy"
+  }
 }

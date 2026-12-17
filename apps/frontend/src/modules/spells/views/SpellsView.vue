@@ -49,8 +49,11 @@ import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("SPELL");
@@ -236,7 +239,7 @@ function menu(spell: SpellListItem): DropdownItem[] {
   return [
     ...head,
     ...(can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
-    ...(can("spells.update")
+    ...(can("spells.update") && !inLibrary()
       ? [
           spell.releasedToPlayers
             ? { label: t("spells.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(spell, false, id) }

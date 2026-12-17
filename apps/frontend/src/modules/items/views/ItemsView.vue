@@ -7,7 +7,7 @@
  * read. A row opens the item dialog (`…/:item`). Search and filters ask the server.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -33,6 +33,7 @@ import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -43,12 +44,14 @@ import { archiveItem, forkItem, type ItemCatalogFilter, type ItemListItem, resto
 import { useItemFormat } from "../format";
 import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
 import { itemsQuery } from "../queries";
+import { rulesetsQuery } from "@/modules/campaigns/queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
+const { list: formatList } = useFormat();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("ITEM");
@@ -61,6 +64,11 @@ const format = useItemFormat();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const player = computed(() => route.meta.area === "player");
+/** The account's library: nobody plays there, so no release to players; items name their rulesets. */
+const library = computed(() => campaign.value?.kind === "LIBRARY");
+const rulesets = useQuery({ ...rulesetsQuery, enabled: library });
+const rulesetNames = (ids: readonly string[]) =>
+  ids.map((id) => rulesets.data.value?.data.find((ruleset) => ruleset.id === id)?.name ?? "").filter(Boolean);
 const writable = computed(() => !player.value && !campaign.value?.readOnly);
 
 const term = ref("");
@@ -117,7 +125,11 @@ const columns = computed<TableColumn[]>(() => [
   // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
   { key: "attunement", label: t("items.columns.attunement"), class: "hidden 2xl:table-cell" },
   { key: "cost", label: t("items.columns.cost") },
-  ...(player.value ? [] : [{ key: "visibility", label: t("items.columns.visibility") }]),
+  ...(library.value
+    ? [{ key: "rulesets", label: t("items.columns.rulesets") }]
+    : player.value
+      ? []
+      : [{ key: "visibility", label: t("items.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -214,7 +226,7 @@ function menu(item: ItemListItem): DropdownItem[] {
     ...(can("items.update")
       ? [{ label: t("items.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }]
       : []),
-    ...(can("items.update")
+    ...(can("items.update") && !library.value
       ? [
           item.releasedToPlayers
             ? { label: t("items.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }
@@ -253,7 +265,7 @@ const importMenu = useImportMenu("items");
     v-bind="importMenu"
     :title="t('items.title')"
     icon="nav-gegenstaende"
-    :subtitle="player ? t('items.playerSubtitle') : t('items.subtitle')"
+    :subtitle="library ? t('items.librarySubtitle') : player ? t('items.playerSubtitle') : t('items.subtitle')"
     :breadcrumb="breadcrumb"
     :create-label="writable && can('items.create') ? t('items.create') : undefined"
     :create-to="{ name: 'campaign-items-new', params, query: route.query }"
@@ -294,7 +306,7 @@ const importMenu = useImportMenu("items");
       :columns="columns"
       :rows="rows"
       :row-to="viewRoute"
-      :caption="t('items.caption')"
+      :caption="library ? t('items.libraryCaption') : t('items.caption')"
       :loading="items.isPending.value"
     >
       <template #cell-name="{ row }">
@@ -377,6 +389,20 @@ const importMenu = useImportMenu("items");
           v-else
           class="text-ink-3"
         >–</span>
+      </template>
+      <template #cell-rulesets="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <span class="text-[0.8125rem] text-ink-2">{{
+            row.rulesetPolicy === "NEUTRAL" ? t("items.rulesets.neutral") : formatList(rulesetNames(row.rulesetIds))
+          }}</span>
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
+        </div>
       </template>
       <template #cell-visibility="{ row }">
         <div

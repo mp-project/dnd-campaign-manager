@@ -17,6 +17,7 @@ const packageLetter = defineAsyncComponent(() => import("./components/PackageLet
  */
 export const marketplaceModule = defineFrontendModule({
   name: "marketplace",
+  shell: { surface: defineAsyncComponent(() => import("./components/LibraryCopyHost.vue")) },
   letters: ["MARKETPLACE_APPROVED", "MARKETPLACE_REJECTED", "MARKETPLACE_LOCKED"].map((kind) => ({ kind, component: packageLetter })),
   routes: {
     account: [

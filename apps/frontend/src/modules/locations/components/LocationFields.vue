@@ -17,6 +17,7 @@ import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { LocationListItem } from "../api";
 import type { LocationErrors, LocationForm } from "../locationEditing";
@@ -37,6 +38,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 
 // i18n-dynamic: locations.types.*, locations.accessibility.*, locations.conditions.*, locations.editor.accessHint.*
 const typeOptions = computed(() =>
@@ -143,7 +145,7 @@ const conditionOptions = computed(() => LOCATION_CONDITIONS.map((value) => ({ va
       <FormField
         :label="t('locations.editor.status')"
         name="status"
-        :hint="t('locations.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('locations.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

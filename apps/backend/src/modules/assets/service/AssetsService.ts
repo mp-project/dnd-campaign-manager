@@ -384,7 +384,9 @@ export class AssetsService {
       references.map((reference) => reference.assetId),
       db,
     );
-    const ownRulesets = owner.campaignId === null ? await this.ownRulesets(db, owner.assetId) : null;
+    // Global and library content may only refer to content valid wherever it is valid.
+    const checksRulesets = await this.namesOwnRulesets(db, owner.campaignId);
+    const ownRulesets = checksRulesets ? await this.ownRulesets(db, owner.assetId) : null;
 
     for (const reference of references) {
       const target = referenced.get(reference.assetId);
@@ -410,13 +412,10 @@ export class AssetsService {
         continue;
       }
 
-      if (owner.campaignId === null) {
-        if (target.scope !== "SYSTEM" || target.status !== "ACTIVE") {
-          report("Global content can only refer to active global assets");
-        } else if (!(await this.coversRulesets(db, target, ownRulesets))) {
-          report("The asset is not available for all rulesets of the referring content");
-        }
-
+      if (owner.campaignId === null && (target.scope !== "SYSTEM" || target.status !== "ACTIVE")) {
+        report("Global content can only refer to active global assets");
+      } else if (checksRulesets && !(await this.coversRulesets(db, target, ownRulesets))) {
+        report("The asset is not available for all rulesets of the referring content");
       }
     }
 
@@ -435,6 +434,60 @@ export class AssetsService {
     filter: { campaignId?: string | undefined } = {},
   ): Promise<{ source: AssetRow; reference: StoredAssetReference }[]> {
     return this.repository.listReferencing(db, targetAssetId, filter);
+  }
+
+  /**
+   * Whether content of this owner names its own rulesets: global content and the content of a
+   * library; a campaign's content always uses the campaign's ruleset.
+   */
+  async namesOwnRulesets(db: AppDatabase, campaignId: string | null): Promise<boolean> {
+    return campaignId === null || (await this.campaignAccess.findKind(campaignId, db)) === "LIBRARY";
+  }
+
+  /**
+   * The rulesets content is used with: the campaign's for a campaign's content, its own for global
+   * and library content (null: neutral, every ruleset).
+   */
+  async rulesetsOfContent(db: AppDatabase, owner: { campaignId: string | null; assetId: string }): Promise<string[] | null> {
+    if (!(await this.namesOwnRulesets(db, owner.campaignId))) {
+      const rulesetId = await this.campaignAccess.findRulesetId(owner.campaignId as string, db);
+      return rulesetId ? [rulesetId] : [];
+    }
+
+    return this.ownRulesets(db, owner.assetId);
+  }
+
+  /** `rulesetsOfContent` for many owners at once, by asset id. */
+  async rulesetsOfContents(
+    db: AppDatabase,
+    owners: readonly { campaignId: string | null; assetId: string }[],
+  ): Promise<Map<string, string[] | null>> {
+    const campaignIds = [...new Set(owners.flatMap((owner) => (owner.campaignId === null ? [] : [owner.campaignId])))];
+    const kinds = new Map(
+      await Promise.all(campaignIds.map(async (id) => [id, await this.campaignAccess.findKind(id, db)] as const)),
+    );
+    const campaignRulesets = await this.campaignAccess.findRulesetIds(
+      campaignIds.filter((id) => kinds.get(id) !== "LIBRARY"),
+      db,
+    );
+    const own = owners.filter((owner) => owner.campaignId === null || kinds.get(owner.campaignId) === "LIBRARY");
+    const ownAssets = await this.findMany(own.map((owner) => owner.assetId), db);
+    const ownRulesets = await this.listRulesetIds(db, own.map((owner) => owner.assetId));
+    const result = new Map<string, string[] | null>();
+
+    for (const owner of owners) {
+      if (owner.campaignId !== null && kinds.get(owner.campaignId) !== "LIBRARY") {
+        const rulesetId = campaignRulesets.get(owner.campaignId);
+        result.set(owner.assetId, rulesetId ? [rulesetId] : []);
+      } else {
+        result.set(
+          owner.assetId,
+          ownAssets.get(owner.assetId)?.rulesetPolicy === "NEUTRAL" ? null : (ownRulesets.get(owner.assetId) ?? []),
+        );
+      }
+    }
+
+    return result;
   }
 
   /** Rulesets of an asset; null for a neutral one, which fits every ruleset. */

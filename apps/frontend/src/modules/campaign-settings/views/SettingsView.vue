@@ -19,7 +19,8 @@ provideUnsavedMarks();
 const { campaign } = useCurrentCampaign();
 const { can } = useCan();
 
-const inWorkbench = computed(() => campaign.value?.kind === "WORKBENCH");
+/** A workbench keeps official content and a library the account's own: neither plays a game. */
+const inWorkbench = computed(() => campaign.value?.kind === "WORKBENCH" || campaign.value?.kind === "LIBRARY");
 
 /** Editors reach only the data tab; the others are the game master's. A workbench keeps official content, no game: only data. */
 const tabs = computed<TabItem[]>(() => [

@@ -19,6 +19,7 @@ import { useAppI18n, useGlossary } from "@/core/i18n";
 import type { LocationListItem } from "@/modules/locations/api";
 import { toTree } from "@/modules/locations/model";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { NPC_ATTITUDES, NPC_LIFE_STATUSES, NPC_ROLES } from "../model";
 import type { NpcErrors, NpcForm, SpeciesSource } from "../npcEditing";
@@ -37,6 +38,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const { term: glossary } = useGlossary();
 const edition = useCampaignEdition();
 const speciesLabel = computed(() => glossary("species", edition.value));
@@ -143,7 +145,7 @@ const placeOptions = computed(() => {
       <FormField
         :label="t('npcs.editor.status')"
         name="status"
-        :hint="t('npcs.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('npcs.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

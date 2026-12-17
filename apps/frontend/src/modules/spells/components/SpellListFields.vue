@@ -11,6 +11,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import type { SpellListErrors, SpellListForm } from "../spellListEditing";
 
@@ -18,6 +20,7 @@ const form = defineModel<SpellListForm>("form", { required: true });
 defineProps<{ errors: SpellListErrors; part: "basics" | "text" }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },
   { value: "DRAFT" as const, label: t("common.status.DRAFT") },
@@ -60,7 +63,7 @@ const statusOptions = computed(() => [
       <FormField
         :label="t('spells.editor.status')"
         name="status"
-        :hint="t('spells.lists.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('spells.lists.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -68,7 +71,9 @@ const statusOptions = computed(() => [
           :label="t('spells.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('spells.editor.release')"
         :description="t('spells.lists.releaseHint')"

@@ -191,7 +191,8 @@
     "discoveries": "Entdeckungen",
     "game": "Spiel",
     "content": "Inhalte",
-    "more": "Mehr"
+    "more": "Mehr",
+    "library": "Bibliothek"
   },
   "shell": {
     "toHome": "Questaria – zur Startseite",
@@ -220,7 +221,8 @@
     "signOut": "Abmelden",
     "signOutEverywhere": "Überall abmelden",
     "cookieSettings": "Cookie-Einstellungen",
-    "breadcrumb": "Brotkrumen"
+    "breadcrumb": "Brotkrumen",
+    "libraryHint": "Deine eigenen Inhalte"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

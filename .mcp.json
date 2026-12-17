@@ -25,6 +25,19 @@
         "--output-dir",
         ".playwright-mcp/user2"
       ]
+    },
+    "playwright-admin": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--isolated",
+        "--storage-state",
+        ".auth/admin.json",
+        "--output-dir",
+        ".playwright-mcp/admin"
+      ]
     }
   }
 }

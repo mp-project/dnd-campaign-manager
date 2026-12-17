@@ -1,3 +1,4 @@
+import { track } from "@/core/telemetry/analytics";
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
@@ -101,6 +102,7 @@ export const usePinnedContent = defineStore("pinnedContent", () => {
     if (peekKey !== undefined) closeContentPeek(peekKey);
     const present = windows.value.find((entry) => entry.assetId === content.assetId);
     if (present) return restore(present.key);
+    track("content_pin", { track_detail: content.assetType });
     collapsed.value = false;
     windows.value.push(windowOf({ assetId: content.assetId, assetType: content.assetType, facet: content.facet ?? null }));
     if (windows.value.length > MAX_PINNED) {

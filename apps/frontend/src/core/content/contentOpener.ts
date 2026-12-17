@@ -1,3 +1,4 @@
+import { track } from "@/core/telemetry/analytics";
 import { toRefSegment } from "@dnd/contracts";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 
@@ -40,6 +41,7 @@ export function useContentOpener() {
     if (chain.value.includes(asset.id)) return;
     const kind = kindOf(asset);
     if (kind?.view && campaignId.value) {
+      track("content_open", { track_id: "peek", track_detail: asset.assetType });
       openContentPeek({
         campaignId: campaignId.value,
         assetId: asset.id,
@@ -50,7 +52,9 @@ export function useContentOpener() {
       return;
     }
     const to = routeOf(asset);
-    if (to) void router.push(to);
+    if (!to) return;
+    track("content_open", { track_id: "page", track_detail: asset.assetType });
+    void router.push(to);
   }
 
   return { routeOf, canOpen, open, kindOf };

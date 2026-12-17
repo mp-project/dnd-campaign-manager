@@ -6,6 +6,7 @@
  * campaigns. Arrow keys move, Enter opens, Esc closes. Inside a campaign also its content of the
  * kinds the modules name (`content` in `defineFrontendModule`), as the viewer may read it.
  */
+import { track } from "@/core/telemetry/analytics";
 import { toRefSegment } from "@dnd/contracts";
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -203,12 +204,14 @@ watch(term, () => {
 watch(
   () => store.open,
   (open) => {
-    if (!open) term.value = "";
+    if (open) track("search_open");
+    else term.value = "";
   },
 );
 
 async function choose(item: Item | undefined): Promise<void> {
   if (!item) return;
+  track("search_choose", { track_detail: item.group });
   store.open = false;
   await router.push(item.to);
 }

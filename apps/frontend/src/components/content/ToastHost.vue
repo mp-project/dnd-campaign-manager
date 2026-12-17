@@ -80,6 +80,7 @@ onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
             v-if="toast.action"
             variant="outline-gold"
             size="sm"
+            data-track="toast.action"
             @click="act(toast)"
           >
             {{ toast.action.label }}

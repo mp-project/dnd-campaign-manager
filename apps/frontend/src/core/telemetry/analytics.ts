@@ -18,6 +18,10 @@
  * - `form_start` (first focus), `form_submit` and, from the page, `form_success`, `form_invalid`
  *   and `form_error` for every `<form data-track="…">`. What was typed never leaves the browser.
  * Middle clicks on marked links count as clicks too.
+ * - `api_action` for every writing API request (`trackApiAction`): `operation` is the method and the
+ *   route's pattern (`POST /campaigns/{campaignId}/locations`), never an id or a value; `outcome`
+ *   `success` or `error` with the API's `error_code`. Requests that only read (lookups, previews,
+ *   checks) and upload parts don't count.
  * - `track(event, params)` for anything else a page reports.
  */
 import { nextTick } from "vue";
@@ -49,7 +53,7 @@ const GTM_SCRIPT = "https://www.googletagmanager.com/gtm.js";
  * The parameters of the app's events. GTM keeps every key of the data layer until it is set again,
  * so each event clears the ones it doesn't carry.
  */
-const EVENT_KEYS = ["track_id", "track_detail", "link_url", "outbound", "form_id", "error_code"] as const;
+const EVENT_KEYS = ["track_id", "track_detail", "link_url", "outbound", "form_id", "error_code", "operation", "outcome"] as const;
 
 /** The cookies Google Analytics sets (`_ga`, `_ga_<container>`, older `_gid`, `_gat…`). */
 const GOOGLE_COOKIE = /^_(ga|gid|gat)(_|$)/;
@@ -59,6 +63,8 @@ export type PageContext = {
   page_referrer: string | undefined;
   page_title: string;
   page_path: string;
+  /** The route's pattern (`/k/:campaign/welt/orte/:location`): the same for every campaign, for paths. */
+  page_pattern: string;
   page_name: string;
   page_type: "public" | "app";
   language: string | undefined;
@@ -99,6 +105,23 @@ export function trackFormResult(formId: string, result: "success" | "invalid" | 
   track(`form_${result}`, { form_id: formId, error_code: errorCode });
 }
 
+/** Writing requests that only read or check (POST for a body or many ids), and upload parts. */
+const READING_REQUEST =
+  /\/(lookup|covers|preview|resolve|validate|content-origins|selection|selection-check|eligibility-check|search)$|\/media\/links$|\/parts\/\{partNumber\}$/;
+
+/**
+ * Reports a finished writing API request by its route pattern (`schemaPath` of the OpenAPI client,
+ * without `/api/v1`); `errorCode` the API's code when it was refused, `NETWORK_ERROR` without answer.
+ */
+export function trackApiAction(method: string, schemaPath: string, errorCode?: string): void {
+  if (method === "GET" || method === "HEAD" || READING_REQUEST.test(schemaPath)) return;
+  track("api_action", {
+    operation: `${method} ${schemaPath.replace(/^\/api\/v1/, "")}`,
+    outcome: errorCode ? "error" : "success",
+    error_code: errorCode,
+  });
+}
+
 function routeName(route: RouteLocationNormalized): string {
   const name = route.meta.localizedName ?? route.name;
   return typeof name === "string" ? name : (route.matched.at(-1)?.path ?? "unknown");
@@ -125,6 +148,7 @@ function pageContextOf(route: RouteLocationNormalized, previous: PageContext | n
     page_referrer: referrerOf(previous),
     page_title: isPublic ? document.title : name,
     page_path: path,
+    page_pattern: route.matched.at(-1)?.path ?? path,
     page_name: name,
     page_type: isPublic ? "public" : "app",
     language: document.documentElement.lang || undefined,

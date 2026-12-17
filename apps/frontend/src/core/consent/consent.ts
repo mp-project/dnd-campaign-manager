@@ -91,12 +91,14 @@ function isControlledBrowser(): boolean {
 export function startConsent(locale: string): void {
   if (isControlledBrowser()) return;
 
-  const id = cookiebotId();
-
-  if (!id) {
-    if (import.meta.env.DEV && import.meta.env.VITE_DEV_CONSENT === "statistics") decide(true);
+  // Cookiebot refuses local hosts, so a development consent stands in for it, configured or not.
+  if (import.meta.env.DEV && import.meta.env.VITE_DEV_CONSENT === "statistics") {
+    decide(true);
     return;
   }
+
+  const id = cookiebotId();
+  if (!id) return;
 
   if (document.getElementById("Cookiebot")) return;
 

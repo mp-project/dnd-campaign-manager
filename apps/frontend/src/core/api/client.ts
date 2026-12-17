@@ -4,6 +4,7 @@ import { createAuthFetch, type SessionExpiredListener, type SessionTokenSource }
 import { networkError, toApiError } from "@/core/api/errors";
 import { sessionToken } from "@/core/auth/clerk";
 import { supportEditHeaders } from "@/core/campaign/supportEdit";
+import { trackApiAction } from "@/core/telemetry/analytics";
 import type { operations, paths } from "@/core/api/generated/schema";
 
 /**
@@ -56,10 +57,28 @@ export function createApiClient(options: {
     ...(options.headers ? { headers: options.headers } : {}),
   });
 
-  return createClient<paths>({
+  const client = createClient<paths>({
     baseUrl: apiOrigin(options.apiBaseUrl),
     fetch: authFetch,
   });
+  client.use({
+    async onResponse({ request, response, schemaPath }) {
+      if (response.ok) {
+        trackApiAction(request.method, schemaPath);
+        return;
+      }
+      // The code is in the body, which the caller still reads: a copy is read here.
+      const body: unknown = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      trackApiAction(request.method, schemaPath, toApiError(response, body).code);
+    },
+    onError({ request, schemaPath }) {
+      trackApiAction(request.method, schemaPath, "NETWORK_ERROR");
+    },
+  });
+  return client;
 }
 
 export const api: ApiClient = createApiClient({

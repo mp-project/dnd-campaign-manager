@@ -4,6 +4,8 @@
  * - `to` renders a RouterLink, `as="a"` (+ href) a link, `as="span"` a non-clickable marker.
  * - `icon` / `iconRight`: the icon size follows the button size; `iconSize` only for exceptions.
  * - `bare`: slot content without wrapper (partial labels, counters, own icons).
+ * - Analytics: a button without its own `data-track` reports as `button.<icon>` (same icon = same
+ *   function), else `button.<variant>`; the page it was on comes with every event.
  * - `loading`: its action runs. A spinner takes the icon's place, the button stays fully visible
  *   (unlike `disabled`) and keeps focus, is `aria-busy`, and ignores clicks (also as submit button).
  * Icon-only buttons use IconButton, closing uses CloseButton.
@@ -50,6 +52,7 @@ const attrs = useAttrs();
 const passed = computed(() => {
   return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== "onClick"));
 });
+const track = computed(() => `button.${props.icon ?? props.variant}`);
 function onClick(event: MouseEvent): void {
   if (props.loading) {
     // Also keeps a submit button from submitting its form again.
@@ -72,6 +75,7 @@ function onClick(event: MouseEvent): void {
     :title="iconOnly ? label : undefined"
     :aria-busy="loading || undefined"
     :data-loading="loading || undefined"
+    :data-track="track"
     v-bind="passed"
     @click="onClick"
   >

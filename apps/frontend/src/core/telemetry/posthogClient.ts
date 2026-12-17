@@ -61,6 +61,8 @@ export function scrubEvent(result: CaptureResult | null, page: PageContext | nul
     else delete properties.title;
   }
   if ("$heatmap_data" in properties) properties.$heatmap_data = scrubHeatmap(properties.$heatmap_data);
+  // Every event of a page names its pattern, so paths and funnels count it alike for every campaign.
+  if ("$pathname" in properties && page) properties.$pathname = page.page_pattern;
 
   return {
     ...result,
@@ -121,7 +123,7 @@ export function startPostHogClient(options: PostHogClientOptions): PostHogClient
         posthog.capture("$pageview", {
           ...pageProperties,
           $current_url: context.page_location,
-          $pathname: context.page_path,
+          $pathname: context.page_pattern,
           $referrer: context.page_referrer,
           title: context.page_title,
         });

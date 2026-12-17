@@ -229,6 +229,7 @@ onBeforeUnmount(() => {
               :icon-size="26"
               :label="t('common.editor.close')"
               class="ml-auto shrink-0"
+              data-track="editor.close"
               :disabled="busy"
               @click="close"
             />
@@ -251,6 +252,8 @@ onBeforeUnmount(() => {
                 type="button"
                 role="tab"
                 :aria-selected="active === section.id"
+                data-track="editor.section"
+                :data-track-detail="section.id"
                 class="min-h-11 shrink-0 rounded-control px-4 whitespace-nowrap"
                 :class="active === section.id ? 'bg-primary text-parchment-card' : 'text-ink'"
                 @click="active = section.id"
@@ -277,6 +280,8 @@ onBeforeUnmount(() => {
                     class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-[0.96875rem] leading-tight"
                     :class="active === section.id ? 'bg-primary text-parchment-card shadow-primary' : 'text-ink hover:bg-parchment-sunk'"
                     :aria-current="active === section.id ? 'step' : undefined"
+                    data-track="editor.section"
+                    :data-track-detail="section.id"
                     @click="active = section.id"
                   >
                     <Icon
@@ -330,6 +335,7 @@ onBeforeUnmount(() => {
             <template v-else>
               <BaseButton
                 class="shrink-0 md:min-w-36"
+                data-track="editor.discard"
                 :disabled="busy"
                 @click="close"
               >
@@ -341,6 +347,7 @@ onBeforeUnmount(() => {
                 icon="aktion-speichern"
                 :icon-size="22"
                 class="min-w-0 flex-1 md:flex-none"
+                data-track="editor.save"
                 :loading="busy"
                 :disabled="!ready"
                 @click="emit('save')"

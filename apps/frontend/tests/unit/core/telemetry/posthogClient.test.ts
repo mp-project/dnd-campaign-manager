@@ -11,6 +11,7 @@ const appPage: PageContext = {
   page_referrer: undefined,
   page_title: "campaign-overview",
   page_path: `/k/${SHORT_ID}`,
+  page_pattern: "/k/:campaign",
   page_name: "campaign-overview",
   page_type: "app",
   language: "de",
@@ -36,7 +37,7 @@ describe("PostHog privacy", () => {
     expect(scrubbed?.properties).toEqual({
       $current_url: `https://app.example.de/k/${SHORT_ID}`,
       $referrer: "https://app.example.de/login",
-      $pathname: `/k/${SHORT_ID}`,
+      $pathname: "/k/:campaign",
       title: "campaign-overview",
       $heatmap_data: { [`https://app.example.de/k/${SHORT_ID}`]: [{ x: 1 }] },
     });

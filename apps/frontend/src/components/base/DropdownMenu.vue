@@ -24,7 +24,7 @@ export type DropdownItem =
       action?: (anchor: HTMLElement) => void;
       danger?: boolean;
       active?: boolean;
-      /** `data-track` id for analytics (`@/core/telemetry/analytics`). */
+      /** `data-track` id for analytics (`@/core/telemetry/analytics`); default `menu.<icon>`. */
       track?: string;
     };
 
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 role="menuitem"
-                :data-track="item.track"
+                :data-track="item.track ?? `menu.${item.icon ?? 'item'}`"
                 class="flex min-h-11 w-full items-center gap-3 px-4 text-left"
                 :class="[item.danger && 'text-danger', dark ? 'hover:bg-navy-800' : 'hover:bg-parchment-sunk']"
                 @click="pick(item)"

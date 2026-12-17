@@ -131,6 +131,7 @@ describe("analytics", () => {
       page_title: "campaign-overview",
       page_type: "app",
     });
+    expect(view.page_pattern).toBe("/k/:campaign");
     expect(JSON.stringify(view)).not.toContain("elaria");
   });
 
@@ -261,6 +262,24 @@ describe("analytics", () => {
       expect.objectContaining({ track_id: "header.demo" }),
       expect.objectContaining({ page_path: "/" }),
     );
+  });
+
+  it("reports writing API requests by their pattern, not reads, checks or upload parts", async () => {
+    const analytics = await start();
+    grant(true);
+
+    analytics.trackApiAction("POST", "/api/v1/campaigns/{campaignId}/locations");
+    analytics.trackApiAction("PATCH", "/api/v1/campaigns/{campaignId}/npcs/{npcId}", "VERSION_CONFLICT");
+    analytics.trackApiAction("GET", "/api/v1/campaigns/{campaignId}/locations");
+    analytics.trackApiAction("POST", "/api/v1/campaigns/{campaignId}/assets/lookup");
+    analytics.trackApiAction("POST", "/api/v1/campaigns/{campaignId}/characters/preview");
+    analytics.trackApiAction("POST", "/api/v1/campaigns/{campaignId}/media/links");
+    analytics.trackApiAction("PUT", "/api/v1/campaigns/{campaignId}/media/uploads/{uploadId}/parts/{partNumber}");
+
+    expect(events("api_action")).toEqual([
+      expect.objectContaining({ operation: "POST /campaigns/{campaignId}/locations", outcome: "success", error_code: undefined }),
+      expect.objectContaining({ operation: "PATCH /campaigns/{campaignId}/npcs/{npcId}", outcome: "error", error_code: "VERSION_CONFLICT" }),
+    ]);
   });
 
   it("removes Google's cookies when statistics are declined", async () => {

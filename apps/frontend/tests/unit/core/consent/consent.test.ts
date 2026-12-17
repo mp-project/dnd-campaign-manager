@@ -41,8 +41,22 @@ describe("consent", () => {
     expect(listener).toHaveBeenLastCalledWith(true);
   });
 
+  it("lets the development consent stand in for a configured Cookiebot, which refuses local hosts", async () => {
+    vi.stubEnv("VITE_COOKIEBOT_ID", "c03c6818-ca6f-4955-a00d-ff51e76300ef");
+    vi.stubEnv("VITE_DEV_CONSENT", "statistics");
+    const consent = await loadConsent();
+    const listener = vi.fn();
+
+    consent.onStatisticsConsent(listener);
+    consent.startConsent("de");
+
+    expect(listener).toHaveBeenLastCalledWith(true);
+    expect(document.getElementById("Cookiebot")).toBeNull();
+  });
+
   it("loads Cookiebot in manual mode and follows its answers", async () => {
     vi.stubEnv("VITE_COOKIEBOT_ID", "c03c6818-ca6f-4955-a00d-ff51e76300ef");
+    vi.stubEnv("VITE_DEV_CONSENT", "");
     const consent = await loadConsent();
     const listener = vi.fn();
     consent.onStatisticsConsent(listener);
@@ -68,6 +82,7 @@ describe("consent", () => {
 
   it("never loads Cookiebot in a controlled browser (prerendering)", async () => {
     vi.stubEnv("VITE_COOKIEBOT_ID", "c03c6818-ca6f-4955-a00d-ff51e76300ef");
+    vi.stubEnv("VITE_DEV_CONSENT", "");
     Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
     const consent = await loadConsent();
 
@@ -97,6 +112,7 @@ describe("withdrawing and declining", () => {
 
   it("reloads the page once statistics are withdrawn and tells every decline", async () => {
     vi.stubEnv("VITE_COOKIEBOT_ID", "c03c6818-ca6f-4955-a00d-ff51e76300ef");
+    vi.stubEnv("VITE_DEV_CONSENT", "");
     vi.resetModules();
     const consent = await import("@/core/consent/consent");
     const reload = vi.fn();

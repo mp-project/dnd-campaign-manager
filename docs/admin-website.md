@@ -88,3 +88,13 @@ als Bild- oder Audiotyp im Browser, alles andere nur als Download, nie ausführb
 
 Bleibt bewusst in dieser App (Support): Admins sehen und ändern jede Kampagne, lesen ihren Verlauf und dürfen
 sie endgültig löschen; private Inhalte (`hiddenFrom`, private Notizen) bleiben auch ihnen verborgen.
+
+## Live-Aktualisierung
+
+Schreibvorgänge, die die Prüfung betreffen, melden sich auf dem PostgreSQL-Kanal `admin_changes` (`notifyAdminChange`
+im Kern, im Commit zugestellt, nichts bei Rollback): in der App das Einreichen einer Version, ihr Build (fertig
+oder fehlgeschlagen), Meldungen und das Zurückziehen eines Pakets; in der Admin-Website jede Entscheidung, Sperre,
+das Offiziell-Kennzeichen und erledigte Meldungen. Die Nachricht nennt nur `{ resource: "marketplace", packageId }`.
+Die Admin-Website hört mit `AdminChangeListener` (eine Pool-Verbindung, verbindet sich nach Verlust neu und meldet
+dann „alles“) und reicht es als Server-Sent Events (`GET /admin/v1/changes`) an ihre offenen Seiten weiter, die
+neu laden. Ein neuer Schreibweg, den die Prüfung zeigt, ruft `notifyAdminChange` in seiner Transaktion auf.

@@ -1,3 +1,4 @@
+import { notifyAdminChange } from "#core/events/adminChanges";
 import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 
@@ -213,6 +214,7 @@ export class MarketplaceService {
       };
 
       await this.eventBus.record(tx, [event]);
+      await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
       return { package: row, version };
     });
 
@@ -306,6 +308,7 @@ export class MarketplaceService {
           await this.listVersion(tx, row.id, updated, builtAt);
           await this.updates.announce(tx, { sourceKind: "PACKAGE", sourceId: row.id, versionId: updated.id, at: updated.submittedAt });
         }
+        if (updated) await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
         return updated;
       });
 
@@ -375,7 +378,10 @@ export class MarketplaceService {
   }
 
   private async failBuild(row: MarketplacePackageRow, version: MarketplacePackageVersionRow, failure: string): Promise<void> {
-    await this.repository.updateVersion(this.db, version.id, "BUILDING", { status: "FAILED", failure });
+    await this.transactionManager.inTransaction(async (tx) => {
+      await this.repository.updateVersion(tx, version.id, "BUILDING", { status: "FAILED", failure });
+      await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+    });
     logEvent(LOG_EVENTS.marketplace.buildFailed, { id: row.id, versionId: version.id, failure });
     this.announce(row.authorId);
   }
@@ -451,7 +457,10 @@ export class MarketplaceService {
 
     if (!row || (row.authorId !== actorId && !(administrator && row.fromWorkbench))) throw new NotFoundError("Package not found");
     if (row.withdrawnAt) return;
-    await this.repository.updatePackage(this.db, row.id, { withdrawnAt: now });
+    await this.transactionManager.inTransaction(async (tx) => {
+      await this.repository.updatePackage(tx, row.id, { withdrawnAt: now });
+      await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+    });
     logEvent(LOG_EVENTS.marketplace.withdrawn, { id: row.id });
     this.announce(actorId);
   }
@@ -462,12 +471,16 @@ export class MarketplaceService {
 
     if (!row) throw new NotFoundError("Package not found");
     if (row.authorId === actorId) throw new ConflictError("Own packages aren't reported", { reason: "ownPackage" });
-    const report = await this.repository.createReport(this.db, {
-      packageId: row.id,
-      reporterId: actorId,
-      reason: input.reason,
-      text: input.text || null,
-      createdAt: now,
+    const report = await this.transactionManager.inTransaction(async (tx) => {
+      const created = await this.repository.createReport(tx, {
+        packageId: row.id,
+        reporterId: actorId,
+        reason: input.reason,
+        text: input.text || null,
+        createdAt: now,
+      });
+      if (created) await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+      return created;
     });
 
     if (!report) throw new ConflictError("The package was reported before", { reason: "alreadyReported" });

@@ -1,6 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
+import { AdminChangeListener, type AdminChange } from "#core/events/adminChanges";
+import { createLogger } from "#core/log/logger";
 import { Readable } from "node:stream";
 
 import { campaignImports, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
@@ -483,6 +485,51 @@ describe("the marketplace", () => {
     expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${published.id}` })).statusCode).toBe(204);
     expect(await browse()).toEqual([]);
     expect((await own()).usage.used).toBe(0);
+  });
+
+  it("tells the admin website about submissions, builds, reports and withdrawals at their commit", async () => {
+    const changes: AdminChange[] = [];
+    const listener = new AdminChangeListener(pool, createLogger({ level: "silent", pretty: false }), (change) => changes.push(change));
+    listener.start();
+    const until = async (done: () => Promise<boolean> | boolean) => {
+      for (let tries = 0; !(await done()); tries += 1) {
+        if (tries > 100) throw new Error("Timed out waiting");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    const settled = async (count: number) => {
+      await until(() => changes.length >= count);
+      // Anything more would arrive right behind the expected ones.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return changes.splice(0);
+    };
+    try {
+      await until(async () => {
+        const { rows } = await db.execute<{ listening: boolean }>(
+          sql`select exists (select 1 from pg_stat_activity where datname = current_database() and query ilike 'listen admin_changes%') as listening`,
+        );
+        return Boolean(rows[0]?.listening);
+      });
+      const source = await createCampaign(AUTHOR, "Test Quelle");
+      const { innkeeper } = await harbourWithInnkeeper(source);
+
+      const created = await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId] });
+      expect(await settled(1)).toEqual([{ resource: "marketplace", packageId: created.id }]);
+      await runDurableHandlers();
+      expect(await settled(1)).toEqual([{ resource: "marketplace", packageId: created.id }]);
+
+      await review().approve(created.versions[0]?.id as string);
+      const reportUrl = `/api/v1/marketplace/packages/${created.id}/reports`;
+      changes.splice(0);
+      expect((await session.injectAs(ADOPTER, { method: "POST", url: reportUrl, payload: { reason: "SPAM" } })).statusCode).toBe(204);
+      expect(await settled(1)).toEqual([{ resource: "marketplace", packageId: created.id }]);
+      await session.injectAs(ADOPTER, { method: "POST", url: reportUrl, payload: { reason: "OTHER" } });
+      expect((await session.injectAs(AUTHOR, { method: "DELETE", url: `/api/v1/marketplace/packages/${created.id}` })).statusCode).toBe(204);
+      // The refused second report notified nothing: only the withdrawal follows.
+      expect(await settled(1)).toEqual([{ resource: "marketplace", packageId: created.id }]);
+    } finally {
+      await listener.close();
+    }
   });
 
   it("freezes a picture of the campaign as the cover, keeps it for the next version and drops a rejected one's", async () => {

@@ -24,6 +24,11 @@ export {
 } from "#src/modules/subscriptions/index";
 export { PLANS, type Plan } from "#core/entitlements/catalog";
 export { isOnline, type PresencePort } from "#core/realtime/presence";
+export {
+  AdminChangeListener,
+  notifyAdminChange,
+  type AdminChange,
+} from "#core/events/adminChanges";
 export type { ExternalIdentity, ResolvedActor } from "#core/auth/identity";
 export { getEnv, type AppEnv } from "#core/env";
 export { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/logger";

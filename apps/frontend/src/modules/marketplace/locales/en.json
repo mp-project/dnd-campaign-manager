@@ -42,6 +42,8 @@
     "adoptions": "not adopted yet | adopted once | adopted {count} times"
   },
   "dialog": {
+    "gone": "This package is no longer in the marketplace.",
+    "goneKept": "What you see here is how it was before.",
     "title": "Package",
     "author": "By",
     "version": "Version",

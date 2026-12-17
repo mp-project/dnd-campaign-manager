@@ -54,7 +54,12 @@ const errorText = useMarketplaceErrorText();
 
 const query = useQuery(computed(() => marketplacePackageQuery(props.packageId)));
 const entry = computed(() => query.data.value);
+/** The package left the marketplace (locked, withdrawn) while the dialog was open, or before. */
+const gone = computed(() => isApiError(query.error.value) && query.error.value.status === 404);
 const mode = ref<"detail" | "adopt" | "report">("detail");
+watch(gone, (isGone) => {
+  if (isGone) mode.value = "detail";
+});
 watch(open, (isOpen) => {
   if (isOpen) mode.value = "detail";
 });
@@ -179,7 +184,18 @@ const title = computed(() => {
         </div>
       </template>
       <InfoNote
-        v-if="query.isError.value"
+        v-if="gone"
+        tone="warn"
+        class="mb-4"
+        announce
+      >
+        {{ t("marketplace.dialog.gone") }}
+        <template v-if="entry">
+          {{ t("marketplace.dialog.goneKept") }}
+        </template>
+      </InfoNote>
+      <InfoNote
+        v-if="query.isError.value && !gone"
         tone="danger"
       >
         {{ t(errorMessageKey(query.error.value)) }}
@@ -451,7 +467,7 @@ const title = computed(() => {
     </SkeletonSwitch>
 
     <template #footer>
-      <template v-if="entry && mode === 'detail'">
+      <template v-if="entry && mode === 'detail' && !gone">
         <BaseButton
           v-if="!entry.own && !entry.reported"
           variant="ghost"

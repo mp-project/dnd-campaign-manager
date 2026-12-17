@@ -19,8 +19,9 @@ defineSlots<{ actions?(): unknown; "mobile-actions"?(): unknown; icon?(): unknow
       v-if="breadcrumb"
       :items="breadcrumb"
     />
-    <div class="flex items-start gap-3 md:gap-4">
-      <div class="min-w-0 flex-1">
+    <!-- From md on the actions move below the title rather than squeezing it (narrow columns, long actions). -->
+    <div class="flex items-start gap-3 md:flex-wrap md:gap-4">
+      <div class="min-w-0 flex-1 md:min-w-64">
         <div class="flex min-w-0 items-center gap-3 md:gap-4">
           <Icon
             v-if="icon"
@@ -47,7 +48,7 @@ defineSlots<{ actions?(): unknown; "mobile-actions"?(): unknown; icon?(): unknow
       </div>
       <div
         v-if="$slots.actions"
-        class="flex shrink-0 items-center gap-3"
+        class="flex shrink-0 flex-wrap items-center gap-3"
         :class="$slots['mobile-actions'] && 'hidden md:flex'"
       >
         <slot name="actions" />

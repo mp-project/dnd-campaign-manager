@@ -5,10 +5,12 @@
  * Owned campaigns open the game master's area, joined ones as player the player view. Pending
  * invitations show in the side column (`MyInvitationsCard` of `campaign-invitations`; below `lg` first
  * while any wait, and the welcome text points to them), archived
- * campaigns at the end to restore them (`ArchivedCampaignsCard`). Cards (as in the clickdummy) or a
- * list (`CampaignTable`); the choice is remembered in this browser. „Aus Export importieren“ builds a
- * new campaign from an export (`ImportCampaignDialog`); such imports show above the campaigns until
- * built (`CampaignImportsCard`), the campaign meanwhile as „Wird importiert“.
+ * campaigns at the end to restore them (`ArchivedCampaignsCard`). Cards (as in the clickdummy; one,
+ * two or three side by side by the column's width, which the sidebar, pinned windows and the
+ * invitations beside it change) or a list (`CampaignTable`); the choice is remembered in this
+ * browser. „Aus Export importieren“ builds a new campaign from an export (`ImportCampaignDialog`);
+ * such imports show above the campaigns until built (`CampaignImportsCard`), the campaign meanwhile
+ * as „Wird importiert“.
  */
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
@@ -290,7 +292,7 @@ function reset(): void {
 
           <section
             v-if="owned.length > 0"
-            class="mb-7"
+            class="mb-7 @container"
             aria-labelledby="dashboard-owned"
           >
             <h2
@@ -312,7 +314,7 @@ function reset(): void {
             />
             <ul
               v-else
-              class="grid gap-3 md:grid-cols-2 md:gap-4"
+              class="grid gap-3 @xl:grid-cols-2 @xl:gap-4 @3xl:grid-cols-3"
             >
               <li
                 v-for="campaign in owned"
@@ -329,7 +331,7 @@ function reset(): void {
 
           <section
             v-if="joined.length > 0"
-            class="mb-7"
+            class="mb-7 @container"
             aria-labelledby="dashboard-joined"
           >
             <h2
@@ -348,10 +350,11 @@ function reset(): void {
               :ruleset-names="rulesetNames"
               :matches="matchOf"
               :caption="t('campaigns.dashboard.joined')"
+              show-role
             />
             <ul
               v-else
-              class="grid gap-3 md:grid-cols-2 md:gap-4"
+              class="grid gap-3 @xl:grid-cols-2 @xl:gap-4 @3xl:grid-cols-3"
             >
               <li
                 v-for="campaign in joined"
@@ -361,6 +364,7 @@ function reset(): void {
                   :campaign="campaign"
                   :ruleset-name="rulesetNames.get(campaign.rulesetId)"
                   :match="matchOf.get(campaign.id)"
+                  show-role
                 />
               </li>
             </ul>

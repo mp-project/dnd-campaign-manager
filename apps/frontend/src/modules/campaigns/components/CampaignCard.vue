@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * A campaign on the dashboard, as in the clickdummy. Desktop: card with a banner on top, role,
- * ruleset and state, the number of members and "Öffnen" at the bottom, all cards of a row equally
- * high; mobile: a row with the banner on the left. Campaigns have no picture yet, so the banner
- * shows the wing seal on navy.
+ * A campaign on the dashboard, as in the clickdummy. The whole card opens the campaign (the name is
+ * the link, stretched over the card). Laid out by the width of the dashboard's column (an
+ * `@container` around the grid): from `@xl` a card with a banner on top, role, ruleset and state, the
+ * number of members and "Öffnen" at the bottom, all cards of a row equally high; narrower a row with
+ * the banner on the left. Campaigns have no picture yet, so the banner shows the wing seal on navy.
  */
 import Badge from "@/components/base/Badge.vue";
-import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import WingSeal from "@/components/layout/WingSeal.vue";
@@ -21,28 +21,37 @@ defineProps<{
   rulesetName?: string;
   /** Why the campaign fits the dashboard's search; shown when it was a member, not the name. */
   match?: CampaignSearchMatch | null;
+  /** Whether to show the account's role (false under "Von dir erstellt", where every card leads). */
+  showRole?: boolean;
 }>();
 const { t } = useAppI18n();
 </script>
 
 <template>
-  <article class="card flex h-full gap-3 p-2 md:flex-col md:gap-0 md:p-1.5">
+  <article
+    class="card relative flex h-full gap-3 p-2 transition-colors hover:border-gold has-[a:focus-visible]:border-gold @xl:flex-col @xl:gap-0 @xl:p-1.5"
+  >
     <div
-      class="flex h-[88px] w-[112px] shrink-0 items-center justify-center rounded-[6px] bg-navy-900 sm:w-[140px] md:h-[124px] md:w-full"
+      class="flex h-[88px] w-[112px] shrink-0 items-center justify-center rounded-[6px] bg-navy-900 sm:w-[140px] @xl:h-24 @xl:w-full"
       aria-hidden="true"
     >
       <WingSeal
-        :size="48"
+        :size="44"
         tone="navy"
       />
     </div>
-    <div class="flex min-w-0 flex-1 flex-col md:px-3 md:pt-2.5 md:pb-2">
-      <h3 class="name-link text-[1.125rem] leading-tight break-words">
-        {{ campaign.name }}
+    <div class="flex min-w-0 flex-1 flex-col @xl:px-3 @xl:pt-2.5 @xl:pb-2.5">
+      <h3 class="text-[1.125rem] leading-tight break-words">
+        <RouterLink
+          :to="campaignHomePath(campaign)"
+          class="name-link after:absolute after:inset-0 hover:underline"
+        >
+          {{ campaign.name }}
+        </RouterLink>
       </h3>
-      <div class="mt-1.5 flex flex-wrap items-center gap-1.5 md:gap-2">
+      <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
         <RoleBadge
-          v-if="campaign.role"
+          v-if="campaign.role && showRole"
           :role="campaign.role"
         />
         <Badge
@@ -66,13 +75,6 @@ const { t } = useAppI18n();
           v-else-if="campaign.readOnly === 'IMPORTING'"
           status="IMPORTING"
         />
-        <span
-          v-if="campaign.memberCount !== undefined"
-          class="num inline-flex items-center gap-1.5 text-[0.875rem] text-ink-2 md:hidden"
-        ><Icon
-          name="ui-users"
-          :size="16"
-        />{{ t("campaigns.card.members", campaign.memberCount, { count: campaign.memberCount }) }}</span>
       </div>
       <p
         v-if="match?.member"
@@ -87,25 +89,25 @@ const { t } = useAppI18n();
             : t("campaigns.dashboard.matchedMember", { name: match.member.displayName })
         }}
       </p>
-      <p
-        v-if="campaign.memberCount !== undefined"
-        class="mt-2 hidden items-center gap-2 text-[0.9375rem] text-ink-2 md:mb-3 md:flex"
-      >
-        <Icon
+      <div class="mt-auto flex items-center justify-between gap-2 pt-2 text-[0.9375rem] text-ink-2 @xl:pt-3">
+        <span
+          v-if="campaign.memberCount !== undefined"
+          class="num inline-flex items-center gap-1.5"
+        ><Icon
           name="ui-users"
-          :size="18"
-        /><span class="num">{{ t("campaigns.card.members", campaign.memberCount, { count: campaign.memberCount }) }}</span>
-      </p>
-      <BaseButton
-        variant="primary"
-        icon="aktion-ansehen"
-        size="md"
-        class="mt-2 self-end md:mt-auto md:w-full md:self-stretch md:pt-0"
-        :to="campaignHomePath(campaign)"
-        :aria-label="t('campaigns.card.openLabel', { name: campaign.name })"
-      >
-        {{ t("campaigns.card.open") }}
-      </BaseButton>
+          :size="16"
+        />{{ t("campaigns.card.members", campaign.memberCount, { count: campaign.memberCount }) }}</span>
+        <!-- The card itself is the link; "Öffnen" only says so. -->
+        <span
+          class="ml-auto inline-flex items-center gap-1 font-semibold text-brand"
+          aria-hidden="true"
+        >
+          {{ t("campaigns.card.open") }}<Icon
+            name="ui-chevron-right"
+            :size="16"
+          />
+        </span>
+      </div>
     </div>
   </article>
 </template>

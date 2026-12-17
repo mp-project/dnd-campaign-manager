@@ -102,7 +102,8 @@
     "role": "Deine Rolle",
     "ruleset": "Regelwerk",
     "status": "Spielstand",
-    "members": "Mitglieder"
+    "members": "Mitglieder",
+    "updated": "Zuletzt geändert"
   },
   "readOnly": {
     "archivedOwner": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",

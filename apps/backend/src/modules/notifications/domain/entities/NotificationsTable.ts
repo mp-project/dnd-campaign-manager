@@ -5,8 +5,8 @@ import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js"
 import { users } from "../../../users/domain/entities/UsersTable.js";
 
 /**
- * What a letter is about. Only kinds with a source today; system messages and the marketplace come
- * with their modules.
+ * What a letter is about. Only kinds with a source today. `ADMIN_MESSAGE` is written by the admin
+ * website (subject and text as `params`, from the "Questaria-Team").
  */
 export const notificationKinds = [
   "CAMPAIGN_INVITATION",
@@ -19,6 +19,7 @@ export const notificationKinds = [
   "MARKETPLACE_REJECTED",
   "MARKETPLACE_LOCKED",
   "CONTENT_UPDATE",
+  "ADMIN_MESSAGE",
 ] as const;
 
 export const notificationKindEnum = pgEnum("notification_kind", notificationKinds);

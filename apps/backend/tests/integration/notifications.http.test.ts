@@ -6,6 +6,11 @@ import type { DomainEvent } from "#core/events/DomainEvent";
 import type { EmailMessage } from "#core/email/port";
 import type { PushMessage } from "#core/push/index";
 import { appContainerOf } from "#src/app";
+import {
+  ADMIN_MESSAGE_SENT_EVENT,
+  type AdminMessageSentEvent,
+} from "#src/modules/notifications/events/AdminMessageEvents";
+import { NOTIFICATIONS_MODULE_DEPENDENCIES, type NotificationsModuleDependencies } from "#src/modules/notifications/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -228,6 +233,7 @@ describe("letters over HTTP", () => {
       sessions: { email: true, push: true },
       reputationTierChanged: { push: true },
       marketplace: { email: true, push: true },
+      adminMessages: { push: true },
     });
 
     expect((await invite({ userTag: PLAYER_TAG, role: "PLAYER" })).statusCode).toBe(201);
@@ -378,5 +384,51 @@ describe("letters over HTTP", () => {
     });
     expect(second.json().data.map((letter: { params: { minute: number } }) => letter.params.minute)).toEqual([0]);
     expect(second.json().pageInfo.nextCursor).toBeNull();
+  });
+
+  it("announces a letter of the Questaria team once and takes it back only while unread", async () => {
+    const container = appContainerOf(app);
+    const { service } = container.dependencies.require<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES);
+    const write = (sourceEventId: string) =>
+      container.transactionManager.inTransaction(async (tx) => {
+        const letter = await service.writeAdminLetter(tx, {
+          userId: ID.player,
+          subject: "Deine Meldung",
+          body: "Danke für den Hinweis.\n\nWir haben das Paket gesperrt.",
+          sourceEventId,
+        });
+        const event: AdminMessageSentEvent = {
+          id: sourceEventId,
+          name: ADMIN_MESSAGE_SENT_EVENT,
+          occurredAt: new Date(),
+          campaignId: null,
+          actorId: ID.gm,
+          payload: { notificationId: letter.id },
+        };
+        await container.ports.eventBus.record(tx, [event]);
+        return letter;
+      });
+
+    const first = await write("e0000000-0000-4000-8000-000000004101");
+    await runDurableHandlers();
+    await runDurableHandlers();
+
+    expect(await lettersOf(PLAYER)).toEqual([
+      expect.objectContaining({
+        kind: "ADMIN_MESSAGE",
+        params: { subject: "Deine Meldung", body: "Danke für den Hinweis.\n\nWir haben das Paket gesperrt." },
+      }),
+    ]);
+    expect(pushed).toEqual([expect.objectContaining({ userId: ID.player, title: "Nachricht vom Questaria-Team", body: "Deine Meldung" })]);
+    expect(sent).toEqual([]);
+
+    expect((await injectAs(PLAYER, { method: "POST", url: `/api/v1/me/notifications/${first.id}/read` })).statusCode).toBe(200);
+    expect(await container.transactionManager.inTransaction((tx) => service.withdrawUnreadAdminLetter(tx, first.id))).toBeNull();
+
+    const second = await write("e0000000-0000-4000-8000-000000004102");
+    const withdrawn = await container.transactionManager.inTransaction((tx) => service.withdrawUnreadAdminLetter(tx, second.id));
+    expect(withdrawn?.id).toBe(second.id);
+    await runDurableHandlers();
+    expect((await lettersOf(PLAYER)).map((letter: { id: string }) => letter.id)).toEqual([first.id]);
   });
 });

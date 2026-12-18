@@ -132,6 +132,16 @@ export class NotificationsRepository {
       .returning();
   }
 
+  /** Deletes the letter of this kind while it is unread; null otherwise. */
+  async deleteUnread(db: AppDatabase, kind: NotificationRow["kind"], notificationId: string): Promise<NotificationRow | null> {
+    const [row] = await db
+      .delete(notifications)
+      .where(and(eq(notifications.id, notificationId), eq(notifications.kind, kind), isNull(notifications.readAt)))
+      .returning();
+
+    return row ?? null;
+  }
+
   private cursorWhere(cursor: string | undefined): SQL | undefined {
     if (!cursor) {
       return undefined;

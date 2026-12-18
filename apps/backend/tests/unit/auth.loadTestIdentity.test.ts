@@ -20,6 +20,7 @@ function provider(): IdentityPort & { verified: string[]; loaded: string[]; lock
       port.locked.push(externalUserId);
     },
     unlockUser: async () => undefined,
+    createSignInToken: async (externalUserId: string) => `token:${externalUserId}`,
   };
   return port;
 }
@@ -62,6 +63,8 @@ describe("load-test identity", () => {
     expect(clerk.verified).toEqual(["clerk-token"]);
     expect(clerk.loaded).toEqual(["user_clerk"]);
     expect(clerk.locked).toEqual(["user_clerk"]);
+    await expect(port.createSignInToken("user_clerk", 600)).resolves.toBe("token:user_clerk");
+    await expect(port.createSignInToken("load_test_3", 600)).rejects.toMatchObject({ statusCode: 503 });
   });
 
   it("works without a real provider", async () => {

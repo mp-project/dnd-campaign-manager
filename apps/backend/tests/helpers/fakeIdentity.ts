@@ -19,7 +19,7 @@ export function testIdentityToken(
  */
 export class FakeIdentityPort implements IdentityPort {
   readonly users = new Map<string, ExternalUser>();
-  readonly calls: Array<{ action: "lock" | "unlock"; externalUserId: string }> = [];
+  readonly calls: Array<{ action: "lock" | "unlock" | "signInToken"; externalUserId: string }> = [];
   loadCount = 0;
 
   /** Tokens may carry an expiry as a fourth part (`test-identity:<user>:<session>:<epoch ms>`). */
@@ -64,5 +64,11 @@ export class FakeIdentityPort implements IdentityPort {
 
   async unlockUser(externalUserId: string): Promise<void> {
     this.calls.push({ action: "unlock", externalUserId });
+  }
+
+  async createSignInToken(externalUserId: string): Promise<string> {
+    this.calls.push({ action: "signInToken", externalUserId });
+
+    return `sign-in-token:${externalUserId}`;
   }
 }

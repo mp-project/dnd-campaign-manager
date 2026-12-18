@@ -63,7 +63,9 @@
       "reputationTierChanged": "Reputation tiers",
       "reputationTierChangedHint": "Only as game master: when someone else moves the group's reputation into another tier. You also see it under World › Reputation; no letter comes for it.",
       "marketplace": "Marketplace",
-      "marketplaceHint": "When your marketplace packages are reviewed, approved, rejected or locked. The letter in your inbox always comes."
+      "marketplaceHint": "When your marketplace packages are reviewed, approved, rejected or locked. The letter in your inbox always comes.",
+      "adminMessagesHint": "When the team writes to you, for example about a report or a support request. The letter in your inbox always comes; the team only sends an email when it is needed.",
+      "adminMessages": "Messages from the Questaria team"
     },
     "channels": {
       "email": "Email",

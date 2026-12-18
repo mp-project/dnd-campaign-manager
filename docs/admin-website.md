@@ -9,6 +9,8 @@ beschreibt nur, was diese App ihr bietet und was sie von ihr erwartet.
 verdrahtet wie in der API (`openKernel`), dazu die Tabellen (`schema`), drizzle-orm (`orm`, eine Kopie, damit
 Operatoren und Tabellentypen zusammenpassen) und die Verträge der Ereignisse, die die Admin-Website schreibt.
 Wer darüber schreibt, läuft durch History, Inhaltsprüfung, Referenzindex und Outbox wie die App selbst.
+`@dnd/backend/tables` (`src/kernelTables.ts`) gibt die Spaltenbauer derselben drizzle-orm-Kopie (`pgCore`) für die
+eigenen Tabellen im Schema `admin`, ohne die App zu verdrahten (drizzle-kit liest sie).
 Anmeldung: `identityPort` und `accountPort` des Kerns (dieselbe Clerk-Instanz, dieselben Kontoregeln).
 
 ## Regeln für die gemeinsame Datenbank
@@ -35,6 +37,7 @@ nie Inhaltswerte; `actorId` ist das Konto des Admins.
 | --- | --- | --- |
 | `marketplace.package.decided` (`{ packageId, versionId, news }`, `news` `approved`/`rejected`/`revoked`/`locked`/`unlocked`) | nach einer Entscheidung über eine Version (`versionId`) oder einer Sperre (`versionId` null), in derselben Transaktion wie Status, Grund und Listung bzw. Sperre | `InformPackageAuthorHandler`: Marktplatzseiten der Autorin laden neu; außer bei `unlocked` Brief, Push und Mail mit dem Grund aus der Version bzw. `lock_reason` |
 | `import-export.version.released` (`{ sourceKind: "PACKAGE", sourceId, versionId }`) | wenn eine Version zur gelisteten wird | `OfferContentUpdateHandler`: Update-Angebote an Kampagnen mit älterer Version |
+| `notifications.adminMessage.sent` (`{ notificationId }`) | mit dem Brief einer Team-Nachricht (`NotificationsModuleDependencies.service.writeAdminLetter`, Ereignis-Id = Quelle des Briefs) | `AnnounceAdminMessageHandler`: Realtime und Push (Einstellung `adminMessages`) |
 
 Was zur Entscheidung gehört, ist die gelistete Version des Pakets (`listed_version_id`, `listed_at` und die
 angezeigten Felder der Version: Titel, Zusammenfassung, Sprache, Tags, Edition) und der Status der Version; was
@@ -42,6 +45,17 @@ andere sehen, folgt allein daraus. Eine abgelehnte Version verliert ihre Dateien
 Objekte gelöscht); eine zurückgenommene behält sie für Importe, die schon laufen.
 `tests/helpers/marketplaceDecisions.ts` schreibt eine Entscheidung genauso und steht in den Tests für die
 Admin-Website.
+
+## Nachrichten an Konten
+
+Team-Nachrichten sind Briefe der Art `ADMIN_MESSAGE` (Betreff und Text als `params`, in der App von „Questaria-Team“
+mit dem Hinweis, dass das Team nie nach Passwörtern oder persönlichen Daten fragt). Die Admin-Website schreibt den
+Brief über den Kern und protokolliert die Nachricht in ihrer eigenen Tabelle; den Zustand des Briefs (gelesen,
+archiviert, gelöscht) liest sie aus `notifications`. Einen ungelesenen Brief nimmt sie mit
+`withdrawUnreadAdminLetter` zurück und meldet ihn nach dem Commit mit `withdrawn`. Mails schickt sie selbst über
+`container.ports.emailPort` im Layout der App (`renderAdminMessageEmail`, `renderSignInLinkEmail` aus dem Kern);
+einmalige Anmeldelinks erzeugt `identityPort.createSignInToken` (Clerk-Anmeldetoken), die Anmeldeseite der App
+nimmt sie als `/login?__clerk_ticket=…` an.
 
 ## Konten und Abos
 

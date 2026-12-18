@@ -63,7 +63,9 @@
       "reputationTierChanged": "Ruf-Stufen",
       "reputationTierChangedHint": "Nur als Spielleitung: wenn jemand anderes den Ruf der Gruppe in eine andere Stufe bringt. Du siehst es auch unter Welt › Ruf; ein Brief kommt dafür nicht.",
       "marketplace": "Marktplatz",
-      "marketplaceHint": "Wenn deine Pakete im Marktplatz geprüft, freigegeben, abgelehnt oder gesperrt werden. Den Brief im Postfach bekommst du immer."
+      "marketplaceHint": "Wenn deine Pakete im Marktplatz geprüft, freigegeben, abgelehnt oder gesperrt werden. Den Brief im Postfach bekommst du immer.",
+      "adminMessages": "Nachrichten des Questaria-Teams",
+      "adminMessagesHint": "Wenn dir das Team schreibt, etwa zu einer Meldung oder einer Support-Anfrage. Den Brief im Postfach bekommst du immer; eine E-Mail schickt das Team nur, wenn es nötig ist."
     },
     "channels": {
       "email": "E-Mail",

@@ -708,6 +708,13 @@
       "when": 1797548234172,
       "tag": "0100_campaign_pictures",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797588554735,
+      "tag": "0101_admin_messages",
+      "breakpoints": true
     }
   ]
 }

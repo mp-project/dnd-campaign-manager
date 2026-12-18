@@ -65,6 +65,8 @@
   "letter": {
     "fromWhen": "From {from} · {when}",
     "fromQuestaria": "Questaria",
+    "fromTeam": "Questaria team",
+    "teamSafety": "The Questaria team never asks for your password or personal data.",
     "unknownTitle": "New message",
     "unknownBody": "This version of the app can't show this message yet. Reload the page to read it.",
     "archive": "Archive",

@@ -12,6 +12,7 @@ const CHANNELS_OF_KIND = {
   sessions: ["email", "push"],
   reputationTierChanged: ["push"],
   marketplace: ["email", "push"],
+  adminMessages: ["push"],
 } as const satisfies Record<string, readonly Channel[]>;
 
 type Channel = "email" | "push";
@@ -33,6 +34,11 @@ export const NotificationChannelsSchema = z.strictObject({
   reputationTierChanged: z.strictObject({ push }),
   /** Decisions about the account's marketplace packages (approved, rejected, locked). */
   marketplace: z.strictObject({ email, push }),
+  /**
+   * Messages of the Questaria team (admin website). Only push here: the team decides per message
+   * whether a mail is needed.
+   */
+  adminMessages: z.strictObject({ push }),
 });
 
 export type NotificationChannels = z.infer<typeof NotificationChannelsSchema>;

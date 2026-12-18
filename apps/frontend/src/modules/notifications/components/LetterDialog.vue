@@ -110,6 +110,12 @@ async function run(action: (id: string) => Promise<unknown>): Promise<void> {
         class="mt-4"
         @done="store.close()"
       />
+      <p
+        v-if="letter.kind === 'ADMIN_MESSAGE'"
+        class="mt-4 border-t border-gold/40 pt-2 text-[0.8125rem] text-ink-3"
+      >
+        {{ t("notifications.letter.teamSafety") }}
+      </p>
     </article>
     <InfoNote
       v-if="failure"

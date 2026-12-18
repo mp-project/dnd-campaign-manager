@@ -81,6 +81,14 @@ const KINDS: ReadonlyArray<{
     letter: true,
   },
   {
+    kind: "adminMessages",
+    icon: "ui-mail",
+    label: "users.notifications.kinds.adminMessages",
+    description: "users.notifications.kinds.adminMessagesHint",
+    channels: ["push"],
+    letter: true,
+  },
+  {
     kind: "reputationTierChanged",
     icon: "ui-scale",
     label: "users.notifications.kinds.reputationTierChanged",

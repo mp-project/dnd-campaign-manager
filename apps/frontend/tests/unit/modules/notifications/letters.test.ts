@@ -292,6 +292,29 @@ describe("letters", () => {
     wrapper.unmount();
   });
 
+  it("shows a message of the Questaria team as written, with the reminder that the team never asks for passwords", async () => {
+    const message = {
+      ...LETTER,
+      kind: "ADMIN_MESSAGE",
+      campaignId: null,
+      subjectId: null,
+      messageKey: "notifications.letters.adminMessage",
+      params: { subject: "Deine Meldung", body: "Danke für den Hinweis.\n\nWir haben das Paket gesperrt." },
+    };
+    server.answers["GET /api/v1/me/notifications"] = page([message]);
+    server.answers[`POST /api/v1/me/notifications/${message.id}/read`] = { status: 200, body: { ...message, readAt: "2026-11-28T09:05:00.000Z" } };
+
+    const { wrapper } = await open(LetterStack);
+    await vi.waitFor(() => expect(wrapper.find("button[aria-label='Ungelesener Brief: Deine Meldung']").exists()).toBe(true));
+    await wrapper.find("button[aria-label='Ungelesener Brief: Deine Meldung']").trigger("click");
+    await flushPromises();
+
+    expect(dialog()?.textContent).toContain("Von Questaria-Team");
+    expect(dialog()?.textContent).toContain("Wir haben das Paket gesperrt.");
+    expect(dialog()?.textContent).toContain("Das Questaria-Team fragt dich nie nach deinem Passwort oder nach persönlichen Daten.");
+    wrapper.unmount();
+  });
+
   it("saves a switch at once, sending its kind's channels, and keeps the letter always on", async () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: ME };
 

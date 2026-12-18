@@ -4,6 +4,7 @@ import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
+import { AnnounceAdminMessageHandler } from "#src/modules/notifications/events/AnnounceAdminMessageHandler";
 import { NotificationsRepository } from "#src/modules/notifications/domain/repository/NotificationsRepository";
 import { ArchiveNotificationController } from "#src/modules/notifications/http/controller/ArchiveNotificationController";
 import { CountUnreadNotificationsController } from "#src/modules/notifications/http/controller/CountUnreadNotificationsController";
@@ -25,7 +26,10 @@ import { RestoreNotificationUseCase } from "#src/modules/notifications/useCase/R
 
 export const NOTIFICATIONS_MODULE_DEPENDENCIES = "notifications.module.dependencies";
 
-/** For modules that send letters: `service.deliver` from a durable event handler. */
+/**
+ * For modules that send letters: `service.deliver` from a durable event handler. The admin website
+ * writes team letters through `service.writeAdminLetter` (kernel).
+ */
 export type NotificationsModuleDependencies = {
   service: PublicService<NotificationsService>;
 };
@@ -51,6 +55,7 @@ async function registerNotificationsModule(
   container.dependencies.set<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES, {
     service,
   });
+  container.ports.eventBus.register(new AnnounceAdminMessageHandler(service));
 
   app.register(async (notificationsApp) => {
     registerNotificationsRoutes(notificationsApp, {

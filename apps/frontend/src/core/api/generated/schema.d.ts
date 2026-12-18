@@ -6970,6 +6970,9 @@ export interface operations {
                                     email: boolean;
                                     push: boolean;
                                 };
+                                adminMessages: {
+                                    push: boolean;
+                                };
                             };
                         };
                         effectiveGlobalPermissions: string[];
@@ -7053,6 +7056,9 @@ export interface operations {
                                 };
                                 marketplace: {
                                     email: boolean;
+                                    push: boolean;
+                                };
+                                adminMessages: {
                                     push: boolean;
                                 };
                             };
@@ -7146,6 +7152,9 @@ export interface operations {
                             email: boolean;
                             push: boolean;
                         };
+                        adminMessages?: {
+                            push: boolean;
+                        };
                     };
                 };
             };
@@ -7195,6 +7204,9 @@ export interface operations {
                                 };
                                 marketplace: {
                                     email: boolean;
+                                    push: boolean;
+                                };
+                                adminMessages: {
                                     push: boolean;
                                 };
                             };
@@ -7585,7 +7597,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE";
+                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                             /** Format: uuid */
                             campaignId: string | null;
                             messageKey: string;
@@ -7884,7 +7896,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -7989,7 +8001,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8094,7 +8106,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;

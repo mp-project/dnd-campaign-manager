@@ -49,6 +49,15 @@ export {
   MARKETPLACE_PACKAGE_DECIDED_EVENT,
   type MarketplacePackageDecidedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
+/** Letters of the Questaria team: written with `writeAdminLetter`, announced after this event. */
+export {
+  NOTIFICATIONS_MODULE_DEPENDENCIES,
+  type NotificationsModuleDependencies,
+} from "#src/modules/notifications/index";
+export { ADMIN_MESSAGE_SENT_EVENT, type AdminMessageSentEvent } from "#src/modules/notifications/events/AdminMessageEvents";
+export { renderAdminMessageEmail, renderSignInLinkEmail } from "#src/modules/notifications/email/AdminMessages";
+/** Address, language and time zone of an account, for mails (`recipientOf`). */
+export { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
 export {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
   type ImportExportModuleDependencies,

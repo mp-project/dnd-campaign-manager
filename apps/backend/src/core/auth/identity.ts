@@ -38,6 +38,11 @@ export type IdentityPort = {
   /** Locks the account at the provider and ends its sessions. */
   lockUser(externalUserId: string): Promise<void>;
   unlockUser(externalUserId: string): Promise<void>;
+  /**
+   * A one-time sign-in token for the account, valid `expiresInSeconds` (the admin website mails it
+   * as a link when somebody can't sign in); the sign-in page accepts it as `__clerk_ticket`.
+   */
+  createSignInToken(externalUserId: string, expiresInSeconds: number): Promise<string>;
 };
 
 /** The local account behind a confirmed identity. */

@@ -112,6 +112,12 @@ export function useLetterText() {
           from: t("notifications.letter.fromQuestaria"),
         };
       }
+      case "ADMIN_MESSAGE":
+        return {
+          title: text(letter.params.subject) || t("notifications.letter.unknownTitle"),
+          body: text(letter.params.body),
+          from: t("notifications.letter.fromTeam"),
+        };
       default:
         return {
           title: t("notifications.letter.unknownTitle"),

@@ -1,0 +1,13 @@
+# notifications (backend module)
+
+"Letters": in-app messages to one account (table `notifications`, no history).
+
+- A letter has a `kind` (`CAMPAIGN_INVITATION`, `CAMPAIGN_DELETED`, `SESSION_INVITATION`, `SESSION_RESCHEDULED`, `SESSION_CANCELLED`, `MARKETPLACE_*`, `CONTENT_UPDATE`), its text as `messageKey` + `params`, and a `subjectId` looked up live; one per account and `sourceEventId`.
+- Modules decide recipients in a **durable** event handler and call `NotificationsModuleDependencies.service.deliver`.
+  - When the subject vanishes with the action: `writeLetters(tx, …)` in the action and `announce` from the handler.
+  - Delivering also sends realtime `notifications` and best-effort push per `user_settings.notification_channels`; the letter always comes.
+  - `pushHint`: a push without letter (reputation tier changes); `withdrawLetters`: takes letters back (closed invitations).
+- An email invitation always mails; a tag invitation respects the mail setting.
+- Sources in this module: `NotifyInvitedAccountHandler` (on `campaign-invitations.invitation.created`) and `NotifyConfirmedAddressHandler` (on `auth.account.addressConfirmed`); invitation letters derive `sourceEventId` from the invitation (`nameBasedUuid`).
+- Routes under `/me/notifications` (others' letters 404).
+- Content shares are no letters.

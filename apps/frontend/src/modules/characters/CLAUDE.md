@@ -1,0 +1,87 @@
+# characters (frontend module)
+
+Player characters: the game master's overview, the players' group page, the sheet with its tabs, the build wizard, live state, spells, inventory and progress. Follows the list page and view patterns in `apps/frontend/CLAUDE.md` (Content module patterns); the editor is the wizard.
+
+Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `characters`, `campaign-settings` and the rule modules' resources.
+
+## GM/editors: `/k/<campaign>/charaktere` (section "play")
+
+- Above the table: the numbers (players, characters, average level) and "Teilnehmende Spieler":
+  - a `PlayerCard` per member with their characters;
+  - "Charakter zuweisen" through `AssignCharacterDialog` (`playerId` with both versions, also "Kein Spieler");
+  - "Spieler einladen" in the section's head opens the invite drawer below the list (`…/charaktere/einladen`); the menu of a character without player has "Für diesen Charakter einladen" with `?charakter=<short id>`.
+- Table: name, player, classes with levels, species by the glossary term, level; filter player, "Archiviert"; menu view, build, archive with undo, restore.
+- "Gruppe rasten lassen" (`GroupRestDialog`).
+- "Erfahrung vergeben"/"Meilenstein vergeben" by mode (`GroupProgressDialog`: split or each, characters to choose; `?ep=` opens it prefilled).
+
+## Players: group and own character
+
+- "Gruppe" `/k/<campaign>/spiel/charaktere` (`GroupView`):
+  - numbers, then a table with a player per row group and their characters (portrait, classes with level, species), the signed-in player first; cards on mobile; "Spielleitung" beside it; characters without player are left out;
+  - an own character opens its sheet, a fellow player's its short view `CharacterContent` through `useContentOpener`.
+- `CharacterContent` is also the view of `PLAYER_CHARACTER` for mentions and pinned windows, with "Charakterbogen öffnen" for whoever gets the whole sheet.
+- "Mein Charakter" `…/spiel/charakter` (`MyCharacterView`): on to the sheet of the own character last opened in this browser (`myCharacter.ts`, `localStorage`), else the first by name; without one a note with "Charakter erstellen".
+- On an own sheet the head switches between several own characters (tab kept); on phones the switcher sits on its own line below the head and "Aufbau ändern" is an icon.
+- Other players' characters show the group view (search hits still open that page).
+
+## Portraits
+
+- The character asset's cover (`CharacterPortrait`, `useCharacterPortraits`; initials from `@/core/ui/initials` otherwise) in table, cards and the sheet's head, where whoever may change the character changes it (`CoverPicker` in a dialog).
+
+## Sheet `…/:character`
+
+Tabs with own URL; they stay at the top while scrolling (from `md`).
+
+- **Werte** (`SheetValues`): abilities with base score, combat values, saving throws, skills. Computed values change in the value editor as an own value or back to the computed one (`useCharacterPatch` with both versions).
+  - It starts with `SheetResources`: hit dice, feature resources with their recovery, spell and pact slots as boxes; a tap uses one or gives one back.
+  - It lists the attacks (to hit, damage with versatile).
+- **Merkmale** (`SheetFeatures`): open choices leading to the build, issues, features by source, proficiencies.
+- **Beschreibung** (`SheetDescription`): fields edited in place, GM notes only for GM/editors.
+- **Zauber**, **Inventar** and the build tab `…/aufbau?schritt=`: below.
+
+## Wizard (build and creation)
+
+- `CharacterWizard` in an `EditorDrawer`: `…/neu`, and the tab `…/aufbau?schritt=` of the sheet.
+- Steps: Spezies, Klassen (level steppers, more classes behind "Klasse hinzufügen"), Hintergrund, Attribute (standard array, 4d6 drop lowest, free), Wahlen; Name & Spieler only on create.
+- Every change asks `POST …/preview` (debounced, `keepPreviousData`) and renders the server's `choices` generically (`ChoiceField`: allocation steppers, a select, checkboxes, compendium picks).
+- Answers go to the choice's `path` and are read from the build as edited (`build.ts`: `answerChoice`, `answersOf`; `pruneAnswers` drops answers no choice asks any more before saving).
+- Step "Zauber" (`WizardSpells`, only while the preview names a casting): picks cantrips and known/spellbook spells from the class list.
+- Step "Ausrüstung" (create only, `WizardEquipment`): options of the starting class and of the background as `RadioCard`s, alternatives as a select, picks through `ContentReferenceInput` or the background's offered items; class and background are found by asset through `startingClassQuery`/`startingBackgroundQuery`.
+- The wizard caps a player's stored character at its level (new levels only through the level-up).
+
+## Live state (the sheet's head)
+
+- `CharacterLiveState`:
+  - hit points with an amount and Schaden/Heilen; "Rückgängig" in the toast through `ADJUST_HIT_POINTS` by what the change did (`hitPointChange` of the answer, `hitPointsBack`; none when nothing changed); the damage form is hidden for the dead;
+  - hit points set in the value editor;
+  - death saves while down; conditions as badges with a menu to add; exhaustion; inspiration (players only use it);
+  - Kurze/Lange Rast through `RestDialog`: hit dice per die, rolled by the server or typed with "Selbst gewürfelt";
+  - concentration with "Beenden".
+- `useCharacterState` (`stateEditing.ts`) sends commands one at a time and puts the answer's state into the cached sheet. `canChange` mirrors the API: archived, read-only campaign, the player right from `settingsQuery`.
+- Conditions and exhaustion explain themselves through `ConditionInfo` (`ruleset`).
+
+## Spells: tab `…/:character/zauber` (only for casters)
+
+- `SheetSpells`, rules in `spellBook.ts`: per casting class ability, DC, attack and prepared count; spells by level (spellbook spells and, for whole-list casters, the class list via `classSpellsQuery` with a "vorbereitet" box); feat spells apart; the spells of items ("Aus Gegenständen").
+- "Wirken" opens `CastSpellDialog`: slots left of at least the spell's level, pact, ritual; what the spell does at that level through `POST …/catalog/spells/:id/resolve`, nothing rolled.
+
+## Inventory: tab `…/:character/inventar`
+
+- `SheetInventory`; `inventoryEditing.ts` `useCharacterInventory`: answers replace the cached sheet, `canChange` mirrors the API with `manageInventory`.
+- The purse: value editor with the amounts now, sent as deltas through the live state.
+- Carried weight against the capacity.
+- Items with quantity, weight, charges, badges (unidentified, magical, attuned), an "Ausgerüstet" switch and a menu: attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
+- "Gegenstand hinzufügen" picks an item of the compendium (`ContentReferenceInput`).
+
+## Progress
+
+- Below the live state `CharacterProgress` shows level with experience towards the next level (bar) or the released milestone.
+- "Erfahrung vergeben" (GM/editors, value editor, signed).
+- "Stufe aufsteigen" (`LevelUpDialog`): which class or a new one, hit points fixed/rolled/typed by the setting, how many new choices; the toast leads to the build's choices.
+- `progressEditing.ts`: `useCharacterProgress`, `levelUpErrorKey`.
+- Finished encounters (victory) and completed quests with reward experience offer "EP verteilen" in a toast (`useOfferExperience`).
+
+## Settings tabs
+
+- Spielerrechte has "Spielstand eigener Charaktere führen" and "Inventar eigener Charaktere führen".
+- „Fortschritt“ (`ProgressionTab`) sets mode and rolling.

@@ -11,7 +11,7 @@ export type AccountRow = typeof users.$inferSelect;
 
 /**
  * The auth module's writes to `users`: creating and linking local accounts for identities of the
- * provider and keeping the copied address in step. They have no history (see CLAUDE.md, History).
+ * provider and keeping the copied address in step. They have no history (see apps/backend/CLAUDE.md, History).
  */
 export class AccountRepository {
   async createSignIn(db: AppDatabase, values: { userId: string; session: string; signedInAt: Date }): Promise<void> {

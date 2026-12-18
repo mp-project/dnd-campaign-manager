@@ -5,7 +5,7 @@
  * Google's cookies) and the sinks passed in (PostHog, `posthog.ts`). Without any nothing loads.
  *
  * The app tells GTM what happened through `window.dataLayer`; the GA4 tag and its triggers live in
- * the GTM container (events and parameters: "Google Analytics" in CLAUDE.md). GA4 would add the
+ * the GTM container (events and parameters: "Google Analytics" in apps/frontend/CLAUDE.md). GA4 would add the
  * browser's address and title to every hit, so every entry, the start of GTM included, carries the
  * page context instead, which the container's Google tag must use: `page_location` and
  * `page_referrer` without query, fragment and slug (`addressPrivacy`), `page_title` only for public

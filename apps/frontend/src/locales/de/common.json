@@ -198,7 +198,6 @@
     "toHome": "Questaria – zur Startseite",
     "mainNavigation": "Hauptnavigation",
     "sidebar": "Seitenleiste",
-    "motto": "„Große Geschichten\nbeginnen mit einem Ort.“",
     "openMenu": "Menü öffnen",
     "menu": "Navigation",
     "closeMenu": "Navigation schließen",
@@ -223,7 +222,87 @@
     "cookieSettings": "Cookie-Einstellungen",
     "breadcrumb": "Brotkrumen",
     "libraryHint": "Deine eigenen Inhalte",
-    "officialLibraryHint": "Offizielle Inhalte ohne Edition"
+    "officialLibraryHint": "Offizielle Inhalte ohne Edition",
+    "vignettes": {
+      "mountains": {
+        "1": "„Große Geschichten\nbeginnen mit einem Ort.“",
+        "2": "„Hinter jedem Gipfel\nwartet ein neuer Horizont.“",
+        "3": "„Wer weit wandert,\nhat viel zu erzählen.“"
+      },
+      "castle": {
+        "1": "„Jede Mauer\nhütet ein Geheimnis.“",
+        "2": "„Burgen fallen,\nLegenden bleiben.“"
+      },
+      "forest": {
+        "1": "„Im tiefen Wald\nflüstern alte Namen.“",
+        "2": "„Nicht jeder Pfad\nsteht auf der Karte.“"
+      },
+      "tower": {
+        "1": "„Wissen ist der Schlüssel\nzu jeder Tür.“",
+        "2": "„Oben im Turm\nbrennt noch Licht.“"
+      },
+      "coast": {
+        "1": "„Der Wind trägt\nneue Abenteuer heran.“",
+        "2": "„Jeder Hafen\nist ein Anfang.“"
+      },
+      "cave": {
+        "1": "„Was im Dunkeln liegt,\nwartet auf Mutige.“",
+        "2": "„Tief unten\nschläft etwas Altes.“"
+      },
+      "scroll": {
+        "1": "„Jede Legende beginnt\nmit einer Entscheidung.“",
+        "2": "„Gut geplant\nist halb gespielt.“",
+        "3": "„Neue Geschichten warten\ndarauf, erzählt zu werden.“"
+      },
+      "map": {
+        "1": "„Große Abenteuer beginnen\nmit kleinen Schritten.“",
+        "2": "„X markiert die Stelle,\nder Weg ist das Abenteuer.“"
+      },
+      "book": {
+        "1": "„Wer die Regeln kennt,\nkann sie meisterhaft biegen.“",
+        "2": "„Jedes Buch\nist eine offene Tür.“",
+        "3": "„Alte Seiten,\nneue Wunder.“"
+      },
+      "potion": {
+        "1": "„Ein Tropfen Magie\nverändert alles.“",
+        "2": "„Nicht schütteln,\nnur staunen.“"
+      },
+      "dice": {
+        "1": "„Die Würfel fallen –\ndie Geschichte beginnt.“",
+        "2": "„Eine natürliche 20\nzur rechten Zeit.“",
+        "3": "„Taten sprechen\nlauter als Worte.“"
+      },
+      "campfire": {
+        "1": "„Am Feuer werden\nHelden geboren.“",
+        "2": "„Rast gut, ihr habt\neinen weiten Weg vor euch.“",
+        "3": "„Dein nächstes Abenteuer\nwartet bereits.“"
+      },
+      "market": {
+        "1": "„Jedes Abenteuer\nfindet seinen Käufer.“",
+        "2": "„Teile deine Welten,\nentdecke fremde.“",
+        "3": "„Auf dem Markt\nreisen Geschichten weit.“"
+      },
+      "chest": {
+        "1": "„Was du sammelst,\nbleibt dein Schatz.“",
+        "2": "„Gut verwahrt\nist halb gewonnen.“"
+      },
+      "quill": {
+        "1": "„Was geschrieben steht,\nwird nicht vergessen.“",
+        "2": "„Jede Notiz\nist ein Faden der Geschichte.“"
+      },
+      "lantern": {
+        "1": "„Jedes Gesicht\nerzählt eine Geschichte.“",
+        "2": "„Ein Licht im Dunkeln\nzeigt den nächsten Schritt.“"
+      },
+      "banner": {
+        "1": "„Unter jedem Banner\nschlägt ein Herz.“",
+        "2": "„Ruf ist schnell verspielt\nund langsam gewonnen.“"
+      },
+      "swords": {
+        "1": "„Mut ist, trotzdem\nden ersten Schritt zu tun.“",
+        "2": "„Gemeinsam\nsteht man stärker.“"
+      }
+    }
   },
   "notFound": {
     "title": "Seite nicht gefunden",

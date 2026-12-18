@@ -208,6 +208,12 @@ function shownIn(campaign: { kind?: string; isOwner?: boolean } | null | undefin
   return true;
 }
 
+/** The section of the entry with this id (campaign or player entries; account entries have none). */
+function sectionOf(items: readonly NavItem[], id: string | undefined): string | null {
+  const item = items.find((entry) => entry.id === id);
+  return item && (item.area === "campaign" || item.area === "player") ? item.section : null;
+}
+
 export function useNavigation() {
   const items = inject(NAV_ITEMS, []);
   const route = useRoute();
@@ -234,6 +240,8 @@ export function useNavigation() {
     campaignMode,
     activeId: computed(() => named.value?.id ?? route.meta.nav),
     activeGroup: computed(() => groupOf(items, named.value?.id ?? route.meta.nav)),
+    /** The section of the open page's entry (null outside campaigns), e.g. for the navigation's vignette. */
+    activeSection: computed(() => sectionOf(items, named.value?.id ?? route.meta.nav)),
     account: computed(() => accountLinks(items, visible, t)),
     campaignEntries: computed(() => (segment.value ? campaignEntries(items, visible, t, segment.value) : [])),
     playerEntries: computed(() => (segment.value ? playerEntries(items, visible, t, segment.value) : [])),

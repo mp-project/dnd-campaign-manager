@@ -198,7 +198,6 @@
     "toHome": "Questaria – to the start page",
     "mainNavigation": "Main navigation",
     "sidebar": "Sidebar",
-    "motto": "“Great stories\nbegin with a place.”",
     "openMenu": "Open menu",
     "menu": "Navigation",
     "closeMenu": "Close navigation",
@@ -223,7 +222,87 @@
     "cookieSettings": "Cookie settings",
     "breadcrumb": "Breadcrumb",
     "libraryHint": "Your own content",
-    "officialLibraryHint": "Official content without an edition"
+    "officialLibraryHint": "Official content without an edition",
+    "vignettes": {
+      "mountains": {
+        "1": "“Great stories\nbegin with a place.”",
+        "2": "“Beyond every peak\nwaits a new horizon.”",
+        "3": "“Those who wander far\nhave much to tell.”"
+      },
+      "castle": {
+        "1": "“Every wall\nguards a secret.”",
+        "2": "“Castles fall,\nlegends remain.”"
+      },
+      "forest": {
+        "1": "“Deep in the woods\nold names whisper.”",
+        "2": "“Not every path\nis on the map.”"
+      },
+      "tower": {
+        "1": "“Knowledge is the key\nto every door.”",
+        "2": "“High in the tower\na light still burns.”"
+      },
+      "coast": {
+        "1": "“The wind carries\nnew adventures in.”",
+        "2": "“Every harbour\nis a beginning.”"
+      },
+      "cave": {
+        "1": "“What lies in the dark\nwaits for the brave.”",
+        "2": "“Far below,\nsomething old is sleeping.”"
+      },
+      "scroll": {
+        "1": "“Every legend begins\nwith a decision.”",
+        "2": "“Well planned\nis half played.”",
+        "3": "“New stories are waiting\nto be told.”"
+      },
+      "map": {
+        "1": "“Great adventures begin\nwith small steps.”",
+        "2": "“X marks the spot,\nthe road is the adventure.”"
+      },
+      "book": {
+        "1": "“Know the rules\nto bend them masterfully.”",
+        "2": "“Every book\nis an open door.”",
+        "3": "“Old pages,\nnew wonders.”"
+      },
+      "potion": {
+        "1": "“A drop of magic\nchanges everything.”",
+        "2": "“Do not shake,\njust marvel.”"
+      },
+      "dice": {
+        "1": "“The dice fall –\nthe story begins.”",
+        "2": "“A natural 20\nat the right moment.”",
+        "3": "“Deeds speak\nlouder than words.”"
+      },
+      "campfire": {
+        "1": "“Heroes are born\nby the fire.”",
+        "2": "“Rest well, you have\na long road ahead.”",
+        "3": "“Your next adventure\nis already waiting.”"
+      },
+      "market": {
+        "1": "“Every adventure\nfinds its buyer.”",
+        "2": "“Share your worlds,\ndiscover others.”",
+        "3": "“At the market,\nstories travel far.”"
+      },
+      "chest": {
+        "1": "“What you gather\nstays your treasure.”",
+        "2": "“Well kept\nis half won.”"
+      },
+      "quill": {
+        "1": "“What is written\nis not forgotten.”",
+        "2": "“Every note\nis a thread of the story.”"
+      },
+      "lantern": {
+        "1": "“Every face\ntells a story.”",
+        "2": "“A light in the dark\nshows the next step.”"
+      },
+      "banner": {
+        "1": "“Beneath every banner\nbeats a heart.”",
+        "2": "“Reputation is quickly lost\nand slowly won.”"
+      },
+      "swords": {
+        "1": "“Courage is taking\nthe first step anyway.”",
+        "2": "“Together\nwe stand stronger.”"
+      }
+    }
   },
   "notFound": {
     "title": "Page not found",

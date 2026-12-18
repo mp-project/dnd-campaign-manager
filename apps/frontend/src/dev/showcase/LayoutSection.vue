@@ -4,6 +4,7 @@ import { ref } from "vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import BrandMark from "@/components/layout/BrandMark.vue";
 import NavFooter from "@/components/layout/NavFooter.vue";
+import { VIGNETTES } from "@/components/layout/navVignettes";
 import NavTree from "@/components/layout/NavTree.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
@@ -70,6 +71,10 @@ const playerBottom: BottomNavTarget[] = [
   link("charakter", "Charakter", "ui-shield"),
   link("notizen", "Notizen", "nav-notizen"),
 ];
+
+/** Pages to switch between in the vignette demo. */
+const DEMO_PAGES = ["dashboard", "marketplace", "library", "locations", "npcs", "quests", "spells", "sessions"];
+const demoPage = ref(0);
 </script>
 
 <template>
@@ -448,13 +453,50 @@ const playerBottom: BottomNavTarget[] = [
       </ShowcaseVariant>
     </ShowcaseComponent>
 
-    <ShowcaseComponent name="NavFooter">
+    <ShowcaseComponent
+      name="NavFooter"
+      description="Vignette je Bereich, zufällig, wechselt beim Bereichswechsel"
+    >
       <ShowcaseVariant
-        label="Abschluss der Navigation"
+        label="Abschluss der Navigation (aktueller Bereich)"
         dark
       >
         <div class="w-69">
           <NavFooter />
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Übergänge: Seite wechseln (schnell mehrfach klicken überspringt)"
+        dark
+      >
+        <div class="flex flex-col items-center gap-3">
+          <div class="w-69">
+            <NavFooter :page="DEMO_PAGES[demoPage]" />
+          </div>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button
+              v-for="(page, index) in DEMO_PAGES"
+              :key="page"
+              type="button"
+              class="rounded-control border border-navy-line px-2 py-1 text-[0.875rem] text-parchment"
+              :class="index === demoPage && 'bg-navy-700'"
+              @click="demoPage = index"
+            >
+              {{ page }}
+            </button>
+          </div>
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Alle Vignetten"
+        dark
+      >
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
+          <NavFooter
+            v-for="vignette in VIGNETTES"
+            :key="vignette.id"
+            :vignette="vignette.id"
+          />
         </div>
       </ShowcaseVariant>
     </ShowcaseComponent>

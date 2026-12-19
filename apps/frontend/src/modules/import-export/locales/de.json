@@ -190,6 +190,7 @@
     },
     "issues": {
       "REFERENCE_MISSING": "Verweist auf Inhalt, den es hier nicht gibt; das Feld bleibt leer:",
+      "REFERENCE_MISFIT": "Verweist auf Inhalt, der hier nicht passt; das Feld bleibt leer:",
       "MEDIA_MISSING": "Ein Bild fehlt in der Datei:",
       "INVALID": "Ungültiger Wert:",
       "ANSWERS_DROPPED": "Die Wahlen passten nicht zu den Regeln hier und sind offen geblieben:"
@@ -318,7 +319,7 @@
         "asset": "Name, Kurzbeschreibung und Status stehen in `asset`: `title` (Pflicht), `summary` (ein Satz) und `status` (`ACTIVE` oder `DRAFT`). `tags` ist eine Liste von Namen.",
         "referencesSeveral": "Ein Eintrag nennt einen anderen nur mit dessen `id`, und nur in den Feldern unter „Bezüge“. Steht der genannte Inhalt nicht in der Datei, lass das Feld leer (`null` bzw. weglassen).",
         "referencesOne": "Die Datei enthält nur diese Art. Felder, die eine andere Art nennen, bleiben leer (`null` bzw. weglassen); Einträge derselben Art nennst du mit ihrer `id`.",
-        "values": "Bei Auswahlfeldern (`enum`) nur die Werte aus dem Schema, genau so geschrieben. Halte Längen und Grenzen ein.",
+        "values": "Bei Auswahlfeldern (`enum`) nur die Werte aus dem Schema, genau so geschrieben. Halte Längen und Grenzen ein und beachte die Beschreibung (`description`) jedes Feldes: Dort stehen Regeln, die das Schema nicht prüft (z. B. welcher Ort in welchem liegen darf).",
         "keys": "`key`-Felder in Listen (Ziele, Wege, Phasen …) sind kurz, aus Kleinbuchstaben und Bindestrichen, eindeutig in ihrer Liste.",
         "text": "Längere Texte (`description`, `goals`, `secret` …) sind Markdown. Schreibe alle Texte auf {language}.",
         "units": "Entfernungen in Fuß (5 Fuß = 1,5 m), Reisezeiten in Minuten, Geld in Münzen (`CP`, `SP`, `EP`, `GP`, `PP`).",
@@ -575,7 +576,7 @@
       "reputation-accounts": "Wer ein Ruf-Konto hat",
       "reputation-entries": "Änderungen am Ruf, in ihrer Reihenfolge",
       "chronicle-entries": "Chronik: was bisher geschah",
-      "asset-links": "Verknüpfungen: Beziehungen von Personen (NPC_RELATIONSHIP), Mitglieder und Verhältnisse von Fraktionen (MEMBER_OF, FACTION_RELATIONSHIP), sonst RELATED_TO",
+      "asset-links": "Verknüpfungen: Beziehungen von Personen (NPC_RELATIONSHIP), Mitglieder und Verhältnisse von Fraktionen (MEMBER_OF, FACTION_RELATIONSHIP), sonst RELATED_TO. „metadata“ hängt von der Art ab: bei Mitgliedern „role“, bei Verhältnissen und Beziehungen „kind“ als Pflicht",
       "location-positions": "Plätze der Orte auf Atlas und Board, als Anteil der Breite und Höhe (0 bis 1)",
       "location-markers": "Nummerierte Marker auf Karten von Orten",
       "storyline-section-positions": "Plätze der Szenen auf dem Canvas"

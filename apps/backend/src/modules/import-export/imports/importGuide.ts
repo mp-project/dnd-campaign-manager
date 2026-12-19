@@ -261,7 +261,7 @@ function plainSchemaOf(schema: z.ZodType, shape: (root: JsonSchema) => JsonSchem
       const renamed = rename.get(name);
 
       if (renamed) return { ...(object.description ? { description: object.description } : {}), $ref: `#/$defs/${renamed}` };
-      return resolve(defs[name]);
+      return { ...(resolve(defs[name]) as JsonSchema), ...(object.description ? { description: object.description } : {}) };
     }
     if (object.format === "uuid") return { ...ID_SCHEMA, ...(object.description ? { description: object.description } : {}) };
 
@@ -365,6 +365,7 @@ function referencesOf(definition: ImportTypeDefinition, records = EXAMPLE_ADVENT
       return typeof id === "string" ? id : null;
     },
     names: (value): value is string => typeof value === "string" && EXAMPLE_IDS.has(value),
+    misfit: () => {},
     related: (file, match) => EXAMPLE_CAMPAIGN.files[file]?.find(match),
   };
 

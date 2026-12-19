@@ -53,7 +53,7 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
 - Status flow:
   - `UPLOADING` → `CHECKING`: durable `CheckCampaignImportHandler` on `import-export.import.uploaded`. `ImportArchive` reads the JSON or the ZIP through `yauzl` from a temporary copy; `CampaignImportRunner.check` writes `preview`.
   - Preview per entry: `key` (its asset id, else a name-based uuid by position), `NEW`/`DUPLICATE` with `match` (`ORIGIN`: the same asset or an `asset_origins` row in the campaign, else `NAME`: same kind and name ignoring case), `issues`, `mediaFiles`/`mediaBytes`.
-  - Issues: `REFERENCE_MISSING` (content it names is neither an entry, nor in the campaign by id/origin/name: the field is emptied), `MEDIA_MISSING`, `INVALID` (the module's create schema refuses, with path).
+  - Issues: `REFERENCE_MISSING` (content it names is neither an entry, nor in the campaign by id/origin/name: the field is emptied), `MEDIA_MISSING`, `REFERENCE_MISFIT` (`refs.misfit`: the content exists but can't stand there, e.g. a place's parent of the same level: the field is emptied), `INVALID` (the module's create schema refuses, with path; in a result also the fields a refused write names).
   - → `CHECKED` → `APPLYING`: durable `ApplyCampaignImportHandler` on `.confirmed`, as the confirming account (must still be active). Entries go in reference order, each through the module's own create/update use case (its own action, rules, history); entries named by one written later are written again after.
   - Created entries get tags by name, their pictures (stored as media files of the campaign, `PENDING` while scanned, in action `asset.completeImport`) and an `asset_origins` row (not copies). A refused entry fails alone with the module's `code`/`reason`.
   - → `DONE` (`result` per entry `CREATED`/`UPDATED`/`COPIED`/`SKIPPED`/`FAILED`; file deleted) or `FAILED` (`failure` `format`/`version`/`empty`/`ids`/`tooLarge`/`storage`/`unexpected`/`stale`/`interrupted`).
@@ -98,7 +98,7 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
 - The check answers `preview.campaign` (name, description, the export's ruleset code/edition, records per file).
 - Confirming creates the campaign through `CampaignsModuleDependencies.create` (the plan's free place, 409 `campaignLimit`; without the official package, the export brings its own copies) and the worker builds it (`CampaignImportRunner.applyCampaign`):
   - every kind in `CAMPAIGN_ORDER` through its importer; kinds only a whole campaign brings are `campaignOnly: true` (e.g. features, classes, subclasses, species and variants, playlists, sounds, notes, storylines and scenes);
-  - rows without content of their own through parts (`registerCampaignPart`: flags, asset links, map positions and markers, scene positions; `CampaignPartRefs` find what was built by the export's ids, `remember` rows others name);
+  - rows without content of their own through parts (`registerCampaignPart`: flags, asset links, map positions and markers, scene positions; `CampaignPartRefs` find what was built by the export's ids, `remember` rows others name; records they refuse are listed in the result through `refused`);
   - media no content uses is stored too;
   - global content an older export names goes to the campaign's copy of its counterpart in the chosen ruleset (none, since such a campaign has no official package).
 - The game's state comes along (step 5b):

@@ -110,7 +110,7 @@ function walkObject(node: JsonSchema, defs: Record<string, JsonSchema>, prefix: 
 
     rows.push({ path, name, depth, required, type: typeOf(options), values, limits: limitsOf(first) });
     if (depth >= MAX_DEPTH) continue;
-    if (first.type === "object") walkObject(first, defs, path, depth + 1, rows);
+    if (first.type === "object") walkObject({ anyOf: options }, defs, path, depth + 1, rows);
     if (first.type === "array" && first.items) {
       const items = resolveSchema(first.items as JsonSchema, defs);
 

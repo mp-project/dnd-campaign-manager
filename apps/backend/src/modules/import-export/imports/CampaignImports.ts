@@ -72,7 +72,9 @@ export type ImportRefs = {
   rowIn(file: string, path: string, rowId: unknown): string | null;
   /** Whether a value is an id: an export's, or the one a hand-written entry of the file has. */
   names(value: unknown): value is string;
-  /** A record of another data file of the import that belongs to this one (a stat block). */
+  /** Notes that the field names content the kind's rules refuse there; the caller leaves it empty. */
+  misfit(path: string): void;
+  /** A record of a data file of the import that belongs to this one (a stat block, a place's parent). */
   related(file: string, match: (record: ImportRecord) => boolean): ImportRecord | undefined;
 };
 
@@ -117,6 +119,8 @@ export type CampaignPartRefs = {
   row(file: string, rowId: unknown): string | null;
   /** The record of a data file with this row id. */
   record(file: string, rowId: unknown): ImportRecord | undefined;
+  /** The name the export gives the content of an asset id. */
+  nameOf(assetId: unknown): string | null;
   /** Notes the row a part wrote for a row of its file, for parts and kinds written later. */
   remember(file: string, rowId: unknown, newRowId: string): void;
   /**
@@ -137,8 +141,15 @@ export type CampaignPartDefinition = {
   schema: z.ZodType;
   /** The fields naming content (its asset) or a row of another data file, for the import guide. */
   references: readonly ImportReference[];
-  /** Writes the records; a record that can't be written is counted, not thrown. */
-  write(writer: ImportWriter, records: readonly ImportRecord[], refs: CampaignPartRefs): Promise<{ written: number; failed: number }>;
+  /**
+   * Writes the records; a record that can't be written is counted, not thrown. `refused` names such
+   * records with their error, so the result lists them like entries.
+   */
+  write(
+    writer: ImportWriter,
+    records: readonly ImportRecord[],
+    refs: CampaignPartRefs,
+  ): Promise<{ written: number; failed: number; refused?: { name: string; error: unknown }[] }>;
 };
 
 
@@ -328,6 +339,7 @@ export function contentImportType<Command extends { status?: unknown }, Found ex
   file: string;
   assetType: string;
   schema: z.ZodType<Command>;
+  recordSchema?: z.ZodType;
   toCommand(record: ImportRecord, refs: ImportRefs): unknown;
   example: ImportRecord;
   create: { execute(context: RequestContext, input: { campaignId: string; command: Command }): Promise<{ assetId: string; id: string }> };

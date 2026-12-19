@@ -20,7 +20,7 @@ export type ImportEntryAction = z.infer<typeof ImportEntryActionSchema>;
  * `INVALID` (a value the content's own rules refuse: the entry can't be imported), `ANSWERS_DROPPED`
  * (a character's answers its rules here refuse: created without them, its choices open).
  */
-const IMPORT_ISSUE_CODES = ["REFERENCE_MISSING", "MEDIA_MISSING", "INVALID", "ANSWERS_DROPPED"] as const;
+const IMPORT_ISSUE_CODES = ["REFERENCE_MISSING", "REFERENCE_MISFIT", "MEDIA_MISSING", "INVALID", "ANSWERS_DROPPED"] as const;
 const ImportIssueSchema = z.strictObject({
   path: z.string().max(300),
   code: z.enum(IMPORT_ISSUE_CODES),

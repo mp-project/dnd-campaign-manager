@@ -405,7 +405,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The `id` of the larger place it lies in, or null. The parent's `type` must be of a lower level than the place's own, never of the same (no SITE in a DISTRICT, no CAVE in a CAVE: use SUBAREA or BUILDING there). Levels: WORLD 1, REGION 2, CITY 3, VILLAGE 3, CAVE 3, SITE 3, DISTRICT 4, BUILDING 5, ROOM 6, SUBAREA 6"
           },
           "accessibility": {
             "default": "OPEN",
@@ -29902,7 +29903,8 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "The weapon or armour a magic item is made of"
             },
             "quantity": {
               "type": "integer",
@@ -29928,7 +29930,8 @@
                 "LOCATION",
                 "QUEST",
                 "OTHER"
-              ]
+              ],
+              "description": "`ACTOR`: a character or person holds it; `UNASSIGNED`: nobody"
             },
             "ownerAssetId": {
               "anyOf": [
@@ -30697,7 +30700,8 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "The `id` of the change this one takes back"
             },
             "causedByEntryId": {
               "anyOf": [
@@ -30709,7 +30713,8 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "The `id` of the change this one was passed on from (`SHARE`)"
             },
             "sourceAssetId": {
               "anyOf": [
@@ -30832,13 +30837,15 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "What happened; a hand-written entry has a text and no `code`"
             },
             "code": {
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "description": "Written by the app for events it noted itself, with `params`"
             },
             "params": {
               "type": "object",
@@ -30867,7 +30874,8 @@
               ]
             },
             "openThread": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "An open question the group hasn't answered yet"
             },
             "resolvedAt": {
               "anyOf": [
@@ -30919,56 +30927,246 @@
         "assetType": null,
         "schema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
-          "type": "object",
-          "properties": {
-            "targetAssetId": {
-              "type": "string",
-              "x-reference": true,
-              "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
-            },
-            "relationType": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 80,
-              "pattern": "^[A-Z][A-Z0-9_]*$"
-            },
-            "label": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 160
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "sortOrder": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000
-            },
-            "metadata": {
-              "default": {},
+          "anyOf": [
+            {
               "type": "object",
-              "propertyNames": {
-                "type": "string"
+              "properties": {
+                "targetAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                "relationType": {
+                  "type": "string",
+                  "const": "RELATED_TO",
+                  "description": "From any content to any content"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "metadata": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                },
+                "sourceAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                }
               },
-              "additionalProperties": {}
+              "required": [
+                "targetAssetId",
+                "relationType",
+                "sourceAssetId"
+              ],
+              "additionalProperties": false
             },
-            "sourceAssetId": {
-              "type": "string",
-              "x-reference": true,
-              "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+            {
+              "type": "object",
+              "properties": {
+                "targetAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                "relationType": {
+                  "type": "string",
+                  "const": "NPC_RELATIONSHIP",
+                  "description": "From NPC to NPC"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "metadata": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "ALLY",
+                        "CONFIDANT",
+                        "FRIEND",
+                        "FAMILY",
+                        "RIVAL",
+                        "ENEMY",
+                        "BUSINESS_PARTNER",
+                        "SUBORDINATE",
+                        "DISTRUSTS"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "sourceAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                }
+              },
+              "required": [
+                "targetAssetId",
+                "relationType",
+                "metadata",
+                "sourceAssetId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "targetAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                "relationType": {
+                  "type": "string",
+                  "const": "MEMBER_OF",
+                  "description": "From NPC to FACTION"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "metadata": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "MEMBER",
+                        "LEADER"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ],
+                  "additionalProperties": false
+                },
+                "sourceAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                }
+              },
+              "required": [
+                "targetAssetId",
+                "relationType",
+                "metadata",
+                "sourceAssetId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "targetAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                "relationType": {
+                  "type": "string",
+                  "const": "FACTION_RELATIONSHIP",
+                  "description": "From FACTION to FACTION"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "metadata": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "ALLIED",
+                        "TRADE_PARTNER",
+                        "NEUTRAL",
+                        "RIVAL",
+                        "HOSTILE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "sourceAssetId": {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                }
+              },
+              "required": [
+                "targetAssetId",
+                "relationType",
+                "metadata",
+                "sourceAssetId"
+              ],
+              "additionalProperties": false
             }
-          },
-          "required": [
-            "targetAssetId",
-            "relationType",
-            "sourceAssetId"
-          ],
-          "additionalProperties": false
+          ]
         },
         "references": [
           {

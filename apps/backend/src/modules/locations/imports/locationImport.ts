@@ -8,11 +8,38 @@ import {
   textOf,
 } from "#src/modules/import-export/index";
 import { CreateLocationSchema } from "#src/modules/locations/domain/dto/CreateLocationDto";
+import type { LocationType } from "#src/modules/locations/domain/dto/BaseLocationDto";
+import { LOCATION_TYPES } from "#src/modules/locations/domain/entities/LocationsTable";
+import { fitsIn, LOCATION_TYPE_LEVELS } from "#src/modules/locations/domain/LocationRules";
 import type { LocationsService } from "#src/modules/locations/service/LocationsService";
 import type { CreateLocationUseCase } from "#src/modules/locations/useCase/CreateLocationUseCase";
 import type { UpdateLocationUseCase } from "#src/modules/locations/useCase/UpdateLocationUseCase";
 
 const SOUND = ["SOUND"] as const;
+
+/** Where a place may lie, in the words of `LOCATION_TYPE_LEVELS`, for who writes a file. */
+const PARENT_RULE = `The \`id\` of the larger place it lies in, or null. The parent's \`type\` must be of a lower level than the place's own, never of the same (no SITE in a DISTRICT, no CAVE in a CAVE: use SUBAREA or BUILDING there). Levels: ${LOCATION_TYPES.map((type) => `${type} ${LOCATION_TYPE_LEVELS[type]}`).join(", ")}`;
+
+/** The create command with the rule of `parentId` written out, for the import guide. */
+const LocationRecordSchema = CreateLocationSchema.safeExtend({
+  parentId: CreateLocationSchema.shape.parentId.describe(PARENT_RULE),
+});
+
+const isLocationType = (type: unknown): type is LocationType => LOCATION_TYPES.some((known) => known === type);
+
+/** The place it lies in; one of the file whose kind can't hold this place is left out and noted. */
+function parentOf(record: ImportRecord, refs: ImportRefs): string | null {
+  const type = record.locationType ?? record.type;
+  const parent = record.parentId == null ? undefined : refs.related("locations", (candidate) => candidate.id === record.parentId);
+  const parentType = parent?.locationType ?? parent?.type;
+
+  if (isLocationType(type) && isLocationType(parentType) && !fitsIn(type, parentType)) {
+    refs.misfit("parentId");
+    return null;
+  }
+
+  return refs.row("parentId", record.parentId);
+}
 
 /** A record of `locations.json` as the create command; ids of the file go through `refs`. */
 function toCommand(record: ImportRecord, refs: ImportRefs) {
@@ -20,7 +47,7 @@ function toCommand(record: ImportRecord, refs: ImportRefs) {
     ...assetFieldsOf(record),
     type: record.locationType ?? record.type,
     // A place's parent and the ends of its ways are rows of the same file.
-    parentId: refs.row("parentId", record.parentId),
+    parentId: parentOf(record, refs),
     accessibility: record.accessibility ?? undefined,
     accessCondition: record.accessCondition ?? undefined,
     epithet: record.epithet ?? undefined,
@@ -65,6 +92,7 @@ export function registerLocationImport(
       file: "locations",
       assetType: "LOCATION",
       schema: CreateLocationSchema,
+      recordSchema: LocationRecordSchema,
       toCommand,
       example,
       create: useCases.create,

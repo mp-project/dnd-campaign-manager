@@ -497,6 +497,7 @@ describe("campaign imports", () => {
       row: (_path: string, id: unknown) => (typeof id === "string" ? id : null),
       rowIn: (_file: string, _path: string, id: unknown) => (typeof id === "string" ? id : null),
       names: isExportId,
+      misfit: () => {},
       related: () => undefined,
     };
 

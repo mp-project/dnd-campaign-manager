@@ -172,7 +172,7 @@ function reasonOf(entry: ImportResultEntry): string {
               {{ reasonOf(entry) }}
             </p>
             <p
-              v-for="issue in entry.error ? [] : entry.issues"
+              v-for="issue in entry.error ? entry.issues.filter(({ code }) => code === 'INVALID') : entry.issues"
               :key="`${issue.code}:${issue.path}`"
               class="text-[0.875rem] text-danger"
             >

@@ -114,7 +114,7 @@ async function registerAssetLinksModule(
 
   const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
   registerLinkExports(importExport);
-  registerLinkPart(importExport, createAssetLinkUseCase);
+  registerLinkPart(importExport, createAssetLinkUseCase, service.relations);
 }
 
 export const assetLinksModule: AppModule = {

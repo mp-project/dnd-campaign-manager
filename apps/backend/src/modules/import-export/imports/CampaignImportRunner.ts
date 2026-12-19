@@ -448,6 +448,17 @@ export class CampaignImportRunner {
       remember: (file, rowId, newRowId) => {
         if (typeof rowId === "string") run.rows.set(`${file}:${rowId}`, newRowId);
       },
+      nameOf: (assetId) => {
+        if (typeof assetId !== "string") return null;
+        for (const step of steps) {
+          const record = (archive.files.get(step.file) ?? []).find((candidate) => candidate.assetId === referenceKey(assetId));
+          const title = (record?.asset as { title?: unknown } | undefined)?.title;
+
+          if (typeof title === "string") return title;
+        }
+
+        return null;
+      },
       created: (assetId) => typeof assetId === "string" && created.has(referenceKey(assetId)),
     };
 
@@ -497,7 +508,7 @@ export class CampaignImportRunner {
       await createWaiting(false);
       if (step.part) {
         const records = archive.files.get(step.file) ?? [];
-        let outcome = { written: 0, failed: records.length };
+        let outcome: Awaited<ReturnType<CampaignPartDefinition["write"]>> = { written: 0, failed: records.length };
 
         try {
           outcome = await step.part.write(writer, records, partRefs);
@@ -506,6 +517,17 @@ export class CampaignImportRunner {
           reportErrorInContext(error, "Writing a part of a campaign import failed", {
             task: "import-export.import",
             campaignId: writer.campaignId,
+          });
+        }
+        for (const [index, { name, error }] of (outcome.refused ?? []).entries()) {
+          reported.push({
+            key: nameBasedUuid(`${step.file}:refused:${index}`, ENTRY_KEY_NAMESPACE),
+            file: step.file,
+            name,
+            outcome: "FAILED",
+            assetId: null,
+            error: errorOf(error, writer.campaignId),
+            issues: refusedFields(error),
           });
         }
         run.pendingFiles.delete(step.file);
@@ -571,9 +593,7 @@ export class CampaignImportRunner {
         await params.progress(done, total + deferred);
       }
     }
-    reported.push(
-      ...later.map((item) => item.result).filter((result) => result.outcome !== "FAILED" && (result.issues.length > 0 || result.error)),
-    );
+    reported.push(...all.filter((result) => result.outcome !== "FAILED" && (result.issues.length > 0 || result.error)));
 
     return { reported, results: all, files, mediaStored };
   }
@@ -790,6 +810,7 @@ export class CampaignImportRunner {
       } catch (error) {
         result.outcome = "FAILED";
         result.error = errorOf(error, writer.campaignId);
+        result.issues = mergeIssues(issues, refusedFields(error));
         pending.delete(entry.key);
       }
       await how.progress(later.length);
@@ -991,6 +1012,9 @@ export class CampaignImportRunner {
         return missing(path);
       },
       names: (value): value is string => isExportId(value) || (typeof value === "string" && prepared.index.has(referenceKey(value))),
+      misfit: (path) => {
+        issues.push({ path, code: "REFERENCE_MISFIT" });
+      },
       related: (file, match) => (prepared.files.get(file) ?? []).find(match),
       // Mentions of content name it where it is now; what didn't come along becomes its plain name.
       // People are the same accounts everywhere, so their mentions stay.
@@ -1114,6 +1138,7 @@ export class CampaignImportRunner {
           return null;
         },
         names: (value): value is string => isExportId(value) || (typeof value === "string" && index.has(referenceKey(value))),
+        misfit: () => {},
         related: (file, match) => (archive.files.get(file) ?? []).find(match),
       };
 
@@ -1347,6 +1372,17 @@ function mergeIssues(first: ImportIssue[], second: ImportIssue[]): ImportIssue[]
   const seen = new Set(first.map((issue) => `${issue.code}:${issue.path}`));
 
   return [...first, ...second.filter((issue) => !seen.has(`${issue.code}:${issue.path}`))];
+}
+
+/** The fields a module's error names (`details` or `details.issues`, each with its `path`). */
+function refusedFields(error: unknown): ImportIssue[] {
+  if (!(error instanceof AppError)) return [];
+  const details = (error as { details?: unknown }).details;
+  const listed = Array.isArray(details) ? details : (details as { issues?: unknown } | null | undefined)?.issues;
+
+  return (Array.isArray(listed) ? listed : []).flatMap((issue: { path?: unknown } | null) =>
+    Array.isArray(issue?.path) && issue.path.length > 0 ? [{ path: issue.path.join(".").slice(0, 300), code: "INVALID" as const }] : [],
+  );
 }
 
 /**

@@ -345,6 +345,7 @@ export class PackageSnapshots {
           return null;
         },
         names: isExportId,
+        misfit: () => {},
         related: (file, match) => {
           const record = loaded.get(file)?.find(match);
 

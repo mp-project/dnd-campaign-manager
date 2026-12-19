@@ -141,6 +141,29 @@ describe("import guide and imports of several kinds", () => {
     return getImport(id);
   }
 
+  type CampaignImportAnswer = {
+    campaignId: string;
+    status: string;
+    result: { entries: unknown[]; files: { file: string; written: number; skipped: number; failed: number }[]; mediaFiles: number };
+  };
+
+  /** Imports a ZIP file as a new campaign of its own account; answers the finished import. */
+  async function importCampaign(file: Buffer): Promise<CampaignImportAnswer> {
+    const url = "/api/v1/me/campaign-imports";
+    const owner: TestActor = { actorId: ID.editor, systemRole: "USER" };
+    const created = await session.injectAs(owner, { method: "POST", url, payload: { fileName: "beispiel.zip", mimeType: "application/zip", sizeBytes: file.length } });
+    const { id } = created.json<ImportAnswer>();
+
+    await session.injectAs(owner, { method: "PUT", url: `${url}/${id}/parts/1`, headers: { "content-type": "application/octet-stream" }, payload: file });
+    await session.injectAs(owner, { method: "POST", url: `${url}/${id}/complete` });
+    await runDurableHandlers();
+    const confirmed = await session.injectAs(owner, { method: "POST", url: `${url}/${id}/confirm`, payload: { name: "Test Beispiel", rulesetId: ID.ruleset } });
+
+    expect(confirmed.statusCode).toBe(202);
+    await runDurableHandlers();
+    return (await session.injectAs(owner, { method: "GET", url: `${url}/${id}` })).json<CampaignImportAnswer>();
+  }
+
   const template = async (contentType: string) => {
     const response = await session.injectAs(FOREIGN_GM, { method: "GET", url: `${importsUrl}/templates/${contentType}` });
 
@@ -332,6 +355,58 @@ describe("import guide and imports of several kinds", () => {
     );
   });
 
+  it("says which place may lie in which, and which metadata each relation needs", () => {
+    const { imports } = appContainerOf(session.app).dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+    const guide = importGuideOf(imports);
+    const places = guide.kinds.find((kind) => kind.contentType === "locations")?.schema as { properties: { parentId: { description: string } } };
+    const links = z.fromJSONSchema(guide.campaign.files.find((file) => file.contentType === "asset-links")?.schema as never);
+    const alliance = { sourceAssetId: "a", targetAssetId: "b", relationType: "FACTION_RELATIONSHIP" };
+
+    expect(places.properties.parentId.description).toContain("DISTRICT 4");
+    expect(links.safeParse({ ...alliance, metadata: {} }).success).toBe(false);
+    expect(links.safeParse({ ...alliance, metadata: { kind: "ALLIED" } }).success).toBe(true);
+  });
+
+  it("keeps a place whose parent can't hold it, without the parent and with a note", async () => {
+    const records = [
+      { id: "ort-viertel", asset: { title: "Viertel" }, type: "DISTRICT" },
+      { id: "ort-brunnen", asset: { title: "Brunnen" }, type: "DISTRICT", parentId: "ort-viertel" },
+    ];
+    const checked = await upload({ format: "questaria.campaign-export", formatVersion: 1, files: { locations: records } }, "locations");
+    const note = { name: "Brunnen", issues: [{ path: "parentId", code: "REFERENCE_MISFIT" }] };
+
+    expect(checked.preview?.entries[1]).toMatchObject(note);
+    expect((await confirm(checked.id, "SKIP")).result?.entries[1]).toMatchObject({ ...note, outcome: "CREATED" });
+  });
+
+  it("lists what a whole campaign could not keep: refused links with their field, places without their parent", async () => {
+    const faction = (id: string, title: string) => ({ id, asset: { title }, type: "GUILD" });
+    const file = await zipOf(
+      {
+        "manifest.json": { ...EXAMPLE_CAMPAIGN.manifest, format: "questaria.campaign-export", formatVersion: 1 },
+        "data/locations.json": [
+          { id: "ort-hoehle", asset: { title: "Höhle" }, type: "CAVE" },
+          { id: "ort-grotte", asset: { title: "Grotte" }, type: "CAVE", parentId: "ort-hoehle" },
+        ],
+        "data/factions.json": [faction("bund-a", "Bund A"), faction("bund-b", "Bund B")],
+        "data/asset-links.json": [{ sourceAssetId: "bund-a", targetAssetId: "bund-b", relationType: "FACTION_RELATIONSHIP", metadata: {} }],
+      },
+      {},
+    );
+    const done = await importCampaign(file);
+
+    expect(done.result.entries).toEqual([
+      expect.objectContaining({
+        file: "asset-links",
+        name: "Bund A → Bund B",
+        outcome: "FAILED",
+        error: { code: "VALIDATION_ERROR", reason: null },
+        issues: [{ path: "metadata.kind", code: "INVALID" }],
+      }),
+      expect.objectContaining({ file: "locations", name: "Grotte", outcome: "CREATED", issues: [{ path: "parentId", code: "REFERENCE_MISFIT" }] }),
+    ]);
+  });
+
   it(
     "imports the example campaign whole: every record of every file is written, with nothing missing",
     async () => {
@@ -341,24 +416,8 @@ describe("import guide and imports of several kinds", () => {
         { "manifest.json": manifest, ...Object.fromEntries(Object.entries(files).map(([name, records]) => [`data/${name}.json`, records])) },
         { "media/bild-1.png": PNG, "media/klang-1.wav": WAV },
       );
-      const url = "/api/v1/me/campaign-imports";
-      const owner: TestActor = { actorId: ID.editor, systemRole: "USER" };
-      const created = await session.injectAs(owner, { method: "POST", url, payload: { fileName: "beispiel.zip", mimeType: "application/zip", sizeBytes: file.length } });
-      const { id } = created.json<ImportAnswer>();
-
-      await session.injectAs(owner, { method: "PUT", url: `${url}/${id}/parts/1`, headers: { "content-type": "application/octet-stream" }, payload: file });
-      await session.injectAs(owner, { method: "POST", url: `${url}/${id}/complete` });
-      await runDurableHandlers();
-      const confirmed = await session.injectAs(owner, { method: "POST", url: `${url}/${id}/confirm`, payload: { name: "Test Beispiel", rulesetId: ID.ruleset } });
-
-      expect(confirmed.statusCode).toBe(202);
-      const { campaignId } = confirmed.json<{ campaignId: string }>();
-
-      await runDurableHandlers();
-      const done = (await session.injectAs(owner, { method: "GET", url: `${url}/${id}` })).json<{
-        status: string;
-        result: { entries: unknown[]; files: { file: string; written: number; skipped: number; failed: number }[]; mediaFiles: number };
-      }>();
+      const done = await importCampaign(file);
+      const { campaignId } = done;
 
       expect({ status: done.status, entries: done.result.entries, mediaFiles: done.result.mediaFiles }).toEqual({ status: "DONE", entries: [], mediaFiles: 2 });
       const written = Object.entries(EXAMPLE_CAMPAIGN.files)

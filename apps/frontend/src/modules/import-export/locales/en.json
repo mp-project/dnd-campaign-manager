@@ -190,6 +190,7 @@
     },
     "issues": {
       "REFERENCE_MISSING": "Refers to content that doesn't exist here; the field stays empty:",
+      "REFERENCE_MISFIT": "Refers to content that doesn't fit here; the field stays empty:",
       "MEDIA_MISSING": "A picture is missing from the file:",
       "INVALID": "Invalid value:",
       "ANSWERS_DROPPED": "The choices didn't fit the rules here and were left open:"
@@ -318,7 +319,7 @@
         "asset": "Name, summary and status go in `asset`: `title` (required), `summary` (one sentence) and `status` (`ACTIVE` or `DRAFT`). `tags` is a list of names.",
         "referencesSeveral": "An entry names another only by its `id`, and only in the fields under “References”. If the content named isn't in the file, leave the field empty (`null` or left out).",
         "referencesOne": "The file holds only this kind. Fields naming another kind stay empty (`null` or left out); entries of the same kind you name by their `id`.",
-        "values": "For choice fields (`enum`) use only the schema's values, written exactly so. Keep to lengths and limits.",
+        "values": "For choice fields (`enum`) use only the schema's values, written exactly so. Keep to lengths and limits and to each field's `description`: it holds rules the schema doesn't check (e.g. which place may lie in which).",
         "keys": "`key` fields in lists (goals, ways, phases …) are short, of lower-case letters and hyphens, unique in their list.",
         "text": "Longer texts (`description`, `goals`, `secret` …) are Markdown. Write every text in {language}.",
         "units": "Distances in feet, travel times in minutes, money in coins (`CP`, `SP`, `EP`, `GP`, `PP`).",
@@ -575,7 +576,7 @@
       "reputation-accounts": "Who has a reputation account",
       "reputation-entries": "Changes of reputation, in their order",
       "chronicle-entries": "Chronicle: what happened so far",
-      "asset-links": "Links: relationships of persons (NPC_RELATIONSHIP), members and relationships of factions (MEMBER_OF, FACTION_RELATIONSHIP), else RELATED_TO",
+      "asset-links": "Links: relationships of persons (NPC_RELATIONSHIP), members and relationships of factions (MEMBER_OF, FACTION_RELATIONSHIP), else RELATED_TO. “metadata” depends on the relation: members need “role”, relationships need “kind”",
       "location-positions": "Places of locations on atlas and board, as shares of width and height (0 to 1)",
       "location-markers": "Numbered markers on maps of locations",
       "storyline-section-positions": "Places of the scenes on the canvas"

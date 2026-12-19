@@ -138,6 +138,7 @@ export class PackageInspector {
         return null;
       },
       names: isExportId,
+      misfit: () => {},
       related: (other, match) => {
         const found = find(other, match);
 

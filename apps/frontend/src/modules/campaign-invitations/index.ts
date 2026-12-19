@@ -66,6 +66,8 @@ export const campaignInvitationsModule = defineFrontendModule({
         return Promise.all([queryClient.fetchQuery(myInvitationsQuery), queryClient.fetchQuery(myCampaignsQuery)]);
       },
       component: defineAsyncComponent(() => import("./components/InvitationLetter.vue")),
+      picture: defineAsyncComponent(() => import("./components/InvitationLetterPicture.vue")),
+      answer: defineAsyncComponent(() => import("./components/InvitationLetterAnswer.vue")),
     },
   ],
   realtime: [

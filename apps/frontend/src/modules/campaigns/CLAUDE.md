@@ -25,3 +25,4 @@ Dashboard, campaign overview and the player overview.
   - `RecentDiscoveries` (content-shares): a tile per kind with its count leading to that tab of the discoveries, then `revealedSharesQuery`, the player's shares newest reveal first with the kind in the singular, opened through `useContentOpener`.
 - Game master and editors may open the player view too: there `RecentDiscoveries` lists the campaign's shares ("Zuletzt freigegeben") and `OwnCharacters` is left out.
 - Answer buttons (`canAnswer`) are hidden in read-only campaigns.
+- Letter `CAMPAIGN_DELETED`: `CampaignDeletedLetter` (who, when, what it means for the reader).

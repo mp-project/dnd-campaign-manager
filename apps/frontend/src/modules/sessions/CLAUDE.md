@@ -29,6 +29,6 @@ Game evenings of a campaign. Follows the view and editor patterns in `apps/front
 
 ## Letters and shared parts
 
-- Letters (`SessionLetter`) of the four session kinds show the session fresh with answer buttons and calendar.
+- Letters (`SessionLetter`) of the four session kinds show the session fresh with answer buttons and calendar, for a new date the old and new day (`previousStartsAt`); `SessionLetterAnswer` answers in the inbox's row, the picture is the day's calendar sheet.
 - `sessionAt` in `sessions/model.ts` is the chronicle's time rule on the client (used by the discoveries).
 - `NextSession`, `PastSessions` and `UpcomingSessionsCard` on the overviews and the dashboard: see `campaigns`.

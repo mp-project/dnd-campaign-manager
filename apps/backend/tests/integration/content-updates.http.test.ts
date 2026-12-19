@@ -230,7 +230,7 @@ describe("updates of content a campaign took over", () => {
         kind: "CONTENT_UPDATE",
         campaignId: campaign,
         messageKey: "notifications.letters.contentUpdateOfficial",
-        params: { campaignName: "Test Offiziell", sourceTitle: "Updates 2024", versionLabel: "2026.2" },
+        params: { campaignName: "Test Offiziell", sourceTitle: "Updates 2024", versionLabel: "2026.2", note: "Errata", installedLabel: "2026.1", added: 1, changed: 2, removed: 0 },
       }),
     ]);
     expect((await installs(campaign))[0]).toMatchObject({ available: { label: "2026.2", note: "Errata" } });

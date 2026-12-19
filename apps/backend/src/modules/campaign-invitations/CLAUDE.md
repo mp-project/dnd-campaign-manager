@@ -17,6 +17,7 @@ Invitations to a campaign by user tag or email. Untracked (no history); the resu
 ## Answering
 
 - `CampaignInvitationsService.isAddressedTo` is the one rule for `GET /me/invitations` (SQL `listPendingForUser`), accepting by token or id (`acceptInvitation`, needs a verified address, else 403 `unverified`) and declining (→ `REVOKED`, `updatedBy` the invitee).
+- `GET /me/invitations` tells the invited account what it needs to decide: description (rendered), ruleset, a signed link to the campaign's picture, the prepared character's name. Only there, never in the public preview.
 - Foreign invitations 404 first; closed own ones 409 with `details.reason` `expired`/`changed` (`closedReason`).
 - Accepting as a member returns the membership with `alreadyMember: true`. Joining revokes the account's other pending invitations to that campaign.
 - `POST /invitations/preview` (public, token in the body, `SENSITIVE_ROUTE_RATE_LIMIT`) shows what the email's link leads to before signing in:

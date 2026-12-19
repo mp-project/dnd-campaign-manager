@@ -12,6 +12,7 @@ import { DeleteNotificationController } from "#src/modules/notifications/http/co
 import { GetPushTokenController } from "#src/modules/notifications/http/controller/GetPushTokenController";
 import { GetPushTokenUseCase } from "#src/modules/notifications/useCase/GetPushTokenUseCase";
 import { ListNotificationsController } from "#src/modules/notifications/http/controller/ListNotificationsController";
+import { ReadAllNotificationsController } from "#src/modules/notifications/http/controller/ReadAllNotificationsController";
 import { ReadNotificationController } from "#src/modules/notifications/http/controller/ReadNotificationController";
 import { RestoreNotificationController } from "#src/modules/notifications/http/controller/RestoreNotificationController";
 import { registerNotificationsRoutes } from "#src/modules/notifications/http/routes/v1/NotificationsRoutes";
@@ -21,6 +22,7 @@ import { ArchiveNotificationUseCase } from "#src/modules/notifications/useCase/A
 import { CountUnreadNotificationsUseCase } from "#src/modules/notifications/useCase/CountUnreadNotificationsUseCase";
 import { DeleteNotificationUseCase } from "#src/modules/notifications/useCase/DeleteNotificationUseCase";
 import { ListNotificationsUseCase } from "#src/modules/notifications/useCase/ListNotificationsUseCase";
+import { ReadAllNotificationsUseCase } from "#src/modules/notifications/useCase/ReadAllNotificationsUseCase";
 import { ReadNotificationUseCase } from "#src/modules/notifications/useCase/ReadNotificationUseCase";
 import { RestoreNotificationUseCase } from "#src/modules/notifications/useCase/RestoreNotificationUseCase";
 
@@ -64,6 +66,9 @@ async function registerNotificationsModule(
       ),
       countUnreadNotificationsController: new CountUnreadNotificationsController(
         new CountUnreadNotificationsUseCase(service),
+      ),
+      readAllNotificationsController: new ReadAllNotificationsController(
+        new ReadAllNotificationsUseCase(service),
       ),
       readNotificationController: new ReadNotificationController(
         new ReadNotificationUseCase(service),

@@ -400,7 +400,14 @@
     "takeOverText": "Die Kampagne wurde ohne die offiziellen Inhalte ihres Regelwerks angelegt. Übernimm sie jetzt: Du prüfst vorher, was dazukommt, und Gleichnamiges lässt sich überspringen.",
     "takeOver": "Offizielle Inhalte übernehmen",
     "libraryChanged": "In der Bibliothek geändert",
-    "fromLibrary": "Aus Bibliothek aktualisieren"
+    "fromLibrary": "Aus Bibliothek aktualisieren",
+    "letter": {
+      "added": "Neu",
+      "changed": "Geändert",
+      "removed": "Entfallen",
+      "note": "Hinweise zur neuen Version",
+      "versions": "Deine Kampagne hat Version {held}. Version {next} wird erst übernommen, wenn du sie geprüft hast."
+    }
   },
   "update": {
     "fromTo": "Update von Version {from} auf {to}.",

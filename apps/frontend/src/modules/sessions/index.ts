@@ -32,6 +32,8 @@ async function prepareSession(letter: LetterSubject, queryClient: QueryClient): 
   return queryClient.fetchQuery(query);
 }
 const sessionLetter = defineAsyncComponent(() => import("./components/SessionLetter.vue"));
+const sessionLetterPicture = defineAsyncComponent(() => import("./components/SessionLetterPicture.vue"));
+const sessionLetterAnswer = defineAsyncComponent(() => import("./components/SessionLetterAnswer.vue"));
 
 /**
  * Game evenings of the campaign. Game master and editors: `/k/<campaign>/sessions` (section "Spiel",
@@ -132,6 +134,8 @@ export const sessionsModule = defineFrontendModule({
     kind,
     prepare: prepareSession,
     component: sessionLetter,
+    picture: sessionLetterPicture,
+    ...(kind === "SESSION_CANCELLED" ? {} : { answer: sessionLetterAnswer }),
   })),
   realtime: [
     // A session changed (or an answer, or a scene it names); the message names none.

@@ -7,6 +7,7 @@
  * result or error of the action stays in view.
  * `fullOnMobile`: on mobile a full-screen page anchored at the top instead of a bottom sheet, as tall
  * as the room above the on-screen keyboard (search palette).
+ * `stickyFooter`: the footer stays in view while a long content scrolls.
  */
 import { computed, nextTick, ref, watch } from "vue";
 
@@ -18,7 +19,7 @@ import { useVisualViewportHeight } from "@/core/ui/visualViewport";
 
 const open = defineModel<boolean>({ default: false });
 const props = withDefaults(
-  defineProps<{ title: string; width?: string; closeLabel?: string; busy?: boolean; fullOnMobile?: boolean }>(),
+  defineProps<{ title: string; width?: string; closeLabel?: string; busy?: boolean; fullOnMobile?: boolean; stickyFooter?: boolean }>(),
   { width: "560px", closeLabel: undefined },
 );
 defineSlots<{ default(): unknown; footer?(): unknown; actions?(): unknown }>();
@@ -118,6 +119,7 @@ watch(open, async (isOpen) => {
           <div
             v-if="$slots.footer"
             class="mt-6 flex flex-col-reverse gap-3 border-t border-line pt-4 md:flex-row md:justify-between"
+            :class="stickyFooter && 'sticky -bottom-5 z-10 -mx-5 -mb-5 bg-parchment-card px-5 pb-4 md:-bottom-6 md:-mx-6 md:-mb-6 md:px-6'"
           >
             <slot name="footer" />
           </div>

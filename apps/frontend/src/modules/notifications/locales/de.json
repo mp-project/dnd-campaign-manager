@@ -35,23 +35,19 @@
     },
     "marketplaceApproved": {
       "title": "Paket freigegeben: {package}",
-      "body": "„{package}“ {version} ist geprüft und steht jetzt im Marktplatz.",
-      "bodyReason": "„{package}“ {version} ist geprüft und steht jetzt im Marktplatz. Hinweis: {reason}"
+      "body": "„{package}“ {version} ist geprüft und steht jetzt im Marktplatz."
     },
     "marketplaceRejected": {
       "title": "Nicht freigegeben: {package}",
-      "body": "„{package}“ {version} wurde geprüft und nicht freigegeben. Eine freigegebene Version davor bleibt im Marktplatz.",
-      "bodyReason": "„{package}“ {version} wurde geprüft und nicht freigegeben. Begründung: {reason}"
+      "body": "„{package}“ {version} wurde geprüft und nicht freigegeben. Eine freigegebene Version davor bleibt im Marktplatz."
     },
     "marketplaceRevoked": {
       "title": "Freigabe zurückgenommen: {package}",
-      "body": "Die Freigabe von „{package}“ {version} wurde zurückgenommen.",
-      "bodyReason": "Die Freigabe von „{package}“ {version} wurde zurückgenommen. Begründung: {reason}"
+      "body": "Die Freigabe von „{package}“ {version} wurde zurückgenommen."
     },
     "marketplaceLocked": {
       "title": "Gesperrt: {package}",
-      "body": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen.",
-      "bodyReason": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen. Begründung: {reason}"
+      "body": "„{package}“ ist im Marktplatz gesperrt und für andere nicht mehr zu sehen."
     },
     "contentUpdateOfficial": {
       "title": "Neue Version der offiziellen Inhalte",
@@ -71,7 +67,14 @@
     "unknownBody": "Diese Nachricht kann diese Version der App noch nicht anzeigen. Lade die Seite neu, um sie zu lesen.",
     "archive": "Archivieren",
     "restore": "Wiederherstellen",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "from": "Von {from}",
+    "dialog": "Brief",
+    "position": "Brief {at} von {of}",
+    "previous": "Vorheriger Brief",
+    "next": "Nächster Brief",
+    "toInbox": "Zum Postfach",
+    "teamSignature": "Dein Questaria-Team"
   },
   "stack": {
     "label": "Aktuelle Briefe",
@@ -93,6 +96,23 @@
     "buttonUnread": "Postfach, ein ungelesener Brief | Postfach, ein ungelesener Brief | Postfach, {count} ungelesene Briefe",
     "emptyCurrent": "Keine aktuellen Briefe. Neue Einladungen landen hier.",
     "emptyArchive": "Keine archivierten Briefe.",
-    "loadMore": "Ältere Briefe laden"
+    "loadMore": "Ältere Briefe laden",
+    "list": "Briefe",
+    "openLetter": "Geöffneter Brief",
+    "back": "Zurück zur Liste",
+    "choose": "Wähle links einen Brief, um ihn hier zu lesen.",
+    "readAll": "Alle als gelesen markieren",
+    "unreadCount": "Ein ungelesener Brief | Ein ungelesener Brief | {count} ungelesene Briefe",
+    "archiveLetter": "„{title}“ archivieren",
+    "restoreLetter": "„{title}“ wiederherstellen"
+  },
+  "kinds": {
+    "invitation": "Einladung",
+    "campaign": "Kampagne",
+    "session": "Session",
+    "marketplace": "Marktplatz",
+    "update": "Neue Version",
+    "team": "Nachricht vom Team",
+    "other": "Nachricht"
   }
 }

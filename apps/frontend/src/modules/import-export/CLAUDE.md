@@ -41,7 +41,7 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 ## Updates (8.2d-3)
 
 - The Daten tab's `ContentUpdatesCard` (above the imports) lists the campaign's installs (`GET …/content-updates`: official content per ruleset, marketplace packages; version held, a newer one with its note).
-- "Aktualisieren" (`importExport.import`, writable campaign) starts the update import and opens it in the drawer (content type `update` in `IMPORT_KINDS`/`MIXED_IMPORTS`); the `CONTENT_UPDATE` letter (`ContentUpdateLetter`) leads there.
+- "Aktualisieren" (`importExport.import`, writable campaign) starts the update import and opens it in the drawer (content type `update` in `IMPORT_KINDS`/`MIXED_IMPORTS`); the `CONTENT_UPDATE` letter (`ContentUpdateLetter`) shows how many entries are new, changed and dropped with the version's note (letters without these params skip it) and leads there.
 - For an update the check step compares (`preview.update`):
   - from/to; counts new / changed in the package / changed here / unchanged, with filters for them;
   - per entry the package's changed fields and the campaign's own changes (`localChanges`, field names through `historyFieldKey`);

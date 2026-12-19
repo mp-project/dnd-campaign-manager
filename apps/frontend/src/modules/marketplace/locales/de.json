@@ -419,5 +419,12 @@
     "latest": "Neu im Marktplatz",
     "library": "Bibliothek",
     "marketplace": "Marktplatz"
+  },
+  "letter": {
+    "note": "Hinweis des Prüfteams",
+    "reason": "Begründung des Prüfteams",
+    "version": "Version {version}",
+    "changelog": "Was sich geändert hat",
+    "next": "Überarbeite das Paket und reiche es als neue Version ein – sie wird dann wieder geprüft."
   }
 }

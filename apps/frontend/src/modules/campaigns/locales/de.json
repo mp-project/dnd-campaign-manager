@@ -132,5 +132,13 @@
     "rulesetsHint": "Der Inhalt passt nur in Kampagnen dieser Regelwerke.",
     "rulesetsNeutral": "Keins gewählt: Der Inhalt passt zu jedem Regelwerk.",
     "statusHint": "Entwürfe sind noch in Arbeit. Deine Bibliothek siehst nur du."
+  },
+  "deletedLetter": {
+    "by": "Gelöscht von",
+    "at": "Gelöscht am",
+    "meaning": "Was das für dich bedeutet",
+    "content": "Alle Inhalte der Kampagne sind fort – auch Charaktere, Notizen und Sessions darin.",
+    "account": "Dein Konto, deine Bibliothek und deine anderen Kampagnen sind nicht betroffen.",
+    "final": "Das lässt sich nicht rückgängig machen. Bei Fragen wende dich an die Spielleitung."
   }
 }

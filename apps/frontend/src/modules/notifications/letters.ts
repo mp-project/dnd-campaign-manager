@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/base/iconNames";
 import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
@@ -5,6 +6,32 @@ import { useFormat } from "@/core/i18n/format";
 import type { Letter } from "./api";
 
 export type LetterText = { title: string; body: string; from: string };
+
+/** The sign and the name of a letter's kind. */
+export function letterSign(kind: string) {
+  switch (kind) {
+    case "CAMPAIGN_INVITATION":
+      return { icon: "nav-kampagne", label: "notifications.kinds.invitation" } as const satisfies Sign;
+    case "CAMPAIGN_DELETED":
+      return { icon: "nav-kampagne", label: "notifications.kinds.campaign" } as const satisfies Sign;
+    case "SESSION_INVITATION":
+    case "SESSION_RESCHEDULED":
+    case "SESSION_CANCELLED":
+    case "SESSION_REMINDER":
+      return { icon: "nav-sessions", label: "notifications.kinds.session" } as const satisfies Sign;
+    case "MARKETPLACE_APPROVED":
+    case "MARKETPLACE_REJECTED":
+    case "MARKETPLACE_LOCKED":
+      return { icon: "nav-marketplace", label: "notifications.kinds.marketplace" } as const satisfies Sign;
+    case "CONTENT_UPDATE":
+      return { icon: "ui-refresh", label: "notifications.kinds.update" } as const satisfies Sign;
+    case "ADMIN_MESSAGE":
+      return { icon: "ui-scroll", label: "notifications.kinds.team" } as const satisfies Sign;
+    default:
+      return { icon: "ui-mail", label: "notifications.kinds.other" } as const satisfies Sign;
+  }
+}
+type Sign = { icon: IconName; label: string };
 
 const text = (value: Letter["params"][string] | undefined): string => (typeof value === "string" ? value : "");
 
@@ -80,7 +107,6 @@ export function useLetterText() {
         const params = {
           package: text(letter.params.packageTitle),
           version: text(letter.params.versionLabel),
-          reason: text(letter.params.reason),
         };
         // A rejected letter is a rejection or an approval taken back, told apart by its message.
         const key =
@@ -95,7 +121,7 @@ export function useLetterText() {
         const base = `notifications.letters.${key}` as const;
         return {
           title: t(`${base}.title`, params),
-          body: params.reason ? t(`${base}.bodyReason`, params) : t(`${base}.body`, params),
+          body: t(`${base}.body`, params),
           from: t("notifications.letter.fromQuestaria"),
         };
       }

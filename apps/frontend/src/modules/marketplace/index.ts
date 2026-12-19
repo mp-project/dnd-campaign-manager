@@ -1,9 +1,20 @@
+import type { QueryClient } from "@tanstack/vue-query";
 import { defineAsyncComponent } from "vue";
 
 import { globalKey, meKey } from "@/core/api/queryClient";
+import type { LetterSubject } from "@/core/letters";
 import { defineFrontendModule } from "@/core/modules";
 
+import { ownPackagesQuery } from "./queries";
+
 const packageLetter = defineAsyncComponent(() => import("./components/PackageLetter.vue"));
+const packageLetterPicture = defineAsyncComponent(() => import("./components/PackageLetterPicture.vue"));
+
+/** The letter tells a decision the cached packages don't know yet: loads them again before it shows. */
+async function preparePackages(_letter: LetterSubject, queryClient: QueryClient): Promise<unknown> {
+  await queryClient.invalidateQueries({ queryKey: ownPackagesQuery.queryKey });
+  return queryClient.fetchQuery(ownPackagesQuery);
+}
 
 /**
  * The marketplace (`/marktplatz`): packages of content or whole campaigns others made, shown once
@@ -18,7 +29,12 @@ const packageLetter = defineAsyncComponent(() => import("./components/PackageLet
 export const marketplaceModule = defineFrontendModule({
   name: "marketplace",
   shell: { surface: defineAsyncComponent(() => import("./components/LibraryCopyHost.vue")) },
-  letters: ["MARKETPLACE_APPROVED", "MARKETPLACE_REJECTED", "MARKETPLACE_LOCKED"].map((kind) => ({ kind, component: packageLetter })),
+  letters: ["MARKETPLACE_APPROVED", "MARKETPLACE_REJECTED", "MARKETPLACE_LOCKED"].map((kind) => ({
+    kind,
+    prepare: preparePackages,
+    component: packageLetter,
+    picture: packageLetterPicture,
+  })),
   routes: {
     account: [
       {

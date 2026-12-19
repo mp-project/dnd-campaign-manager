@@ -36,7 +36,7 @@ Packages others adopt (look of the clickdummy's marketplace), publishing, and th
 - `publishing.ts`: the form, checks mirroring the DTO, the request. Query `paket` (a new version from the newest one, next free label, campaign and kind fixed), `kampagne`, `art`, `inhalt`, `zurueck`. Reasons at their field: `labelTaken`, `coverUnavailable`, `contentUnavailable`.
 - From a campaign: „Im Marktplatz veröffentlichen“ in the list menus of the packageable kinds after pinning (`usePublishAction`, owner only, also read-only) and a card in settings › Daten for the whole campaign.
 - In a workbench (administrators) list menus offer only publishing (no library); the publish drawer offers the workbench it was opened from, and own packages from a workbench say every administrator keeps them.
-- Own packages live in the library page; `/marktplatz/meine` and its `veroeffentlichen` redirect there. Author letters and mails lead to `/bibliothek`.
+- Own packages live in the library page; `/marktplatz/meine` and its `veroeffentlichen` redirect there. Author letters (`PackageLetter`: version, current state, the reviewers' reason, the package while listed) and mails lead to `/bibliothek`.
 
 ## Library page
 

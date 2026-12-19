@@ -98,11 +98,19 @@
     "campaignReadOnly": "Die Kampagne ist archiviert oder ruht; diese Einladung gilt nicht mehr."
   },
   "letter": {
-    "eyebrow": "Offene Einladung",
-    "details": "Als {role} · gültig bis {date}",
     "declined": "Du hast die Einladung abgelehnt.",
     "member": "Du bist Mitglied dieser Kampagne – die Einladung ist erledigt.",
-    "closed": "Diese Einladung ist nicht mehr offen: Sie wurde beantwortet, ist abgelaufen oder wurde zurückgezogen."
+    "closed": "Diese Einladung ist nicht mehr offen: Sie wurde beantwortet, ist abgelaufen oder wurde zurückgezogen.",
+    "about": "Darum geht es",
+    "gameMaster": "Spielleitung",
+    "ruleset": "Regelwerk",
+    "role": "Deine Rolle",
+    "until": "Gültig bis",
+    "character": "Dein vorbereiteter Charakter",
+    "rights": {
+      "PLAYER": "Du siehst deinen Charakter und alles, was die Spielleitung für Spieler freigibt.",
+      "EDITOR": "Du arbeitest an Welt und Inhalten mit und siehst dabei auch Entwürfe."
+    }
   },
   "search": {
     "invite": "Spieler einladen",

@@ -10,11 +10,12 @@ type SessionInvitedEvent = DomainEvent<typeof SESSION_INVITED_EVENT, { sessionId
 
 /**
  * Date, time or place of an invited session changed and the game master wants the participants told;
- * `fields` names what changed, `responsesReset` whether they are asked to answer again.
+ * `fields` names what changed, `previousStartsAt` the start before (ISO), `responsesReset` whether they
+ * are asked to answer again.
  */
 type SessionRescheduledEvent = DomainEvent<
   typeof SESSION_RESCHEDULED_EVENT,
-  { sessionId: string; userIds: string[]; fields: string[]; responsesReset: boolean }
+  { sessionId: string; userIds: string[]; fields: string[]; previousStartsAt: string; responsesReset: boolean }
 >;
 
 /** An invited session was called off; `userIds` are its participants then. */

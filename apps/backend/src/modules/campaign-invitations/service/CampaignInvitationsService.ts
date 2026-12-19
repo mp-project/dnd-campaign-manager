@@ -672,7 +672,7 @@ export class CampaignInvitationsService {
   async describeForInvitee(invitations: CampaignInvitationRow[]) {
     const campaignIds = [...new Set(invitations.map((invitation) => invitation.campaignId))];
     const campaigns = await Promise.all(campaignIds.map((id) => this.campaignsService.findMembershipCampaign(this.db, id)));
-    const campaignName = new Map(campaigns.flatMap((campaign) => (campaign ? [[campaign.id, campaign.name] as const] : [])));
+    const campaignOf = new Map(campaigns.flatMap((campaign) => (campaign ? [[campaign.id, campaign] as const] : [])));
     const inviters = await this.usersDependencies.service.listPublicSummaries([
       ...new Set(invitations.map((invitation) => invitation.invitedBy)),
     ]);
@@ -680,8 +680,16 @@ export class CampaignInvitationsService {
 
     // A campaign that is gone can't be joined: its invitations drop out of the list.
     return invitations.flatMap((invitation) => {
-      const name = campaignName.get(invitation.campaignId);
-      return name ? [{ invitation, campaignName: name, invitedByName: inviterName.get(invitation.invitedBy) ?? null }] : [];
+      const campaign = campaignOf.get(invitation.campaignId);
+      return campaign
+        ? [{
+            invitation,
+            campaignName: campaign.name,
+            description: campaign.description,
+            rulesetId: campaign.rulesetId,
+            invitedByName: inviterName.get(invitation.invitedBy) ?? null,
+          }]
+        : [];
     });
   }
 

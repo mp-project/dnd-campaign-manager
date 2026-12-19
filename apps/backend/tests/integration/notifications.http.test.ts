@@ -332,6 +332,18 @@ describe("letters over HTTP", () => {
     expect(letter.subjectId).toBe(created.json().id);
   });
 
+  it("marks every unread letter of the account read at once, nobody else's", async () => {
+    await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
+    await runDurableHandlers();
+    const readAll = (actor: TestActor) => injectAs(actor, { method: "POST", url: "/api/v1/me/notifications/read" });
+
+    expect((await readAll(OUTSIDER)).json()).toEqual({ unread: 0 });
+    expect(await unreadOf(PLAYER)).toBe(1);
+    expect((await readAll(PLAYER)).json()).toEqual({ unread: 0 });
+    expect((await lettersOf(PLAYER))[0].readAt).toEqual(expect.any(String));
+    expect(await unreadOf(PLAYER)).toBe(0);
+  });
+
   it("reads, archives, restores and deletes only the own letters", async () => {
     await invite({ userTag: PLAYER_TAG, role: "PLAYER" });
     await runDurableHandlers();

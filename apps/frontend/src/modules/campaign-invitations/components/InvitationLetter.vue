@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The invitation a letter is about (the letter dialog shows it for `CAMPAIGN_INVITATION`): while it is open the campaign, role and
- * deadline with accept and decline (accepting opens the campaign); once the account is a member a
+ * The invitation a letter is about (shown below the text for `CAMPAIGN_INVITATION`): while it is
+ * open what the campaign is about, game master, ruleset, role with its rights, deadline and the
+ * prepared character with accept and decline (accepting opens the campaign); once the account is a member a
  * way into the campaign; otherwise that it can't be answered any more (answered, expired or taken
  * back). Emits `done` when the letter can close (the campaign opens).
  */
@@ -11,6 +12,7 @@ import { computed, ref } from "vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import SafeHtml from "@/components/content/SafeHtml.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { campaignHomePath, roleMessageKey, useMyCampaigns } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
@@ -23,8 +25,9 @@ import { myInvitationsQuery } from "../queries";
 const props = defineProps<{ letter: LetterSubject }>();
 const emit = defineEmits<{ done: [] }>();
 
+// i18n-dynamic: campaign-invitations.letter.rights.*
 const { t } = useAppI18n();
-const { date } = useFormat();
+const { date, relative } = useFormat();
 // Loaded before the letter showed (`prepare` of its kind), so the cache is newer than the letter.
 const invitations = useQuery(myInvitationsQuery);
 const campaigns = useMyCampaigns();
@@ -69,18 +72,59 @@ async function onDecline(): Promise<void> {
     </SkeletonSwitch>
     <div
       v-else-if="pending"
-      class="rounded-control bg-parchment-sunk p-3"
+      class="grid gap-5"
     >
-      <p class="eyebrow text-brand">
-        {{ t("campaign-invitations.letter.eyebrow") }}
-      </p>
-      <p class="font-heading text-[1.0625rem] font-bold text-heading">
-        {{ pending.campaignName }}
-      </p>
-      <p class="meta mt-1">
-        {{ t("campaign-invitations.letter.details", { role: t(roleMessageKey(pending.role)), date: date(pending.expiresAt, "dateTime") }) }}
-      </p>
-      <div class="mt-3 flex flex-wrap gap-2">
+      <section v-if="pending.campaignDescriptionHtml">
+        <h4 class="dialog-heading mb-2">
+          {{ t("campaign-invitations.letter.about") }}
+        </h4>
+        <SafeHtml :html="pending.campaignDescriptionHtml" />
+      </section>
+      <dl class="grid gap-x-6 gap-y-3 rounded-control bg-parchment-sunk p-4 @lg:grid-cols-2">
+        <div v-if="pending.invitedByName">
+          <dt class="meta">
+            {{ t("campaign-invitations.letter.gameMaster") }}
+          </dt>
+          <dd class="font-semibold">
+            {{ pending.invitedByName }}
+          </dd>
+        </div>
+        <div v-if="pending.ruleset">
+          <dt class="meta">
+            {{ t("campaign-invitations.letter.ruleset") }}
+          </dt>
+          <dd class="font-semibold">
+            {{ pending.ruleset.name }}
+          </dd>
+        </div>
+        <div>
+          <dt class="meta">
+            {{ t("campaign-invitations.letter.role") }}
+          </dt>
+          <dd>
+            <span class="font-semibold">{{ t(roleMessageKey(pending.role)) }}</span>
+            <span class="block text-[0.9375rem] text-ink-2">{{ t(`campaign-invitations.letter.rights.${pending.role}`) }}</span>
+          </dd>
+        </div>
+        <div>
+          <dt class="meta">
+            {{ t("campaign-invitations.letter.until") }}
+          </dt>
+          <dd>
+            <span class="font-semibold">{{ date(pending.expiresAt, "dateTime") }}</span>
+            <span class="block text-[0.9375rem] text-ink-2">{{ relative(pending.expiresAt) }}</span>
+          </dd>
+        </div>
+        <div v-if="pending.characterName">
+          <dt class="meta">
+            {{ t("campaign-invitations.letter.character") }}
+          </dt>
+          <dd class="font-semibold">
+            {{ pending.characterName }}
+          </dd>
+        </div>
+      </dl>
+      <div class="flex flex-wrap gap-2">
         <BaseButton
           variant="primary"
           icon="ui-check"

@@ -30,7 +30,7 @@ Game evenings of a campaign: `SESSION`, kind `STORY` but never shared, `src/modu
 ## Letters and reminders
 
 - Events `sessions.session.invited` (all participants, or those added later), `.rescheduled`, `.cancelled` (only when it was invited).
-- Durable `InformSessionParticipantsHandler` writes letters `SESSION_INVITATION`/`SESSION_RESCHEDULED`/`SESSION_CANCELLED` (`notifications.letters.session*`, params campaign/session name, number, `startsAt`, sender) with push and mail per the `sessions` channel (link `/k/<campaign>/spiel/sessions/<session>`).
+- Durable `InformSessionParticipantsHandler` writes letters `SESSION_INVITATION`/`SESSION_RESCHEDULED`/`SESSION_CANCELLED` (`notifications.letters.session*`, params campaign/session name, number, `startsAt`, sender, for a new date `previousStartsAt` and `responsesReset`) with push and mail per the `sessions` channel (link `/k/<campaign>/spiel/sessions/<session>`).
 - Scheduled task `sessions.reminders` (worker, `SessionRemindersService.runDue`, every minute) records `sessions.session.reminded`:
   - a day before the start to participants who said yes (`START`)
   - a day before `replyBy` to those without an answer (`ANSWER`)

@@ -283,10 +283,24 @@ export class NotificationsService {
     return row;
   }
 
-  changed(userId: string, notificationId: string): void {
+  /** Marks all unread current letters of the account read and tells its other open apps once. */
+  async readAll(userId: string): Promise<void> {
+    const rows = await this.repository.updateAllRead(this.db, userId, new Date());
+
+    if (rows.length === 0) {
+      return;
+    }
+
+    for (const row of rows) {
+      this.record("read", row);
+    }
+    this.changed(userId);
+  }
+
+  changed(userId: string, notificationId?: string): void {
     this.realtime.invalidate(
       { kind: "user", userId },
-      { resource: "notifications", campaignId: null, ids: [notificationId] },
+      { resource: "notifications", campaignId: null, ...(notificationId ? { ids: [notificationId] } : {}) },
     );
   }
 

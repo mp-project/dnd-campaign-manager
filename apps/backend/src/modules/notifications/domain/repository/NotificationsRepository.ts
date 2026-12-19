@@ -111,6 +111,15 @@ export class NotificationsRepository {
     return row ?? null;
   }
 
+  /** Marks every unread current letter of the account read; returns them. */
+  async updateAllRead(db: AppDatabase, userId: string, readAt: Date): Promise<NotificationRow[]> {
+    return db
+      .update(notifications)
+      .set({ readAt })
+      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt), isNull(notifications.archivedAt)))
+      .returning();
+  }
+
   async delete(db: AppDatabase, userId: string, notificationId: string): Promise<boolean> {
     const deleted = await db
       .delete(notifications)

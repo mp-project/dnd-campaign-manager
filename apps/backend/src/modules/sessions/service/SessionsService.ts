@@ -570,7 +570,13 @@ export class SessionsService {
       scope.emit({
         name: SESSION_RESCHEDULED_EVENT,
         campaignId: session.campaignId,
-        payload: { sessionId: session.id, userIds: told, fields: [...rescheduled], responsesReset: notice.resetResponses },
+        payload: {
+          sessionId: session.id,
+          userIds: told,
+          fields: [...rescheduled],
+          previousStartsAt: before.startsAt.toISOString(),
+          responsesReset: notice.resetResponses,
+        },
       });
     }
   }

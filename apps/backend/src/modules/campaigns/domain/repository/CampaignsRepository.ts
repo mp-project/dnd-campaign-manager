@@ -97,6 +97,7 @@ export class CampaignsRepository {
         rulesetId: campaigns.rulesetId,
         kind: campaigns.kind,
         name: campaigns.name,
+        description: campaigns.description,
       })
       .from(campaigns)
       .where(and(eq(campaigns.id, campaignId), isNull(campaigns.deletedAt)))

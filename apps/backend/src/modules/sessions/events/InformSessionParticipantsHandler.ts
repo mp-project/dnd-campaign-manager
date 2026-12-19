@@ -166,6 +166,9 @@ export class InformSessionParticipantsHandler extends AbstractEventHandler<Sessi
           number: session.number,
           startsAt: session.startsAt.toISOString(),
           senderName: base.senderName,
+          ...(event.name === SESSION_RESCHEDULED_EVENT
+            ? { previousStartsAt: event.payload.previousStartsAt, responsesReset: event.payload.responsesReset }
+            : {}),
         },
         subjectId: session.id,
         sourceEventId: event.id,

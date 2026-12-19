@@ -167,7 +167,11 @@ function createHarness(input: {
     createUseCase: new CreateCampaignInvitationUseCase(service),
     lookupUseCase: new LookupCampaignInvitationTargetUseCase(service),
     acceptUseCase: new AcceptCampaignInvitationUseCase(history, service),
-    listMyUseCase: new ListMyCampaignInvitationsUseCase(service),
+    listMyUseCase: new ListMyCampaignInvitationsUseCase(
+      service,
+      { listSummaries: async () => [] } as never,
+      { campaignPictureLinks: async () => new Map() } as never,
+    ),
     acceptMyUseCase: new AcceptMyCampaignInvitationUseCase(history, service),
     declineMyUseCase: new DeclineMyCampaignInvitationUseCase(service),
   };
@@ -410,6 +414,10 @@ describe("campaign invitation use cases", () => {
             campaignId: CAMPAIGN_ID,
             campaignName: "Die Schatten von Elaria",
             invitedByName: "Mira Falkenstein",
+            campaignDescriptionHtml: null,
+            ruleset: null,
+            picture: null,
+            characterName: null,
             role: "PLAYER",
             expiresAt: invitation.expiresAt.toISOString(),
             createdAt: invitation.createdAt.toISOString(),

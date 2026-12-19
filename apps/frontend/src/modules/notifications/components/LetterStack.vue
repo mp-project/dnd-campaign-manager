@@ -3,15 +3,18 @@
  * The current letters at the top right of the work surface, a layer of their own above it (placed
  * absolutely, they move no content). They stay until a letter is archived or deleted; unread ones
  * come first with their seal. Desktop: up to five side by side, the rest behind "+N" in the inbox;
- * mobile: the newest one with the number of letters. Also holds the letter dialog.
+ * mobile: the newest one with the number of letters. Also holds the letter dialog; on the inbox
+ * page a letter opens there instead.
  *
  * Desktop: a note beside the letters points out what arrived (once per letter and sign-in, also
  * for the letters waiting after signing in) and goes after a few seconds or on a click.
  */
 import { useInfiniteQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useFlow } from "@/core/motion/effects";
@@ -28,6 +31,9 @@ import LetterIcon from "./LetterIcon.vue";
 const MAX = 5;
 
 const { t } = useAppI18n();
+const { relative } = useFormat();
+const route = useRoute();
+const router = useRouter();
 const store = useLetterStore();
 const textOf = useLetterText();
 const letters = useInfiniteQuery(lettersQuery("current"));
@@ -99,7 +105,8 @@ onBeforeUnmount(() => window.clearTimeout(noteTimer));
 
 function open(letter: Letter): void {
   hideNote();
-  store.show(letter);
+  if (route.name === "inbox" || route.name === "inbox-archive") void router.push({ name: "inbox", query: { brief: letter.id } });
+  else store.show(letter, sorted.value.filter((other) => !other.readAt));
 }
 
 function label(letter: Letter): string {
@@ -130,8 +137,10 @@ function label(letter: Letter): string {
         :sealed="!letter.readAt"
         :size="46"
       />
-      <span class="pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-64 truncate rounded-control border border-gold/60 bg-parchment-card px-2.5 py-1 text-[0.84375rem] text-heading opacity-0 shadow-soft transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-        {{ textOf(letter).title }}
+      <span class="pointer-events-none absolute top-full right-0 z-10 mt-1 grid w-80 gap-0.5 rounded-control border border-gold/60 bg-parchment-card px-3.5 py-2.5 text-left opacity-0 shadow-soft transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span class="meta truncate">{{ t("notifications.letter.fromWhen", { from: textOf(letter).from, when: relative(letter.createdAt) }) }}</span>
+        <span class="font-heading leading-snug font-bold text-heading">{{ textOf(letter).title }}</span>
+        <span class="line-clamp-2 text-[0.875rem] text-ink-2">{{ textOf(letter).body }}</span>
       </span>
     </button>
     <RouterLink
@@ -176,7 +185,7 @@ function label(letter: Letter): string {
     type="button"
     class="pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
     :aria-label="label(newest)"
-    @click="store.show(newest)"
+    @click="open(newest)"
   >
     <LetterIcon
       :sealed="!newest.readAt"

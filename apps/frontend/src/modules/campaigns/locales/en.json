@@ -132,5 +132,13 @@
     "rulesetsHint": "The content fits only campaigns of these rulesets.",
     "rulesetsNeutral": "None chosen: the content fits every ruleset.",
     "statusHint": "Drafts are still in progress. Only you see your library."
+  },
+  "deletedLetter": {
+    "by": "Deleted by",
+    "at": "Deleted on",
+    "meaning": "What this means for you",
+    "content": "All of the campaign's content is gone, including its characters, notes and sessions.",
+    "account": "Your account, your library and your other campaigns are not affected.",
+    "final": "This can't be undone. If you have questions, ask the game master."
   }
 }

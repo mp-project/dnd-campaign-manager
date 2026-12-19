@@ -419,5 +419,12 @@
     "latest": "New in the marketplace",
     "library": "Library",
     "marketplace": "Marketplace"
+  },
+  "letter": {
+    "note": "Note from the reviewers",
+    "reason": "The reviewers' reason",
+    "version": "Version {version}",
+    "changelog": "What changed",
+    "next": "Revise the package and submit it as a new version – it will then be reviewed again."
   }
 }

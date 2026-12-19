@@ -121,7 +121,17 @@
   },
   "letter": {
     "open": "Session öffnen",
-    "gone": "Diese Session kannst du nicht mehr ansehen – du bist nicht mehr eingeladen oder sie wurde archiviert."
+    "gone": "Diese Session kannst du nicht mehr ansehen – du bist nicht mehr eingeladen oder sie wurde archiviert.",
+    "when": "Wann",
+    "where": "Wo",
+    "replyBy": "Antwort bis",
+    "message": "Nachricht der Spielleitung",
+    "group": "Wer ist dabei?",
+    "memberAnswer": "{name}: {answer}",
+    "moved": "Verschoben von {from} auf {to}.",
+    "answerAgain": "Deine frühere Antwort gilt nicht mehr – bitte sag noch einmal Bescheid.",
+    "hours": "Etwa eine Stunde | Etwa eine Stunde | Etwa {count} Stunden",
+    "hoursMinutes": "Etwa {hours} Std. {minutes} Min."
   },
   "editor": {
     "titleNew": "Session planen",

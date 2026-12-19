@@ -2,8 +2,10 @@ import { z } from "zod";
 
 import { standardListResponseDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
+import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignInvitationBaseSchema } from "#src/modules/campaign-invitations/domain/dto/BaseCampaignInvitationDto";
 import type { CampaignInvitationRow } from "#src/modules/campaign-invitations/domain/repository/CampaignInvitationsRepository";
+import { ResponseMediaLinkSchema } from "#src/modules/media/domain/dto/MediaLinkDto";
 import { UserBaseSchema } from "#src/modules/users/domain/dto/BaseUsersDto";
 
 export const CampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pick({
@@ -29,7 +31,8 @@ export const CampaignInvitationListResponseSchema = standardListResponseDto(
 
 /**
  * An invitation of the account's own list, with what the invited person needs to decide: the
- * campaign's name and who invited them (null once that account is gone).
+ * campaign's name, description, ruleset and picture, who invited them (null once that account is
+ * gone) and the prepared character waiting for them.
  */
 const MyCampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pick({
   campaignId: true,
@@ -40,7 +43,18 @@ const MyCampaignInvitationResponseSchema = CampaignInvitationBaseSchema.pick({
   invitationId: CampaignInvitationBaseSchema.shape.id,
   campaignName: z.string().min(1),
   invitedByName: z.string().min(1).nullable(),
+  /** The campaign's description (Markdown) rendered safely; null without one. */
+  campaignDescriptionHtml: z.string().nullable(),
+  ruleset: z.strictObject({ name: z.string(), editionYear: z.number().int() }).nullable(),
+  /** A signed link to the campaign's picture; null without one, or while it isn't ready. */
+  picture: ResponseMediaLinkSchema.nullable(),
+  characterName: z.string().nullable(),
 });
+
+type InvitedCampaignDetails = Pick<
+  z.infer<typeof MyCampaignInvitationResponseSchema>,
+  "ruleset" | "picture" | "characterName"
+> & { description: string | null };
 
 export const MyCampaignInvitationListResponseSchema = z.strictObject({
   data: z.array(MyCampaignInvitationResponseSchema),
@@ -113,14 +127,18 @@ export function toCampaignInvitationListResponse(
 }
 
 export function toMyCampaignInvitationListResponse(
-  invitations: Array<{ invitation: CampaignInvitationRow; campaignName: string; invitedByName: string | null }>,
+  invitations: Array<{ invitation: CampaignInvitationRow; campaignName: string; invitedByName: string | null } & InvitedCampaignDetails>,
 ): MyCampaignInvitationListResponseDto {
   return {
-    data: invitations.map(({ invitation, campaignName, invitedByName }) => ({
+    data: invitations.map(({ invitation, campaignName, invitedByName, description, ruleset, picture, characterName }) => ({
       invitationId: invitation.id,
       campaignId: invitation.campaignId,
       campaignName,
       invitedByName,
+      campaignDescriptionHtml: description ? renderSafeMarkdown("MARKDOWN", description) : null,
+      ruleset,
+      picture,
+      characterName,
       role: invitation.role,
       expiresAt: invitation.expiresAt.toISOString(),
       createdAt: invitation.createdAt.toISOString(),

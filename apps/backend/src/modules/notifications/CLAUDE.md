@@ -10,5 +10,5 @@
 - An email invitation always mails; a tag invitation respects the mail setting.
 - Sources in this module: `NotifyInvitedAccountHandler` (on `campaign-invitations.invitation.created`) and `NotifyConfirmedAddressHandler` (on `auth.account.addressConfirmed`); invitation letters derive `sourceEventId` from the invitation (`nameBasedUuid`).
 - Team messages (`ADMIN_MESSAGE`, params `subject`/`body` as typed, shown as "Questaria-Team" with the reminder that the team never asks for passwords or personal data): the admin website writes them with `writeAdminLetter` and records `notifications.adminMessage.sent` in its transaction; `AnnounceAdminMessageHandler` announces them (push per `adminMessages`). It takes back unread ones with `withdrawUnreadAdminLetter` + `withdrawn`, and sends their mail itself (`renderAdminMessageEmail`, `renderSignInLinkEmail` for one-time Clerk sign-in links, `IdentityPort.createSignInToken`).
-- Routes under `/me/notifications` (others' letters 404).
+- Routes under `/me/notifications` (others' letters 404); `POST /me/notifications/read` marks every unread letter that isn't archived read.
 - Content shares are no letters.

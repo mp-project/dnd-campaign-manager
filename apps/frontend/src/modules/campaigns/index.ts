@@ -44,6 +44,7 @@ export const campaignsModule = defineFrontendModule({
       },
     ],
   },
+  letters: [{ kind: "CAMPAIGN_DELETED", component: defineAsyncComponent(() => import("./components/CampaignDeletedLetter.vue")) }],
   search: [
     {
       id: "campaign-create",

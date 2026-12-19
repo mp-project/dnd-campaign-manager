@@ -268,7 +268,7 @@ export class ContentUpdatesService {
    */
   async pendingChanges(rulesetId: string): Promise<{
     since: { id: string; label: string; readyAt: Date | null } | null;
-    entries: { file: string; assetId: string | null; name: string; change: "NEW" | "CHANGED" | "REMOVED"; fields: string[] }[];
+    entries: VersionChange[];
     unchanged: number;
   }> {
     const latest = await this.latestRelease(this.db, rulesetId);
@@ -278,24 +278,8 @@ export class ContentUpdatesService {
 
     try {
       const old = before ? recordsOf(before, files) : null;
-      const entries: Awaited<ReturnType<ContentUpdatesService["pendingChanges"]>>["entries"] = [];
-      let unchanged = 0;
+      const { entries, unchanged } = compareVersions(old, now);
 
-      for (const entry of now.records.values()) {
-        const was = old?.records.get(entry.origin);
-
-        if (!was || !old) {
-          entries.push({ file: entry.file, assetId: entry.key, name: nameOf(entry.record), change: "NEW", fields: [] });
-          continue;
-        }
-        const fields = changedFields(sameIds(was.record, old.ids), sameIds(entry.record, now.ids));
-
-        if (fields.length === 0) unchanged += 1;
-        else entries.push({ file: entry.file, assetId: entry.key, name: nameOf(entry.record), change: "CHANGED", fields });
-      }
-      for (const [origin, entry] of old?.records ?? []) {
-        if (!now.records.has(origin)) entries.push({ file: entry.file, assetId: null, name: nameOf(entry.record), change: "REMOVED", fields: [] });
-      }
       entries.sort((a, b) => a.file.localeCompare(b.file) || a.name.localeCompare(b.name));
 
       return { since: latest ? { id: latest.id, label: latest.label, readyAt: latest.readyAt } : null, entries, unchanged };
@@ -618,6 +602,7 @@ export class ContentUpdatesService {
       (install) => install.versionId !== versionId,
     );
     const described = await this.describe(installs);
+    const changesSince = this.changeCounter(version.storageKey);
     let offered = 0;
 
     for (const install of installs) {
@@ -644,7 +629,14 @@ export class ContentUpdatesService {
         campaignId: install.campaignId,
         kind: "CONTENT_UPDATE",
         messageKey: input.official ? "notifications.letters.contentUpdateOfficial" : "notifications.letters.contentUpdatePackage",
-        params: { campaignName: input.campaignName, sourceTitle: input.sourceTitle, versionLabel: input.versionLabel },
+        params: {
+          campaignName: input.campaignName,
+          sourceTitle: input.sourceTitle,
+          versionLabel: input.versionLabel,
+          note: version.note,
+          installedLabel: source.installed?.label ?? null,
+          ...(await changesSince(source.installed?.storageKey ?? null)),
+        },
         subjectId: install.id,
         sourceEventId: nameBasedUuid(event.id, install.campaignId),
         push: (locale) => contentUpdatePush({ ...input, locale }),
@@ -663,6 +655,43 @@ export class ContentUpdatesService {
       }
     }
     logEvent(LOG_EVENTS.contentUpdate.offered, { sourceKind, sourceId, versionId, campaigns: offered });
+  }
+
+  /**
+   * Counts what the new version's file brings against a version held: entries added, changed and no
+   * longer there, all null when a file is missing or can't be read (the letter then only names the
+   * version). Every held version is compared once, however many campaigns hold it.
+   */
+  private changeCounter(storageKey: string | null): (heldKey: string | null) => Promise<ChangeCounts> {
+    const counted = new Map<string, Promise<ChangeCounts>>();
+    const files = this.updateFiles();
+    const read = async (key: string) => {
+      const archive = await openImportArchive(this.storage, key, "application/zip", this.isDataFile);
+      try {
+        return recordsOf(archive, files);
+      } finally {
+        await archive.close();
+      }
+    };
+    const count = async (key: string, heldKey: string): Promise<ChangeCounts> => {
+      try {
+        const compared = compareVersions(await read(heldKey), await read(key));
+        const of = (change: "NEW" | "CHANGED" | "REMOVED") => compared.entries.filter((entry) => entry.change === change).length;
+
+        return { added: of("NEW"), changed: of("CHANGED"), removed: of("REMOVED") };
+      } catch (error) {
+        reportErrorInContext(error, "Could not compare two versions for an update offer", { task: "import-export.offer" });
+        return NO_COUNTS;
+      }
+    };
+
+    return async (heldKey) => {
+      if (!storageKey || !heldKey) return NO_COUNTS;
+      const known = counted.get(heldKey) ?? count(storageKey, heldKey);
+
+      counted.set(heldKey, known);
+      return known;
+    };
   }
 
   /** Title, version held and newest version of each install's package. */
@@ -796,6 +825,36 @@ function recordsOf(
 /** Where a record came from first (its origin when imported before), as copies note it. */
 export function originOf(key: string, record: ImportRecord): string {
   return typeof record.origin === "string" ? record.origin : key;
+}
+
+type VersionChange = { file: string; assetId: string | null; name: string; change: "NEW" | "CHANGED" | "REMOVED"; fields: string[] };
+
+/** How many entries a version adds, changes and drops; null when it can't be told. */
+type ChangeCounts = { added: number | null; changed: number | null; removed: number | null };
+const NO_COUNTS: ChangeCounts = { added: null, changed: null, removed: null };
+
+/** The entries two versions differ in (everything is new without an old one), and how many stay as they were. */
+function compareVersions(old: ReturnType<typeof recordsOf> | null, now: ReturnType<typeof recordsOf>): { entries: VersionChange[]; unchanged: number } {
+  const entries: VersionChange[] = [];
+  let unchanged = 0;
+
+  for (const entry of now.records.values()) {
+    const was = old?.records.get(entry.origin);
+
+    if (!was || !old) {
+      entries.push({ file: entry.file, assetId: entry.key, name: nameOf(entry.record), change: "NEW", fields: [] });
+      continue;
+    }
+    const fields = changedFields(sameIds(was.record, old.ids), sameIds(entry.record, now.ids));
+
+    if (fields.length === 0) unchanged += 1;
+    else entries.push({ file: entry.file, assetId: entry.key, name: nameOf(entry.record), change: "CHANGED", fields });
+  }
+  for (const [origin, entry] of old?.records ?? []) {
+    if (!now.records.has(origin)) entries.push({ file: entry.file, assetId: null, name: nameOf(entry.record), change: "REMOVED", fields: [] });
+  }
+
+  return { entries, unchanged };
 }
 
 /** The record with every id naming content of its file replaced by that content's origin. */

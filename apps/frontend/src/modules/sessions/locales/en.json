@@ -121,7 +121,17 @@
   },
   "letter": {
     "open": "Open session",
-    "gone": "You can't view this session any more: you are no longer invited or it was archived."
+    "gone": "You can't view this session any more: you are no longer invited or it was archived.",
+    "when": "When",
+    "where": "Where",
+    "replyBy": "Answer by",
+    "message": "Message from the game master",
+    "group": "Who is in?",
+    "memberAnswer": "{name}: {answer}",
+    "moved": "Moved from {from} to {to}.",
+    "answerAgain": "Your earlier answer no longer counts – please let them know again.",
+    "hours": "About one hour | About one hour | About {count} hours",
+    "hoursMinutes": "About {hours} h {minutes} min"
   },
   "editor": {
     "titleNew": "Plan session",

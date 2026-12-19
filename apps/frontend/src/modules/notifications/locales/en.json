@@ -35,23 +35,19 @@
     },
     "marketplaceApproved": {
       "title": "Package approved: {package}",
-      "body": "“{package}” {version} has been reviewed and is now in the marketplace.",
-      "bodyReason": "“{package}” {version} has been reviewed and is now in the marketplace. Note: {reason}"
+      "body": "“{package}” {version} has been reviewed and is now in the marketplace."
     },
     "marketplaceRejected": {
       "title": "Not approved: {package}",
-      "body": "“{package}” {version} has been reviewed and was not approved. An approved version before it stays in the marketplace.",
-      "bodyReason": "“{package}” {version} has been reviewed and was not approved. Reason: {reason}"
+      "body": "“{package}” {version} has been reviewed and was not approved. An approved version before it stays in the marketplace."
     },
     "marketplaceRevoked": {
       "title": "Approval withdrawn: {package}",
-      "body": "The approval of “{package}” {version} was withdrawn.",
-      "bodyReason": "The approval of “{package}” {version} was withdrawn. Reason: {reason}"
+      "body": "The approval of “{package}” {version} was withdrawn."
     },
     "marketplaceLocked": {
       "title": "Locked: {package}",
-      "body": "“{package}” is locked in the marketplace and no longer visible to others.",
-      "bodyReason": "“{package}” is locked in the marketplace and no longer visible to others. Reason: {reason}"
+      "body": "“{package}” is locked in the marketplace and no longer visible to others."
     },
     "contentUpdateOfficial": {
       "title": "New version of the official content",
@@ -71,7 +67,14 @@
     "unknownBody": "This version of the app can't show this message yet. Reload the page to read it.",
     "archive": "Archive",
     "restore": "Restore",
-    "delete": "Delete"
+    "delete": "Delete",
+    "from": "From {from}",
+    "dialog": "Letter",
+    "position": "Letter {at} of {of}",
+    "previous": "Previous letter",
+    "next": "Next letter",
+    "toInbox": "Go to inbox",
+    "teamSignature": "Your Questaria team"
   },
   "stack": {
     "label": "Current letters",
@@ -93,6 +96,23 @@
     "buttonUnread": "Inbox, one unread letter | Inbox, one unread letter | Inbox, {count} unread letters",
     "emptyCurrent": "No current letters. New invitations arrive here.",
     "emptyArchive": "No archived letters.",
-    "loadMore": "Load older letters"
+    "loadMore": "Load older letters",
+    "list": "Letters",
+    "openLetter": "Open letter",
+    "back": "Back to the list",
+    "choose": "Choose a letter on the left to read it here.",
+    "readAll": "Mark all as read",
+    "unreadCount": "One unread letter | One unread letter | {count} unread letters",
+    "archiveLetter": "Archive “{title}”",
+    "restoreLetter": "Restore “{title}”"
+  },
+  "kinds": {
+    "invitation": "Invitation",
+    "campaign": "Campaign",
+    "session": "Session",
+    "marketplace": "Marketplace",
+    "update": "New version",
+    "team": "Message from the team",
+    "other": "Message"
   }
 }

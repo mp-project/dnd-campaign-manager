@@ -16,6 +16,7 @@ import type { ArchiveNotificationController } from "#src/modules/notifications/h
 import type { CountUnreadNotificationsController } from "#src/modules/notifications/http/controller/CountUnreadNotificationsController";
 import type { DeleteNotificationController } from "#src/modules/notifications/http/controller/DeleteNotificationController";
 import type { ListNotificationsController } from "#src/modules/notifications/http/controller/ListNotificationsController";
+import type { ReadAllNotificationsController } from "#src/modules/notifications/http/controller/ReadAllNotificationsController";
 import type { ReadNotificationController } from "#src/modules/notifications/http/controller/ReadNotificationController";
 import type { RestoreNotificationController } from "#src/modules/notifications/http/controller/RestoreNotificationController";
 import type { GetPushTokenController } from "#src/modules/notifications/http/controller/GetPushTokenController";
@@ -25,6 +26,7 @@ import { NOTIFICATIONS_PERMISSIONS } from "#src/modules/notifications/permission
 type NotificationsRouteControllers = {
   listNotificationsController: ListNotificationsController;
   countUnreadNotificationsController: CountUnreadNotificationsController;
+  readAllNotificationsController: ReadAllNotificationsController;
   readNotificationController: ReadNotificationController;
   archiveNotificationController: ArchiveNotificationController;
   restoreNotificationController: RestoreNotificationController;
@@ -92,6 +94,22 @@ export function registerNotificationsRoutes(
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.getPushTokenController.handle(request)),
+  );
+
+  app.post(
+    "/me/notifications/read",
+    {
+      config: { permission: { key: NOTIFICATIONS_PERMISSIONS.update } },
+      schema: {
+        tags,
+        operationId: "readAllMyNotifications",
+        description: "Marks every unread letter that isn't archived read; answers what is unread now.",
+        security,
+        response: { 200: ResponseUnreadNotificationCountSchema, ...errorResponses },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.readAllNotificationsController.handle(request)),
   );
 
   for (const [action, operationId, controller] of [

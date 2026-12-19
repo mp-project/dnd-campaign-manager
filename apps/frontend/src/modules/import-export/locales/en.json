@@ -400,7 +400,14 @@
     "takeOverText": "The campaign was created without its ruleset's official content. Take it over now: you check first what comes along, and content of the same name can be skipped.",
     "takeOver": "Take over official content",
     "libraryChanged": "Changed in the library",
-    "fromLibrary": "Update from library"
+    "fromLibrary": "Update from library",
+    "letter": {
+      "added": "New",
+      "changed": "Changed",
+      "removed": "Dropped",
+      "note": "Notes on the new version",
+      "versions": "Your campaign has version {held}. Version {next} is only taken over once you have checked it."
+    }
   },
   "update": {
     "fromTo": "Update from version {from} to {to}.",

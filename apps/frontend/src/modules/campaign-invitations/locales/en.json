@@ -98,11 +98,19 @@
     "campaignReadOnly": "The campaign is archived or on hold; this invitation is no longer valid."
   },
   "letter": {
-    "eyebrow": "Open invitation",
-    "details": "As {role} · valid until {date}",
     "declined": "You declined the invitation.",
     "member": "You are a member of this campaign – the invitation is settled.",
-    "closed": "This invitation is no longer open: it was answered, has expired or was taken back."
+    "closed": "This invitation is no longer open: it was answered, has expired or was taken back.",
+    "about": "What it is about",
+    "gameMaster": "Game master",
+    "ruleset": "Ruleset",
+    "role": "Your role",
+    "until": "Valid until",
+    "character": "Your prepared character",
+    "rights": {
+      "PLAYER": "You see your character and everything the game master reveals to players.",
+      "EDITOR": "You help build the world and its content and see drafts too."
+    }
   },
   "search": {
     "invite": "Invite players",

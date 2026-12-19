@@ -320,6 +320,11 @@ describe("sessions", () => {
     await runDurableHandlers();
 
     expect((await lettersOf(ID.player)).map((letter) => letter.kind).sort()).toEqual(["SESSION_INVITATION", "SESSION_RESCHEDULED"]);
+    expect((await lettersOf(ID.player)).find((letter) => letter.kind === "SESSION_RESCHEDULED")?.params).toMatchObject({
+      previousStartsAt: invited.startsAt,
+      startsAt: (moved.json() as SessionBody).startsAt,
+      responsesReset: true,
+    });
     expect((await lettersOf(ID.other)).map((letter) => letter.kind)).toEqual(["SESSION_INVITATION"]);
     expect(sent.find((mail) => mail.to === `${ID.player}@example.test`)?.text).toContain("noch einmal Bescheid");
 

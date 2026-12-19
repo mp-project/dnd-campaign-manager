@@ -20,3 +20,7 @@ The sharing pages of a campaign. This file also covers the members page of `camp
 ## Errors
 
 - Failures are explained by `campaign-invitations/errors.ts` from status + `details.reason` only.
+
+## Letter
+
+- Letter `CAMPAIGN_INVITATION`: `InvitationLetter` (description, game master, ruleset, role with its rights, deadline, prepared character, from `GET /me/invitations`), `InvitationLetterPicture` (campaign picture), `InvitationLetterAnswer` (accept/decline in the inbox's row).

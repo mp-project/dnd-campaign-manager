@@ -380,9 +380,12 @@ export type CharacterNamedDto = z.infer<typeof CharacterNamedSchema>;
 export type CharacterInventoryEntryDto = z.infer<typeof CharacterInventoryEntrySchema>;
 type CharacterComputedDto = z.infer<typeof CharacterComputedSchema>;
 
-/** The computed sheet as it leaves the server: the held items' rows stay inside. */
+/** The computed sheet as it leaves the server: the held items' rows and the bonuses already in attacks and castings stay inside. */
 export function toComputedResponse(computed: ResolvedCharacter): CharacterComputedDto {
-  const shown: Partial<ResolvedCharacter> = { ...computed };
+  const sheet: Partial<ResolvedCharacter["sheet"]> = { ...computed.sheet };
+  delete sheet.attackBonuses;
+  delete sheet.spellBonuses;
+  const shown: Partial<Omit<ResolvedCharacter, "sheet">> & { sheet: typeof sheet } = { ...computed, sheet };
   delete shown.items;
   delete shown.backgroundEquipment;
   delete shown.levelThresholds;

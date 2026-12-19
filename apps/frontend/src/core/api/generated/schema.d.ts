@@ -63671,6 +63671,11 @@ export interface operations {
                                 [key: string]: string | number | boolean | string[];
                             };
                         } | null;
+                        /** @default null */
+                        abilityIncrease?: {
+                            total: number;
+                            maximumScore: number;
+                        } | null;
                         /** @default 0 */
                         displayOrder?: number;
                         /** @default [] */
@@ -63790,6 +63795,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;
@@ -64024,6 +64034,11 @@ export interface operations {
                                     [key: string]: string | number | boolean | string[];
                                 };
                             } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
+                            } | null;
                             /** @default 0 */
                             displayOrder: number;
                             /** @default [] */
@@ -64113,6 +64128,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;
@@ -64331,6 +64351,11 @@ export interface operations {
                                     [key: string]: string | number | boolean | string[];
                                 };
                             } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
+                            } | null;
                             /** @default 0 */
                             displayOrder: number;
                             /** @default [] */
@@ -64537,6 +64562,11 @@ export interface operations {
                                 [key: string]: string | number | boolean | string[];
                             };
                         } | null;
+                        /** @default null */
+                        abilityIncrease?: {
+                            total: number;
+                            maximumScore: number;
+                        } | null;
                         /** @default 0 */
                         displayOrder?: number;
                         /** @default [] */
@@ -64659,6 +64689,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;
@@ -64899,6 +64934,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;
@@ -65627,6 +65667,11 @@ export interface operations {
                                     [key: string]: string | number | boolean | string[];
                                 };
                             } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
+                            } | null;
                             /** @default 0 */
                             displayOrder: number;
                             /** @default [] */
@@ -65716,6 +65761,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;
@@ -66010,6 +66060,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;
@@ -66963,6 +67018,11 @@ export interface operations {
                                 criteria: {
                                     [key: string]: string | number | boolean | string[];
                                 };
+                            } | null;
+                            /** @default null */
+                            abilityIncrease: {
+                                total: number;
+                                maximumScore: number;
                             } | null;
                             /** @default 0 */
                             displayOrder: number;

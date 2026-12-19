@@ -27,12 +27,12 @@ import {
   itemProficienciesOf,
   type SheetAttack,
   type SheetItemSpell,
-  withItemTotals,
+  withAttackBonuses, withItemTotals,
 } from "#src/modules/characters/domain/CharacterInventory";
 import { type ItemInstanceRow, type ItemsModuleDependencies, type ItemWithAsset, type ResolvedItem, withBaseItem } from "#src/modules/items/index";
 import type { ClassesModuleDependencies, ProgressionIssue } from "#src/modules/classes/index";
 import type { FeatsModuleDependencies } from "#src/modules/feats/index";
-import { readFeatDefinition } from "#src/modules/feats/index";
+import { type FeatAbilityIncrease, featAnswersOf, readFeatDefinition } from "#src/modules/feats/index";
 import type {
   ActorSnapshot,
   FeatureInstance,
@@ -167,6 +167,7 @@ export class CharacterSheetService {
     const featSpells: { spellAssetId: string; sourceAssetId: string }[] = [];
     const proficiencies: SheetProficiency[] = [];
     const abilityIncreases: Partial<Record<Ability, number>> = {};
+    const cappedIncreases: FeatAbilityIncrease[] = [];
     const totalLevel = row.classes.reduce((sum, entry) => sum + entry.level, 0);
     const characterLevel = Math.min(20, Math.max(1, totalLevel));
     const ruleset = await this.deps.ruleset.service.loadAggregate(db, access.viewer.rulesetId);
@@ -327,7 +328,7 @@ export class CharacterSheetService {
             await this.resolveFeat(
               { featAssetId: feat.featAssetId, choices: stored.featFeatChoices[feat.grantKey] ?? {}, featureChoices: [] },
               ["background", "featFeatChoices", feat.grantKey],
-              { part: "background", guarded, characterLevel, actor, access, db, collect, features, replacing, strict, issues, featSpells },
+              { part: "background", guarded, characterLevel, actor, access, db, collect, features, replacing, strict, issues, featSpells, proficiencies, cappedIncreases },
             );
           }
         }
@@ -466,6 +467,8 @@ export class CharacterSheetService {
         strict,
         issues,
         featSpells,
+        proficiencies,
+        cappedIncreases,
       });
     }
 
@@ -487,6 +490,7 @@ export class CharacterSheetService {
       computeSheet({
         abilities: Object.fromEntries(ABILITIES.map((ability) => [ability, row.abilities[ability] ?? 10])) as Record<Ability, number>,
         abilityIncreases,
+        cappedIncreases,
         totals,
         proficiencies,
         expertise: totals.grants
@@ -539,7 +543,7 @@ export class CharacterSheetService {
       classHitPoints,
       levelThresholds: ruleset.levelProgressions.map((entry) => ({ level: entry.characterLevel, experience: entry.experienceThreshold })),
       backgroundEquipment,
-      attacks: values.attacks,
+      attacks: withAttackBonuses(values.attacks, sheet.attackBonuses),
       itemSpells: values.itemSpells,
       carrying: values.carrying,
       issues,
@@ -695,8 +699,8 @@ export class CharacterSheetService {
         spellcasting.push({
           ...checked.casting,
           spellListId: list?.spellList.id ?? null,
-          saveDc: modifier === null ? null : 8 + proficiencyBonus + modifier,
-          attackBonus: modifier === null ? null : proficiencyBonus + modifier,
+          saveDc: modifier === null ? null : 8 + proficiencyBonus + modifier + sheet.spellBonuses.saveDc,
+          attackBonus: modifier === null ? null : proficiencyBonus + modifier + sheet.spellBonuses.attack,
         });
       }
     }
@@ -738,6 +742,8 @@ export class CharacterSheetService {
       strict: ReadonlySet<CharacterPart>;
       issues: SheetIssue[];
       featSpells: { spellAssetId: string; sourceAssetId: string }[];
+      proficiencies: SheetProficiency[];
+      cappedIncreases: FeatAbilityIncrease[];
     },
   ): Promise<void> {
     const found = (await this.deps.feats.service.findByAssetIds(run.db, [feat.featAssetId])).get(feat.featAssetId);
@@ -766,16 +772,11 @@ export class CharacterSheetService {
       }),
     );
 
-    // Spells the feat lets the character choose (Magic Initiate …): an option linking a spell, or the spell itself.
     if (result) {
-      for (const choice of definition.choices) {
-        if (choice.choiceType !== "SPELL") continue;
-        for (const value of feat.choices[choice.key] ?? []) {
-          const option = choice.options.find((entry) => entry.code === value);
-          const spellAssetId = option ? option.linkedAssetId : UUID.test(value) ? value : null;
-          if (spellAssetId) run.featSpells.push({ spellAssetId, sourceAssetId: found.asset.id });
-        }
-      }
+      const given = featAnswersOf(definition, feat.choices);
+      run.featSpells.push(...given.spellAssetIds.map((spellAssetId) => ({ spellAssetId, sourceAssetId: found.asset.id })));
+      run.proficiencies.push(...given.proficiencies.map((entry) => ({ ...entry, source: found.asset.id })));
+      run.cappedIncreases.push(...given.abilityIncreases);
     }
 
     noteReplacements(run.replacing, result?.grants ?? []);
@@ -936,8 +937,6 @@ function withoutLevels(actor: ActorSnapshot): Omit<ActorSnapshot, "characterLeve
   delete rest.classLevel;
   return rest;
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function gone(path: (string | number)[]): SheetIssue {
   return { path, code: "SOURCE_MISSING", message: "The content no longer exists" };

@@ -9,3 +9,4 @@
 - Feats report `FEAT_CATEGORY_<x>` as properties other content's references may forbid.
 - For other modules: `FeatsModuleDependencies` (`service`, `selection`).
 - Realtime: `PublishFeatChangesHandler` (resource `feats`).
+- What a choice gives by itself, without a granted feature (`featAnswersOf`, read by the character sheet): `ABILITY_SCORE` with `abilityIncrease` (`total` spread evenly over the chosen abilities, none above `maximumScore`; null only names the ability), proficiencies, saving throws, languages, spells. Option codes know no hyphens (`animal_handling` is the skill `animal-handling`); a skill among tool options is a skill.

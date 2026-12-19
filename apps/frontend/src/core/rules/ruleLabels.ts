@@ -16,8 +16,13 @@ const GRANT_KINDS = [
 
 const PLAIN_STATS: Record<string, string> = {
   ac: "common.rules.stats.ac",
+  "ac.armored": "common.rules.stats.acArmored",
   attack: "common.rules.stats.attack",
+  "attack.melee": "common.rules.stats.attackMelee",
+  "attack.ranged": "common.rules.stats.attackRanged",
   damage: "common.rules.stats.damage",
+  "damage.melee": "common.rules.stats.damageMelee",
+  "damage.ranged": "common.rules.stats.damageRanged",
   "spell.attack": "common.rules.stats.spellAttack",
   "spell.dc": "common.rules.stats.spellDc",
   "save.all": "common.rules.stats.saveAll",

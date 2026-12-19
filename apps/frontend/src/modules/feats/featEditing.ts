@@ -69,6 +69,10 @@ export type ChoiceRow = {
   minimumSelections: string;
   maximumSelections: string;
   dependsOnChoiceKey: string;
+  /** Abilities: the answers raise them by `increaseTotal` points in all, none above `increaseMaximum`. */
+  raises: boolean;
+  increaseTotal: string;
+  increaseMaximum: string;
   /** Options from the catalog (of `CHOICE_ASSET_TYPES`) instead of a list. */
   fromCatalog: boolean;
   /** Narrowing of catalog options as stored; the editor keeps it. */
@@ -110,6 +114,9 @@ export const blankChoice = (rows: readonly ChoiceRow[]): ChoiceRow => ({
   minimumSelections: "1",
   maximumSelections: "1",
   dependsOnChoiceKey: "",
+  raises: false,
+  increaseTotal: "1",
+  increaseMaximum: "20",
   fromCatalog: false,
   criteria: {},
   options: [],
@@ -141,6 +148,9 @@ function formOf(feat: FullFeat): FeatForm {
       minimumSelections: String(choice.minimumSelections),
       maximumSelections: String(choice.maximumSelections),
       dependsOnChoiceKey: choice.dependsOnChoiceKey ?? "",
+      raises: choice.abilityIncrease !== null,
+      increaseTotal: String(choice.abilityIncrease?.total ?? 1),
+      increaseMaximum: String(choice.abilityIncrease?.maximumScore ?? 20),
       fromCatalog: choice.optionFilter !== null,
       criteria: choice.optionFilter?.criteria ?? {},
       options: choice.options.map((option) => ({ ...option })),
@@ -174,6 +184,8 @@ export function blankForm(): FeatForm {
 /** Whether the choice's options come from the catalog (only types that offer content may). */
 const catalogChoice = (row: ChoiceRow) => row.fromCatalog && CHOICE_ASSET_TYPES[row.choiceType].length > 0;
 
+const raises = (row: ChoiceRow) => row.choiceType === "ABILITY_SCORE" && row.raises;
+
 /** What the form stands for, as the API's fields: what no longer applies is emptied. */
 function valuesOf(form: FeatForm) {
   const mode = form.repeatabilityMode;
@@ -202,6 +214,7 @@ function valuesOf(form: FeatForm) {
         choiceType: row.choiceType,
         minimumSelections: numberOf(row.minimumSelections) ?? 0,
         maximumSelections: numberOf(row.maximumSelections) ?? 0,
+        abilityIncrease: raises(row) ? { total: numberOf(row.increaseTotal) ?? 0, maximumScore: numberOf(row.increaseMaximum) ?? 0 } : null,
         dependsOnChoiceKey: row.dependsOnChoiceKey && choiceKeys.has(row.dependsOnChoiceKey) ? row.dependsOnChoiceKey : null,
         optionFilter: catalog ? { assetTypes: [...CHOICE_ASSET_TYPES[row.choiceType]], criteria: row.criteria } : null,
         displayOrder: index,
@@ -319,6 +332,12 @@ export function checkFeat(form: FeatForm, featAssetId: string | null): Map<strin
     set(`${path}.minimumSelections`, min === null ? required : whole(min, 0, 20));
     set(`${path}.maximumSelections`, max === null ? required : whole(max, 1, 20));
     if (min !== null && max !== null && min > max) set(`${path}.minimumSelections`, { key: "minAboveMax" });
+    if (raises(row)) {
+      const total = numberOf(row.increaseTotal);
+      set(`${path}.increaseTotal`, total === null ? required : whole(total, 1, 10));
+      if (total !== null && max !== null && max > total) set(`${path}.increaseTotal`, { key: "increaseTooSmall" });
+      set(`${path}.increaseMaximum`, numberOf(row.increaseMaximum) === null ? required : whole(numberOf(row.increaseMaximum), 1, 30));
+    }
     if (row.dependsOnChoiceKey && cyclic.has(row.key)) set(`${path}.dependsOnChoiceKey`, { key: "cycle" });
     if (catalogChoice(row)) return;
     if (row.options.length === 0) set(`${path}.options`, { key: "optionsNeeded" });

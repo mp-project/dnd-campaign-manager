@@ -134,8 +134,13 @@ export const DIE_FACES = [2, 3, 4, 6, 8, 10, 12, 20, 100] as const;
 /** Values a bonus (`MODIFIER`) changes. */
 export const MODIFIER_STATS = [
   "ac",
+  "ac.armored",
   "attack",
+  "attack.melee",
+  "attack.ranged",
   "damage",
+  "damage.melee",
+  "damage.ranged",
   "spell.attack",
   "spell.dc",
   "save.all",

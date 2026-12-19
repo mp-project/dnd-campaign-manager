@@ -34,6 +34,8 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
   - rule modules' selection services (`ClassSelectionService`, subclasses' `selectionPartOf`, species/background/feat `selection` with `collect` and `stored`)
   - effects through `FeaturesService.evaluateEffects`
   - replacements (`REPLACE` grants) of any source (class, subclass, background, feat) take their target's place wherever it comes from, only once the replacement resolves (else the target stays)
+  - feat answers (`featAnswersOf`): ability increases up to their highest score, proficiencies, spells
+  - bonuses on attacks and damage (`attack`, `attack.melee`, `attack.ranged`, same for `damage`) go into `attacks`, `spell.dc`/`spell.attack` into the castings, `ac.armored` counts in worn armor only
   - then the pure `computeSheet`: proficiency bonus from the ruleset's level progression, saving throws, skills (expertise from grants), hit points (first level max, then fixed), hit dice, armor class 10 + DEX, initiative, passive perception, speed, size, creature type, features, spellcasting, `issues`; each value `{ value, computed, overridden }`
 - `choices` (`CharacterChoicesService`): every choice of the build, also those inside granted features, with `kind`, `path` into the build where its answer goes, options, `minimum`/`maximum`, `allocation` for ability increases, `selected`, `open`.
 - The sheet also carries `spellSlots` (`domain/SpellSlots.ts`: one casting takes its class table, several add their multiclass shares to a caster level looked up in the ruleset's slot progression, pact magic apart) and the ruleset's `editionYear`.

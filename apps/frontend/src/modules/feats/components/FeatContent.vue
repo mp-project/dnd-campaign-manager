@@ -74,10 +74,13 @@ const choices = computed(() => [...(feat.value?.choices ?? [])].sort((a, b) => a
 const grants = computed(() => [...(feat.value?.featureGrants ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
 
 // i18n-dynamic: feats.choiceTypes.*, feats.grantOperations.*
-/** Type and number of a choice; the type only when the label doesn't already say it. */
+/** Type, number and ability increase of a choice; the type only when the label doesn't already say it. */
 const choiceDetails = (choice: (typeof choices.value)[number]) => {
   const type = t(`feats.choiceTypes.${choice.choiceType}`);
-  return [...(type === choice.label ? [] : [type]), howMany(choice)].join(" · ");
+  const increase = choice.abilityIncrease
+    ? [t("feats.dialog.abilityIncrease", { total: number(choice.abilityIncrease.total), maximum: number(choice.abilityIncrease.maximumScore) })]
+    : [];
+  return [...(type === choice.label ? [] : [type]), howMany(choice), ...increase].join(" · ");
 };
 const howMany = (choice: { minimumSelections: number; maximumSelections: number }) =>
   choice.minimumSelections === choice.maximumSelections

@@ -32,6 +32,8 @@ export type SheetInput = {
   abilities: Record<Ability, number>;
   /** Increases outside the features (a 2024 background's +2/+1). */
   abilityIncreases: Partial<Record<Ability, number>>;
+  /** Increases that stop at a score (feats: 20, epic boons 30), after the others. */
+  cappedIncreases?: readonly { ability: Ability; amount: number; maximumScore: number }[] | undefined;
   totals: SheetTotals;
   proficiencies: readonly SheetProficiency[];
   /** Skills with expertise (codes). */
@@ -72,14 +74,15 @@ function wholeTotals(totals: SheetInput["totals"]): SheetInput["totals"] {
  * The character sheet from what the character is built of. Pure: the service gathers the inputs
  * (resolved species, background, classes and feats, the ruleset's proficiency bonus).
  *
- * - Ability score: base + increases + `ability.<x>` modifiers, at least a `BASE_VALUE` for it.
+ * - Ability score: base + increases (capped ones up to their score, lower caps first) +
+ *   `ability.<x>` modifiers, at least a `BASE_VALUE` for it.
  * - Saving throw: modifier + proficiency bonus if proficient + `save.<x>` and `save.all`.
  * - Skill: modifier + proficiency bonus (twice with expertise) + `check.<ability>` and `skill.<x>`;
  *   initiative is a dexterity check.
  * - Hit points: the starting class's first-level value, then per further level a roll or the fixed
  *   value, each with the constitution modifier (at least 1 per level), plus `hp.max`.
  * - Armor class: the best of a `BASE_VALUE` `ac`, worn armor and 10 + dexterity modifier, plus a
- *   shield's bonus and `ac`.
+ *   shield's bonus and `ac`; `ac.armored` only counts in worn armor.
  */
 export function computeSheet(input: SheetInput) {
   const { overrides } = input;
@@ -87,9 +90,17 @@ export function computeSheet(input: SheetInput) {
   // down like the rules round.
   const totals = wholeTotals(input.totals);
   const modifiers = totals.modifiers;
+  const bonusOf = (...stats: string[]) => stats.reduce((sum, stat) => sum + (modifiers[stat] ?? 0), 0);
   const abilityRows = ABILITIES.map((ability) => {
     const base = input.abilities[ability];
-    const increase = (input.abilityIncreases[ability] ?? 0) + (modifiers[`ability.${ability}`] ?? 0);
+    const raised = [...(input.cappedIncreases ?? [])]
+      .filter((entry) => entry.ability === ability)
+      .sort((a, b) => a.maximumScore - b.maximumScore)
+      .reduce(
+        (score, entry) => Math.max(score, Math.min(score + entry.amount, entry.maximumScore)),
+        base + (input.abilityIncreases[ability] ?? 0),
+      );
+    const increase = raised - base + (modifiers[`ability.${ability}`] ?? 0);
     const floor = totals.baseValues[`ability.${ability}`];
     const score = Math.min(30, Math.max(base + increase, floor ?? 0));
 
@@ -157,7 +168,10 @@ export function computeSheet(input: SheetInput) {
     input.walkingSpeed === null ? null : Math.max(0, input.walkingSpeed + (modifiers.speed ?? 0) - (input.speedPenalty ?? 0));
   const worn = input.armor?.armorClass ?? null;
   const armorClass =
-    Math.max(totals.baseValues.ac ?? 0, worn ?? 10 + modifier.dex) + (input.armor?.shieldBonus ?? 0) + (modifiers.ac ?? 0);
+    Math.max(totals.baseValues.ac ?? 0, worn ?? 10 + modifier.dex) +
+    (input.armor?.shieldBonus ?? 0) +
+    (modifiers.ac ?? 0) +
+    (worn === null ? 0 : (modifiers["ac.armored"] ?? 0));
   const senses = totals.grants
     .filter((grant) => grant.grantType === "SENSE")
     .map((grant) => {
@@ -193,6 +207,13 @@ export function computeSheet(input: SheetInput) {
         .map((entry) => ({ mode: entry.mode, distance: entry.distance ?? walking })),
     },
     senses,
+    /** What effects add to the attacks with weapons, by the kind of weapon. */
+    attackBonuses: {
+      attack: { MELEE: bonusOf("attack", "attack.melee"), RANGED: bonusOf("attack", "attack.ranged") },
+      damage: { MELEE: bonusOf("damage", "damage.melee"), RANGED: bonusOf("damage", "damage.ranged") },
+    },
+    /** What effects add to the save DC and attack bonus of the character's own spells. */
+    spellBonuses: { saveDc: bonusOf("spell.dc"), attack: bonusOf("spell.attack") },
     proficiencies: {
       armor: proficienciesOf("ARMOR"),
       weapons: proficienciesOf("WEAPON"),

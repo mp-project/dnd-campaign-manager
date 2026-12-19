@@ -60,6 +60,7 @@ function changeType(row: ChoiceRow, type: ChoiceRow["choiceType"]): void {
   if (type === row.choiceType) return;
   row.choiceType = type;
   row.options = [];
+  row.raises = false;
   row.fromCatalog = false;
   row.criteria = {};
 }
@@ -206,6 +207,44 @@ function remove(index: number): void {
           :aria-describedby="f.describedby"
         />
       </FormField>
+      <ToggleSwitch
+        v-if="row.choiceType === 'ABILITY_SCORE'"
+        v-model="row.raises"
+        :label="t('feats.editor.raises')"
+        :description="t('feats.editor.raisesHint')"
+      />
+      <div
+        v-if="row.choiceType === 'ABILITY_SCORE' && row.raises"
+        class="grid gap-4 md:grid-cols-2"
+      >
+        <FormField
+          v-slot="f"
+          :label="t('feats.editor.increaseTotal')"
+          :hint="t('feats.editor.increaseTotalHint')"
+          :error="error(`choices.${index}.increaseTotal`)"
+        >
+          <TextInput
+            :id="f.id"
+            v-model="row.increaseTotal"
+            inputmode="numeric"
+            :invalid="f.invalid"
+            :aria-describedby="f.describedby"
+          />
+        </FormField>
+        <FormField
+          v-slot="f"
+          :label="t('feats.editor.increaseMaximum')"
+          :error="error(`choices.${index}.increaseMaximum`)"
+        >
+          <TextInput
+            :id="f.id"
+            v-model="row.increaseMaximum"
+            inputmode="numeric"
+            :invalid="f.invalid"
+            :aria-describedby="f.describedby"
+          />
+        </FormField>
+      </div>
       <ToggleSwitch
         v-if="linkable(row)"
         v-model="row.fromCatalog"

@@ -1,3 +1,4 @@
+import { type SheetAttack, withAttackBonuses } from "#src/modules/characters/domain/CharacterInventory";
 import { computeSheet, type SheetInput } from "#src/modules/characters/domain/CharacterSheet";
 
 const input = (patch: Partial<SheetInput> = {}): SheetInput => ({
@@ -78,6 +79,40 @@ describe("character sheet", () => {
     expect(sheet.skills.find((row) => row.skill === "athletics")).toMatchObject({ value: 2 });
     expect(sheet.passivePerception.value).toBe(12);
     expect(sheet.initiative.value).toBe(3);
+  });
+
+  it("stops capped increases at their score, lower caps first, and never lowers a score", () => {
+    const score = (dex: number, cappedIncreases: SheetInput["cappedIncreases"]) =>
+      computeSheet(input({ abilities: { ...input().abilities, dex }, cappedIncreases })).abilities.find((row) => row.ability === "dex")?.score;
+
+    expect(score(19, [{ ability: "dex", amount: 2, maximumScore: 20 }])).toBe(20);
+    expect(score(21, [{ ability: "dex", amount: 2, maximumScore: 20 }])).toBe(21);
+    expect(
+      score(19, [
+        { ability: "dex", amount: 1, maximumScore: 30 },
+        { ability: "dex", amount: 2, maximumScore: 20 },
+      ]),
+    ).toBe(21);
+  });
+
+  it("adds bonuses by kind of weapon, to the character's spells, and armor class only in worn armor", () => {
+    const totals = {
+      modifiers: { attack: 1, "attack.ranged": 2, "damage.melee": 3, "spell.dc": 1, "ac.armored": 1 },
+      baseValues: {},
+      grants: [],
+      advantages: [],
+    };
+    const sheet = computeSheet(input({ totals }));
+    const attack = (combatType: string, attackBonus: number | null) =>
+      ({ combatType, attackBonus, damage: { dice: null, fixed: null, bonus: 2, damageType: null } }) as SheetAttack;
+
+    expect(withAttackBonuses([attack("RANGED", 5), attack("MELEE", null)], sheet.attackBonuses)).toEqual([
+      expect.objectContaining({ attackBonus: 8, damage: expect.objectContaining({ bonus: 2 }) }),
+      expect.objectContaining({ attackBonus: null, damage: expect.objectContaining({ bonus: 5 }) }),
+    ]);
+    expect(sheet.spellBonuses).toEqual({ saveDc: 1, attack: 0 });
+    expect(sheet.armorClass.value).toBe(12);
+    expect(computeSheet(input({ totals, armor: { armorClass: 14, shieldBonus: 0 } })).armorClass.value).toBe(15);
   });
 
   it("rounds effect amounts down and caps rolls at the class's die", () => {

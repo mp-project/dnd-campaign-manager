@@ -175,6 +175,22 @@ export function inventoryValues(items: readonly InventoryItem[], input: { streng
   };
 }
 
+/** The attacks with what effects add to attack and damage rolls of their kind of weapon. */
+export function withAttackBonuses(
+  attacks: readonly SheetAttack[],
+  bonuses: { attack: Record<"MELEE" | "RANGED", number>; damage: Record<"MELEE" | "RANGED", number> },
+): SheetAttack[] {
+  return attacks.map((attack) => {
+    const kind = attack.combatType === "RANGED" ? "RANGED" : "MELEE";
+
+    return {
+      ...attack,
+      attackBonus: attack.attackBonus === null ? null : attack.attackBonus + bonuses.attack[kind],
+      damage: { ...attack.damage, bonus: attack.damage.bonus === null ? null : attack.damage.bonus + bonuses.damage[kind] },
+    };
+  });
+}
+
 /** Feature totals and item totals as one, for the sheet. */
 export function withItemTotals(features: Totals, items: Totals): Totals {
   return addTotals([features, items]);

@@ -213,6 +213,15 @@ const FeatChoiceFilterSchema = z.strictObject({
   criteria: z.record(featureKeyDto, criterionValueDto).default({}),
 });
 
+/**
+ * What the answers to an `ABILITY_SCORE` choice raise: `total` points spread evenly over the chosen
+ * abilities (2 points: one ability by 2 or two by 1), none above `maximumScore`.
+ */
+const AbilityIncreaseSchema = z.strictObject({
+  total: z.number().int().min(1).max(10),
+  maximumScore: z.number().int().min(1).max(30),
+});
+
 const featChoiceShape = {
   key: featureKeyDto,
   label: labelDto,
@@ -222,6 +231,8 @@ const featChoiceShape = {
   /** Another choice that must be answered first, e.g. a spell list before its spells. */
   dependsOnChoiceKey: featureKeyDto.nullable().default(null),
   optionFilter: FeatChoiceFilterSchema.nullable().default(null),
+  /** Only for `ABILITY_SCORE`; null: the chosen ability is only named, e.g. for spellcasting. */
+  abilityIncrease: AbilityIncreaseSchema.nullable().default(null),
   displayOrder: displayOrderDto.default(0),
   options: z.array(FeatChoiceOptionSchema).max(100).default([]),
 };
@@ -256,6 +267,26 @@ const FeatChoiceSchema = z.strictObject(featChoiceShape).superRefine((choice, ct
       code: "custom",
       path: ["options"],
       message: "A choice needs at least as many options as it requires",
+    });
+  }
+
+  if (choice.abilityIncrease !== null) {
+    if (choice.choiceType !== "ABILITY_SCORE") {
+      ctx.addIssue({ code: "custom", path: ["abilityIncrease"], message: "Only ability score choices raise abilities" });
+    }
+
+    if (choice.maximumSelections > choice.abilityIncrease.total) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["abilityIncrease", "total"],
+        message: "Every chosen ability needs at least one point",
+      });
+    }
+
+    choice.options.forEach((option, index) => {
+      if (!(ABILITIES as readonly string[]).includes(option.code)) {
+        ctx.addIssue({ code: "custom", path: ["options", index, "code"], message: "Unknown ability" });
+      }
     });
   }
 

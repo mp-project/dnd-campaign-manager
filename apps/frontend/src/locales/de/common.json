@@ -455,8 +455,13 @@
     },
     "stats": {
       "ac": "Rüstungsklasse",
+      "acArmored": "Rüstungsklasse in Rüstung",
       "attack": "Angriffswürfe",
+      "attackMelee": "Angriffswürfe mit Nahkampfwaffen",
+      "attackRanged": "Angriffswürfe mit Fernkampfwaffen",
       "damage": "Schadenswürfe",
+      "damageMelee": "Schadenswürfe mit Nahkampfwaffen",
+      "damageRanged": "Schadenswürfe mit Fernkampfwaffen",
       "spellAttack": "Zauberangriffe",
       "spellDc": "Zauber-SG",
       "saveAll": "Alle Rettungswürfe",

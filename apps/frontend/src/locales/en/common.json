@@ -455,8 +455,13 @@
     },
     "stats": {
       "ac": "Armor class",
+      "acArmored": "Armor Class in armor",
       "attack": "Attack rolls",
+      "attackMelee": "Attack rolls with melee weapons",
+      "attackRanged": "Attack rolls with ranged weapons",
       "damage": "Damage rolls",
+      "damageMelee": "Damage rolls with melee weapons",
+      "damageRanged": "Damage rolls with ranged weapons",
       "spellAttack": "Spell attacks",
       "spellDc": "Spell save DC",
       "saveAll": "All saving throws",

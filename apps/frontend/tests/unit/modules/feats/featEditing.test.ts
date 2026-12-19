@@ -115,4 +115,21 @@ describe("prerequisite limits", () => {
     expect(checkPrerequisites(fifty, null).get("prerequisites")).toEqual({ key: "rowsMax", params: { max: 50 } });
     expect(checkPrerequisites({ mode: "ALL", rows: fifty.rows.slice(0, 49) }, null).get("prerequisites")).toBeUndefined();
   });
+
+  it("sends what an ability choice raises, and nothing when it only names the ability", () => {
+    const base = { ...blankForm(), name: "Attribute" };
+    const row = {
+      ...blankChoice([]),
+      label: "Attribut",
+      choiceType: "ABILITY_SCORE" as const,
+      raises: true,
+      maximumSelections: "2",
+      options: ["str", "dex"].map((code) => ({ code, label: code, linkedAssetId: null })),
+    };
+    const sent = (change: Partial<typeof row>) => changesOf({ ...base, choices: [{ ...row, ...change }] }, base).choices?.[0]?.abilityIncrease;
+
+    expect(issuesOf({ ...base, choices: [row] })).toEqual({ "choices.0.increaseTotal": "increaseTooSmall" });
+    expect(sent({ increaseTotal: "2" })).toEqual({ total: 2, maximumScore: 20 });
+    expect(sent({ raises: false })).toBeNull();
+  });
 });

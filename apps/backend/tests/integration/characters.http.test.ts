@@ -512,6 +512,46 @@ describe("characters", () => {
       expect(again.computed.sheet.armorClass.value).toBe(13);
     });
 
+    it("counts what the character chose for a feat: raised abilities and skills", async () => {
+      const klass = await createClass(true);
+      const options = (codes: string[]) => codes.map((code) => ({ code, label: code }));
+      const feat = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/feats`,
+        payload: {
+          name: "Test Training",
+          category: "GENERAL",
+          releasedToPlayers: true,
+          choices: [
+            {
+              key: "ability",
+              label: "Ability",
+              choiceType: "ABILITY_SCORE",
+              minimumSelections: 1,
+              maximumSelections: 2,
+              abilityIncrease: { total: 2, maximumScore: 20 },
+              options: options(["dex", "con"]),
+            },
+            { key: "skill", label: "Skill", choiceType: "SKILL_PROFICIENCY", minimumSelections: 1, maximumSelections: 1, options: options(["animal_handling"]) },
+          ],
+        },
+      });
+      expect({ status: feat.statusCode, body: feat.statusCode === 201 ? null : feat.json() }).toEqual({ status: 201, body: null });
+
+      const character = await createOk({
+        name: "Mira",
+        classes: [fighter(klass.assetId)],
+        feats: [{ key: "training", featAssetId: (feat.json() as { assetId: string }).assetId, choices: { ability: ["dex"], skill: ["animal_handling"] } }],
+      });
+      const sheet = (
+        character as unknown as { computed: { sheet: { abilities: { ability: string; score: number }[]; skills: { skill: string; proficiency: string }[] } } }
+      ).computed.sheet;
+
+      expect(sheet.abilities.find((row) => row.ability === "dex")?.score).toBe(16);
+      expect(sheet.skills.find((row) => row.skill === "animal-handling")?.proficiency).toBe("PROFICIENT");
+      expect(character.computed?.sheet.armorClass.value).toBe(13);
+    });
+
     it("keeps a class's feature when the class's own replacement of it can't apply", async () => {
       const feature = async (name: string, amount: number) => {
         const response = await session.injectAs(GM, {

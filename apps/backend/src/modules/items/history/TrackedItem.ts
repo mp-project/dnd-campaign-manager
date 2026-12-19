@@ -74,6 +74,7 @@ export const ITEM_DEFINITION_GROUP = [
   "chargesMaximum",
   "recharge",
   "sentience",
+  "baseItem",
   "effects",
   "featureGrants",
   "spells",
@@ -94,6 +95,7 @@ export function parseItemDefinition(row: ItemRow): ItemDefinitionParts {
     spells: row.spells,
     recharge: row.recharge,
     sentience: row.sentience,
+    baseItem: row.baseItem,
   });
 
   if (!parsed.success) {
@@ -214,6 +216,7 @@ export function createTrackedItem(deps: TrackedDeps) {
       chargesMaximum: field.value(),
       recharge: field.value(),
       sentience: field.value({ history: "low" }),
+      baseItem: field.value(),
       effects: field.value({ history: "low" }),
       featureGrants: field.value({ history: "low" }),
       spells: field.value(),
@@ -257,6 +260,7 @@ export function createTrackedItemInstance(
     }),
     fields: {
       customName: field.value(),
+      baseItemAssetId: field.value(),
       quantity: field.value(),
       ownerType: field.value(),
       ownerAssetId: field.value(),

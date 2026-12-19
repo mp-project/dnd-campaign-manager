@@ -106,7 +106,10 @@
     "regainCount": "{count} Ladungen",
     "spellLevel": "Grad {level}",
     "spellDc": "SG {dc}",
-    "spellAttack": "Angriff {bonus}"
+    "spellAttack": "Angriff {bonus}",
+    "base": "Grundlage",
+    "anyWeapon": "Jede Waffe",
+    "anyArmor": "Jede Rüstung"
   },
   "attunement": {
     "required": "Erfordert Einstimmung"
@@ -282,7 +285,16 @@
     },
     "pictureAfterSave": "Das Bild kannst du hinzufügen, sobald der Gegenstand gespeichert ist.",
     "linksAfterSave": "Verknüpfen kannst du, sobald der Gegenstand gespeichert ist.",
-    "attunementHint": "Wirkt erst, wenn sich ein Charakter darauf eingestimmt hat."
+    "attunementHint": "Wirkt erst, wenn sich ein Charakter darauf eingestimmt hat.",
+    "base": {
+      "toggle": "Grundlage beim Vergeben wählen",
+      "hint": "Für Waffen und Rüstungen wie „Waffe +1“: Wer das Stück bekommt, wählt dabei, woraus es besteht (z. B. ein Langschwert). Angriff und Rüstungsklasse werden daraus berechnet.",
+      "kind": "Woraus es besteht",
+      "limits": "Nur diese Arten (nichts angekreuzt: alle)",
+      "items": "Nur bestimmte Gegenstände",
+      "itemsHint": "Leer lassen, wenn jeder passende Gegenstand möglich ist.",
+      "removeItem": "{name} entfernen"
+    }
   },
   "dexterityModes": {
     "FULL": "Voller Modifikator",

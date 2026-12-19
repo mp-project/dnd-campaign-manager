@@ -25,7 +25,7 @@ Compendium items (`ITEM`). Follows the list page, view, editor and rule content 
 - Sections:
   - Grunddaten;
   - Bild (`CoverPicker` saves the cover at once);
-  - Eigenschaften: the category's values, then magic with recharge and sentience, each under its own heading;
+  - Eigenschaften: the category's values, then magic with recharge and sentience, each under its own heading; magic items can leave their base open (`ItemBaseFields`, `baseItem`), which each piece chooses through `BaseItemInput`;
   - Wirkungen: effects as templates per kind (`itemParts.ts`); effects with a condition or formula are kept as stored and can only be removed; granted features through the shared `FeatureGrantRow` of `modules/features` (parameters of the feature found by `GET …/catalog/features?assetId=`); spells;
   - Beschreibung;
   - Verknüpfungen.

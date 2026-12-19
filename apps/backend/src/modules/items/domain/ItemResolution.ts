@@ -29,6 +29,8 @@ export type ResolvableItem = ItemColumns &
   Pick<ItemDefinitionParts, "weaponProperties" | "effects" | "featureGrants" | "spells"> & {
     code: string;
     assetId: string;
+    /** What the instance is made of; a proficiency in the base counts for the item. */
+    base?: { code: string; assetId: string } | null;
   };
 
 type ResolvedItemEffect = {
@@ -106,8 +108,9 @@ function proficiencyOf(
   }
 
   const codes = new Set(actor.proficiencies);
+  const own = [categoryCode, item.code, item.assetId, item.base?.code, item.base?.assetId];
 
-  return (categoryCode !== undefined && codes.has(categoryCode)) || codes.has(item.code) || codes.has(item.assetId);
+  return own.some((code) => code !== undefined && codes.has(code));
 }
 
 function modifierOf(actor: ActorSnapshot, ability: "str" | "dex"): number | null {

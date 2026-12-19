@@ -51,6 +51,14 @@ describe("item editing", () => {
     expect(gear).not.toHaveProperty("magicBonus");
   });
 
+  it("sends the open base and the bonus of a magic item, and empties both without it", () => {
+    const base = { category: "WEAPON" as const, weaponCategories: [], combatTypes: ["MELEE" as const], armorCategories: [], itemAssetIds: [] };
+    const sword: ItemForm = { ...blankForm(), name: "Waffe +1", category: "MAGIC_ITEM", magicItemType: "WEAPON", rarity: "UNCOMMON", magicBonus: "1", baseItem: base };
+
+    expect(createBodyOf(sword)).toMatchObject({ magicBonus: 1, baseItem: base });
+    expect(changesOf({ ...sword, baseItem: null }, sword)).toEqual({ magicBonus: 0, baseItem: null });
+  });
+
   it("empties the values of the old category when the category changes", () => {
     const before = longsword();
     const changes = changesOf({ ...before, category: "ARMOR", armorCategory: "MEDIUM", baseArmorClass: "15", dexterityMode: "CAPPED", dexterityCap: "2" }, before);

@@ -29,7 +29,7 @@ import {
   type SheetItemSpell,
   withItemTotals,
 } from "#src/modules/characters/domain/CharacterInventory";
-import type { ItemInstanceRow, ItemsModuleDependencies, ItemWithAsset, ResolvedItem } from "#src/modules/items/index";
+import { type ItemInstanceRow, type ItemsModuleDependencies, type ItemWithAsset, type ResolvedItem, withBaseItem } from "#src/modules/items/index";
 import type { ClassesModuleDependencies, ProgressionIssue } from "#src/modules/classes/index";
 import type { FeatsModuleDependencies } from "#src/modules/feats/index";
 import { readFeatDefinition } from "#src/modules/feats/index";
@@ -55,7 +55,13 @@ export const CHARACTER_PARTS: ReadonlySet<CharacterPart> = new Set(["species", "
 type SheetFeatureSource = "SPECIES" | "BACKGROUND" | "CLASS" | "SUBCLASS" | "FEAT" | "ITEM";
 
 /** An item the character holds: its instance, its definition (null: gone) and what it gives (null: not resolvable). */
-export type HeldItem = { row: ItemInstanceRow; found: ItemWithAsset | null; resolved: ResolvedItem | null };
+export type HeldItem = {
+  row: ItemInstanceRow;
+  found: ItemWithAsset | null;
+  /** What it is made of, when one was chosen. */
+  base: ItemWithAsset | null;
+  resolved: ResolvedItem | null;
+};
 
 /** A feature the character has, with where it comes from and its resolution (null when not applied). */
 type SheetFeature = {
@@ -560,7 +566,10 @@ export class CharacterSheetService {
   ): Promise<{ items: HeldItem[]; features: SheetFeature[] }> {
     const { db } = input;
     const rows = await this.deps.items.instances.listOwnedBy(db, { campaignId: owner.campaignId, ownerAssetId: owner.assetId });
-    const definitions = await this.deps.items.service.findByAssetIds(db, rows.map((row) => row.itemAssetId));
+    const definitions = await this.deps.items.service.findByAssetIds(
+      db,
+      rows.flatMap((row) => (row.baseItemAssetId === null ? [row.itemAssetId] : [row.itemAssetId, row.baseItemAssetId])),
+    );
     const actor: ActorSnapshot = {
       characterLevel: input.characterLevel,
       sourceLevel: input.characterLevel,
@@ -573,12 +582,13 @@ export class CharacterSheetService {
 
     for (const row of rows) {
       const found = definitions.get(row.itemAssetId) ?? null;
+      const base = (row.baseItemAssetId && definitions.get(row.baseItemAssetId)) || null;
       const definition = found ? this.deps.items.service.definitionPartsOf(found) : null;
       const path = ["items", row.id];
 
       if (!found || !definition) {
         input.issues.push(found ? { path, code: "ITEM_INVALID", message: "The item's definition no longer parses" } : gone(path));
-        items.push({ row, found, resolved: null });
+        items.push({ row, found, base, resolved: null });
         continue;
       }
 
@@ -589,6 +599,7 @@ export class CharacterSheetService {
           state: { carried: true, equipped: row.equipped, attuned: row.attuned, currentCharges: row.currentCharges },
           attack: { twoHanded: false },
           definition,
+          base,
           access: input.access,
           isVisible: () => true,
           db,
@@ -601,7 +612,7 @@ export class CharacterSheetService {
         input.issues.push(...found.map((issue) => ({ ...issue, path: [...path, ...issue.path] })));
       }
 
-      items.push({ row, found, resolved });
+      items.push({ row, found, base, resolved });
 
       for (const grant of resolved?.featureGrants ?? []) {
         if (!grant.active || !grant.resolved) continue;
@@ -898,23 +909,24 @@ function scoreOf(sheet: ComputedSheet, ability: Ability): number {
 
 /** Held items as the inventory calculation takes them. */
 function inventoryItemsOf(items: readonly HeldItem[]): InventoryItem[] {
-  return items.flatMap(({ row, found, resolved }) =>
-    found
-      ? [
-          {
-            instanceId: row.id,
-            itemAssetId: row.itemAssetId,
-            name: row.customName ?? found.asset.title,
-            quantity: row.quantity,
-            equipped: row.equipped,
-            weight: found.item.weight,
-            category: found.item.category,
-            versatileDiceFaces: found.item.versatileDiceFaces,
-            resolved,
-          },
-        ]
-      : [],
-  );
+  return items.flatMap(({ row, found, base, resolved }) => {
+    if (!found) return [];
+    const item = withBaseItem(found.item, base?.item ?? null);
+
+    return [
+      {
+        instanceId: row.id,
+        itemAssetId: row.itemAssetId,
+        name: row.customName ?? found.asset.title,
+        quantity: row.quantity,
+        equipped: row.equipped,
+        weight: item.weight,
+        category: item.category,
+        versatileDiceFaces: item.versatileDiceFaces,
+        resolved,
+      },
+    ];
+  });
 }
 
 function withoutLevels(actor: ActorSnapshot): Omit<ActorSnapshot, "characterLevel" | "sourceLevel" | "classLevel"> {

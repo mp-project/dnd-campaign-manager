@@ -34,7 +34,7 @@ export function registerItemImport(
       schema: CreateItemSchema,
       example,
       fields: (record) => itemCreateFieldsOf(record.category),
-      ids: { featureAssetId: ["FEATURE"], spellAssetId: ["SPELL"] },
+      ids: { featureAssetId: ["FEATURE"], spellAssetId: ["SPELL"], itemAssetIds: ["ITEM"] },
       takenCodes: (db, campaignId, base) => service.repository.listCampaignCodesLike(db, { campaignId, base }),
       create: useCases.create,
       find: async (db, assetId) => (await service.repository.findByAssetIds(db, [assetId])).get(assetId),

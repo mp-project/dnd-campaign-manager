@@ -73787,6 +73787,7 @@ export interface operations {
                             /** Format: uuid */
                             assetFamilyId: string | null;
                             releasedToPlayers: boolean;
+                            choosesBase: boolean;
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -73816,6 +73817,7 @@ export interface operations {
                             /** @enum {string|null} */
                             armorCategory: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD" | null;
                             selectable: boolean;
+                            choosesBase: boolean;
                         })[];
                         pageInfo: {
                             limit: number;
@@ -75361,6 +75363,21 @@ export interface operations {
                         /** @default 0 */
                         displayOrder?: number;
                     }[];
+                    /** @default 0 */
+                    magicBonus?: number;
+                    /** @default null */
+                    baseItem?: {
+                        /** @enum {string} */
+                        category: "WEAPON" | "ARMOR";
+                        /** @default [] */
+                        weaponCategories?: ("SIMPLE" | "MARTIAL")[];
+                        /** @default [] */
+                        combatTypes?: ("MELEE" | "RANGED")[];
+                        /** @default [] */
+                        armorCategories?: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                        /** @default [] */
+                        itemAssetIds?: string[];
+                    } | null;
                     /** @enum {string} */
                     category: "MAGIC_ITEM";
                 } | {
@@ -76884,6 +76901,18 @@ export interface operations {
                             /** @default null */
                             conflict: string | null;
                         } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
+                        } | null;
                         effects: {
                             key: string;
                             /** @default null */
@@ -77263,6 +77292,18 @@ export interface operations {
                             /** @default null */
                             conflict: string | null;
                         } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
+                        } | null;
                         effects: {
                             key: string;
                             /** @default null */
@@ -77497,6 +77538,18 @@ export interface operations {
                             purpose: string | null;
                             /** @default null */
                             conflict: string | null;
+                        } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
                         } | null;
                         effects: {
                             key: string;
@@ -77858,6 +77911,18 @@ export interface operations {
                             /** @default null */
                             conflict: string | null;
                         } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
+                        } | null;
                         effects: {
                             key: string;
                             /** @default null */
@@ -78210,6 +78275,18 @@ export interface operations {
                         /** @default null */
                         conflict?: string | null;
                     } | null;
+                    baseItem?: {
+                        /** @enum {string} */
+                        category: "WEAPON" | "ARMOR";
+                        /** @default [] */
+                        weaponCategories?: ("SIMPLE" | "MARTIAL")[];
+                        /** @default [] */
+                        combatTypes?: ("MELEE" | "RANGED")[];
+                        /** @default [] */
+                        armorCategories?: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                        /** @default [] */
+                        itemAssetIds?: string[];
+                    } | null;
                     effects?: {
                         key: string;
                         /** @default null */
@@ -78475,6 +78552,18 @@ export interface operations {
                             purpose: string | null;
                             /** @default null */
                             conflict: string | null;
+                        } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
                         } | null;
                         effects: {
                             key: string;
@@ -78861,6 +78950,18 @@ export interface operations {
                             purpose: string | null;
                             /** @default null */
                             conflict: string | null;
+                        } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
                         } | null;
                         effects: {
                             key: string;
@@ -79350,6 +79451,7 @@ export interface operations {
                 attunement?: ("NONE" | "REQUIRED")[];
                 effect?: "MODIFIER" | "BASE_VALUE" | "GRANT" | "ADVANTAGE" | "RESOURCE" | "DAMAGE" | "HEAL" | "MOVEMENT" | "INFORMATION";
                 scope?: "SYSTEM" | "CAMPAIGN";
+                baseFor?: string;
                 limit?: number;
                 cursor?: string;
             };
@@ -79419,6 +79521,7 @@ export interface operations {
                             /** Format: uuid */
                             assetFamilyId: string | null;
                             releasedToPlayers: boolean;
+                            choosesBase: boolean;
                         } | {
                             /** @enum {string} */
                             view: "PLAYER";
@@ -79448,6 +79551,7 @@ export interface operations {
                             /** @enum {string|null} */
                             armorCategory: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD" | null;
                             selectable: boolean;
+                            choosesBase: boolean;
                         })[];
                         pageInfo: {
                             limit: number;
@@ -79665,6 +79769,18 @@ export interface operations {
                             purpose: string | null;
                             /** @default null */
                             conflict: string | null;
+                        } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
                         } | null;
                         effects: {
                             key: string;
@@ -79900,6 +80016,18 @@ export interface operations {
                             purpose: string | null;
                             /** @default null */
                             conflict: string | null;
+                        } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
                         } | null;
                         effects: {
                             key: string;
@@ -80565,6 +80693,8 @@ export interface operations {
                             campaignId: string;
                             /** Format: uuid */
                             itemAssetId: string;
+                            /** Format: uuid */
+                            baseItemAssetId: string | null;
                             customName: string | null;
                             quantity: number;
                             /** @enum {string} */
@@ -80773,6 +80903,18 @@ export interface operations {
                                     purpose: string | null;
                                     /** @default null */
                                     conflict: string | null;
+                                } | null;
+                                baseItem: {
+                                    /** @enum {string} */
+                                    category: "WEAPON" | "ARMOR";
+                                    /** @default [] */
+                                    weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                                    /** @default [] */
+                                    combatTypes: ("MELEE" | "RANGED")[];
+                                    /** @default [] */
+                                    armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                                    /** @default [] */
+                                    itemAssetIds: string[];
                                 } | null;
                                 effects: {
                                     key: string;
@@ -81578,6 +81720,18 @@ export interface operations {
                             /** @default null */
                             conflict: string | null;
                         } | null;
+                        baseItem: {
+                            /** @enum {string} */
+                            category: "WEAPON" | "ARMOR";
+                            /** @default [] */
+                            weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                            /** @default [] */
+                            combatTypes: ("MELEE" | "RANGED")[];
+                            /** @default [] */
+                            armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                            /** @default [] */
+                            itemAssetIds: string[];
+                        } | null;
                         effects: {
                             key: string;
                             /** @default null */
@@ -81859,6 +82013,8 @@ export interface operations {
                             campaignId: string;
                             /** Format: uuid */
                             itemAssetId: string;
+                            /** Format: uuid */
+                            baseItemAssetId: string | null;
                             customName: string | null;
                             quantity: number;
                             /** @enum {string} */
@@ -82067,6 +82223,18 @@ export interface operations {
                                     purpose: string | null;
                                     /** @default null */
                                     conflict: string | null;
+                                } | null;
+                                baseItem: {
+                                    /** @enum {string} */
+                                    category: "WEAPON" | "ARMOR";
+                                    /** @default [] */
+                                    weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                                    /** @default [] */
+                                    combatTypes: ("MELEE" | "RANGED")[];
+                                    /** @default [] */
+                                    armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                                    /** @default [] */
+                                    itemAssetIds: string[];
                                 } | null;
                                 effects: {
                                     key: string;
@@ -82293,6 +82461,11 @@ export interface operations {
                     /** @default null */
                     customName?: string | null;
                     /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    baseItemAssetId?: string | null;
+                    /**
                      * @default UNASSIGNED
                      * @enum {string}
                      */
@@ -82346,6 +82519,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -82544,6 +82719,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -82752,6 +82929,18 @@ export interface operations {
                                 purpose: string | null;
                                 /** @default null */
                                 conflict: string | null;
+                            } | null;
+                            baseItem: {
+                                /** @enum {string} */
+                                category: "WEAPON" | "ARMOR";
+                                /** @default [] */
+                                weaponCategories: ("SIMPLE" | "MARTIAL")[];
+                                /** @default [] */
+                                combatTypes: ("MELEE" | "RANGED")[];
+                                /** @default [] */
+                                armorCategories: ("LIGHT" | "MEDIUM" | "HEAVY")[];
+                                /** @default [] */
+                                itemAssetIds: string[];
                             } | null;
                             effects: {
                                 key: string;
@@ -83088,6 +83277,8 @@ export interface operations {
             content: {
                 "application/json": {
                     customName?: string | null;
+                    /** Format: uuid */
+                    baseItemAssetId?: string | null;
                     /** @enum {string} */
                     condition?: "PRISTINE" | "WORN" | "DAMAGED" | "BROKEN" | "DESTROYED";
                     currentCharges?: number | null;
@@ -83121,6 +83312,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -83334,6 +83527,8 @@ export interface operations {
                             campaignId: string;
                             /** Format: uuid */
                             itemAssetId: string;
+                            /** Format: uuid */
+                            baseItemAssetId: string | null;
                             customName: string | null;
                             quantity: number;
                             /** @enum {string} */
@@ -83414,6 +83609,8 @@ export interface operations {
                             campaignId: string;
                             /** Format: uuid */
                             itemAssetId: string;
+                            /** Format: uuid */
+                            baseItemAssetId: string | null;
                             customName: string | null;
                             quantity: number;
                             /** @enum {string} */
@@ -83621,6 +83818,8 @@ export interface operations {
                             campaignId: string;
                             /** Format: uuid */
                             itemAssetId: string;
+                            /** Format: uuid */
+                            baseItemAssetId: string | null;
                             customName: string | null;
                             quantity: number;
                             /** @enum {string} */
@@ -83701,6 +83900,8 @@ export interface operations {
                             campaignId: string;
                             /** Format: uuid */
                             itemAssetId: string;
+                            /** Format: uuid */
+                            baseItemAssetId: string | null;
                             customName: string | null;
                             quantity: number;
                             /** @enum {string} */
@@ -83909,6 +84110,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -84114,6 +84317,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -84319,6 +84524,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -84524,6 +84731,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -84730,6 +84939,8 @@ export interface operations {
                         campaignId: string;
                         /** Format: uuid */
                         itemAssetId: string;
+                        /** Format: uuid */
+                        baseItemAssetId: string | null;
                         customName: string | null;
                         quantity: number;
                         /** @enum {string} */
@@ -91389,6 +91600,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -93208,6 +93425,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -93635,6 +93858,11 @@ export interface operations {
                     quantity?: number;
                     /** @default null */
                     customName?: string | null;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    baseItemAssetId?: string | null;
                 };
             };
         };
@@ -94277,6 +94505,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -94450,6 +94684,12 @@ export interface operations {
                     /** @enum {string} */
                     action: "RENAME";
                     customName: string | null;
+                    expectedVersion: number;
+                } | {
+                    /** @enum {string} */
+                    action: "BASE";
+                    /** Format: uuid */
+                    baseItemAssetId: string | null;
                     expectedVersion: number;
                 } | {
                     /** @enum {string} */
@@ -95107,6 +95347,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -95887,6 +96133,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -96674,6 +96926,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -97604,6 +97862,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;
@@ -98391,6 +98655,12 @@ export interface operations {
                             name: string | null;
                             customName: string | null;
                             category: string;
+                            choosesBase: boolean;
+                            baseItem: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
                             weight: number | null;
                             stackable: boolean;
                             quantity: number;

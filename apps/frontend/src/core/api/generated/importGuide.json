@@ -8210,6 +8210,83 @@
               "spells": {
                 "$ref": "#/$defs/shared31"
               },
+              "magicBonus": {
+                "default": 0,
+                "type": "integer",
+                "minimum": -5,
+                "maximum": 10
+              },
+              "baseItem": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "WEAPON",
+                          "ARMOR"
+                        ]
+                      },
+                      "weaponCategories": {
+                        "default": [],
+                        "maxItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "SIMPLE",
+                            "MARTIAL"
+                          ]
+                        }
+                      },
+                      "combatTypes": {
+                        "default": [],
+                        "maxItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MELEE",
+                            "RANGED"
+                          ]
+                        }
+                      },
+                      "armorCategories": {
+                        "default": [],
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "LIGHT",
+                            "MEDIUM",
+                            "HEAVY"
+                          ]
+                        }
+                      },
+                      "itemAssetIds": {
+                        "default": [],
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "x-reference": true,
+                          "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                        }
+                      }
+                    },
+                    "required": [
+                      "category"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "category": {
                 "type": "string",
                 "const": "MAGIC_ITEM"

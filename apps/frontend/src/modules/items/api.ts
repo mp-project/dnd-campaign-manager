@@ -73,6 +73,8 @@ export type UpdateItemBody = BodyOf<"updateCampaignItem">;
 /** The full view of an item, as the client hands it out (see the note on the bodies below). */
 export type FullItem = Extract<Awaited<ReturnType<typeof getItem>>, { view: "FULL" }>;
 
+export type BaseItemChoice = NonNullable<FullItem["baseItem"]>;
+
 /** One of the campaign's own items, in the full view (the editor's source). */
 export function getItem(campaignId: string, itemId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/items/{itemId}", { params: { path: { campaignId, itemId } } }));

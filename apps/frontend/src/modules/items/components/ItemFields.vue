@@ -24,7 +24,7 @@ import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.
 import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
-import { type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
+import { bonusOf, type ItemErrors, type ItemForm, magicalOf, rangedOf } from "../itemEditing";
 import {
   ARMOR_CATEGORIES,
   ATTUNEMENT_LABEL,
@@ -42,9 +42,11 @@ import {
   WEAPON_PROPERTIES,
 } from "../model";
 import { RECHARGE_TIMINGS, REGAIN_TYPES } from "../itemParts";
+import ItemBaseFields from "./ItemBaseFields.vue";
 
 const form = defineModel<ItemForm>("form", { required: true });
 const props = defineProps<{
+  campaignId: string;
   errors: ItemErrors;
   /** Errors at the fields of recharge and sentience, by path (`recharge.count`). */
   partErrors?: Record<string, string>;
@@ -94,7 +96,7 @@ const magical = computed(() => magicalOf(form.value));
 const charged = computed(() => form.value.chargesMaximum.trim() !== "");
 const partError = (path: string) => props.partErrors?.[path] ?? "";
 const SCORE_ABILITY = { intelligence: "int", wisdom: "wis", charisma: "cha" } as const;
-const withBonus = computed(() => ["WEAPON", "ARMOR", "SHIELD"].includes(form.value.category));
+const withBonus = computed(() => bonusOf(form.value));
 const versatile = computed(() => form.value.weaponProperties.includes("VERSATILE"));
 
 function toggleProperty(property: ItemForm["weaponProperties"][number], on: boolean): void {
@@ -752,6 +754,12 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               :aria-describedby="f.describedby"
             />
           </FormField>
+          <ItemBaseFields
+            v-if="form.category === 'MAGIC_ITEM'"
+            v-model="form.baseItem"
+            :campaign-id="campaignId"
+            :error="errors.baseItem"
+          />
           <!-- Recharge of the charges -->
           <div class="flex flex-col gap-4 border-t border-line pt-4">
             <ToggleSwitch

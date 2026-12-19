@@ -375,7 +375,13 @@
     "removeTitle": "Gegenstand entfernen",
     "removeText": "„{name}“ verlässt das Spiel. Das lässt sich nicht rückgängig machen.",
     "removed": "„{name}“ entfernt.",
-    "menu": "Aktionen für {name}"
+    "menu": "Aktionen für {name}",
+    "base": "Grundlage",
+    "baseLater": "Woraus das Stück besteht. Du kannst das auch später wählen.",
+    "baseHint": "Angriff, Schaden und Rüstungsklasse richten sich danach.",
+    "baseOpen": "Grundlage offen",
+    "chooseBase": "Grundlage wählen",
+    "baseTitle": "Grundlage für „{name}“"
   },
   "attacks": {
     "title": "Angriffe",

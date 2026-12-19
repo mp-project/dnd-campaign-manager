@@ -45,8 +45,8 @@ export function useCharacterInventory(campaignId: Ref<string | null>, character:
     }
   }
 
-  const add = (itemAssetId: string, quantity: number) =>
-    run(async (id, current) => (await addInventoryItem(id, current.id, { itemAssetId, quantity })) as FullCharacter);
+  const add = (itemAssetId: string, quantity: number, baseItemAssetId: string | null = null) =>
+    run(async (id, current) => (await addInventoryItem(id, current.id, { itemAssetId, quantity, baseItemAssetId })) as FullCharacter);
 
   const change = (entry: InventoryEntry, command: InventoryCommand) =>
     run(async (id, current) => (await changeInventoryItem(id, current.id, entry.id, command)) as FullCharacter, command.action === "GIVE");

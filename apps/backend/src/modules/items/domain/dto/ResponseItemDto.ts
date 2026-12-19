@@ -19,6 +19,7 @@ import {
   ItemFeatureGrantViewSchema,
   PASSIVE_ACTIVATIONS,
 } from "#src/modules/items/domain/dto/ItemDefinitionDto";
+import { withBaseItem } from "#src/modules/items/domain/BaseItem";
 import { toPlayerParts } from "#src/modules/items/domain/ItemDefinition";
 import type {
   ItemInstancePage,
@@ -137,6 +138,11 @@ const listItemCore = {
   selectable: true,
 } as const;
 
+const listItemExtra = {
+  /** Each instance chooses what it is made of (`baseItem` of the details). */
+  choosesBase: z.boolean(),
+};
+
 /** List entry for GMs and editors: everything to sort and pick an item, but no details. */
 const ResponseItemListItemFullSchema = ResponseItemFullSchema.pick({
   ...listItemCore,
@@ -153,9 +159,9 @@ const ResponseItemListItemFullSchema = ResponseItemFullSchema.pick({
   rulesetIds: true,
   assetFamilyId: true,
   releasedToPlayers: true,
-});
+}).extend(listItemExtra);
 
-const ResponseItemListItemPlayerSchema = ResponseItemPlayerSchema.pick(listItemCore);
+const ResponseItemListItemPlayerSchema = ResponseItemPlayerSchema.pick(listItemCore).extend(listItemExtra);
 
 export const ResponseItemListSchema = standardListResponseDto(
   z.discriminatedUnion("view", [ResponseItemListItemFullSchema, ResponseItemListItemPlayerSchema]),
@@ -566,6 +572,7 @@ function listItemOf({ item: row, asset }: ItemWithAsset) {
     attunementMode: row.attunementMode,
     weaponCategory: row.weaponCategory,
     armorCategory: row.armorCategory,
+    choosesBase: row.baseItem !== null,
     selectable: asset.status === "ACTIVE",
   };
 }
@@ -629,6 +636,7 @@ export function toItemInstanceFullResponse(
     ...auditOf(row),
     campaignId: row.campaignId,
     itemAssetId: row.itemAssetId,
+    baseItemAssetId: row.baseItemAssetId,
     customName: row.customName,
     name: row.customName ?? asset.title,
     quantity: row.quantity,
@@ -661,13 +669,13 @@ export function toItemInstanceFullResponse(
 
 /**
  * An instance as a player who knows it sees it. `definition` is the player view of the definition
- * when identified; `ownerVisible` says whether the player may see the owner.
+ * when identified; `base` is the item it is made of; `ownerVisible` says whether the player may see the owner.
  */
 export function toItemInstancePlayerResponse(
   row: ItemInstanceRow,
   found: ItemWithAsset,
   knowledge: EffectiveKnowledge,
-  input: { definition: ResponseItemPlayerDto | null; ownerVisible: boolean },
+  input: { definition: ResponseItemPlayerDto | null; base: ItemWithAsset | null; ownerVisible: boolean },
 ): ResponseItemInstancePlayerDto {
   const identified = knowledge.knowledgeLevel === "IDENTIFIED";
   // Unidentified magic items don't give their name away; mundane ones have nothing to hide.
@@ -689,7 +697,7 @@ export function toItemInstancePlayerResponse(
     equipped: row.equipped,
     attuned: row.attuned,
     currentCharges: identified ? row.currentCharges : null,
-    appearance: appearanceOf(found.item),
+    appearance: appearanceOf(withBaseItem(found.item, input.base?.item ?? null)),
     item: identified ? input.definition : null,
   };
 }

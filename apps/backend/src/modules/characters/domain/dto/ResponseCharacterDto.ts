@@ -110,6 +110,9 @@ const CharacterInventoryEntrySchema = z.strictObject({
   name: z.string().nullable(),
   customName: z.string().nullable(),
   category: z.string(),
+  /** A magic weapon or armor whose base is chosen for each piece; `baseItem` is the one chosen. */
+  choosesBase: z.boolean(),
+  baseItem: z.strictObject({ assetId: uuidDto, name: z.string() }).nullable(),
   weight: z.number().nullable(),
   stackable: z.boolean(),
   quantity: z.number().int(),

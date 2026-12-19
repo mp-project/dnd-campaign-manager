@@ -5,10 +5,14 @@
  * charges and whether it is equipped or attuned. Equipping is a switch at the row; the menu uses
  * charges, changes the quantity or name, gives the item to another character and drops it. Items
  * the player doesn't know yet show as unknown until the game master identifies them for them.
- * New items come from the compendium (players: what is released to them).
+ * A magic weapon or armor whose base is open ("Weapon +1") names what the piece is made of, chosen
+ * when it is added or later. New items come from the compendium (players: what is released to them).
  */
+import BaseItemInput from "@/modules/items/components/BaseItemInput.vue";
 import { ITEM_MAX_QUANTITY } from "@/modules/items/model";
-import { computed, ref } from "vue";
+import { itemByAssetQuery } from "@/modules/items/queries";
+import { useQuery } from "@tanstack/vue-query";
+import { computed, ref, watch } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -127,6 +131,9 @@ function menu(entry: InventoryEntry): DropdownItem[] {
         }),
     });
   }
+  if (entry.choosesBase) {
+    items.push({ label: t("characters.inventory.chooseBase"), icon: "aktion-bearbeiten", action: () => openBase(entry) });
+  }
   items.push({
     label: t("characters.inventory.rename"),
     icon: "aktion-bearbeiten",
@@ -196,7 +203,13 @@ async function confirmRemove(): Promise<void> {
 // Adding an item ------------------------------------------------------------------------------
 const adding = ref(false);
 const addItemId = ref<string | null>(null);
+const addBaseId = ref<string | null>(null);
 const addQuantity = ref(1);
+const addItem = useQuery(
+  computed(() => ({ ...itemByAssetQuery(props.campaignId, addItemId.value ?? ""), enabled: addItemId.value !== null })),
+);
+const addChoosesBase = computed(() => addItemId.value !== null && (addItem.data.value?.choosesBase ?? false));
+watch(addItemId, () => (addBaseId.value = null));
 const addFailure = ref<string | null>(null);
 function openAdd(): void {
   addItemId.value = null;
@@ -211,10 +224,36 @@ async function confirmAdd(): Promise<void> {
   }
   addFailure.value = null;
   try {
-    await props.inventory.add(addItemId.value, addQuantity.value);
+    await props.inventory.add(addItemId.value, addQuantity.value, addChoosesBase.value ? addBaseId.value : null);
     adding.value = false;
   } catch (error) {
     addFailure.value = t(errorMessageKey(error));
+  }
+}
+
+// What a magic weapon or armor is made of -----------------------------------------------------
+const baseEntry = ref<InventoryEntry | null>(null);
+const baseId = ref<string | null>(null);
+const baseFailure = ref("");
+const baseOpen = computed({
+  get: () => baseEntry.value !== null,
+  set: (open) => {
+    if (!open && !busy.value) baseEntry.value = null;
+  },
+});
+function openBase(entry: InventoryEntry): void {
+  baseId.value = entry.baseItem?.assetId ?? null;
+  baseFailure.value = "";
+  baseEntry.value = entry;
+}
+async function confirmBase(): Promise<void> {
+  const entry = baseEntry.value;
+  if (!entry) return;
+  try {
+    await send(entry, { action: "BASE", baseItemAssetId: baseId.value, expectedVersion: entry.version });
+    baseEntry.value = null;
+  } catch (error) {
+    baseFailure.value = t(errorMessageKey(error));
   }
 }
 
@@ -332,6 +371,13 @@ function editCoins(anchor: HTMLElement): void {
           </p>
           <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 text-[0.875rem]">
             <span v-if="categoryOf(entry)">{{ categoryOf(entry) }}</span>
+            <span v-if="entry.baseItem">{{ entry.baseItem.name }}</span>
+            <Badge
+              v-else-if="entry.choosesBase"
+              tone="outline"
+            >
+              {{ t("characters.inventory.baseOpen") }}
+            </Badge>
             <span v-if="rowWeight(entry) !== null">{{ weightText(rowWeight(entry) ?? 0) }}</span>
             <span v-if="entry.chargesMaximum !== null">
               {{ t("characters.inventory.chargesLeft", { current: entry.currentCharges ?? 0, max: entry.chargesMaximum }) }}
@@ -398,6 +444,19 @@ function editCoins(anchor: HTMLElement): void {
           :hint="t('characters.inventory.itemHint')"
         />
       </FormField>
+      <FormField
+        v-if="addChoosesBase && addItemId"
+        v-slot="f"
+        :label="t('characters.inventory.base')"
+        :hint="t('characters.inventory.baseLater')"
+      >
+        <BaseItemInput
+          :id="f.id"
+          v-model="addBaseId"
+          :campaign-id="campaignId"
+          :item-asset-id="addItemId"
+        />
+      </FormField>
       <NumberStepper
         v-model="addQuantity"
         :label="t('characters.inventory.quantity')"
@@ -425,6 +484,51 @@ function editCoins(anchor: HTMLElement): void {
         @click="confirmAdd"
       >
         {{ t("characters.inventory.addConfirm") }}
+      </BaseButton>
+    </template>
+  </ModalDialog>
+
+  <ModalDialog
+    v-model="baseOpen"
+    :title="t('characters.inventory.baseTitle', { name: baseEntry ? nameOf(baseEntry) : '' })"
+    :busy="busy"
+    width="520px"
+  >
+    <div class="flex flex-col gap-4">
+      <FormField
+        v-slot="f"
+        :label="t('characters.inventory.base')"
+        :hint="t('characters.inventory.baseHint')"
+      >
+        <BaseItemInput
+          v-if="baseEntry?.itemAssetId"
+          :id="f.id"
+          v-model="baseId"
+          :campaign-id="campaignId"
+          :item-asset-id="baseEntry.itemAssetId"
+        />
+      </FormField>
+      <InfoNote
+        v-if="baseFailure"
+        tone="danger"
+        announce
+      >
+        {{ baseFailure }}
+      </InfoNote>
+    </div>
+    <template #footer>
+      <BaseButton
+        :disabled="busy"
+        @click="baseEntry = null"
+      >
+        {{ t("common.actions.cancel") }}
+      </BaseButton>
+      <BaseButton
+        variant="primary"
+        :loading="busy"
+        @click="confirmBase"
+      >
+        {{ t("common.actions.save") }}
       </BaseButton>
     </template>
   </ModalDialog>

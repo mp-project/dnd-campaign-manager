@@ -56,6 +56,8 @@ export const ARMOR_CATEGORIES = ["LIGHT", "MEDIUM", "HEAVY"] as const;
 export const DEXTERITY_MODES = ["FULL", "CAPPED", "NONE"] as const;
 export const TOOL_CATEGORIES = ["ARTISANS_TOOLS", "GAMING_SET", "MUSICAL_INSTRUMENT", "OTHER"] as const;
 export const CAPACITY_UNITS = ["CUBIC_FEET", "GALLONS", "PINTS", "PIECES"] as const;
+/** What the base of a magic item can be. */
+export const BASE_ITEM_CATEGORIES = ["WEAPON", "ARMOR"] as const;
 export const MAGIC_ITEM_TYPES = ["ARMOR", "POTION", "RING", "ROD", "SCROLL", "STAFF", "WAND", "WEAPON", "WONDROUS_ITEM"] as const;
 /**
  * Attunement is a yes/no (decision of 06.12.): an item requires it (`REQUIRED`) or not (`NONE`).

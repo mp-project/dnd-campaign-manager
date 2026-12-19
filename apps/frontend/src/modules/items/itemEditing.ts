@@ -6,7 +6,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 
-import { createItem, type CreateItemBody, type FullItem, type ItemCategory, updateItem, type UpdateItemBody } from "./api";
+import { type BaseItemChoice, createItem, type CreateItemBody, type FullItem, type ItemCategory, updateItem, type UpdateItemBody } from "./api";
 import { blankParts, checkParts, type ItemPartsForm, numberOf, partsOf, partValuesOf } from "./itemParts";
 import { editableItemQuery } from "./queries";
 
@@ -66,6 +66,8 @@ export type ItemForm = ItemPartsForm & {
   magicItemType: Full["magicItemType"];
   rarity: Full["rarity"];
   magicBonus: string;
+  /** Magic items only: what each piece can be made of; null: the item says it itself. */
+  baseItem: BaseItemChoice | null;
   attunementMode: Full["attunementMode"];
   attunementPrerequisite: string;
   chargesMaximum: string;
@@ -122,6 +124,7 @@ function formOf(item: Full): ItemForm {
     magicItemType: item.magicItemType,
     rarity: item.rarity,
     magicBonus: String(item.magicBonus),
+    baseItem: item.baseItem,
     attunementMode: item.attunementMode,
     attunementPrerequisite: item.attunementPrerequisite ?? "",
     chargesMaximum: text(item.chargesMaximum),
@@ -172,6 +175,7 @@ export function blankForm(): ItemForm {
     magicItemType: null,
     rarity: null,
     magicBonus: "0",
+    baseItem: null,
     attunementMode: "NONE",
     attunementPrerequisite: "",
     chargesMaximum: "",
@@ -187,6 +191,8 @@ const ARMORED = new Set<ItemCategory>(["ARMOR", "SHIELD"]);
 
 /** Whether the form describes a magical item (magic items always are). */
 export const magicalOf = (form: ItemForm) => form.category === "MAGIC_ITEM" || form.isMagical;
+/** Whether the item can have a magic bonus: weapons, armor, shields and magic items made of one. */
+export const bonusOf = (form: ItemForm) => MAGIC_BONUS_CATEGORIES.has(form.category) || (form.category === "MAGIC_ITEM" && form.baseItem !== null);
 /** Whether the weapon has a range (ranged or thrown). */
 export const rangedOf = (form: ItemForm) => form.weaponCombatType === "RANGED" || form.weaponProperties.includes("THROWN");
 
@@ -242,7 +248,8 @@ function valuesOf(form: ItemForm) {
     isMagical: magical,
     magicItemType: magical ? form.magicItemType : null,
     rarity: magical ? form.rarity : null,
-    magicBonus: magical && MAGIC_BONUS_CATEGORIES.has(form.category) ? (numberOf(form.magicBonus) ?? 0) : 0,
+    magicBonus: magical && bonusOf(form) ? (numberOf(form.magicBonus) ?? 0) : 0,
+    baseItem: form.category === "MAGIC_ITEM" ? form.baseItem : null,
     attunementMode: magical ? form.attunementMode : "NONE",
     attunementPrerequisite: magical && form.attunementMode !== "NONE" ? form.attunementPrerequisite.trim() || null : null,
     chargesMaximum,
@@ -298,6 +305,7 @@ const CATEGORY_KEYS: Partial<Record<ItemCategory, readonly (keyof Values)[]>> = 
   SHIELD: ["magicBonus", "armorCategory", "baseArmorClass", "dexterityMode"],
   TOOL: ["toolCategory", "toolAbility", "toolUses"],
   CONTAINER: ["capacityValue", "capacityUnit", "capacityWeight"],
+  MAGIC_ITEM: ["magicBonus", "baseItem"],
 };
 
 /** The keys of the form whose errors the editor shows, and the section each one is in. */
@@ -328,6 +336,7 @@ export const FIELD_SECTIONS = {
   magicItemType: "properties",
   rarity: "properties",
   magicBonus: "properties",
+  baseItem: "properties",
   attunementMode: "properties",
   chargesMaximum: "properties",
   recharge: "properties",
@@ -496,7 +505,7 @@ export function useItemEditing(options: {
     if (values.isMagical) {
       set("magicItemType", values.magicItemType ? "" : required);
       set("rarity", values.rarity ? "" : required);
-      if (MAGIC_BONUS_CATEGORIES.has(form.category)) set("magicBonus", whole(numberOf(form.magicBonus), MAGIC_BONUS_MIN, MAGIC_BONUS_MAX));
+      if (bonusOf(form)) set("magicBonus", whole(numberOf(form.magicBonus), MAGIC_BONUS_MIN, MAGIC_BONUS_MAX));
       set("chargesMaximum", whole(values.chargesMaximum, 1, CHARGES_MAX));
     }
 

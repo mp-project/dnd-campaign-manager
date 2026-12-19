@@ -49,7 +49,7 @@ const CLOAK = {
   effects: [{ key: "guard", activation: "EQUIPPED", payload: { type: "MODIFIER", stat: "ac", amount: { type: "CONST", value: 1 } } }],
 };
 
-type Entry = { id: string; version: number; identified: boolean; itemAssetId: string | null; name: string | null; quantity: number; equipped: boolean };
+type Entry = { choosesBase: boolean; baseItem: { name: string } | null; category: string; id: string; version: number; identified: boolean; itemAssetId: string | null; name: string | null; quantity: number; equipped: boolean };
 
 type Character = {
   id: string;
@@ -255,6 +255,44 @@ describe("characters: inventory", () => {
 
     await changeOk(hero, entry, { action: "IDENTIFY" }, GM);
     expect(resources(await read(hero))).toEqual(["Hidden Charge"]);
+  });
+
+  it("computes a magic weapon from the base chosen for it, now or later", async () => {
+    const sword = await createItem(LONGSWORD);
+    const mail = await createItem(CHAIN_MAIL);
+    const blade = await createItem({
+      name: "Weapon +1",
+      category: "MAGIC_ITEM",
+      magicItemType: "WEAPON",
+      rarity: "UNCOMMON",
+      attunementMode: "NONE",
+      magicBonus: 1,
+      baseItem: { category: "WEAPON", itemAssetIds: [sword.assetId] },
+    });
+    let hero = await createCharacter();
+
+    const options = await session.injectAs(PLAYER, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/catalog/items?baseFor=${blade.assetId}` });
+    status(options, 200);
+    expect((options.json() as { data: { name: string }[] }).data.map((row) => row.name)).toEqual(["Longsword"]);
+
+    status(await add(hero, blade.assetId, PLAYER, { baseItemAssetId: mail.assetId }), 409);
+    status(await add(hero, sword.assetId, PLAYER, { baseItemAssetId: sword.assetId }), 409);
+
+    hero = await addOk(hero, blade.assetId);
+    expect(entryOf(hero, "Weapon +1")).toMatchObject({ choosesBase: true, baseItem: null, category: "MAGIC_ITEM" });
+    hero = await changeOk(hero, entryOf(hero, "Weapon +1"), { action: "EQUIP", equipped: true, expectedVersion: 1 });
+    expect(hero.computed.attacks).toEqual([]);
+
+    const open = entryOf(hero, "Weapon +1");
+    hero = await changeOk(hero, open, { action: "BASE", baseItemAssetId: sword.assetId, expectedVersion: open.version });
+    expect(entryOf(hero, "Weapon +1")).toMatchObject({ baseItem: { name: "Longsword" }, category: "WEAPON" });
+    expect(hero.computed.carrying.weight).toBe(3);
+    expect(hero.computed.attacks).toEqual([
+      expect.objectContaining({ name: "Weapon +1", attackBonus: 4, damage: expect.objectContaining({ dice: { count: 1, faces: 8 }, bonus: 4 }) }),
+    ]);
+
+    const archived = await session.injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/items/${sword.id}?expectedAssetVersion=1` });
+    status(archived, 409);
   });
 
   it("lets the player run only their own character's inventory, while the campaign allows it", async () => {

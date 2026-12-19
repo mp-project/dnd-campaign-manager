@@ -10,6 +10,7 @@ import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
 import type { EffectPayloadType } from "#core/rules/contracts";
 import { assets, type AssetRow } from "#src/modules/assets/index";
+import type { BaseItemChoice } from "#src/modules/items/domain/dto/ItemDefinitionDto";
 import {
   itemInstanceKnowledge,
   itemInstances,
@@ -37,6 +38,8 @@ export type ItemListFilter = {
   effect?: EffectPayloadType | undefined;
   search?: string | undefined;
   assetId?: string | undefined;
+  /** Items within this choice of a base (`fitsBaseChoice`). */
+  baseOf?: BaseItemChoice | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -121,6 +124,7 @@ export class ItemsRepository {
           filter.armorCategory ? eq(items.armorCategory, filter.armorCategory) : undefined,
           filter.magical !== undefined ? eq(items.isMagical, filter.magical) : undefined,
           filter.attunement ? inArray(items.attunementMode, [...filter.attunement]) : undefined,
+          filter.baseOf ? this.fitsBase(filter.baseOf) : undefined,
           filter.effect ? sql`${items.effects} @> ${jsonArray([{ payload: { type: filter.effect } }])}` : undefined,
           filter.search
             ? or(
@@ -135,6 +139,17 @@ export class ItemsRepository {
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
+  }
+
+  private fitsBase(choice: BaseItemChoice): SQL | undefined {
+    return and(
+      eq(items.isMagical, false),
+      eq(items.category, choice.category),
+      choice.itemAssetIds.length ? inArray(items.assetId, choice.itemAssetIds) : undefined,
+      choice.weaponCategories.length ? inArray(items.weaponCategory, choice.weaponCategories) : undefined,
+      choice.combatTypes.length ? inArray(items.weaponCombatType, choice.combatTypes) : undefined,
+      choice.armorCategories.length ? inArray(items.armorCategory, choice.armorCategories) : undefined,
+    );
   }
 
   private selectWithAsset(db: AppDatabase) {
@@ -250,13 +265,20 @@ export class ItemInstancesRepository {
     return { items: rows.slice(0, filter.limit).map((row) => row.instance), hasMore: rows.length > filter.limit };
   }
 
-  /** Active instances of a definition; they keep it from being archived. */
-  /** Who holds the item's instances (an actor's or a place's asset, null: nobody), one row per instance. */
+  /**
+   * Who holds the item's instances and those made of it (an actor's or a place's asset, null:
+   * nobody), one row per instance; they keep it from being archived.
+   */
   async listOwnersOfItem(db: AppDatabase, itemAssetId: string): Promise<(string | null)[]> {
     const rows = await db
       .select({ ownerAssetId: itemInstances.ownerAssetId })
       .from(itemInstances)
-      .where(and(eq(itemInstances.itemAssetId, itemAssetId), isNull(itemInstances.deletedAt)));
+      .where(
+        and(
+          or(eq(itemInstances.itemAssetId, itemAssetId), eq(itemInstances.baseItemAssetId, itemAssetId)),
+          isNull(itemInstances.deletedAt),
+        ),
+      );
 
     return rows.map((row) => row.ownerAssetId);
   }

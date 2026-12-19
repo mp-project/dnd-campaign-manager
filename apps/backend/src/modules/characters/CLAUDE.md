@@ -77,7 +77,7 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
 
 - A character's items are `item_instances` owned by `ACTOR` = its asset (`ItemsModuleDependencies.instances`, tracked `itemInstance`, strict versions).
 - `POST …/characters/:characterId/inventory` (`characters.changeInventory`, action `character.addItem`): an item the writer reads in `CATALOG`, so players only released ones.
-- `POST …/inventory/:instanceId` (`character.changeItem`): `EQUIP`, `ATTUNE`, `QUANTITY`, `USE_CHARGES`, `SET_CHARGES`, `RENAME`, `GIVE` to another character of the campaign (optionally part of a stack), `REMOVE`, `IDENTIFY` (GM/editors: the character's player knows the item; 403 `identify` otherwise).
+- `POST …/inventory/:instanceId` (`character.changeItem`): `EQUIP`, `ATTUNE`, `QUANTITY`, `USE_CHARGES`, `SET_CHARGES`, `RENAME`, `BASE` (what a magic weapon or armor with an open base is made of, also `baseItemAssetId` when adding; readable in `CATALOG`), `GIVE` to another character of the campaign (optionally part of a stack), `REMOVE`, `IDENTIFY` (GM/editors: the character's player knows the item; 403 `identify` otherwise).
 - Both answer the whole character.
 - Who: GM/editors/admins every character, the player their own while `playerRights.manageInventory` allows it (403 `manageInventory`, others' 403 `notOwner`); archived 409 `characterArchived`; another character's item 404.
 - The sheet (`CharacterSheetService.resolve` with the owner) resolves held items through `ItemsService.resolve` (`domain/CharacterInventory.ts`, `inventoryValues`):

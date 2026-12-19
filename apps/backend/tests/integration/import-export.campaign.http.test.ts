@@ -17,6 +17,7 @@ import {
   eventOutbox,
   features,
   itemInstances,
+  items,
   reputationAccounts,
   reputationEntries,
   sessions,
@@ -411,6 +412,58 @@ describe("a campaign from an export", () => {
       const [builtFeature] = await db.select({ choices: features.choices }).from(features).where(eq(features.campaignId, campaignId));
 
       expect(JSON.stringify(builtFeature?.choices)).toContain(builtSpell?.id ?? "no spell");
+    },
+    BUILD_MS,
+  );
+
+  it(
+    "brings a magic weapon along with the base chosen for it",
+    async () => {
+      const post = async (path: string, payload: object) => {
+        const response = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/${path}`, payload });
+
+        expect({ path, status: response.statusCode, body: response.body }).toMatchObject({ status: 201 });
+        return response.json<{ assetId: string }>();
+      };
+      const sword = await post("items", {
+        name: "Test Longsword",
+        category: "WEAPON",
+        weaponCategory: "MARTIAL",
+        weaponCombatType: "MELEE",
+        damageDiceCount: 1,
+        damageDiceFaces: 8,
+        damageType: "SLASHING",
+      });
+      const blade = await post("items", {
+        name: "Test Weapon +1",
+        category: "MAGIC_ITEM",
+        magicItemType: "WEAPON",
+        rarity: "UNCOMMON",
+        attunementMode: "NONE",
+        magicBonus: 1,
+        baseItem: { category: "WEAPON", itemAssetIds: [sword.assetId] },
+      });
+
+      await post("item-instances", { itemDefinitionAssetId: blade.assetId, baseItemAssetId: sword.assetId });
+      const checked = await upload(EDITOR, await exportZip());
+      const confirmed = await session.injectAs(EDITOR, {
+        method: "POST",
+        url: `${URL}/${checked.id}/confirm`,
+        payload: { name: "Test Grundlage", rulesetId: ID.ruleset },
+      });
+      const campaignId = confirmed.json<CampaignImportAnswer>().campaignId as string;
+
+      await runDurableHandlers();
+      const built = await db
+        .select({ id: assets.id, title: assets.title })
+        .from(assets)
+        .where(and(eq(assets.campaignId, campaignId), eq(assets.assetType, "ITEM")));
+      const idOf = (title: string) => built.find((row) => row.title === title)?.id ?? `no ${title}`;
+      const [definition] = await db.select({ baseItem: items.baseItem }).from(items).where(eq(items.assetId, idOf("Test Weapon +1")));
+      const instances = await db.select().from(itemInstances).where(eq(itemInstances.campaignId, campaignId));
+
+      expect(definition?.baseItem).toMatchObject({ itemAssetIds: [idOf("Test Longsword")] });
+      expect(instances).toContainEqual(expect.objectContaining({ itemAssetId: idOf("Test Weapon +1"), baseItemAssetId: idOf("Test Longsword") }));
     },
     BUILD_MS,
   );

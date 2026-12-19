@@ -71,7 +71,7 @@ Tabs with own URL; they stay at the top while scrolling (from `md`).
 - The purse: value editor with the amounts now, sent as deltas through the live state.
 - Carried weight against the capacity.
 - Items with quantity, weight, charges, badges (unidentified, magical, attuned), an "Ausgerüstet" switch and a menu: attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
-- "Gegenstand hinzufügen" picks an item of the compendium (`ContentReferenceInput`).
+- "Gegenstand hinzufügen" picks an item of the compendium (`ContentReferenceInput`); a magic weapon or armor with an open base (`choosesBase`) also asks for its base (`BaseItemInput` of `items`), which may stay open ("Grundlage offen") and is chosen or changed from the menu.
 
 ## Progress
 

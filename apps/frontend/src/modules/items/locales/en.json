@@ -106,7 +106,10 @@
     "regainCount": "{count} charges",
     "spellLevel": "Level {level}",
     "spellDc": "DC {dc}",
-    "spellAttack": "Attack {bonus}"
+    "spellAttack": "Attack {bonus}",
+    "base": "Base",
+    "anyWeapon": "Any weapon",
+    "anyArmor": "Any armor"
   },
   "attunement": {
     "required": "Requires attunement"
@@ -282,7 +285,16 @@
     },
     "pictureAfterSave": "You can add a picture once the item is saved.",
     "linksAfterSave": "You can link content once the item is saved.",
-    "attunementHint": "Works only once a character has attuned to it."
+    "attunementHint": "Works only once a character has attuned to it.",
+    "base": {
+      "toggle": "Choose the base when handed out",
+      "hint": "For weapons and armor like “Weapon +1”: whoever gets the piece chooses what it is made of (e.g. a longsword). Attack and armor class are computed from it.",
+      "kind": "What it is made of",
+      "limits": "Only these kinds (none ticked: all)",
+      "items": "Only certain items",
+      "itemsHint": "Leave empty if any fitting item is possible.",
+      "removeItem": "Remove {name}"
+    }
   },
   "dexterityModes": {
     "FULL": "Full modifier",

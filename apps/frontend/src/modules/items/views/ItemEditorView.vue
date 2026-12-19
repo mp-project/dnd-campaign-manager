@@ -176,6 +176,7 @@ async function save(): Promise<void> {
         <ItemFields
           v-else
           v-model:form="editing.form"
+          :campaign-id="campaignId ?? ''"
           :errors="editing.errors"
           :part="(current as 'basics' | 'properties' | 'text') ?? 'basics'"
           :stored-category="item?.category ?? null"

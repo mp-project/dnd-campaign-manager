@@ -8,6 +8,7 @@ import { assertExpressionLimits, collectVariableKeys } from "#core/rules/evaluat
 import type { AssetReference } from "#src/modules/assets/index";
 import { ABILITIES } from "#src/modules/features/index";
 import type {
+  BaseItemChoice,
   ItemDefinitionParts,
   ItemEffect,
   ItemFeatureGrant,
@@ -339,8 +340,12 @@ export function validateItemDefinition(item: ItemState): DefinitionIssue[] {
     }
   }
 
-  if (item.magicBonus !== 0 && !MAGIC_BONUS_CATEGORIES.has(item.category)) {
+  if (item.magicBonus !== 0 && !MAGIC_BONUS_CATEGORIES.has(item.category) && item.baseItem === null) {
     add(["magicBonus"], "Only weapons, armor and shields have a magic bonus");
+  }
+
+  if (item.baseItem !== null && item.category !== "MAGIC_ITEM") {
+    add(["baseItem"], "Only magic items leave open what they are made of");
   }
 
   if (item.attunementPrerequisite !== null && item.attunementMode === "NONE") {
@@ -434,15 +439,25 @@ export function collectSpellReferences(spells: readonly ItemSpell[]): AssetRefer
   }));
 }
 
+/** Items an instance can be made of, where the definition names them. */
+export function collectBaseReferences(baseItem: BaseItemChoice | null): AssetReference[] {
+  return (baseItem?.itemAssetIds ?? []).map((assetId, index) => ({
+    assetId,
+    path: ["baseItem", "itemAssetIds", index],
+    assetTypes: ["ITEM"],
+  }));
+}
+
 // ---------------------------------------------------------------------------
 // Player view
 // ---------------------------------------------------------------------------
 
 /**
  * Grants and spells without hidden assets: a grant of a feature or a spell the player may not see
- * is left out entirely, with an upgrade or replacement whose target is hidden.
+ * is left out entirely, with an upgrade or replacement whose target is hidden; so are hidden items
+ * among the bases.
  */
-export function toPlayerParts<T extends Pick<ItemDefinitionParts, "featureGrants" | "spells">>(
+export function toPlayerParts<T extends Pick<ItemDefinitionParts, "featureGrants" | "spells" | "baseItem">>(
   parts: T,
   isVisible: (assetId: string) => boolean,
 ): T {
@@ -454,5 +469,6 @@ export function toPlayerParts<T extends Pick<ItemDefinitionParts, "featureGrants
         (grant.targetFeatureAssetId === null || isVisible(grant.targetFeatureAssetId)),
     ),
     spells: parts.spells.filter((spell) => isVisible(spell.spellAssetId)),
+    baseItem: parts.baseItem && { ...parts.baseItem, itemAssetIds: parts.baseItem.itemAssetIds.filter(isVisible) },
   };
 }

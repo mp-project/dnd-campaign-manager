@@ -67,6 +67,7 @@ export const CreateItemInstanceSchema = z.strictObject({
   itemDefinitionAssetId: uuidDto,
   quantity: I.quantity.default(1),
   customName: I.customName.default(null),
+  baseItemAssetId: I.baseItemAssetId.default(null),
   ...ownerShape,
   state: z
     .strictObject({
@@ -81,6 +82,7 @@ export const CreateItemInstanceSchema = z.strictObject({
 export const UpdateItemInstanceSchema = z
   .strictObject({
     customName: I.customName.optional(),
+    baseItemAssetId: I.baseItemAssetId.optional(),
     condition: I.condition.optional(),
     currentCharges: I.currentCharges.optional(),
     notes: I.notes.optional(),

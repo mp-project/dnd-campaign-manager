@@ -14,7 +14,7 @@ import type { StartingEquipmentDto } from "#src/modules/characters/domain/dto/Cr
 import { classStartingEquipment, fitsClassFilter, type ClassEquipmentOption } from "#src/modules/characters/domain/StartingEquipment";
 import { changeCoins } from "#src/modules/characters/domain/CharacterState";
 import { parseClassDefinition, type ClassesModuleDependencies } from "#src/modules/classes/index";
-import { effectiveKnowledge, type ItemsModuleDependencies } from "#src/modules/items/index";
+import { effectiveKnowledge, type ItemsModuleDependencies, withBaseItem } from "#src/modules/items/index";
 
 const refusedAll = (issues: { path: (string | number)[]; code: string; message: string }[]) =>
   new ConflictError("The starting equipment doesn't fit", {
@@ -116,6 +116,7 @@ export class CharacterInventoryService {
           { campaignId: character.campaignId },
           {
             itemDefinitionAssetId: item.itemAssetId,
+            baseItemAssetId: null,
             quantity,
             customName: null,
             ownerType: "ACTOR",
@@ -166,12 +167,14 @@ export class CharacterInventoryService {
 
     const item = await this.items.service.findByAsset(tx, command.itemAssetId);
     await access.require("CATALOG", item?.asset, "Item not found");
+    await this.requireBase(access, command.baseItemAssetId, tx);
 
     await this.items.instances.create(
       scope,
       { campaignId: found.character.campaignId },
       {
         itemDefinitionAssetId: command.itemAssetId,
+        baseItemAssetId: command.baseItemAssetId,
         quantity: command.quantity,
         customName: command.customName,
         ownerType: "ACTOR",
@@ -221,6 +224,10 @@ export class CharacterInventoryService {
       case "RENAME":
         await instances.update(scope, path, { customName: command.customName, expectedVersion: command.expectedVersion });
         return;
+      case "BASE":
+        await this.requireBase(access, command.baseItemAssetId, tx);
+        await instances.update(scope, path, { baseItemAssetId: command.baseItemAssetId, expectedVersion: command.expectedVersion });
+        return;
       case "REMOVE":
         await instances.delete(scope, path, command.expectedVersion);
         return;
@@ -269,15 +276,23 @@ export class CharacterInventoryService {
     }
   }
 
+  /** A base is chosen from what the campaign's compendium shows the writer. */
+  private async requireBase(access: ContentAccess, baseItemAssetId: string | null, db: AppDatabase): Promise<void> {
+    if (baseItemAssetId === null) return;
+    await access.require("CATALOG", (await this.items.service.findByAsset(db, baseItemAssetId))?.asset, "Item not found");
+  }
+
   async present(
     access: ContentAccess,
     computed: ResolvedCharacter,
     db: AppDatabase,
   ): Promise<{ inventory: CharacterInventoryEntryDto[]; computed: ResolvedCharacter }> {
     const known = await this.knownItems(access, computed.items, db);
-    const inventory = computed.items.flatMap(({ row, found }): CharacterInventoryEntryDto[] => {
+    const inventory = computed.items.flatMap(({ row, found, base }): CharacterInventoryEntryDto[] => {
       if (!found) return [];
+      const looks = withBaseItem(found.item, base?.item ?? null);
       const identified = known.identified.has(row.id);
+      const choosesBase = identified && found.item.baseItem !== null;
       const knownName = known.names.get(row.id) ?? null;
 
       return [
@@ -288,8 +303,10 @@ export class CharacterInventoryService {
           itemAssetId: identified ? row.itemAssetId : null,
           name: identified ? (row.customName ?? found.asset.title) : knownName,
           customName: identified ? row.customName : null,
-          category: found.item.category,
-          weight: found.item.weight,
+          category: looks.category,
+          choosesBase,
+          baseItem: choosesBase && base ? { assetId: base.asset.id, name: base.asset.title } : null,
+          weight: looks.weight,
           stackable: found.item.isStackable,
           quantity: row.quantity,
           condition: row.condition,

@@ -24,6 +24,7 @@ export function registerItemInstancePart(
       for (const record of records) {
         const itemAssetId = refs.asset(record.itemAssetId);
         if (!itemAssetId) continue;
+        const baseItemAssetId = record.baseItemAssetId ? refs.asset(record.baseItemAssetId) : null;
         const ownerAssetId = record.ownerType === "UNASSIGNED" ? null : refs.asset(record.ownerAssetId);
         const ownerType = ownerAssetId && ITEM_OWNER_TYPES.includes(record.ownerType as never) ? (record.ownerType as (typeof ITEM_OWNER_TYPES)[number]) : "UNASSIGNED";
 
@@ -32,6 +33,7 @@ export function registerItemInstancePart(
             campaignId: writer.campaignId,
             command: {
               itemDefinitionAssetId: itemAssetId,
+              baseItemAssetId,
               quantity: typeof record.quantity === "number" ? record.quantity : 1,
               customName: typeof record.customName === "string" ? record.customName : null,
               ownerType,

@@ -7,6 +7,7 @@ import { ConflictError, NotFoundError, ValidationError, VersionConflictError } f
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetRow, AssetsService, AssetType } from "#src/modules/assets/index";
+import { fitsBaseChoice } from "#src/modules/items/domain/BaseItem";
 import type {
   AdjustItemQuantityDto,
   AttuneItemInstanceDto,
@@ -117,12 +118,17 @@ export class ItemInstancesService {
     return found;
   }
 
-  /** The current definition of an instance; it can't be missing while instances use it. */
   /** What an owner (a character) holds, oldest first. */
   async listOwnedBy(db: AppDatabase, input: { campaignId: string; ownerAssetId: string }): Promise<ItemInstanceRow[]> {
     return this.repository.listByOwner(db, input);
   }
 
+  /** The item an instance is made of, when one was chosen. */
+  async baseOf(db: AppDatabase, instance: Pick<ItemInstanceRow, "baseItemAssetId">): Promise<ItemWithAsset | null> {
+    return instance.baseItemAssetId === null ? null : this.items.findByAsset(db, instance.baseItemAssetId);
+  }
+
+  /** The current definition of an instance; it can't be missing while instances use it. */
   async definitionOf(db: AppDatabase, instance: Pick<ItemInstanceRow, "itemAssetId">): Promise<ItemWithAsset> {
     const found = await this.items.findByAsset(db, instance.itemAssetId);
 
@@ -185,6 +191,7 @@ export class ItemInstancesService {
     const values = {
       campaignId: params.campaignId,
       itemAssetId: asset.asset.id,
+      baseItemAssetId: command.baseItemAssetId,
       customName: command.customName,
       quantity: command.quantity,
       ownerType: command.ownerType,
@@ -371,6 +378,7 @@ export class ItemInstancesService {
     const values = {
       campaignId: current.campaignId,
       itemAssetId: current.itemAssetId,
+      baseItemAssetId: current.baseItemAssetId,
       customName: current.customName,
       quantity: input.quantity,
       ...input.owner,
@@ -596,7 +604,7 @@ export class ItemInstancesService {
 
   /**
    * The rules of an instance's state, for a new instance (`current` null) and for every change:
-   * owners are campaign assets of the fitting type and not archived, only stackable items have more
+   * owners are campaign assets of the fitting type and not archived, a base fits the definition, only stackable items have more
    * than one piece, charges stay within the definition's maximum, and an actor is attuned to items
    * that allow it, three at most and one copy of each item. A changed definition leaves unchanged state as it is,
    * and state it no longer allows may only shrink (a stack of an item no longer stackable, charges
@@ -620,6 +628,10 @@ export class ItemInstancesService {
 
     if ((changed("ownerType") || changed("ownerAssetId")) && next.ownerAssetId !== null) {
       await this.assertOwner(db, next.campaignId, next.ownerType, next.ownerAssetId);
+    }
+
+    if (changed("baseItemAssetId") && next.baseItemAssetId !== null) {
+      await this.assertBase(db, next.campaignId, definition, next.baseItemAssetId);
     }
 
     const shrinking = (field: "quantity" | "currentCharges") => {
@@ -681,6 +693,20 @@ export class ItemInstancesService {
     }
   }
 
+  /** The base is an item the campaign may use, not magical itself and one the definition allows (409 `baseItem`). */
+  private async assertBase(db: AppDatabase, campaignId: string, definition: ItemWithAsset, baseItemAssetId: string): Promise<void> {
+    const choice = this.items.definitionPartsOf(definition)?.baseItem ?? null;
+
+    await this.assets.assertAvailable({ assetId: baseItemAssetId, campaignId }, db);
+
+    const base = await this.items.findByAsset(db, baseItemAssetId);
+
+    if (!choice || !base || !fitsBaseChoice(choice, base.item)) {
+      throw new ConflictError("The item can't be made of this base", { reason: "baseItem", baseItemAssetId });
+    }
+    await this.assets.lockForUse([baseItemAssetId], db);
+  }
+
   private async assertOwner(
     db: AppDatabase,
     campaignId: string,
@@ -715,6 +741,7 @@ type InstancePath = { campaignId: string; instanceId: string };
 /** What two stacks must share to be merged; every piece of a stack is in the state of the stack. */
 const MERGE_STATE_FIELDS = [
   "itemAssetId",
+  "baseItemAssetId",
   "ownerType",
   "ownerAssetId",
   "condition",

@@ -20,7 +20,7 @@ type ItemListTypes = {
   campaignQuery: RequestCampaignItemsQueryDto;
   catalogQuery: RequestItemCatalogQueryDto;
   /** Global items are listed nowhere: the admin website reads them itself. */
-  filter: Omit<ItemListFilter, "where">;
+  filter: Omit<ItemListFilter, "where" | "baseOf"> & { baseFor: string | undefined };
   page: ItemPage;
   response: ResponseItemListDto;
 };
@@ -34,7 +34,7 @@ export class ItemListing extends ContentListing<ItemListTypes> {
     super(assetsService);
   }
 
-  protected filterOf(query: RequestCampaignItemsQueryDto) {
+  protected filterOf(query: RequestCampaignItemsQueryDto | RequestItemCatalogQueryDto) {
     return {
       limit: query.limit,
       cursor: query.cursor,
@@ -47,11 +47,17 @@ export class ItemListing extends ContentListing<ItemListTypes> {
       effect: query.effect,
       search: query.search,
       assetId: query.assetId,
+      baseFor: "baseFor" in query ? query.baseFor : undefined,
     };
   }
 
-  protected listPage(filter: ItemListTypes["filter"] & { where: SQL }): Promise<ItemPage> {
-    return this.itemsService.repository.listPage(this.itemsService.db, filter);
+  protected async listPage({ baseFor, ...filter }: ItemListTypes["filter"] & { where: SQL }): Promise<ItemPage> {
+    const { db, repository } = this.itemsService;
+
+    if (baseFor === undefined) return repository.listPage(db, filter);
+    const choice = await this.itemsService.baseChoiceOf(db, baseFor);
+
+    return choice ? repository.listPage(db, { ...filter, baseOf: choice }) : { items: [], hasMore: false };
   }
 
   protected async toResponse(page: ItemPage, fullView: boolean, limit: number): Promise<ResponseItemListDto> {

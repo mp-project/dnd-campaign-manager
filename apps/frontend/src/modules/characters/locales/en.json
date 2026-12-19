@@ -375,7 +375,13 @@
     "removeTitle": "Remove item",
     "removeText": "“{name}” leaves the game. This can't be undone.",
     "removed": "Removed “{name}”.",
-    "menu": "Actions for {name}"
+    "menu": "Actions for {name}",
+    "base": "Base",
+    "baseLater": "What the piece is made of. You can also choose this later.",
+    "baseHint": "Attack, damage and armor class follow from it.",
+    "baseOpen": "Base open",
+    "chooseBase": "Choose base",
+    "baseTitle": "Base for “{name}”"
   },
   "attacks": {
     "title": "Attacks",

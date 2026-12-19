@@ -23,6 +23,24 @@ export function itemsQuery(campaignId: string, filter: ItemCatalogFilter & { arc
   });
 }
 
+/** The catalog's entry of an item asset (a chosen reference names the asset); null when the viewer can't use it. */
+export function itemByAssetQuery(campaignId: string, assetId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "items", "asset", assetId),
+    queryFn: async () => (await listItemCatalog(campaignId, { assetId, limit: 1 })).data[0] ?? null,
+    ...cachePolicy("list"),
+  });
+}
+
+/** Items an instance of the magic item `baseFor` (its asset) can be made of, by name or code. */
+export function baseItemsQuery(campaignId: string, baseFor: string, search: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "items", "bases", baseFor, search),
+    queryFn: async () => (await listItemCatalog(campaignId, { baseFor, limit: PAGE_SIZE, ...(search ? { search } : {}) })).data,
+    ...cachePolicy("list"),
+  });
+}
+
 /** One item with its details, in the view the viewer gets. */
 export function itemQuery(campaignId: string, itemId: string) {
   return queryOptions({

@@ -55,6 +55,7 @@ export class ResolveItemInstanceUseCase {
       },
       attack: input.command.attack,
       definition,
+      base: await this.instances.baseOf(db, row),
       access,
       isVisible,
     });

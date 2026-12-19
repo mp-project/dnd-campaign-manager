@@ -19,6 +19,7 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useContentReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
@@ -108,11 +109,25 @@ const tiles = computed<Row[]>(() => {
     rows.push({
       label: t("items.dialog.magicBonus"),
       value: signed(it.magicBonus),
-      hint: it.category === "WEAPON" ? t("items.dialog.bonusWeapon") : t("items.dialog.bonusArmor"),
+      hint: (it.baseItem?.category ?? it.category) === "WEAPON" ? t("items.dialog.bonusWeapon") : t("items.dialog.bonusArmor"),
     });
   }
   if (it.chargesMaximum !== null) rows.push({ label: t("items.dialog.charges"), value: number(it.chargesMaximum) });
   return rows;
+});
+
+const bases = useContentReferences(() => props.campaignId, () => item.value?.baseItem?.itemAssetIds ?? []);
+/** What a piece of a magic weapon or armor can be made of: the named items, else its kind with the limits. */
+const baseText = computed(() => {
+  const base = item.value?.baseItem;
+  if (!base) return null;
+  if (base.itemAssetIds.length) return base.itemAssetIds.map((id) => bases.nameOf(id)).join(", ");
+  const limits = [
+    ...base.weaponCategories.map((value) => t(`items.weaponCategories.${value}`)),
+    ...base.combatTypes.map((value) => t(`items.combatTypes.${value}`)),
+    ...base.armorCategories.map((value) => t(`items.armorCategories.${value}`)),
+  ];
+  return limits.length ? limits.join(", ") : t(base.category === "WEAPON" ? "items.dialog.anyWeapon" : "items.dialog.anyArmor");
 });
 
 /** Everything else worth knowing, as a short list of facts. */
@@ -144,6 +159,7 @@ const facts = computed<Row[]>(() => {
     add(t("items.dialog.toolAbility"), it.toolAbility && t(`common.rules.abilities.${it.toolAbility}`));
   }
   if (it.category === "CONTAINER") add(t("items.dialog.capacityWeight"), it.capacityWeight !== null && format.weight(it.capacityWeight));
+  add(t("items.dialog.base"), baseText.value);
   add(t("items.dialog.attunementPrerequisite"), it.attunementPrerequisite);
   return rows;
 });

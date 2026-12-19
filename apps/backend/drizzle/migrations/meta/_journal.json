@@ -722,6 +722,13 @@
       "when": 1797670523811,
       "tag": "0102_content_licenses",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797678427673,
+      "tag": "0103_item_bases",
+      "breakpoints": true
     }
   ]
 }

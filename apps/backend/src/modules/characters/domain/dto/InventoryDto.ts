@@ -14,6 +14,8 @@ export const AddInventoryItemSchema = z.strictObject({
   itemAssetId: uuidDto,
   quantity: z.number().int().min(1).max(QUANTITY_MAX).default(1),
   customName: z.string().trim().min(1).max(200).nullable().default(null),
+  /** What it is made of, for magic weapons and armor that leave the base open; may be chosen later. */
+  baseItemAssetId: uuidDto.nullable().default(null),
 });
 
 /**
@@ -37,6 +39,8 @@ export const ChangeInventoryItemSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("USE_CHARGES"), amount: z.number().int().min(1).max(CHARGES_MAX).default(1), expectedVersion }),
   z.strictObject({ action: z.literal("SET_CHARGES"), current: z.number().int().min(0).max(CHARGES_MAX), expectedVersion }),
   z.strictObject({ action: z.literal("RENAME"), customName: z.string().trim().min(1).max(200).nullable(), expectedVersion }),
+  /** What a magic weapon or armor is made of ("Weapon +1" as a longsword); null: open again. */
+  z.strictObject({ action: z.literal("BASE"), baseItemAssetId: uuidDto.nullable(), expectedVersion }),
   z.strictObject({
     action: z.literal("GIVE"),
     characterId: uuidDto,

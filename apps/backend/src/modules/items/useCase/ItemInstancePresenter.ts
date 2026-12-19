@@ -36,7 +36,7 @@ export class ItemInstancePresenter {
   ): Promise<ResponseItemInstanceDto[]> {
     const definitions = await this.itemsService.repository.findByAssetIds(
       db,
-      rows.map((row) => row.itemAssetId),
+      rows.flatMap((row) => (row.baseItemAssetId === null ? [row.itemAssetId] : [row.itemAssetId, row.baseItemAssetId])),
     );
     const knowledge = await this.instances.knowledgeOf(
       db,
@@ -77,6 +77,7 @@ export class ItemInstancePresenter {
     );
     return entries.map(({ row, found, known, definition }) =>
       toItemInstancePlayerResponse(row, found, known, {
+        base: (row.baseItemAssetId && definitions.get(row.baseItemAssetId)) || null,
         definition: definition ? toItemPlayerResponse(found, definition, isVisible) : null,
         ownerVisible: row.ownerAssetId !== null && visibleOwners.has(row.ownerAssetId),
       }),

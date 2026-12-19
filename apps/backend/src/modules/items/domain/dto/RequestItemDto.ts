@@ -51,7 +51,11 @@ export const RequestCampaignItemsQuerySchema = z.strictObject(listFilterShape).e
 /** The catalog shows global items for the campaign ruleset and the campaign's own ones. */
 export const RequestItemCatalogQuerySchema = z
   .strictObject(listFilterShape)
-  .extend({ scope: AssetBaseSchema.shape.scope.optional() })
+  .extend({
+    scope: AssetBaseSchema.shape.scope.optional(),
+    /** Items an instance of this one (its asset) can be made of; see `baseItem`. */
+    baseFor: uuidDto.optional(),
+  })
   .extend(paginationDto.shape);
 
 /** Options of the attack with a weapon. */

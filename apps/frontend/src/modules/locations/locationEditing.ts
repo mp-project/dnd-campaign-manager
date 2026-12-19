@@ -289,7 +289,7 @@ export function checkLocation(form: LocationForm, fits: (parentId: string) => bo
   return issues;
 }
 
-const PARENT_CODES = ["PARENT_LEVEL", "PARENT_ARCHIVED", "PARENT_MISSING"] as const;
+const PARENT_CODES = ["PARENT_LEVEL", "PARENT_CIRCLE", "PARENT_ARCHIVED", "PARENT_MISSING"] as const;
 
 /**
  * The editing of one place in the drawer: the form (the place and who sees it, which is its share),

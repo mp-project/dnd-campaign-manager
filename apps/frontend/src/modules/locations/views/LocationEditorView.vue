@@ -39,7 +39,7 @@ import type { FullLocation, LocationType } from "../api";
 import LocationFields from "../components/LocationFields.vue";
 import LocationWaysField from "../components/LocationWaysField.vue";
 import { LOCATION_FIELD_SECTIONS, type LocationErrorField, type LocationForm, useLocationEditing } from "../locationEditing";
-import { fitsIn, LOCATION_TYPE_LEVELS, LOCATION_TYPES, LOCATION_TYPE_LOOK } from "../model";
+import { fitsIn, LOCATION_TYPE_LEVELS, LOCATION_TYPES, LOCATION_TYPE_LOOK, withInside } from "../model";
 import { editableLocationQuery, locationsQuery } from "../queries";
 
 type Section = "basics" | "visibility" | "access" | "texts" | "ways" | "music" | "picture" | "links" | "history";
@@ -84,7 +84,7 @@ const editing = useLocationEditing({
   fits: (form, parentId) => {
     const parent = places.value.find((other) => other.id === parentId);
     // A parent not in the list (archived meanwhile) is left to the API.
-    return !parent || (parent.id !== locationId.value && fitsIn(form.type, parent.type));
+    return !parent || (!(locationId.value && withInside(places.value, locationId.value).has(parent.id)) && fitsIn(form.type, parent.type));
   },
 });
 

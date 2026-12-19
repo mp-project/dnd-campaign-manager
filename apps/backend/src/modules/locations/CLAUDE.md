@@ -5,13 +5,13 @@ Places of a campaign (`LOCATION`, the first `STORY` type; `src/modules/locations
 ## Hierarchy
 
 - Kind (`type`) decides the level (`LOCATION_TYPE_LEVELS`): `WORLD` 1, `REGION` 2, `CITY`/`VILLAGE`/`CAVE`/`SITE` 3, `DISTRICT` 4 ("Distrikt", a part of a city, village, cave or site), `BUILDING` 5, `ROOM`/`SUBAREA` 6.
-- `parentId` (a location id, moving = changing it) must be of a lower level, so no cycles and at most six deep; any kind may stand at the top.
+- `parentId` (a location id, moving = changing it) must be of a lower level; the one exception is a `SITE` in a `DISTRICT` (`fitsIn`). As a district may also lie in a site, the service walks up and refuses a circle (`PARENT_CIRCLE`). Any kind may stand at the top.
 - `LocationsService.placesAbove` gives a place's chain upwards for other modules.
 - The parent is a `dependent` reference (`PARENT`):
   - an active child blocks archiving the parent;
   - a kind change breaking a child is 409;
   - nothing is restored into an archived parent;
-  - `verifyContent`, issue codes `PARENT_LEVEL`/`PARENT_ARCHIVED`/`PARENT_MISSING`; an unknown parent is refused before the write; the check share-locks the parent's asset and row.
+  - `verifyContent`, issue codes `PARENT_LEVEL`/`PARENT_CIRCLE`/`PARENT_ARCHIVED`/`PARENT_MISSING`; an unknown parent is refused before the write; the check share-locks the parent's asset and row.
 
 ## Fields
 

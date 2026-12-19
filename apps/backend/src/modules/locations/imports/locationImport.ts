@@ -18,7 +18,7 @@ import type { UpdateLocationUseCase } from "#src/modules/locations/useCase/Updat
 const SOUND = ["SOUND"] as const;
 
 /** Where a place may lie, in the words of `LOCATION_TYPE_LEVELS`, for who writes a file. */
-const PARENT_RULE = `The \`id\` of the larger place it lies in, or null. The parent's \`type\` must be of a lower level than the place's own, never of the same (no SITE in a DISTRICT, no CAVE in a CAVE: use SUBAREA or BUILDING there). Levels: ${LOCATION_TYPES.map((type) => `${type} ${LOCATION_TYPE_LEVELS[type]}`).join(", ")}`;
+const PARENT_RULE = `The \`id\` of the larger place it lies in, or null. The parent's \`type\` must be of a lower level than the place's own, never of the same (no CAVE in a CAVE: use SUBAREA there); the one exception is a SITE in a DISTRICT, which is allowed. Levels: ${LOCATION_TYPES.map((type) => `${type} ${LOCATION_TYPE_LEVELS[type]}`).join(", ")}`;
 
 /** The create command with the rule of `parentId` written out, for the import guide. */
 const LocationRecordSchema = CreateLocationSchema.safeExtend({

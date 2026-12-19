@@ -20,7 +20,7 @@ Places (`LOCATION`): list as a tree, atlas, board and markers. Follows the list 
 
 - `…/neu` (`?in=<place>` from the menu's "Ort darin anlegen" with the next level's kind), `…/:location/bearbeiten` from menu and dialog.
 - Sections:
-  - Grunddaten: kind with its level, "Liegt in" offering only places of a higher level, epithet, summary, status;
+  - Grunddaten: kind with its level, "Liegt in" offering only places the kind fits in (`fitsIn`: a higher level, or a site in a district) and none inside the place itself (`withInside`), epithet, summary, status;
   - Sichtbarkeit: the place's share, as in the story content pattern;
   - Zugang & Zustand;
   - Texte: description, secret with the reveal switch only once stored, GM notes;

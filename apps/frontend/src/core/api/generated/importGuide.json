@@ -406,7 +406,7 @@
                 "type": "null"
               }
             ],
-            "description": "The `id` of the larger place it lies in, or null. The parent's `type` must be of a lower level than the place's own, never of the same (no SITE in a DISTRICT, no CAVE in a CAVE: use SUBAREA or BUILDING there). Levels: WORLD 1, REGION 2, CITY 3, VILLAGE 3, CAVE 3, SITE 3, DISTRICT 4, BUILDING 5, ROOM 6, SUBAREA 6"
+            "description": "The `id` of the larger place it lies in, or null. The parent's `type` must be of a lower level than the place's own, never of the same (no CAVE in a CAVE: use SUBAREA there); the one exception is a SITE in a DISTRICT, which is allowed. Levels: WORLD 1, REGION 2, CITY 3, VILLAGE 3, CAVE 3, SITE 3, DISTRICT 4, BUILDING 5, ROOM 6, SUBAREA 6"
           },
           "accessibility": {
             "default": "OPEN",

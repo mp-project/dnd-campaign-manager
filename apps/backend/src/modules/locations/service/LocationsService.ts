@@ -27,7 +27,7 @@ import {
   toLocationPlayerResponse,
 } from "#src/modules/locations/domain/dto/ResponseLocationDto";
 import type { UpdateLocationDto } from "#src/modules/locations/domain/dto/UpdateLocationDto";
-import { fitsIn, LOCATION_TYPE_LEVELS } from "#src/modules/locations/domain/LocationRules";
+import { canCircle, fitsIn, LOCATION_TYPE_LEVELS } from "#src/modules/locations/domain/LocationRules";
 import type {
   LocationNode,
   LocationRow,
@@ -596,8 +596,32 @@ export class LocationsService {
         }`,
       );
     }
+
+    await this.assertNotInsideItself(location, parent.location, db);
+  }
+
+  /**
+   * Walks up from the parent as long as the kinds could lead back to the place, each step locked, so
+   * two places moved into each other at the same time can't both commit.
+   */
+  private async assertNotInsideItself(location: LocationRow, parent: LocationRow, db: AppDatabase): Promise<void> {
+    const seen = new Set<string>();
+    let current: LocationRow | undefined = canCircle(location.locationType) ? parent : undefined;
+
+    while (current && canCircle(current.locationType) && !seen.has(current.id)) {
+      if (current.id === location.id) {
+        throw parentIssue("PARENT_CIRCLE", "A place can't lie in itself or in a place inside it");
+      }
+      seen.add(current.id);
+      if (!current.parentId) return;
+      await this.repository.lockShared(db, current.parentId);
+      current = (await this.repository.findById(db, current.parentId))?.location;
+    }
   }
 }
+
+/** Deeper than any hierarchy people build; only guards against a circle in broken data. */
+const MAX_DEPTH = 100;
 
 function parentIssue(code: string, message: string): ConflictError {
   return new ConflictError(message, { issues: [{ path: ["parentId"], code, message }] });
@@ -608,8 +632,7 @@ function ancestorsOf(parentId: string | null, nodes: ReadonlyMap<string, Locatio
   const path: LocationNode[] = [];
   let current = parentId ? nodes.get(parentId) : undefined;
 
-  // The levels keep the hierarchy free of cycles; the bound only guards against broken data.
-  while (current && path.length < 10) {
+  while (current && path.length < MAX_DEPTH) {
     path.unshift(current);
     current = current.parentId ? nodes.get(current.parentId) : undefined;
   }

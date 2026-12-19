@@ -111,7 +111,8 @@
     "contentUnavailable": "Some content can't go into a package.",
     "coverUnavailable": "The picture isn't ready yet. Wait a moment or choose another one.",
     "campaignImportRunning": "You are already taking over a campaign. Finish or discard that import on the dashboard first.",
-    "rulesetMismatch": "Some content names other rulesets than the campaign. Add the campaign's ruleset to the content in the library."
+    "rulesetMismatch": "Some content names other rulesets than the campaign. Add the campaign's ruleset to the content in the library.",
+    "licenseRequired": "Choose the licence you publish the package under."
   },
   "publish": {
     "open": "Publish package",
@@ -182,7 +183,9 @@
       "tagTooLong": "A tag has at most 40 characters.",
       "labelMissing": "Enter the version.",
       "labelTooLong": "At most 20 characters.",
-      "changelogTooLong": "At most 4000 characters."
+      "changelogTooLong": "At most 4000 characters.",
+      "licenseMissing": "Choose a licence.",
+      "attributionMissing": "State whom to name."
     },
     "menu": "Publish in the marketplace",
     "campaignAction": "Pass the campaign on",
@@ -212,7 +215,9 @@
       "reset": "Reset order"
     },
     "officialCampaign": "Official campaign · {name}",
-    "officialLibrary": "Official library"
+    "officialLibrary": "Official library",
+    "license": "Licence for your content",
+    "licenseHint": "What others may do with your part of the package. Content with its own statement, such as from the SRD, keeps it."
   },
   "own": {
     "usage": "Published packages",

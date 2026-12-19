@@ -163,7 +163,8 @@
       "effects": "Folgen",
       "repeatable": "Wiederkehrend"
     },
-    "archivedWithStoryline": "Mit der Storyline archiviert"
+    "archivedWithStoryline": "Mit der Storyline archiviert",
+    "license": "Lizenz"
   },
   "section": "Verlauf",
   "intro": "Jede Änderung bleibt erhalten. Rückgängig machen und Wiederherstellen legen einen neuen Eintrag an.",
@@ -190,7 +191,8 @@
     "reputation_createAccount": "Ruf-Konto eröffnet",
     "reputation_adjust": "Ruf der Gruppe geändert",
     "reputation_reverse": "Ruf-Änderung zurückgenommen",
-    "other": "Geändert"
+    "other": "Geändert",
+    "updateLicense": "Lizenz geändert"
   },
   "restoredFrom": "Stand {version} wiederhergestellt",
   "reason": "Grund: {reason}",

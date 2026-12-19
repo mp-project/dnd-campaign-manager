@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
+import type { ContentLicense } from "../../../../core/content/license.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
 import { rulesets } from "../../../ruleset/domain/entities/RulesetTable.js";
 
@@ -94,6 +95,8 @@ export const assets = pgTable(
     assetFamilyId: uuid("asset_family_id"),
     rulesetPolicy: assetRulesetPolicyEnum("ruleset_policy").notNull().default("NEUTRAL"),
     sourceReference: jsonb("source_reference"),
+    /** The licence its texts are under, travelling with every copy; null where nobody stated one. */
+    license: jsonb("license").$type<ContentLicense>(),
     /**
      * Custom rule content (classes, features, spells …) players of the campaign may see and use.
      * Global content needs no release; story content is revealed through content shares instead.

@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 
+import type { ContentLicense } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import { escapeLike } from "#core/db/escapeLike";
 import type { MarketplaceSort } from "#src/modules/marketplace/domain/dto/RequestMarketplacePackageDto";
@@ -339,6 +340,18 @@ export class MarketplaceRepository {
       .limit(1);
 
     return row?.coverKey ?? null;
+  }
+
+  /** The licence the author chose for the newest version that states one. */
+  async findNewestLicense(db: AppDatabase, packageId: string): Promise<ContentLicense | null> {
+    const [row] = await db
+      .select({ license: marketplacePackageVersions.license })
+      .from(marketplacePackageVersions)
+      .where(and(eq(marketplacePackageVersions.packageId, packageId), isNotNull(marketplacePackageVersions.license)))
+      .orderBy(desc(marketplacePackageVersions.submittedAt))
+      .limit(1);
+
+    return row?.license ?? null;
   }
 
   async findLabel(db: AppDatabase, packageId: string, label: string): Promise<boolean> {

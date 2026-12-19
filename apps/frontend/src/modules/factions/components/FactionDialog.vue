@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { factionQuery } from "../queries";
@@ -57,6 +58,11 @@ provideContentChain(() => faction.value?.assetId);
     <FactionContent
       :campaign-id="campaignId"
       :faction-id="factionId"
+    />
+    <ContentLicenseNote
+      v-if="faction"
+      :campaign-id="campaignId"
+      :asset-id="faction.assetId"
     />
     <template #footer>
       <BaseButton

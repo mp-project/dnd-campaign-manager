@@ -379,6 +379,7 @@ describe("official workbenches", () => {
         payload: {
           kind: "CONTENT",
           title: "Test Bestiarium",
+          license: { code: "QUESTARIA", attribution: null },
           summary: "Offizielle Monster",
           language: "de",
           label: "1.0",

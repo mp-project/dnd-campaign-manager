@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContentLicenseSchema } from "#core/content/license";
 import type { CampaignImports, ImportRecord, ImportRefs, ImportTypeDefinition } from "#src/modules/import-export/imports/CampaignImports";
 import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
 import { IMPORT_FORMAT, IMPORT_FORMAT_VERSION } from "#src/modules/import-export/imports/ImportArchive";
@@ -54,6 +55,22 @@ const RECORD_FIELDS: Record<string, JsonSchema> = {
       title: { type: "string", minLength: 1, maxLength: 200, description: "The name" },
       summary: { anyOf: [{ type: "string", minLength: 1, maxLength: 500 }, { type: "null" }], description: "One sentence shown in lists" },
       status: { type: "string", enum: ["ACTIVE", "DRAFT"], default: "ACTIVE" },
+      license: {
+        anyOf: [
+          {
+            type: "object",
+            properties: {
+              code: { type: "string", enum: ContentLicenseSchema.shape.code.options },
+              attribution: { anyOf: [{ type: "string", minLength: 1, maxLength: 1000 }, { type: "null" }] },
+            },
+            required: ["code", "attribution"],
+            additionalProperties: false,
+          },
+          { type: "null" },
+        ],
+        description:
+          "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)",
+      },
     },
     required: ["title"],
     additionalProperties: false,

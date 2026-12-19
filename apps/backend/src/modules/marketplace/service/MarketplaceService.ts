@@ -235,8 +235,14 @@ export class MarketplaceService {
         command.coverMediaId === undefined && command.packageId
           ? await this.repository.findNewestCoverKey(tx, row.id)
           : pictureKey;
+      const license = command.license ?? (command.packageId ? await this.repository.findNewestLicense(tx, row.id) : null);
+
+      if (row.visibility === "PUBLIC" && !license) {
+        throw new ConflictError("A public package states its licence", { reason: "licenseRequired" });
+      }
       const version = await this.repository.createVersion(tx, {
         packageId: row.id,
+        license,
         coverSourceKey,
         label: command.label,
         changelog: command.changelog ?? null,
@@ -362,6 +368,7 @@ export class MarketplaceService {
         actorId: version.submittedBy ?? row.authorId,
         kind: row.kind,
         assetIds: version.assetIds,
+        license: version.license,
         key,
         campaign: {
           name: campaign.name,
@@ -388,6 +395,7 @@ export class MarketplaceService {
           counts: built.counts,
           contents: built.contents,
           overview: built.overview,
+          licenses: built.licenses,
           pictures,
           builtAt,
           reviewedAt: direct ? builtAt : null,
@@ -893,6 +901,7 @@ export class MarketplaceService {
       actorId: input.actorId,
       kind: "CONTENT",
       assetIds: input.assetIds,
+      license: null,
       key,
       campaign: { name: source.name, description: source.description, ruleset: { code: source.code, editionYear: source.editionYear } },
       builtAt: input.now,

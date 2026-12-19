@@ -43,7 +43,7 @@
       "yearInvalid": "Bitte ein Jahr zwischen 1900 und 3000.",
       "name": "Name",
       "licenseCode": "Lizenz",
-      "licenseHint": "Kürzel der Lizenz, z. B. CC-BY-4.0.",
+      "licenseHint": "Kürzel der Lizenz, z. B. SRD_5_2_1 oder CC_BY_4_0.",
       "description": "Beschreibung",
       "attribution": "Namensnennung",
       "attributionHint": "Der Hinweis, den die Lizenz verlangt.",

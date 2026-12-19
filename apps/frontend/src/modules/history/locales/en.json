@@ -163,7 +163,8 @@
       "effects": "Effects",
       "repeatable": "Repeatable"
     },
-    "archivedWithStoryline": "Archived with the storyline"
+    "archivedWithStoryline": "Archived with the storyline",
+    "license": "Licence"
   },
   "section": "History",
   "intro": "Every change is kept. Undoing and restoring add a new entry.",
@@ -190,7 +191,8 @@
     "reputation_createAccount": "Reputation account opened",
     "reputation_adjust": "Group's reputation changed",
     "reputation_reverse": "Reputation change taken back",
-    "other": "Changed"
+    "other": "Changed",
+    "updateLicense": "Licence changed"
   },
   "restoredFrom": "Restored state {version}",
   "reason": "Reason: {reason}",

@@ -131,6 +131,7 @@ export const HISTORY_FIELDS: ReadonlySet<string> = new Set([
   "magicBonus",
   "magicItemType",
   "rarity",
+  "license",
   "attunementMode",
   "attunementPrerequisite",
   "chargesMaximum",

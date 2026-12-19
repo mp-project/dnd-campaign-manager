@@ -47,6 +47,11 @@ export class ForkClassUseCase extends ContentMutation<ClassContent, ForkInput, R
       input.command,
     );
 
+    await this.assetsService.copyLicense(scope, {
+      campaignId: input.campaignId,
+      fromAssetId: source.asset.id,
+      toAssetId: copy.asset.id,
+    });
     await this.mediaService.copyAssignments(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,

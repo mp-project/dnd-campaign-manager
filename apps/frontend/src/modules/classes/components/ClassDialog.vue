@@ -12,6 +12,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { classQuery } from "../queries";
@@ -59,6 +60,11 @@ provideContentChain(() => item.value?.assetId);
       :campaign-id="campaignId"
       :class-id="classId"
       :subclass-edit-to="subclassEditTo"
+    />
+    <ContentLicenseNote
+      v-if="item"
+      :campaign-id="campaignId"
+      :asset-id="item.assetId"
     />
     <template #footer>
       <span />

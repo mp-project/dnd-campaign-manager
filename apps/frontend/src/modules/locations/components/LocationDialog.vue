@@ -13,6 +13,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { locationQuery } from "../queries";
@@ -57,6 +58,11 @@ provideContentChain(() => place.value?.assetId);
     <LocationContent
       :campaign-id="campaignId"
       :location-id="locationId"
+    />
+    <ContentLicenseNote
+      v-if="place"
+      :campaign-id="campaignId"
+      :asset-id="place.assetId"
     />
     <template #footer>
       <BaseButton

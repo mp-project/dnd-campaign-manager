@@ -33,6 +33,10 @@ import { ListCampaignAssetsController } from "#src/modules/assets/http/controlle
 import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetAssetByIdController";
 import { ListCampaignCatalogController } from "#src/modules/assets/http/controller/ListCampaignCatalogController";
 import { ListCatalogController } from "#src/modules/assets/http/controller/ListCatalogController";
+import { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
+import { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
+import { GetAssetLicenseUseCase } from "#src/modules/assets/useCase/GetAssetLicenseUseCase";
+import { UpdateAssetLicenseUseCase } from "#src/modules/assets/useCase/UpdateAssetLicenseUseCase";
 import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
 export const ASSETS_MODULE_DEPENDENCIES = "assets.module.dependencies";
@@ -141,6 +145,8 @@ async function registerAssetsModule(
       listCampaignAssetsController: new ListCampaignAssetsController(listCampaignAssetsUseCase),
       lookupCampaignAssetsController: new LookupCampaignAssetsController(new LookupCampaignAssetsUseCase(service)),
       getAssetByIdController: new GetAssetByIdController(getAssetByIdUseCase),
+      getAssetLicenseController: new GetAssetLicenseController(new GetAssetLicenseUseCase(service)),
+      updateAssetLicenseController: new UpdateAssetLicenseController(new UpdateAssetLicenseUseCase(history, service)),
       listCampaignCatalogController: new ListCampaignCatalogController(
         listCampaignCatalogUseCase,
       ),
@@ -164,6 +170,9 @@ async function registerAssetsModule(
       findSystemCounterparts: (db, campaignId, named) => service.findSystemCounterparts(db, campaignId, named),
       listOfficialContent: (db, rulesetId, workbenchId) => service.listOfficialContent(db, rulesetId, workbenchId),
       readableAmong: async (context, assetIds, db) => service.readableAmong(context, [...(await service.findMany(assetIds, db)).values()], db),
+      updateLicense: async (scope, params) => {
+        await service.updateLicense(scope, params);
+      },
       assertCanWrite: async (context, campaignId, db) => {
         await service.assertCanWrite(context, "EDIT", campaignId, db);
       },

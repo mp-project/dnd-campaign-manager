@@ -11,6 +11,7 @@ import ModalDialog from "@/components/content/ModalDialog.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { useSpeciesI18n } from "../i18n";
@@ -62,6 +63,11 @@ provideContentChain(() => species.value?.assetId);
       :campaign-id="campaignId"
       :species-id="speciesId"
       :variant-edit-to="variantEditTo"
+    />
+    <ContentLicenseNote
+      v-if="species"
+      :campaign-id="campaignId"
+      :asset-id="species.assetId"
     />
     <template #footer>
       <span />

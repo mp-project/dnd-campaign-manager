@@ -2,6 +2,7 @@ import { type Readable, Transform } from "node:stream";
 
 import { ZipFile } from "yazl";
 
+import { type ContentLicense, type ContentLicenseCount, countLicenses } from "#core/content/license";
 import type { StoragePort } from "#core/storage/port";
 import { type Mention, replaceMentionsDeep } from "#core/text/mentions";
 import type {
@@ -40,6 +41,8 @@ type BuiltCampaignExport = {
   records: number;
   mediaFiles: number;
   sizeBytes: number;
+  /** The licences its content is under. */
+  licenses: ContentLicenseCount[];
 };
 
 type Progress = (done: number, total: number) => void;
@@ -59,6 +62,8 @@ export type ExportSelection = {
    * and every mention of a person, become their plain name (a package for strangers).
    */
   containedMentions?: boolean;
+  /** The licence of content stating none of its own (the package author's choice). */
+  license?: ContentLicense | null;
 };
 
 /** Who wrote a row and which state it had in the campaign it came from: meaningless anywhere else. */
@@ -67,6 +72,15 @@ const DROPPED_KEYS = new Set(["campaignId", "version", "deletedAt", "createdBy",
 /** A row as it leaves: without campaign, version, deletion and the accounts that wrote it. */
 function exportedRecord(row: ExportRecord): ExportRecord {
   return Object.fromEntries(Object.entries(row).filter(([key]) => !DROPPED_KEYS.has(key)));
+}
+
+/** The licence a content record leaves under; one stating none takes `fallback`. */
+function licensed(record: ExportRecord, fallback: ContentLicense | null): ContentLicense | null {
+  const asset = record.asset as { license?: ContentLicense | null } | undefined;
+
+  if (!asset) return null;
+  asset.license ??= fallback;
+  return asset.license;
 }
 
 /**
@@ -209,6 +223,12 @@ export class CampaignExportBuilder {
       data.filter((entry) => entry.content).flatMap((file) => file.records.filter((record) => contentAssetIds.has(record.assetId as string))),
     );
 
+    const licenses = countLicenses(
+      data
+        .filter((file) => file.content)
+        .flatMap((file) => file.records)
+        .map((record) => licensed(record, selection.license ?? null)),
+    );
     const systemReferences = selection.systemReferences ?? (await this.exports.systemReferences(context, assetIds));
 
     if (selection.containedMentions) {
@@ -244,6 +264,7 @@ export class CampaignExportBuilder {
       records: data.reduce((sum, file) => sum + file.records.length, 0),
       mediaFiles: attachments.length,
       sizeBytes,
+      licenses,
     };
   }
 

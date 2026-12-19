@@ -16,12 +16,14 @@ import Icon from "@/components/base/Icon.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import TextInput from "@/components/base/TextInput.vue";
+import LicenseNote from "@/components/content/LicenseNote.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, useCurrentCampaign, useRuleset } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { srdLicenseOf } from "@/core/content/license";
 import { useAppI18n } from "@/core/i18n";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
 import { useCan } from "@/core/permissions/useCan";
@@ -41,6 +43,7 @@ const { can } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 const ruleset = useRuleset(() => campaign.value?.rulesetId);
 const rulebook = useRulebook();
+const srd = computed(() => srdLicenseOf(ruleset.data.value?.editionYear));
 
 const chapter = computed<Chapter>(() => chapterOfSlug(route.query.kapitel) ?? CHAPTERS[0]!);
 const entries = computed(() => rulebook.entriesOf(chapter.value));
@@ -272,6 +275,11 @@ const settingsRoute = computed(() => ({ name: "campaign-settings-table-rules", p
           <p class="mt-6 text-[0.8125rem] text-ink-3">
             {{ t("ruleset.summaryNote") }}
           </p>
+          <LicenseNote
+            v-if="srd"
+            class="mt-3"
+            :licenses="[{ code: srd, attribution: null }]"
+          />
         </template>
       </template>
     </article>

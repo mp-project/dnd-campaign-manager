@@ -12,6 +12,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { spellQuery } from "../queries";
@@ -56,6 +57,11 @@ provideContentChain(() => spell.value?.assetId);
     <SpellContent
       :campaign-id="campaignId"
       :spell-id="spellId"
+    />
+    <ContentLicenseNote
+      v-if="spell"
+      :campaign-id="campaignId"
+      :asset-id="spell.assetId"
     />
     <template #footer>
       <BaseButton

@@ -43,7 +43,7 @@
       "yearInvalid": "Please a year between 1900 and 3000.",
       "name": "Name",
       "licenseCode": "Licence",
-      "licenseHint": "The licence's code, e.g. CC-BY-4.0.",
+      "licenseHint": "The licence's code, e.g. SRD_5_2_1 or CC_BY_4_0.",
       "description": "Description",
       "attribution": "Attribution",
       "attributionHint": "The notice the licence asks for.",

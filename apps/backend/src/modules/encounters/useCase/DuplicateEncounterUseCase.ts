@@ -1,6 +1,7 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import { ContentMutation, type ContentWriter } from "#src/modules/assets/index";
+import { type AssetsService, ContentMutation, type ContentWriter } from "#src/modules/assets/index";
 import type { MediaModuleDependencies } from "#src/modules/media/index";
 import type { DuplicateEncounterDto } from "#src/modules/encounters/domain/dto/CreateEncounterDto";
 import type { ResponseEncounterFullDto } from "#src/modules/encounters/domain/dto/ResponseEncounterDto";
@@ -20,6 +21,7 @@ export class DuplicateEncounterUseCase extends ContentMutation<EncounterContent,
     history: HistoryPort,
     writer: ContentWriter<EncounterContent>,
     private readonly service: EncountersService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly media: MediaModuleDependencies["service"],
   ) {
     super(history, writer);
@@ -34,6 +36,11 @@ export class DuplicateEncounterUseCase extends ContentMutation<EncounterContent,
       name: input.command.name,
     });
 
+    await this.assetsService.copyLicense(scope, {
+      campaignId: input.campaignId,
+      fromAssetId: source.asset.id,
+      toAssetId: copy.asset.id,
+    });
     await this.media.copyAssignments(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,

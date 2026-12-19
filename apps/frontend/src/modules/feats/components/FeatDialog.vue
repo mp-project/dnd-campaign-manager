@@ -12,6 +12,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { featQuery } from "../queries";
@@ -56,6 +57,11 @@ provideContentChain(() => feat.value?.assetId);
     <FeatContent
       :campaign-id="campaignId"
       :feat-id="featId"
+    />
+    <ContentLicenseNote
+      v-if="feat"
+      :campaign-id="campaignId"
+      :asset-id="feat.assetId"
     />
     <template #footer>
       <BaseButton

@@ -16,6 +16,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+import type { ContentLicense, ContentLicenseCount } from "../../../../core/content/license.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
 import { users } from "../../../users/domain/entities/UsersTable.js";
 import type { PackageOverview } from "../../../import-export/service/PackagePreviews.js";
@@ -141,6 +142,10 @@ export const marketplacePackageVersions = pgTable(
     sizeBytes: bigint("size_bytes", { mode: "number" }),
     /** Records per data file of the built file. */
     counts: jsonb("counts").$type<Record<string, number>>(),
+    /** The author's licence for what states none of its own; null for library entries and older versions. */
+    license: jsonb("license").$type<ContentLicense>(),
+    /** The licences of the content in the built file; null before built and in older versions. */
+    licenses: jsonb("licenses").$type<ContentLicenseCount[]>(),
     /** What it holds per kind, with names, for its page. */
     contents: jsonb("contents").$type<PackageContents>(),
     /** What the content adds up to (challenge and level range, quests, the plot's size); null before built and in older versions. */

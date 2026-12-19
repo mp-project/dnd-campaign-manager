@@ -25,6 +25,7 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
 - Notes only of the game master and editors: players' and non-members' stay out, private ones never (not even the exporting actor's, since every game master and editor downloads the export); `SELECTED` becomes `GM_ONLY`.
 - Left out: members, invitations, shares, letters, answers and reminders, item knowledge, uploads, history, outbox, runtime state.
 - Re-exports carry `origin` (asset part from the untracked `asset_origins`: where imported content came from first, one row per asset, written once).
+- `asset.license` is the content's licence; an import takes it over when creating and overwriting, an invalid one is noted (`INVALID`) and left out.
 - Exports of campaigns holding copies name no global content.
 
 ## Registering a module's part of the export

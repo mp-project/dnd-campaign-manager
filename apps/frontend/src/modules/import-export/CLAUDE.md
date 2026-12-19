@@ -50,3 +50,8 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 - `POST …/content-origins`, `contentOriginsQuery` per batch of 100, `useContentOrigins`.
 - `ContentOriginNote` at the top of every content dialog of the twelve packageable kinds and of peeks: source with version, "In der Kampagne geändert" for game masters/editors.
 - `OriginBadge` beside the name in their lists: "Offiziell"/"Paket", "· geändert", the full text as title.
+
+## Licence of content
+
+- `ContentLicenseNote` stands below the body in every content dialog and the peek: the foldable `LicenseNote`, and for whoever may edit the content stating or changing it (`ContentLicenseDialog`). Codes and helpers in `@/core/content/license`, texts in `common.license` (the SRD's attribution is prescribed word for word: never reword it).
+- The rulebook (`ruleset`) shows the SRD note of its edition.

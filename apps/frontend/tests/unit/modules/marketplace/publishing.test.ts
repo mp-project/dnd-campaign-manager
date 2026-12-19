@@ -39,7 +39,7 @@ describe("publishing form", () => {
 
     expect(checkStep("contents", form, false)).toEqual({ assetIds: "contentMissing" });
     expect(checkStep("contents", { ...form, kind: "CAMPAIGN" }, false)).toEqual({});
-    expect(checkStep("details", { ...form, title: "x".repeat(121), summary: "s", tags: Array.from({ length: 11 }, (_, i) => `t${i}`).join(",") }, false)).toEqual({
+    expect(checkStep("details", { ...form, title: "x".repeat(121), summary: "s", license: "QUESTARIA", tags: Array.from({ length: 11 }, (_, i) => `t${i}`).join(",") }, false)).toEqual({
       title: "titleTooLong",
       tags: "tagsTooMany",
     });
@@ -62,5 +62,16 @@ describe("publishing form", () => {
     expect(bodyOf(form, "p1", true)).not.toHaveProperty("visibility");
     expect(bodyOf(form, null)).not.toHaveProperty("visibility");
     expect(formFromLibrary(ownPackage(["1.3", "1.2"]))).toMatchObject({ campaignId: "c1", assetIds: ["a1"], title: "Hafen", label: "1.0", cover: "none" });
+  });
+
+  it("asks for the author's licence and whom to name, never for a library entry", () => {
+    const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a1"], title: "Hafen", summary: "s" };
+
+    expect(checkStep("details", form, false)).toEqual({ license: "licenseMissing" });
+    expect(checkStep("details", form, false, true)).toEqual({});
+    expect(checkStep("details", { ...form, license: "CC_BY_4_0", attribution: " " }, false)).toEqual({ attribution: "attributionMissing" });
+    expect(bodyOf({ ...form, license: "CC_BY_4_0", attribution: " Lea " }, null)).toMatchObject({ license: { code: "CC_BY_4_0", attribution: "Lea" } });
+    expect(bodyOf({ ...form, license: "QUESTARIA" }, null)).toMatchObject({ license: { code: "QUESTARIA", attribution: null } });
+    expect(bodyOf(form, null, true)).not.toHaveProperty("license");
   });
 });

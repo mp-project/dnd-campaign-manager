@@ -52,6 +52,11 @@ export class ForkSpeciesUseCase extends ContentMutation<SpeciesContent, ForkInpu
       { actorId, campaignId: input.campaignId, source },
       input.command,
     );
+    await this.assetsService.copyLicense(scope, {
+      campaignId: input.campaignId,
+      fromAssetId: source.asset.id,
+      toAssetId: copy.asset.id,
+    });
     await this.mediaService.copyAssignments(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,
@@ -73,6 +78,11 @@ export class ForkSpeciesUseCase extends ContentMutation<SpeciesContent, ForkInpu
           ? { sourceReference: asset.sourceReference as CreateSpeciesVariantDto["sourceReference"] }
           : {}),
         featureGrants: variant.featureGrants as CreateSpeciesVariantDto["featureGrants"],
+      });
+      await this.assetsService.copyLicense(scope, {
+        campaignId: input.campaignId,
+        fromAssetId: asset.id,
+        toAssetId: created.asset.id,
       });
       await this.mediaService.copyAssignments(scope, {
         campaignId: input.campaignId,

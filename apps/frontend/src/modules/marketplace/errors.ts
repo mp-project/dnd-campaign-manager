@@ -25,5 +25,5 @@ export function useMarketplaceErrorText() {
 
 /** What to tell when submitting a package or withdrawing one fails. */
 export function usePublishErrorText() {
-  return useReasonText(new Set(["packageLimit", "kindChanged", "versionPending", "labelTaken", "contentUnavailable", "coverUnavailable"]));
+  return useReasonText(new Set(["packageLimit", "kindChanged", "versionPending", "labelTaken", "contentUnavailable", "coverUnavailable", "licenseRequired"]));
 }

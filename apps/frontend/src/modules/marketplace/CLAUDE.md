@@ -20,6 +20,7 @@ Packages others adopt (look of the clickdummy's marketplace), publishing, and th
   - contents per kind with a thumbnail and a short line of its main values per piece (`usePackageFacts` in `facts.ts` words the preview's `facts` with the content modules' own formatters; `usePartLabel` in `parts.ts`, `contentFileIcon` in `model.ts`; versions without previews list names);
   - a piece opens its preview (`PackageEntryDialog`: picture, values, description, a note when it holds a secret);
   - description, versions with changelog.
+  - the licences of what it holds (`LicenseNote`), last.
 - „Übernehmen“ asks where to:
   - a content package into a campaign the viewer leads or edits that takes changes (`RadioCard`s, preselected when only one), then the campaign's import drawer (`campaign-settings-data-import?import=`, content type `package` in `IMPORT_KINDS`, checked like a mixed file);
   - a campaign package (`marketplace.adoptCampaign`) as a new campaign through `ImportCampaignDialog` with `resumeId`.
@@ -30,6 +31,7 @@ Packages others adopt (look of the clickdummy's marketplace), publishing, and th
 - „Paket veröffentlichen“ (the marketplace's primary action, closing returns there, and the library's published section) opens the drawer `/bibliothek/veroeffentlichen` (`PublishPackageView`, `marketplace-publish`). Steps:
   - Inhalte: first the kind (chosen content or the whole campaign), then the campaign it comes from (owned by the viewer); content ticked off in `PublishContentPicker` (the campaign's packageable content by name through the campaign search, a kind or every kind, a term, fifty at a time, drafts marked); what comes along and official content named from `POST …/marketplace/selection`.
   - Details: texts, language, tags, version label, changelog for a new version, cover from the campaign's pictures or uploaded there (`PackageCoverField`), the order of the content's pictures on the package's page (`PackagePicturesField` → `pictureAssetIds`, content packages only).
+    The author chooses the licence for their own part (`LicenseFields` with `OWN_LICENSE_CODES`), not for library entries.
   - Prüfen.
 - `publishing.ts`: the form, checks mirroring the DTO, the request. Query `paket` (a new version from the newest one, next free label, campaign and kind fixed), `kampagne`, `art`, `inhalt`, `zurueck`. Reasons at their field: `labelTaken`, `coverUnavailable`, `contentUnavailable`.
 - From a campaign: „Im Marktplatz veröffentlichen“ in the list menus of the packageable kinds after pinning (`usePublishAction`, owner only, also read-only) and a card in settings › Daten for the whole campaign.

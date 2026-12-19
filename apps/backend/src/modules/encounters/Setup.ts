@@ -115,7 +115,7 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
       ),
       changeEncounterStateController: new ChangeEncounterStateController(new ChangeEncounterStateUseCase(history, service)),
       duplicateEncounterController: new DuplicateEncounterController(
-        new DuplicateEncounterUseCase(history, service.writer, service, media.service),
+        new DuplicateEncounterUseCase(history, service.writer, service, assetsService, media.service),
       ),
     });
   });

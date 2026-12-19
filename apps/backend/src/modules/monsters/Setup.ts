@@ -109,7 +109,7 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
         new RestoreMonsterUseCase(history, service.writer, service),
       ),
       duplicateMonsterController: new DuplicateMonsterController(
-        new DuplicateMonsterUseCase(history, service.writer, service, media.service),
+        new DuplicateMonsterUseCase(history, service.writer, service, assetsService, media.service),
       ),
       getMonsterUsagesController: new GetMonsterUsagesController(
         new GetMonsterUsagesUseCase(service, assetsService, assetLinks.service),

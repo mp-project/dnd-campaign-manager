@@ -111,7 +111,8 @@
     "contentUnavailable": "Manche Inhalte können nicht ins Paket.",
     "coverUnavailable": "Das Bild ist noch nicht bereit. Warte einen Moment oder wähle ein anderes.",
     "campaignImportRunning": "Du übernimmst schon eine Kampagne. Schließe diesen Import zuerst auf dem Dashboard ab oder verwirf ihn.",
-    "rulesetMismatch": "Manche Inhalte nennen andere Regelwerke als die Kampagne. Ergänze das Regelwerk der Kampagne am Inhalt in der Bibliothek."
+    "rulesetMismatch": "Manche Inhalte nennen andere Regelwerke als die Kampagne. Ergänze das Regelwerk der Kampagne am Inhalt in der Bibliothek.",
+    "licenseRequired": "Wähle, unter welcher Lizenz du das Paket veröffentlichst."
   },
   "publish": {
     "open": "Paket veröffentlichen",
@@ -182,7 +183,9 @@
       "tagTooLong": "Ein Schlagwort hat höchstens 40 Zeichen.",
       "labelMissing": "Gib die Version an.",
       "labelTooLong": "Höchstens 20 Zeichen.",
-      "changelogTooLong": "Höchstens 4000 Zeichen."
+      "changelogTooLong": "Höchstens 4000 Zeichen.",
+      "licenseMissing": "Wähle eine Lizenz.",
+      "attributionMissing": "Gib an, wer genannt wird."
     },
     "menu": "Im Marktplatz veröffentlichen",
     "campaignAction": "Kampagne weitergeben",
@@ -212,7 +215,9 @@
       "reset": "Reihenfolge zurücksetzen"
     },
     "officialCampaign": "Offizielle Kampagne · {name}",
-    "officialLibrary": "Offizielle Bibliothek"
+    "officialLibrary": "Offizielle Bibliothek",
+    "license": "Lizenz für deine Inhalte",
+    "licenseHint": "Was andere mit deinem Teil des Pakets tun dürfen. Inhalte mit eigener Angabe, etwa aus dem SRD, behalten ihre."
   },
   "own": {
     "usage": "Veröffentlichte Pakete",

@@ -5,6 +5,13 @@ import { sendHttpResponse } from "#core/http/httpResponse";
 import { LookupAssetsSchema, ResponseLookupAssetsSchema } from "#src/modules/assets/domain/dto/LookupAssetsDto";
 import type { LookupCampaignAssetsController } from "#src/modules/assets/http/controller/LookupCampaignAssetsController";
 
+import {
+  RequestAssetLicenseParamsSchema,
+  ResponseAssetLicenseSchema,
+  UpdateAssetLicenseSchema,
+} from "#src/modules/assets/domain/dto/AssetLicenseDto";
+import type { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
+import type { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
 import {
@@ -36,6 +43,8 @@ type AssetsRouteControllers = {
   listCampaignCatalogController: ListCampaignCatalogController;
   listCatalogController: ListCatalogController;
   listMyRecentContentController: ListMyRecentContentController;
+  getAssetLicenseController: GetAssetLicenseController;
+  updateAssetLicenseController: UpdateAssetLicenseController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -112,6 +121,39 @@ export function registerAssetsRoutes(
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.lookupCampaignAssetsController.handle(request)),
+  );
+
+  app.get(
+    "/campaigns/:campaignId/assets/:assetId/license",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.read } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "getAssetLicense",
+        description: "The licence content is under and whom to name, for everybody who may read the content.",
+        security,
+        params: RequestAssetLicenseParamsSchema,
+        response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getAssetLicenseController.handle(request)),
+  );
+
+  app.put(
+    "/campaigns/:campaignId/assets/:assetId/license",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.updateLicense } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "updateAssetLicense",
+        description: "States the licence of content or takes the statement back (`null`), for whoever may edit the content.",
+        security,
+        params: RequestAssetLicenseParamsSchema,
+        body: UpdateAssetLicenseSchema,
+        response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetLicenseController.handle(request)),
   );
 
   app.get(

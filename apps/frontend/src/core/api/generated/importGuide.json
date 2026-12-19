@@ -44,6 +44,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -437,6 +479,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -1512,6 +1596,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -1724,6 +1850,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -2348,6 +2516,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -3456,6 +3666,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -4156,6 +4408,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -4906,6 +5200,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -6401,6 +6737,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [
@@ -6513,6 +6891,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -6821,6 +7241,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7004,6 +7466,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7148,6 +7652,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7313,6 +7859,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7481,6 +8069,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7633,6 +8263,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7756,6 +8428,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -7879,6 +8593,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -8002,6 +8758,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -8125,6 +8923,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -8248,6 +9088,48 @@
                       "DRAFT"
                     ],
                     "default": "ACTIVE"
+                  },
+                  "license": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "SRD_5_1",
+                              "SRD_5_2_1",
+                              "CC_BY_4_0",
+                              "CC_BY_SA_4_0",
+                              "CC0_1_0",
+                              "QUESTARIA",
+                              "OTHER"
+                            ]
+                          },
+                          "attribution": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "attribution"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
                   }
                 },
                 "required": [
@@ -9751,6 +10633,48 @@
                   "DRAFT"
                 ],
                 "default": "ACTIVE"
+              },
+              "license": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "SRD_5_1",
+                          "SRD_5_2_1",
+                          "CC_BY_4_0",
+                          "CC_BY_SA_4_0",
+                          "CC0_1_0",
+                          "QUESTARIA",
+                          "OTHER"
+                        ]
+                      },
+                      "attribution": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "attribution"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
               }
             },
             "required": [

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContentLicenseSchema } from "#core/content/license";
 import { uuidDto } from "#core/http/dto";
 import {
   ASSET_ORIGINS,
@@ -32,6 +33,7 @@ export const AssetBaseSchema = z.strictObject({
   rulesetPolicy: z.enum(ASSET_RULESET_POLICIES),
   rulesetIds: z.array(uuidDto).max(20),
   sourceReference: z.record(z.string(), z.unknown()).nullable(),
+  license: ContentLicenseSchema.nullable(),
   /** Players of the campaign may see and use this custom content; only for releasable types. */
   releasedToPlayers: z.boolean(),
 });

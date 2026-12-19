@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContentLicenseCountSchema } from "#core/content/license";
 import { isoDateTimeDto, jsonValueDto, standardListResponseDto, uuidDto } from "#core/http/dto";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
@@ -122,6 +123,8 @@ export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListIt
     sizeBytes: z.number().int().min(0),
     contents: DetailContentsSchema,
     overview: OverviewSchema,
+    /** The licences its content is under, most used first; null in versions built before licences. */
+    licenses: z.array(ContentLicenseCountSchema).nullable(),
     approvedAt: isoDateTimeDto,
   }),
   /** The approved versions, newest first, each with who published it. */
@@ -153,6 +156,8 @@ const OwnVersionSchema = z.strictObject({
   description: base.description,
   language: base.language,
   tags: base.tags,
+  /** The author's licence for what states none of its own. */
+  license: base.license,
   /** The content chosen for a content package. */
   assetIds: base.assetIds,
   sourceCampaignId: uuidDto.nullable(),
@@ -310,6 +315,7 @@ export function toMarketplacePackageResponse(
       sizeBytes: listed.sizeBytes ?? 0,
       contents: detailContentsOf(listed.contents),
       overview: listed.overview ?? null,
+      licenses: listed.licenses ?? null,
       approvedAt: approvedAt(listed),
     },
     versions: approved.map((version) => ({
@@ -357,6 +363,7 @@ export function toOwnMarketplacePackageResponse(
       description: version.description,
       language: version.language as Language,
       tags: version.tags,
+      license: version.license ?? null,
       assetIds: version.assetIds,
       sourceCampaignId: version.sourceCampaignId,
       editionYear: version.editionYear,

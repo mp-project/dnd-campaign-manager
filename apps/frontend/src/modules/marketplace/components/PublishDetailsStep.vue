@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
  * Step „Details“ of publishing: what others read in the marketplace (title, summary, text,
- * language, tags), the version's name and for a new version what changed, the cover and the order
+ * language, tags), the licence of the author's own part, the version's name and for a new version what changed, the cover and the order
  * of the content's pictures on the package's page.
  */
 import FormField from "@/components/base/FormField.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
+import LicenseFields from "@/components/content/LicenseFields.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import { OWN_LICENSE_CODES } from "@/core/content/license";
 import { useAppI18n } from "@/core/i18n";
 
 import { PACKAGE_LANGUAGES } from "../model";
@@ -105,6 +107,17 @@ const { t } = useAppI18n();
         />
       </FormField>
     </div>
+    <LicenseFields
+      v-if="!library"
+      v-model:code="form.license"
+      v-model:attribution="form.attribution"
+      :codes="OWN_LICENSE_CODES"
+      :label="t('marketplace.publish.license')"
+      :hint="t('marketplace.publish.licenseHint')"
+      :code-error="errors.license"
+      :attribution-error="errors.attribution"
+      required
+    />
     <FormField
       v-slot="field"
       name="label"

@@ -32,7 +32,8 @@ export type ChangeFieldInsert = Omit<
 
 export type EntityRef = { entityType: string; entityId: string };
 
-type FieldValueAt = { known: true; value: unknown } | { known: false };
+/** `trimmed`: the value is unknown because older entries were removed, else it was never recorded. */
+type FieldValueAt = { known: true; value: unknown } | { known: false; trimmed?: boolean };
 
 /** Keep this many entries beyond the limit before deleting, so not every write has to delete. */
 export const TRIM_BUFFER = 20;
@@ -373,8 +374,9 @@ export class HistoryRepository {
       )
       .orderBy(entityChangeFields.field, desc(entityChangeFields.entityVersion));
 
-    // Only an entry older than the version can have trimmed entries between it and the version.
-    const older = rows.filter((row) => row.version !== version).map((row) => row.field);
+    // An entry of the version itself is the value; every other field may have lost entries up to it.
+    const exact = new Set(rows.filter((row) => row.version === version).map((row) => row.field));
+    const older = fields.filter((field) => !exact.has(field));
     const horizons = new Map<string, number>();
 
     if (older.length > 0) {
@@ -403,6 +405,10 @@ export class HistoryRepository {
       if (row.version === version || horizon === undefined || row.version > horizon) {
         result.set(row.field, { known: true, value: row.value });
       }
+    }
+
+    for (const field of horizons.keys()) {
+      if (!result.get(field)?.known) result.set(field, { known: false, trimmed: true });
     }
 
     return result;

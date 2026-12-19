@@ -1,3 +1,4 @@
+import type { ContentLicense } from "#core/content/license";
 import { GlobalContent } from "#src/modules/assets/kit/GlobalContent";
 import type { SQL } from "drizzle-orm";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
@@ -212,6 +213,19 @@ export class AssetsService {
     },
   ): Promise<ChangeResult<AssetRow>> {
     return this.lifecycle.updateTrackedList(scope, params);
+  }
+
+  /** Sets the licence of content of the campaign. */
+  updateLicense(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; license: ContentLicense | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return this.lifecycle.updateLicense(scope, params);
+  }
+
+  /** Gives a copy made in the campaign the licence of its source. */
+  copyLicense(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+    return this.lifecycle.copyLicense(scope, params);
   }
 
   createBase(
@@ -725,6 +739,17 @@ export class AssetsService {
 
     await this.assertCanWrite(context, action, target.campaignId, db);
     await this.assertNotPrivateToOther(context.actorId, asset ?? target.assetId, db);
+  }
+
+  /** Whether the actor may edit the asset (`assertCanWriteAsset`), for answers that offer it. */
+  async canWriteAsset(context: RequestContext, target: { campaignId: string; assetId: string }): Promise<boolean> {
+    try {
+      await this.assertCanWriteAsset(context, "EDIT", target, this.db);
+      return true;
+    } catch (error) {
+      if (error instanceof ForbiddenError || error instanceof NotFoundError) return false;
+      throw error;
+    }
   }
 
   /** Throws `NotFoundError` unless the actor reads the asset (`READ`), so a link can't reveal it. */

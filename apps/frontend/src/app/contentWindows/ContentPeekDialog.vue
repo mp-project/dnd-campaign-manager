@@ -16,6 +16,7 @@ import { type ContentView, type PeekEntry, useContentOfAsset } from "@/core/cont
 import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 const props = defineProps<{ entry: PeekEntry; view: ContentView }>();
@@ -74,6 +75,10 @@ const open = computed({
       :is="view.body"
       :campaign-id="entry.campaignId"
       v-bind="{ [view.idProp]: found.data.value.id }"
+    />
+    <ContentLicenseNote
+      :campaign-id="entry.campaignId"
+      :asset-id="entry.assetId"
     />
     <template #footer>
       <span />

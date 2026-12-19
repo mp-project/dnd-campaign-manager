@@ -1863,6 +1863,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/assets/{assetId}/license": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The licence content is under and whom to name, for everybody who may read the content. */
+        get: operations["getAssetLicense"];
+        /** @description States the licence of content or takes the statement back (`null`), for whoever may edit the content. */
+        put: operations["updateAssetLicense"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/catalog/{assetType}": {
         parameters: {
             query?: never;
@@ -17188,6 +17206,11 @@ export interface operations {
                             sourceReference: {
                                 [key: string]: unknown;
                             } | null;
+                            license: {
+                                /** @enum {string} */
+                                code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                attribution: string | null;
+                            } | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -17389,6 +17412,227 @@ export interface operations {
             };
         };
     };
+    getAssetLicense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        assetVersion: number;
+                        license: {
+                            /** @enum {string} */
+                            code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                            attribution: string | null;
+                        } | null;
+                        editable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateAssetLicense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    license: {
+                        /** @enum {string} */
+                        code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                        attribution: string | null;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        assetVersion: number;
+                        license: {
+                            /** @enum {string} */
+                            code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                            attribution: string | null;
+                        } | null;
+                        editable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     listCampaignAssetCatalog: {
         parameters: {
             query?: {
@@ -17446,6 +17690,11 @@ export interface operations {
                             rulesetIds: string[];
                             sourceReference: {
                                 [key: string]: unknown;
+                            } | null;
+                            license: {
+                                /** @enum {string} */
+                                code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                attribution: string | null;
                             } | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
@@ -17588,6 +17837,11 @@ export interface operations {
                         sourceReference: {
                             [key: string]: unknown;
                         } | null;
+                        license: {
+                            /** @enum {string} */
+                            code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                            attribution: string | null;
+                        } | null;
                         releasedToPlayers: boolean;
                         /** @enum {string} */
                         view: "FULL";
@@ -17712,6 +17966,11 @@ export interface operations {
                             rulesetIds: string[];
                             sourceReference: {
                                 [key: string]: unknown;
+                            } | null;
+                            license: {
+                                /** @enum {string} */
+                                code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                attribution: string | null;
                             } | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
@@ -101645,6 +101904,12 @@ export interface operations {
                                 scenes: number;
                                 endings: number;
                             } | null;
+                            licenses: {
+                                /** @enum {string} */
+                                code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                attribution: string | null;
+                                count: number;
+                            }[] | null;
                             /** Format: date-time */
                             approvedAt: string;
                         };
@@ -102244,6 +102509,11 @@ export interface operations {
                                 /** @enum {string} */
                                 language: "de" | "en";
                                 tags: string[];
+                                license: {
+                                    /** @enum {string} */
+                                    code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                    attribution: string | null;
+                                } | null;
                                 assetIds: string[];
                                 /** Format: uuid */
                                 sourceCampaignId: string | null;
@@ -102452,6 +102722,11 @@ export interface operations {
                     /** @default [] */
                     tags?: string[];
                     changelog?: string | null;
+                    license?: {
+                        /** @enum {string} */
+                        code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                        attribution: string | null;
+                    };
                     /** Format: uuid */
                     coverMediaId?: string | null;
                     pictureAssetIds?: string[];
@@ -102505,6 +102780,11 @@ export interface operations {
                             /** @enum {string} */
                             language: "de" | "en";
                             tags: string[];
+                            license: {
+                                /** @enum {string} */
+                                code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                attribution: string | null;
+                            } | null;
                             assetIds: string[];
                             /** Format: uuid */
                             sourceCampaignId: string | null;

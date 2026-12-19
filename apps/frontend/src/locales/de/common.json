@@ -638,5 +638,50 @@
     "level": "{level} %",
     "overview": "Übersicht: Ausschnitt verschieben",
     "scrollHint": "Zum Zoomen Strg bzw. ⌘ + Mausrad · Verschieben: ziehen"
+  },
+  "license": {
+    "title": "Lizenz des Inhalts",
+    "label": "Lizenz",
+    "choose": "Lizenz wählen …",
+    "line": "Lizenz: {names}",
+    "contents": "{count} Inhalt | {count} Inhalte",
+    "adapted": "Die Inhalte wurden für Questaria aufbereitet und können vom Original abweichen.",
+    "state": "Lizenz angeben",
+    "change": "Lizenz ändern",
+    "save": "Lizenz speichern",
+    "remove": "Angabe entfernen",
+    "saved": "Lizenz gespeichert.",
+    "removed": "Lizenzangabe entfernt.",
+    "contentHint": "Nötig, wenn der Inhalt aus einem fremden Werk stammt. Die Angabe wandert mit, wenn du ihn kopierst, exportierst oder veröffentlichst.",
+    "attribution": "Namensnennung",
+    "attributionHint": "Wer genannt wird, auf Wunsch mit Quelle oder Link.",
+    "terms": "Lizenz und Namensnennung",
+    "termsHint": "Name der Lizenz, wer genannt wird und wo sie steht.",
+    "names": {
+      "SRD_5_1": "SRD 5.1 (CC BY 4.0)",
+      "SRD_5_2_1": "SRD 5.2.1 (CC BY 4.0)",
+      "CC_BY_4_0": "CC BY 4.0 (Namensnennung)",
+      "CC_BY_SA_4_0": "CC BY-SA 4.0 (Namensnennung, gleiche Bedingungen)",
+      "CC0_1_0": "CC0 1.0 (frei ohne Bedingungen)",
+      "QUESTARIA": "Nutzung in Questaria",
+      "OTHER": "Andere Lizenz"
+    },
+    "allows": {
+      "SRD_5_1": "Für Inhalte aus dem System Reference Document der Edition 2014. Der vorgeschriebene Hinweis erscheint automatisch.",
+      "SRD_5_2_1": "Für Inhalte aus dem System Reference Document der Edition 2024. Der vorgeschriebene Hinweis erscheint automatisch.",
+      "CC_BY_4_0": "Darf genutzt, verändert und weitergegeben werden, wenn der Urheber genannt wird.",
+      "CC_BY_SA_4_0": "Darf genutzt, verändert und weitergegeben werden, wenn der Urheber genannt wird und das Ergebnis dieselbe Lizenz trägt.",
+      "CC0_1_0": "Darf von allen ohne Bedingungen genutzt, verändert und weitergegeben werden.",
+      "QUESTARIA": "Darf in Questaria in eigenen Kampagnen genutzt und angepasst werden. Alle anderen Rechte bleiben beim Urheber.",
+      "OTHER": "Es gelten die Bedingungen der genannten Lizenz."
+    },
+    "srd": {
+      "SRD_5_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.1 („SRD 5.1”) von Wizards of the Coast LLC, das unter https://dnd.wizards.com/de/resources/systems-reference-document verfügbar ist. Das SRD 5.1 ist lizenziert gemäß der Lizenz Creative Commons Namensnennung 4.0 International, die unter https://creativecommons.org/licenses/by/4.0/legalcode.de verfügbar ist.",
+      "SRD_5_2_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International Public License (verfügbar unter https://creativecommons.org/licenses/by/4.0/legalcode.de)."
+    },
+    "problems": {
+      "codeMissing": "Wähle eine Lizenz.",
+      "attributionMissing": "Gib an, wer genannt wird."
+    }
   }
 }

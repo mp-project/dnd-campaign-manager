@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { OwnContentLicenseSchema } from "#core/content/license";
 import { isoDateTimeDto, uuidDto } from "#core/http/dto";
 import {
   PACKAGE_KINDS,
@@ -31,6 +32,7 @@ export const MarketplacePackageBaseSchema = z.strictObject({
   label: z.string().trim().min(1).max(20),
   changelog: z.string().trim().max(4000).nullable(),
   assetIds: z.array(uuidDto).max(MAX_PACKAGE_ASSETS),
+  license: OwnContentLicenseSchema.nullable(),
   status: z.enum(PACKAGE_VERSION_STATUSES),
   reason: z.enum(PACKAGE_REPORT_REASONS),
   editionYear: z.number().int().nullable(),

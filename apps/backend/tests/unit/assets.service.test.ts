@@ -46,6 +46,7 @@ function createAssetRow(overrides: Partial<AssetRow> = {}): AssetRow {
     assetFamilyId: null,
     rulesetPolicy: "NEUTRAL",
     sourceReference: null,
+    license: null,
     releasedToPlayers: false,
     ...overrides,
   };

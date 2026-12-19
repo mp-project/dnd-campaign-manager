@@ -8,6 +8,7 @@ describe("assets permission definitions", () => {
     expect(assetsPermissionDefinitions.map((item) => item.key)).toEqual([
       "assets.read",
       "assets.readCatalog",
+      "assets.updateLicense",
     ]);
   });
 

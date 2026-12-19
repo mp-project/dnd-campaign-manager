@@ -638,5 +638,50 @@
     "level": "{level}%",
     "overview": "Overview: move the visible area",
     "scrollHint": "Zoom with Ctrl or ⌘ + mouse wheel · Move: drag"
+  },
+  "license": {
+    "title": "Licence of the content",
+    "label": "Licence",
+    "choose": "Choose a licence …",
+    "line": "Licence: {names}",
+    "contents": "{count} piece of content | {count} pieces of content",
+    "adapted": "The content was adapted for Questaria and may differ from the original.",
+    "state": "State a licence",
+    "change": "Change licence",
+    "save": "Save licence",
+    "remove": "Remove statement",
+    "saved": "Licence saved.",
+    "removed": "Licence statement removed.",
+    "contentHint": "Needed if the content comes from somebody else's work. The statement stays with it when you copy, export or publish it.",
+    "attribution": "Attribution",
+    "attributionHint": "Whom to name, with a source or link if you like.",
+    "terms": "Licence and attribution",
+    "termsHint": "The licence's name, whom to name and where it is written.",
+    "names": {
+      "SRD_5_1": "SRD 5.1 (CC BY 4.0)",
+      "SRD_5_2_1": "SRD 5.2.1 (CC BY 4.0)",
+      "CC_BY_4_0": "CC BY 4.0 (attribution)",
+      "CC_BY_SA_4_0": "CC BY-SA 4.0 (attribution, share alike)",
+      "CC0_1_0": "CC0 1.0 (free without conditions)",
+      "QUESTARIA": "Use in Questaria",
+      "OTHER": "Other licence"
+    },
+    "allows": {
+      "SRD_5_1": "For content from the System Reference Document of the 2014 edition. The prescribed note appears on its own.",
+      "SRD_5_2_1": "For content from the System Reference Document of the 2024 edition. The prescribed note appears on its own.",
+      "CC_BY_4_0": "May be used, changed and passed on if the author is named.",
+      "CC_BY_SA_4_0": "May be used, changed and passed on if the author is named and the result carries the same licence.",
+      "CC0_1_0": "May be used, changed and passed on by everybody without conditions.",
+      "QUESTARIA": "May be used and adapted in own campaigns in Questaria. All other rights stay with the author.",
+      "OTHER": "The terms of the named licence apply."
+    },
+    "srd": {
+      "SRD_5_1": "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+      "SRD_5_2_1": "This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
+    },
+    "problems": {
+      "codeMissing": "Choose a licence.",
+      "attributionMissing": "State whom to name."
+    }
   }
 }

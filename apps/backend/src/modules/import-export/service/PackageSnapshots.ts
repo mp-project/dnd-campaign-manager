@@ -1,3 +1,4 @@
+import type { ContentLicense, ContentLicenseCount } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import type {
@@ -93,7 +94,7 @@ export type PackageContents = {
   entries?: PackagePreview[];
 }[];
 
-type BuiltPackage = { sizeBytes: number; counts: Record<string, number>; contents: PackageContents; overview: PackageOverview };
+type BuiltPackage = { sizeBytes: number; counts: Record<string, number>; contents: PackageContents; overview: PackageOverview; licenses: ContentLicenseCount[] };
 
 type Indexed = { file: string; record: ExportRecord; assetType: string; title: string };
 
@@ -132,6 +133,8 @@ export class PackageSnapshots {
     actorId: string;
     kind: PackageKind;
     assetIds: readonly string[];
+    /** The author's licence, for content stating none of its own. */
+    license: ContentLicense | null;
     key: string;
     campaign: { name: string; description: string | null; ruleset: { code: string; editionYear: number } };
     builtAt: Date;
@@ -158,10 +161,11 @@ export class PackageSnapshots {
       };
     }
 
+    selection.license = input.license;
     const built = await this.builder.build(request, { key: input.key, campaign: input.campaign, exportedAt: input.builtAt }, () => {}, selection);
     const { contents, overview } = await this.contentsOf(input.db, input.campaignId, input.actorId, built.counts, selection);
 
-    return { sizeBytes: built.sizeBytes, counts: built.counts, contents, overview };
+    return { sizeBytes: built.sizeBytes, counts: built.counts, contents, overview, licenses: built.licenses };
   }
 
   /**

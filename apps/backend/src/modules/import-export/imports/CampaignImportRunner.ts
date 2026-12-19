@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 
+import { type ContentLicense, ContentLicenseSchema } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import { AppError } from "#core/error/AppError";
 import { reportErrorInContext } from "#core/log/reportError";
@@ -727,6 +728,11 @@ export class CampaignImportRunner {
 
           if (action === "OVERWRITE" && match) {
             await definition.update(writer, match.assetId, command);
+            const license = licenseOf(record);
+
+            if (license !== undefined) {
+              await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId: match.assetId, tagNames: [], license, media: [] });
+            }
             result.outcome = "UPDATED";
           } else {
             const created = await definition.create(writer, command, record);
@@ -762,7 +768,7 @@ export class CampaignImportRunner {
     return { results, later, waiting, placement, matchRows, mediaStored };
   }
 
-  /** Tags and pictures of a created entry; answers how many files it stored. */
+  /** Tags, licence and pictures of a created entry; answers how many files it stored. */
   private async completeEntry(
     prepared: Prepared,
     archive: ImportArchive,
@@ -795,8 +801,13 @@ export class CampaignImportRunner {
 
       media.push({ ...file.assignment, mediaId });
     }
-    if (tagNames.length > 0 || media.length > 0) {
-      const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, media });
+    const license = licenseOf(entry.record);
+
+    if (license === undefined && (entry.record.asset as { license?: unknown } | undefined)?.license !== undefined) {
+      issues.push({ path: "asset.license", code: "INVALID" });
+    }
+    if (tagNames.length > 0 || media.length > 0 || license) {
+      const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, ...(license ? { license } : {}), media });
 
       if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
     }
@@ -1142,6 +1153,16 @@ export class CampaignImportRunner {
 
     return matches;
   }
+}
+
+/**
+ * The licence the file states for a record: `null` where it states none on purpose, undefined where
+ * it says nothing (older files) or nothing valid.
+ */
+function licenseOf(record: ImportRecord): ContentLicense | null | undefined {
+  const stated = (record.asset as { license?: unknown } | undefined)?.license;
+
+  return stated === undefined ? undefined : ContentLicenseSchema.nullable().safeParse(stated).data;
 }
 
 /** A media file of the export as the media module stores it. */

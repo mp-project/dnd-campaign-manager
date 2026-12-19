@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { OwnContentLicenseSchema } from "#core/content/license";
 import { uuidDto } from "#core/http/dto";
 import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
 
@@ -25,6 +26,11 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
     tags: MarketplacePackageBaseSchema.shape.tags.default([]),
     changelog: MarketplacePackageBaseSchema.shape.changelog.optional(),
     assetIds: MarketplacePackageBaseSchema.shape.assetIds.default([]),
+    /**
+     * The author's licence for everything in it that states none of its own. A public package needs
+     * one (409 `licenseRequired`); left out, a new version keeps the one of the version before.
+     */
+    license: OwnContentLicenseSchema.optional(),
     /**
      * A picture of the campaign as the cover (its display variant is copied, so it must be ready;
      * 409 `coverUnavailable`); null for none. Left out, a new version keeps the cover of the one

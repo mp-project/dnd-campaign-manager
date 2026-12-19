@@ -20,6 +20,7 @@ import RadioCard from "@/components/base/RadioCard.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import TextArea from "@/components/base/TextArea.vue";
+import LicenseNote from "@/components/content/LicenseNote.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
@@ -479,6 +480,10 @@ const title = computed(() => {
             </li>
           </ol>
         </section>
+        <LicenseNote
+          v-if="entry.version.licenses?.length"
+          :licenses="entry.version.licenses"
+        />
       </div>
 
       <div

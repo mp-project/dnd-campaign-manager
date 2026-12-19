@@ -1,3 +1,4 @@
+import { type LicenseCode, needsAttribution } from "@/core/content/license";
 import type { SearchAssetType } from "@/core/search/useSearch";
 
 import type { OwnPackage, PackageKind, PackageLanguage, SubmitPackageBody } from "./api";
@@ -43,6 +44,9 @@ export type PublishForm = {
   label: string;
   changelog: string;
   cover: CoverChoice;
+  /** The author's licence for their own part, left open by a new public package until chosen. */
+  license: LicenseCode | "";
+  attribution: string;
   /** Content whose pictures come first on the package's page, in this order; empty: by kind and name. */
   pictures: string[];
 };
@@ -62,7 +66,9 @@ export type PublishProblem =
   | "tagTooLong"
   | "labelMissing"
   | "labelTooLong"
-  | "changelogTooLong";
+  | "changelogTooLong"
+  | "licenseMissing"
+  | "attributionMissing";
 
 export function blankForm(language: PackageLanguage): PublishForm {
   return {
@@ -77,6 +83,8 @@ export function blankForm(language: PackageLanguage): PublishForm {
     label: "1.0",
     changelog: "",
     cover: "none",
+    license: "",
+    attribution: "",
     pictures: [],
   };
 }
@@ -102,6 +110,8 @@ export function formForNewVersion(entry: OwnPackage): PublishForm {
     label: nextLabel(entry.versions.map((version) => version.label)),
     changelog: "",
     cover: entry.versions.some((version) => version.cover) ? "keep" : "none",
+    license: newest?.license?.code ?? "",
+    attribution: newest?.license?.attribution ?? "",
     pictures: [],
   };
 }
@@ -124,8 +134,8 @@ export function tagsOf(text: string): string[] {
   return [...new Set(text.split(",").map((tag) => tag.trim()).filter(Boolean))];
 }
 
-/** What is wrong in the fields of a step, as error keys. */
-export function checkStep(step: PublishStep, form: PublishForm, newVersion: boolean): Partial<Record<keyof PublishForm, PublishProblem>> {
+/** What is wrong in the fields of a step, as error keys; an entry of the library (`library`) needs no licence. */
+export function checkStep(step: PublishStep, form: PublishForm, newVersion: boolean, library = false): Partial<Record<keyof PublishForm, PublishProblem>> {
   const problems: Partial<Record<keyof PublishForm, PublishProblem>> = {};
 
   if (step === "contents" || step === "review") {
@@ -148,6 +158,8 @@ export function checkStep(step: PublishStep, form: PublishForm, newVersion: bool
     if (!label) problems.label = "labelMissing";
     else if (label.length > 20) problems.label = "labelTooLong";
     if (newVersion && form.changelog.trim().length > 4000) problems.changelog = "changelogTooLong";
+    if (!library && !form.license) problems.license = "licenseMissing";
+    if (!library && form.license && needsAttribution(form.license) && !form.attribution.trim()) problems.attribution = "attributionMissing";
   }
   return problems;
 }
@@ -169,6 +181,7 @@ export function bodyOf(form: PublishForm, packageId: string | null, library = fa
     label: form.label.trim(),
     assetIds: form.kind === "CONTENT" ? form.assetIds : [],
     ...(packageId ? { packageId } : library ? { visibility: "PRIVATE" as const } : {}),
+    ...(library || !form.license ? {} : { license: { code: form.license, attribution: form.attribution.trim() || null } }),
     ...(packageId && changelog ? { changelog } : {}),
     ...(form.cover === "keep" ? {} : { coverMediaId: form.cover === "none" ? null : form.cover }),
     ...(form.kind === "CONTENT" && form.pictures.length ? { pictureAssetIds: form.pictures } : {}),

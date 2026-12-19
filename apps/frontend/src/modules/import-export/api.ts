@@ -1,4 +1,5 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
+import type { ContentLicense } from "@/core/content/license";
 import { logger } from "@/core/log";
 
 /** An export of the campaign: under way, ready to download (for a week) or failed. */
@@ -232,4 +233,20 @@ export type ContentOrigin = ApiData<"listContentOrigins">["data"][number];
 /** Where readable content came from (at most 100 ids); content of the campaign's own has no entry. */
 export async function listContentOrigins(campaignId: string, assetIds: string[]): Promise<ContentOrigin[]> {
   return (await unwrap(api.POST("/api/v1/campaigns/{campaignId}/content-origins", { params: { path: { campaignId } }, body: { assetIds } }))).data;
+}
+
+/** The licence stated for a piece of content (`null`: none) and whether the reader may state it. */
+export type ContentLicenseStatement = ApiData<"getAssetLicense">;
+
+export function readContentLicense(campaignId: string, assetId: string): Promise<ContentLicenseStatement> {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/license", { params: { path: { campaignId, assetId } } }));
+}
+
+/** States the licence, `null` takes it back; `expectedVersion` is the asset's (412 once it changed). */
+export function updateContentLicense(
+  campaignId: string,
+  assetId: string,
+  body: { license: ContentLicense | null; expectedVersion: number },
+): Promise<ContentLicenseStatement> {
+  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/license", { params: { path: { campaignId, assetId } }, body }));
 }

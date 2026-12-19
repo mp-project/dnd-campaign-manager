@@ -1,4 +1,5 @@
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
+import type { ContentLicense } from "#core/content/license";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
@@ -52,6 +53,30 @@ export class AssetLifecycle {
       set: { [params.field]: params.build(current[params.field] as readonly string[]) },
       ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
     }));
+  }
+
+  /** Sets the licence of content; unchanged it writes nothing. */
+  async updateLicense(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; license: ContentLicense | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return scope.change(this.trackedAsset, params.assetId, (current) => {
+      if (current.campaignId !== params.campaignId) throw new NotFoundError("Asset not found");
+
+      return {
+        set: { license: params.license },
+        ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
+      };
+    });
+  }
+
+  /** A copy of content stays under the licence of its source. */
+  async copyLicense(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+    const source = await this.repository.findById(scope.tx, params.fromAssetId);
+
+    if (source?.license) {
+      await this.updateLicense(scope, { campaignId: params.campaignId, assetId: params.toAssetId, license: source.license });
+    }
   }
 
   async createBase(

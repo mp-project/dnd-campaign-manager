@@ -98,7 +98,7 @@ function clearErrors(): void {
 
 function check(at: PublishStep): boolean {
   clearErrors();
-  const problems = checkStep(at, form.value, newVersion.value);
+  const problems = checkStep(at, form.value, newVersion.value, library);
 
   for (const [field, problem] of Object.entries(problems)) errors[field as keyof PublishErrors] = t(`marketplace.publish.problems.${problem}`);
   if (Object.keys(problems).length === 0) return true;
@@ -150,6 +150,9 @@ const submit = useMutation({
       step.value = "details";
     } else if (reason?.reason === "coverUnavailable") {
       errors.cover = errorText(error);
+      step.value = "details";
+    } else if (reason?.reason === "licenseRequired") {
+      errors.license = errorText(error);
       step.value = "details";
     } else if (reason?.reason === "contentUnavailable") {
       refused.value = Array.isArray(reason.assetIds) ? reason.assetIds.filter((id): id is string => typeof id === "string") : [];

@@ -45,6 +45,7 @@ import { isSysAdminRole } from "#core/permissions/roles";
 import type {
   ChangeEventRow,
   ChangeFieldRow,
+  EntityRef,
   HistoryRepository,
 } from "#src/modules/history/domain/repository/HistoryRepository";
 import {
@@ -487,7 +488,8 @@ export class HistoryService implements HistoryPort {
       }
     }
 
-    const states = await this.repository.findValuesAt(
+    const states = await this.valuesAt(
+      entity,
       this.db,
       { entityType: params.entityType, entityId: params.entityId },
       readable,
@@ -694,7 +696,7 @@ export class HistoryService implements HistoryPort {
     }
 
     // Every field of an event carries the event's version.
-    const previous = await this.repository.findValuesAt(tx, ref, restored, event.entityVersion - 1);
+    const previous = await this.valuesAt(entity, tx, ref, restored, event.entityVersion - 1);
     const gone = [...previous].filter(([, state]) => !state.known).map(([field]) => field);
 
     if (gone.length > 0) {
@@ -771,6 +773,21 @@ export class HistoryService implements HistoryPort {
     return result;
   }
 
+  /** The fields' values at a version; a column added later was empty before its first entry (`addedLater`). */
+  private async valuesAt(entity: TrackedEntity, db: AppDatabase, ref: EntityRef, fields: readonly string[], version: number) {
+    const states = await this.repository.findValuesAt(db, ref, fields, version);
+
+    for (const [field, state] of states) {
+      const rule = fieldRuleOf(entity, field);
+
+      if (!state.known && !state.trimmed && rule?.kind === "value" && rule.addedLater) {
+        states.set(field, { known: true, value: null });
+      }
+    }
+
+    return states;
+  }
+
   private async loadRestoreValues(
     entity: TrackedEntity,
     params: GetEntityVersionParams,
@@ -779,7 +796,8 @@ export class HistoryService implements HistoryPort {
     const set: Record<string, unknown> = {};
     const incomplete: string[] = [];
 
-    const states = await this.repository.findValuesAt(
+    const states = await this.valuesAt(
+      entity,
       tx,
       { entityType: params.entityType, entityId: params.entityId },
       allFieldRules(entity)

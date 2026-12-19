@@ -1,11 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { AdminChangeListener, type AdminChange } from "#core/events/adminChanges";
 import { createLogger } from "#core/log/logger";
 import { Readable } from "node:stream";
 
-import { campaignImports, contentInstalls, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
+import { assets, campaignImports, contentInstalls, entityChangeEvents, entityChangeFields, eventOutbox, marketplacePackageVersions, marketplaceReports, mediaFiles, mediaVariants, notifications, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
@@ -122,7 +122,7 @@ describe("the marketplace", () => {
     return session.injectAs(as, {
       method: "POST",
       url: `/api/v1/campaigns/${campaignId}/marketplace/packages`,
-      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", ...payload },
+      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, ...payload },
     });
   }
 
@@ -192,6 +192,84 @@ describe("the marketplace", () => {
     await session.app.close();
     await pool.end();
   });
+
+  it("undoes a licence stated for content from before licences existed", async () => {
+    const source = await createCampaign(AUTHOR, "Test Altbestand");
+    const { harbour } = await harbourWithInnkeeper(source);
+    const url = `/api/v1/campaigns/${source}/assets/${harbour.assetId}/license`;
+    await db
+      .delete(entityChangeFields)
+      .where(and(eq(entityChangeFields.entityId, harbour.assetId), eq(entityChangeFields.field, "license")));
+
+    const { assetVersion } = (await session.injectAs(AUTHOR, { method: "GET", url })).json<{ assetVersion: number }>();
+    await session.injectAs(AUTHOR, { method: "PUT", url, payload: { expectedVersion: assetVersion, license: { code: "SRD_5_1", attribution: null } } });
+    expect((await session.injectAs(AUTHOR, { method: "PUT", url, payload: { expectedVersion: assetVersion, license: null } })).statusCode).toBe(412);
+
+    const [entry] = await db
+      .select({ actionId: entityChangeEvents.actionId })
+      .from(entityChangeEvents)
+      .where(and(eq(entityChangeEvents.entityId, harbour.assetId), eq(entityChangeEvents.action, "asset.updateLicense")));
+    const undone = await session.injectAs(AUTHOR, { method: "POST", url: `/api/v1/history/actions/${entry?.actionId}/revert`, payload: {} });
+
+    expect(undone.statusCode).toBe(200);
+    expect((await session.injectAs(AUTHOR, { method: "GET", url })).json()).toMatchObject({ license: null });
+  });
+
+  it("collects the licences of a package's content, hands them on and asks for the author's own", async () => {
+    const source = await createCampaign(AUTHOR, "Test Lizenzen");
+    const { harbour, innkeeper } = await harbourWithInnkeeper(source);
+    const url = `/api/v1/campaigns/${source}/assets/${harbour.assetId}/license`;
+    const version = (await session.injectAs(AUTHOR, { method: "GET", url })).json<{ assetVersion: number; license: unknown; editable: boolean }>();
+
+    expect(version).toMatchObject({ license: null, editable: true });
+    const state = (as: TestActor, license: unknown, expectedVersion = version.assetVersion) =>
+      session.injectAs(as, { method: "PUT", url, payload: { expectedVersion, license } });
+
+    expect((await state(AUTHOR, { code: "SRD_5_1", attribution: "Jemand" })).statusCode).toBe(400);
+    expect((await state(AUTHOR, { code: "CC_BY_4_0", attribution: null })).statusCode).toBe(400);
+    expect((await state(ADOPTER, { code: "SRD_5_1", attribution: null })).statusCode).toBe(404);
+    const stated = await state(AUTHOR, { code: "SRD_5_1", attribution: null });
+    expect(stated.json()).toMatchObject({ license: { code: "SRD_5_1", attribution: null }, assetVersion: version.assetVersion + 1 });
+
+    const missing = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: undefined });
+    expect(missing.statusCode).toBe(409);
+    expect(missing.json()).toMatchObject({ error: { details: { reason: "licenseRequired" } } });
+    expect((await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: { code: "SRD_5_1", attribution: null } })).statusCode).toBe(400);
+
+    const own = { code: "CC_BY_4_0", attribution: "Test Autorin" };
+    const created = await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId], license: own });
+    await runDurableHandlers();
+    const [built] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, created.id));
+    await review().approve(built?.id as string);
+
+    const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` });
+    expect(page.json<{ version: { licenses: unknown[] } }>().version.licenses).toEqual([
+      { ...own, count: 1 },
+      { code: "SRD_5_1", attribution: null, count: 1 },
+    ]);
+
+    const target = await createCampaign(ADOPTER, "Test Lizenzziel");
+    const started = (
+      await session.injectAs(ADOPTER, { method: "POST", url: `/api/v1/campaigns/${target}/marketplace/adoptions`, payload: { packageId: created.id } })
+    ).json<Import>();
+    await runDurableHandlers();
+    await session.injectAs(ADOPTER, {
+      method: "POST",
+      url: `/api/v1/campaigns/${target}/imports/${started.id}/confirm`,
+      payload: { strategy: "SKIP", actions: {} },
+    });
+    await runDurableHandlers();
+    const copies = await db.select({ title: assets.title, license: assets.license }).from(assets).where(eq(assets.campaignId, target));
+    expect(copies).toEqual(
+      expect.arrayContaining([
+        { title: "Test Hafen", license: { code: "SRD_5_1", attribution: null } },
+        { title: "Test Wirt", license: own },
+      ]),
+    );
+
+    const next = await submitted(AUTHOR, source, { packageId: created.id, assetIds: [innkeeper.assetId], label: "1.1", license: undefined });
+    expect(next.versions.find((entry) => entry.label === "1.1")).toMatchObject({ license: own });
+  }, 30_000);
 
   it("publishes chosen content with what it names, shows it only once approved, and adopts it as an import", async () => {
     const source = await createCampaign(AUTHOR, "Test Quelle");
@@ -290,6 +368,7 @@ describe("the marketplace", () => {
     const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` });
 
     expect(page.json()).toMatchObject({ adoptionCount: 1, adopted: true, own: false, reported: false, author: { displayName: "Test Autorin" } });
+    expect(page.json()).toMatchObject({ version: { licenses: [{ code: "QUESTARIA", attribution: null, count: 2 }] } });
     // Each piece shows what it is before anybody takes it over; game master notes and secrets stay out.
     const preview = page.json<{ version: { contents: { file: string; entries: Record<string, unknown>[] }[] } }>().version.contents.find(
       (part) => part.file === "npcs",

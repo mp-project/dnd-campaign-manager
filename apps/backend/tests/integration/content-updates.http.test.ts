@@ -273,6 +273,7 @@ describe("updates of content a campaign took over", () => {
       url: `/api/v1/campaigns/${source}/marketplace/packages`,
       payload: {
         kind: "CONTENT",
+        license: { code: "QUESTARIA", attribution: null },
         title: "Test Hafenpaket",
         summary: "Ein Hafen",
         language: "de",
@@ -339,6 +340,7 @@ describe("updates of content a campaign took over", () => {
       payload: {
         packageId,
         kind: "CONTENT",
+        license: { code: "QUESTARIA", attribution: null },
         title: "Test Hafenpaket",
         summary: "Ein Hafen",
         language: "de",

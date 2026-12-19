@@ -23,7 +23,7 @@ import { packageSelectionQuery } from "../queries";
  */
 const props = defineProps<{ form: PublishForm; listed?: boolean; library?: boolean; official?: boolean }>();
 
-// i18n-dynamic: marketplace.kinds.*, marketplace.languages.*
+// i18n-dynamic: marketplace.kinds.*, marketplace.languages.*, common.license.names.*
 const { t } = useAppI18n();
 const format = useFormat();
 
@@ -98,6 +98,15 @@ const coverText = computed(() =>
             {{ t("marketplace.publish.cover") }}
           </dt>
           <dd>{{ coverText }}</dd>
+        </div>
+        <div
+          v-if="form.license && !library"
+          class="flex gap-2"
+        >
+          <dt class="text-ink-2">
+            {{ t("common.license.label") }}
+          </dt>
+          <dd>{{ t(`common.license.names.${form.license}`) }}</dd>
         </div>
         <div
           v-if="form.kind === 'CONTENT'"

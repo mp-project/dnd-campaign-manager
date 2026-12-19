@@ -49,7 +49,15 @@ export type TrackedRow = Record<string, unknown> & {
 
 type RuleOptions = { history?: HistoryLimit };
 
-export type ValueFieldRule = RuleOptions & { kind: "value"; revertible?: boolean };
+export type ValueFieldRule = RuleOptions & {
+  kind: "value";
+  revertible?: boolean;
+  /**
+   * A nullable column added once rows already had a history, empty in all of them: where the
+   * history never recorded a value, it was `null`. Not for columns a migration filled.
+   */
+  addedLater?: boolean;
+};
 
 export type CounterFieldRule = RuleOptions & {
   kind: "counter";

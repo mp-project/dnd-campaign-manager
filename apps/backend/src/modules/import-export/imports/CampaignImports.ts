@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { Readable } from "node:stream";
 
 import { nextFreeCode } from "#core/content/freeCode";
+import type { ContentLicense } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
@@ -155,6 +156,8 @@ type ImportParts = {
     listOfficialContent(db: AppDatabase, rulesetId: string, workbenchId: string | null): Promise<string[]>;
     /** The ids among these the context reads (`READ`). */
     readableAmong(context: RequestContext, assetIds: readonly string[], db: AppDatabase): Promise<Set<string>>;
+    /** Sets the licence of content the import wrote. */
+    updateLicense(scope: ActionScope, params: { campaignId: string; assetId: string; license: ContentLicense | null }): Promise<void>;
     /** Refuses unless the context may write the campaign's content. */
     assertCanWrite(context: RequestContext, campaignId: string, db: AppDatabase): Promise<void>;
   };

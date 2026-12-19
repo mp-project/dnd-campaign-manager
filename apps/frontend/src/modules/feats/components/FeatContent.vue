@@ -84,7 +84,7 @@ const choiceDetails = (choice: (typeof choices.value)[number]) => {
 };
 const howMany = (choice: { minimumSelections: number; maximumSelections: number }) =>
   choice.minimumSelections === choice.maximumSelections
-    ? t("feats.dialog.choose", { count: number(choice.maximumSelections) })
+    ? t("feats.dialog.choose", choice.maximumSelections, { count: number(choice.maximumSelections) })
     : t("feats.dialog.chooseRange", { min: number(choice.minimumSelections), max: number(choice.maximumSelections) });
 </script>
 

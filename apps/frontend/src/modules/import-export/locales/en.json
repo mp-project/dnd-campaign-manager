@@ -422,5 +422,78 @@
     "localChanges": "Changed in the campaign: {fields}. Overwriting replaces these changes.",
     "droppedTitle": "No longer in the package",
     "droppedHint": "The new version no longer holds this content. It stays in the campaign; if you don't need it, archive it in its list."
+  },
+  "translations": {
+    "title": "Translations as a file",
+    "titleOf": "Translation of “{name}” as a file",
+    "mode": "What would you like to do?",
+    "export": "Export",
+    "import": "Import",
+    "language": "Translate into",
+    "exportIntro": "The file holds every original text with room for its translation beside it. Fill it in yourself or have an AI do it, then import it again.",
+    "onlyMissing": "Only texts without a translation",
+    "onlyMissingHint": "Leaves out what is translated already.",
+    "save": "Save file",
+    "reading": "{count} entry read … | {count} entries read …",
+    "nothing": "There is nothing to translate here. Everything may be translated already, or the content's original language is missing.",
+    "saved": "File with {count} entry saved. | File with {count} entries saved.",
+    "importIntro": "Choose a filled-in translation file. It only changes the translation: the original, values, pictures and other languages stay as they are. Empty texts change nothing.",
+    "importFor": "The file brings translations into {language}.",
+    "drop": "Drop the translation file here",
+    "choose": "or choose a file",
+    "formats": "JSON up to 64 MiB",
+    "checking": "Checking the file: {done} of {total}",
+    "writing": "Taking over: {done} of {total}",
+    "problems": {
+      "format": "This isn't a Questaria translation file, or it is damaged.",
+      "language": "The file's language isn't known.",
+      "empty": "Nothing in the file is translated yet.",
+      "tooLarge": "The file is too large.",
+      "otherContent": "The file holds no translation of this content."
+    },
+    "status": {
+      "NEW": "New",
+      "CHANGED": "Changed",
+      "UNCHANGED": "Unchanged",
+      "UNMATCHED": "Not found",
+      "REFUSED": "Not possible"
+    },
+    "reasons": {
+      "archived": "The content is archived.",
+      "originalLanguageMissing": "The content's original language is missing.",
+      "translationLanguageTaken": "The content is written in this language already.",
+      "ambiguous": "Several entries have this name.",
+      "changedMeanwhile": "Someone else just changed the translation."
+    },
+    "notFound": "This campaign holds no content of this kind and name that you may edit.",
+    "texts": "{count} text is taken over | {count} texts are taken over",
+    "issues": {
+      "OUTDATED": "{count} text whose original changed | {count} texts whose originals changed",
+      "UNKNOWN_TEXT": "{count} text the content doesn't have | {count} texts the content doesn't have",
+      "TOO_LONG": "{count} text is too long | {count} texts are too long"
+    },
+    "unreadable": "{count} entry of the file can't be read and is left out. | {count} entries of the file can't be read and are left out.",
+    "outdated": "Also take texts whose original changed",
+    "outdatedHint": "The original was changed after the export. The translation may no longer fit.",
+    "filter": "Show entries",
+    "filters": {
+      "all": "All",
+      "changes": "Changes",
+      "notes": "Notes"
+    },
+    "noneShown": "No entries in this selection.",
+    "more": "And {count} more entry. | And {count} more entries.",
+    "apply": "Take over {count} translation | Take over {count} translations",
+    "nothingToApply": "The file changes nothing.",
+    "done": "{count} translation taken over. | {count} translations taken over.",
+    "failed": "The import was interrupted: {reason} What was taken over stays. You can import the same file again.",
+    "otherFile": "Other file",
+    "menuHeading": "Translations",
+    "menuExport": "Export translations …",
+    "menuImport": "Import translations …",
+    "asFile": "As a file",
+    "cardIntro": "Download all texts of the campaign as a file, translate them and bring back only the translation. For one kind this also works in its list, for a single entry in its editor.",
+    "instructions": "Translate every text in “original” into the language “{language}” and write it into “translation”. Change nothing else: path, ids, original and all values stay the same. Keep Markdown, dice, numbers and mentions of the form {'@'}[Name](kind:id); in a mention only the name may be translated. What stays empty is shown in the original.",
+    "fileName": "translation"
   }
 }

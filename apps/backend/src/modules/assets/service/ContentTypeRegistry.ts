@@ -309,6 +309,11 @@ export class ContentTypeRegistry {
     return this.types.get(assetType);
   }
 
+  /** Types whose content belongs to the campaign, not to the member who wrote it. */
+  sharedTypes(): AssetType[] {
+    return [...this.types.values()].filter((type) => type.kind !== "AUTHORED").map((type) => type.assetType);
+  }
+
   /** Types that report references, for rebuilding the reference index. */
   referencingTypes(): AssetType[] {
     return [...this.types.values()].filter((type) => type.references).map((type) => type.assetType);

@@ -422,5 +422,78 @@
     "localChanges": "In der Kampagne geändert: {fields}. Überschreiben ersetzt diese Änderungen.",
     "droppedTitle": "Nicht mehr im Paket",
     "droppedHint": "Die neue Version enthält diese Inhalte nicht mehr. Sie bleiben in der Kampagne; brauchst du sie nicht, archiviere sie in ihrer Liste."
+  },
+  "translations": {
+    "title": "Übersetzungen als Datei",
+    "titleOf": "Übersetzung von „{name}“ als Datei",
+    "mode": "Was möchtest du tun?",
+    "export": "Exportieren",
+    "import": "Importieren",
+    "language": "Übersetzen nach",
+    "exportIntro": "Die Datei enthält alle Originaltexte und daneben Platz für die Übersetzung. Fülle sie selbst aus oder lass sie von einer KI ausfüllen und importiere sie danach wieder.",
+    "onlyMissing": "Nur Texte ohne Übersetzung",
+    "onlyMissingHint": "Lässt weg, was schon übersetzt ist.",
+    "save": "Datei speichern",
+    "reading": "{count} Inhalt gelesen … | {count} Inhalte gelesen …",
+    "nothing": "Hier gibt es nichts zu übersetzen. Möglicherweise ist schon alles übersetzt oder bei den Inhalten fehlt die Originalsprache.",
+    "saved": "Datei mit {count} Inhalt gespeichert. | Datei mit {count} Inhalten gespeichert.",
+    "importIntro": "Wähle eine ausgefüllte Übersetzungsdatei. Sie ändert nur die Übersetzung: Original, Werte, Bilder und andere Sprachen bleiben, wie sie sind. Leere Texte ändern nichts.",
+    "importFor": "Die Datei bringt Übersetzungen nach {language}.",
+    "drop": "Übersetzungsdatei hier ablegen",
+    "choose": "oder Datei auswählen",
+    "formats": "JSON bis 64 MiB",
+    "checking": "Die Datei wird geprüft: {done} von {total}",
+    "writing": "Wird übernommen: {done} von {total}",
+    "problems": {
+      "format": "Das ist keine Übersetzungsdatei von Questaria, oder sie ist beschädigt.",
+      "language": "Die Sprache der Datei ist nicht bekannt.",
+      "empty": "In der Datei ist noch nichts übersetzt.",
+      "tooLarge": "Die Datei ist zu groß.",
+      "otherContent": "Die Datei enthält keine Übersetzung zu diesem Inhalt."
+    },
+    "status": {
+      "NEW": "Neu",
+      "CHANGED": "Geändert",
+      "UNCHANGED": "Unverändert",
+      "UNMATCHED": "Nicht gefunden",
+      "REFUSED": "Nicht möglich"
+    },
+    "reasons": {
+      "archived": "Der Inhalt ist archiviert.",
+      "originalLanguageMissing": "Beim Inhalt fehlt die Originalsprache.",
+      "translationLanguageTaken": "Der Inhalt ist schon in dieser Sprache geschrieben.",
+      "ambiguous": "Mehrere Inhalte heißen so.",
+      "changedMeanwhile": "Die Übersetzung wurde gerade von jemand anderem geändert."
+    },
+    "notFound": "In dieser Kampagne gibt es keinen Inhalt dieser Art mit diesem Namen, den du bearbeiten darfst.",
+    "texts": "{count} Text wird übernommen | {count} Texte werden übernommen",
+    "issues": {
+      "OUTDATED": "{count} Text, dessen Original sich geändert hat | {count} Texte, deren Original sich geändert hat",
+      "UNKNOWN_TEXT": "{count} Text, den es im Inhalt nicht gibt | {count} Texte, die es im Inhalt nicht gibt",
+      "TOO_LONG": "{count} Text ist zu lang | {count} Texte sind zu lang"
+    },
+    "unreadable": "{count} Eintrag der Datei ist nicht lesbar und bleibt weg. | {count} Einträge der Datei sind nicht lesbar und bleiben weg.",
+    "outdated": "Auch Texte übernehmen, deren Original sich geändert hat",
+    "outdatedHint": "Das Original wurde nach dem Export geändert. Die Übersetzung passt vielleicht nicht mehr.",
+    "filter": "Einträge zeigen",
+    "filters": {
+      "all": "Alle",
+      "changes": "Änderungen",
+      "notes": "Hinweise"
+    },
+    "noneShown": "Keine Einträge in dieser Auswahl.",
+    "more": "Und {count} weiterer Eintrag. | Und {count} weitere Einträge.",
+    "apply": "{count} Übersetzung übernehmen | {count} Übersetzungen übernehmen",
+    "nothingToApply": "Die Datei ändert nichts.",
+    "done": "{count} Übersetzung übernommen. | {count} Übersetzungen übernommen.",
+    "failed": "Der Import wurde unterbrochen: {reason} Was schon übernommen wurde, bleibt. Du kannst dieselbe Datei noch einmal importieren.",
+    "otherFile": "Andere Datei",
+    "menuHeading": "Übersetzungen",
+    "menuExport": "Übersetzungen exportieren …",
+    "menuImport": "Übersetzungen importieren …",
+    "asFile": "Als Datei",
+    "cardIntro": "Lade alle Texte der Kampagne als Datei herunter, übersetze sie und spiele nur die Übersetzung wieder ein. Für eine einzelne Art geht das auch in ihrer Liste, für einen einzelnen Inhalt in seinem Editor.",
+    "instructions": "Übersetze jeden Text aus „original“ in die Sprache „{language}“ und trage ihn bei „translation“ ein. Ändere nichts anderes: path, ids, original und alle Werte bleiben gleich. Behalte Markdown, Würfelangaben, Zahlen und Erwähnungen der Form {'@'}[Name](art:id) bei; in einer Erwähnung darf nur der Name übersetzt werden. Was leer bleibt, erscheint im Original.",
+    "fileName": "uebersetzung"
   }
 }

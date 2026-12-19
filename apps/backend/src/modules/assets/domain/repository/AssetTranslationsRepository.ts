@@ -1,10 +1,11 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 
 import type { ContentLanguage } from "#core/content/language";
 import type { AppDatabase } from "#core/db/pool";
+import type { AssetType } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type { ContentTable, ContentTypeDefinition } from "#src/modules/assets/service/ContentTypeRegistry";
-import { assetTranslations } from "#src/modules/assets/domain/entities/AssetsTable";
+import { assets, assetTranslations } from "#src/modules/assets/domain/entities/AssetsTable";
 
 export type AssetTranslationRow = typeof assetTranslations.$inferSelect;
 
@@ -25,6 +26,32 @@ export class AssetTranslationsRepository {
       .from(assetTranslations)
       .where(and(eq(assetTranslations.assetId, assetId), isNull(assetTranslations.deletedAt)))
       .orderBy(asc(assetTranslations.language));
+  }
+
+  /** The campaign's content of these types that can be translated into the language, one page in id order after `after`. */
+  async listTranslatableIds(
+    db: AppDatabase,
+    filter: { campaignId: string; language: ContentLanguage; assetTypes: readonly AssetType[]; after: string | null; limit: number },
+  ): Promise<string[]> {
+    if (filter.assetTypes.length === 0) return [];
+    const rows = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.campaignId, filter.campaignId),
+          inArray(assets.assetType, [...filter.assetTypes]),
+          ne(assets.status, "ARCHIVED"),
+          isNotNull(assets.language),
+          ne(assets.language, filter.language),
+          isNull(assets.deletedAt),
+          filter.after === null ? undefined : gt(assets.id, filter.after),
+        ),
+      )
+      .orderBy(asc(assets.id))
+      .limit(filter.limit);
+
+    return rows.map((row) => row.id);
   }
 
   /** The stored row of content with its parts, in the words of its author. */

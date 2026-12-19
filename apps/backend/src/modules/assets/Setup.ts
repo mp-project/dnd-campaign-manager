@@ -38,6 +38,11 @@ import { GetAssetLicenseController } from "#src/modules/assets/http/controller/G
 import { ListContentLanguagesController } from "#src/modules/assets/http/controller/ListContentLanguagesController";
 import { UpdateAssetLanguageController } from "#src/modules/assets/http/controller/UpdateAssetLanguageController";
 import { GetAssetTranslationController } from "#src/modules/assets/http/controller/GetAssetTranslationController";
+import { ImportAssetTranslationsController } from "#src/modules/assets/http/controller/ImportAssetTranslationsController";
+import { ListAssetTranslationsController } from "#src/modules/assets/http/controller/ListAssetTranslationsController";
+import { ImportAssetTranslationsUseCase } from "#src/modules/assets/useCase/ImportAssetTranslationsUseCase";
+import { ListAssetTranslationsUseCase } from "#src/modules/assets/useCase/ListAssetTranslationsUseCase";
+import { MergeAssetTranslationUseCase } from "#src/modules/assets/useCase/MergeAssetTranslationUseCase";
 import { UpdateAssetTranslationController } from "#src/modules/assets/http/controller/UpdateAssetTranslationController";
 import { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
 import { GetAssetLicenseUseCase } from "#src/modules/assets/useCase/GetAssetLicenseUseCase";
@@ -79,6 +84,7 @@ async function registerAssetsModule(
   const campaignsDependencies = container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
 
   const history = container.requirePort("history");
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
 
   const repository = new AssetsRepository();
   const service = new AssetsService(
@@ -161,6 +167,14 @@ async function registerAssetsModule(
       updateAssetLanguageController: new UpdateAssetLanguageController(new UpdateAssetLanguageUseCase(history, service)),
       getAssetTranslationController: new GetAssetTranslationController(new GetAssetTranslationUseCase(service)),
       updateAssetTranslationController: new UpdateAssetTranslationController(new UpdateAssetTranslationUseCase(history, service)),
+      listAssetTranslationsController: new ListAssetTranslationsController(
+        new ListAssetTranslationsUseCase(service, (db, assetIds) => importExport.origins.originsOf(db, assetIds)),
+      ),
+      importAssetTranslationsController: new ImportAssetTranslationsController(
+        new ImportAssetTranslationsUseCase(service, new MergeAssetTranslationUseCase(history, service), (db, campaignId, originIds) =>
+          importExport.origins.copiesOf(db, campaignId, originIds),
+        ),
+      ),
       listContentLanguagesController: new ListContentLanguagesController(new ListContentLanguagesUseCase(service)),
       updateAssetLicenseController: new UpdateAssetLicenseController(new UpdateAssetLicenseUseCase(history, service)),
       listCampaignCatalogController: new ListCampaignCatalogController(
@@ -172,8 +186,6 @@ async function registerAssetsModule(
       ),
     });
   });
-
-  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
 
   const rulesets = container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service;
 

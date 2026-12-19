@@ -68,5 +68,5 @@ export const importExportModule = defineFrontendModule({
       },
     },
   ],
-  shell: { surface: defineAsyncComponent(() => import("./components/ReadyWatcher.vue")) },
+  shell: { surface: defineAsyncComponent(() => import("./components/ImportExportSurface.vue")) },
 });

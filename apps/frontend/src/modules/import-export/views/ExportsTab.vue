@@ -36,6 +36,7 @@ import ContentUpdatesCard from "../components/ContentUpdatesCard.vue";
 import ImportsCard from "../components/ImportsCard.vue";
 import { useExportErrorText } from "../errors";
 import { areaCount, EXPORT_AREAS, isUnderWay, progressShare, rememberPendingExport } from "../model";
+import { openTranslationFile } from "../translationFileRequest";
 import { campaignExportPreviewQuery, campaignExportsQuery } from "../queries";
 
 // i18n-dynamic: import-export.areas.*
@@ -343,6 +344,33 @@ function facts(row: CampaignExport): string {
         </li>
       </ul>
     </SkeletonSwitch>
+  </SectionCard>
+
+  <SectionCard
+    v-if="campaign && !campaign.readOnly"
+    class="mt-4 md:mt-5"
+    :title="t('import-export.translations.title')"
+    icon="ui-globe"
+  >
+    <p class="text-ink-2">
+      {{ t("import-export.translations.cardIntro") }}
+    </p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <BaseButton
+        icon="aktion-export"
+        data-track="content.translation.file.export"
+        @click="openTranslationFile({ campaignId: campaign.id, mode: 'export' })"
+      >
+        {{ t("import-export.translations.menuExport") }}
+      </BaseButton>
+      <BaseButton
+        icon="aktion-import"
+        data-track="content.translation.file.import"
+        @click="openTranslationFile({ campaignId: campaign.id, mode: 'import' })"
+      >
+        {{ t("import-export.translations.menuImport") }}
+      </BaseButton>
+    </div>
   </SectionCard>
 
   <ContentUpdatesCard />

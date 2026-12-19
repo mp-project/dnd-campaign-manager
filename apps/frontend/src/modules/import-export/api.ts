@@ -1,4 +1,5 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
+import type { operations } from "@/core/api/generated/schema";
 import type { ContentLanguage } from "@/core/content/language";
 import type { ContentLicense } from "@/core/content/license";
 import { logger } from "@/core/log";
@@ -282,5 +283,32 @@ export function updateContentTranslation(
       params: { path: { campaignId, assetId, language } },
       body,
     }),
+  );
+}
+
+/** One page of the campaign's content with its texts in a language, for a translation file. */
+export type ContentTranslationsPage = ApiData<"listAssetTranslations">;
+export type TranslatableAssetType = ContentTranslation["assetType"];
+
+export function listContentTranslations(
+  campaignId: string,
+  language: ContentLanguage,
+  query: { assetType?: TranslatableAssetType; after?: string; limit: number },
+): Promise<ContentTranslationsPage> {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/translations/{language}", { params: { path: { campaignId, language }, query } }));
+}
+
+type ImportTranslationsBody = operations["importAssetTranslations"]["requestBody"]["content"]["application/json"];
+export type ImportedTranslation = ImportTranslationsBody["entries"][number];
+export type ImportedTranslationResult = ApiData<"importAssetTranslations">["entries"][number];
+
+/** Adds translated texts to content the campaign holds; without `apply` it only tells what would change. */
+export function importContentTranslations(
+  campaignId: string,
+  language: ContentLanguage,
+  body: ImportTranslationsBody,
+): Promise<ApiData<"importAssetTranslations">> {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/translations/{language}/import", { params: { path: { campaignId, language } }, body }),
   );
 }

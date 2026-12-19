@@ -5,7 +5,8 @@ import type { ContentTranslation, ContentTranslations } from "#core/content/tran
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
-import type { ResponseAssetTranslationDto } from "#src/modules/assets/domain/dto/AssetTranslationDto";
+import type { ImportedTranslationDto, ImportedTranslationResultDto, ResponseAssetTranslationDto } from "#src/modules/assets/domain/dto/AssetTranslationDto";
+import type { AssetType } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type { AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
 import type { AssetTranslationRow, AssetTranslationsRepository } from "#src/modules/assets/domain/repository/AssetTranslationsRepository";
 import type { TrackedAssetTranslation } from "#src/modules/assets/history/TrackedAssetTranslation";
@@ -15,6 +16,10 @@ const NAME_MAX_LENGTH = 160;
 const SUMMARY_MAX_LENGTH = 500;
 
 type TextFields = Pick<AssetTranslationRow, "title" | "summary" | "texts">;
+
+/** What a file's texts do to a translation. */
+type TranslationMerge = Pick<ImportedTranslationResultDto, "status" | "reason" | "changed" | "issues">;
+type MergeInput = { campaignId: string; assetId: string; language: ContentLanguage; texts: ImportedTranslationDto["texts"]; outdated: boolean };
 
 /**
  * The translations of content: which texts it has (its type says so, `ContentTypeDefinition.texts`),
@@ -77,6 +82,72 @@ export class AssetTranslations {
       throw new VersionConflictError("The translation was changed by someone else", { currentVersion: current?.version ?? 0, conflicts: [] });
     }
     await this.write(scope, asset, input.language, fieldsOf(differing), current, input.expectedVersion ?? undefined);
+  }
+
+  /** One page of the campaign's content with its texts; content members write themselves stays out. */
+  async page(
+    db: AppDatabase,
+    input: { campaignId: string; language: ContentLanguage; assetType?: AssetType | undefined; after?: string | undefined; limit: number },
+  ): Promise<{ data: ResponseAssetTranslationDto[]; after: string | null }> {
+    const types = this.types.sharedTypes().filter((type) => !input.assetType || type === input.assetType);
+    const ids = await this.repository.listTranslatableIds(db, { ...input, assetTypes: types, after: input.after ?? null });
+    const data: ResponseAssetTranslationDto[] = [];
+
+    for (const assetId of ids) data.push(await this.view(db, { campaignId: input.campaignId, assetId, language: input.language }));
+
+    return { data, after: ids.length === input.limit ? (ids.at(-1) ?? null) : null };
+  }
+
+  /** What `merge` would do now. */
+  async previewMerge(db: AppDatabase, input: MergeInput): Promise<TranslationMerge> {
+    return (await this.planMerge(db, input, await this.assets.findById(db, input.assetId))).outcome;
+  }
+
+  /** Adds a file's texts to the translation; texts it doesn't bring stay as they are. */
+  async merge(scope: ActionScope, input: MergeInput): Promise<TranslationMerge> {
+    const [locked] = await this.assets.findByIdsForUpdate(scope.tx, [input.assetId]);
+    const { outcome, asset, texts, current } = await this.planMerge(scope.tx, input, locked ?? null);
+
+    if (outcome.changed > 0 && asset) await this.write(scope, asset, input.language, fieldsOf(texts), current);
+
+    return outcome;
+  }
+
+  private async planMerge(db: AppDatabase, input: MergeInput, asset: AssetRow | null) {
+    const refused = (reason: TranslationMerge["reason"]) => ({
+      outcome: { status: "REFUSED" as const, reason, changed: 0, issues: [] },
+      asset: null,
+      texts: {},
+      current: null,
+    });
+
+    if (!asset || asset.campaignId !== input.campaignId) throw new NotFoundError("Asset not found");
+    if (asset.status === "ARCHIVED") return refused("archived");
+    if (!asset.language) return refused("originalLanguageMissing");
+    if (asset.language === input.language) return refused("translationLanguageTaken");
+
+    const known = new Map((await this.textsOf(db, asset)).map((text) => [text.path, text]));
+    const current = await this.repository.find(db, asset.id, input.language);
+    const held = heldTexts(current);
+    const texts = { ...held };
+    const issues: TranslationMerge["issues"] = [];
+
+    for (const { path, original, translation } of input.texts) {
+      const text = known.get(path);
+
+      if (!text) issues.push({ path, code: "UNKNOWN_TEXT" });
+      else if (translation.length > text.maxLength) issues.push({ path, code: "TOO_LONG" });
+      else {
+        const changedSince = original !== null && sameWords(original) !== sameWords(text.value);
+
+        if (changedSince) issues.push({ path, code: "OUTDATED" });
+        if ((!changedSince || input.outdated) && translation !== text.value) texts[path] = translation;
+      }
+    }
+    const changed = Object.entries(texts).filter(([path, text]) => held[path] !== text).length;
+    const status: TranslationMerge["status"] = changed === 0 ? "UNCHANGED" : current ? "CHANGED" : "NEW";
+
+    return { outcome: { status, reason: null, changed, issues }, asset, texts, current };
   }
 
   /** The translations a file or another piece of content brings, as they are: the content they belong to may follow later. */
@@ -157,6 +228,9 @@ export class AssetTranslations {
 export function portable(rows: readonly AssetTranslationRow[]): ContentTranslations {
   return Object.fromEntries(rows.map(({ language, title, summary, texts }) => [language, { title, summary, texts }]));
 }
+
+/** Line breaks and spaces at the ends may change on a file's way through an editor. */
+const sameWords = (text: string): string => text.replaceAll("\r\n", "\n").trim();
 
 function heldTexts(row: AssetTranslationRow | null): Record<string, string> {
   return row ? { ...row.texts, ...(row.title ? { title: row.title } : {}), ...(row.summary ? { summary: row.summary } : {}) } : {};

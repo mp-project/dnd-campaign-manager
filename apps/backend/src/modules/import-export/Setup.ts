@@ -174,6 +174,11 @@ export type ImportExportModuleDependencies = {
      */
     ownRuleContent(db: AppDatabase, input: { campaignId: string; actorId: string; kind: "CONTENT" | "CAMPAIGN"; assetIds: readonly string[] }): Promise<string[]>;
   };
+  /** Where content was taken over from, so files of one campaign find the same content in another. */
+  origins: {
+    originsOf(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>>;
+    copiesOf(db: AppDatabase, campaignId: string, originIds: readonly string[]): Promise<{ assetId: string; originAssetId: string }[]>;
+  };
   /** Datasets kept in step with files on this machine (`src/jobs/importContent.ts`). */
   datasets: { import: DatasetImportService["import"] };
   /**
@@ -374,6 +379,10 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
 
         return included.filter((entry) => ruleTypes.has(entry.assetType)).map((entry) => entry.assetId);
       },
+    },
+    origins: {
+      originsOf: (db, assetIds) => importsRepository.findOriginsOf(db, assetIds),
+      copiesOf: (db, campaignId, originIds) => importsRepository.findByOrigins(db, campaignId, originIds),
     },
     datasets: { import: (input) => datasets.import(input) },
     updates: {

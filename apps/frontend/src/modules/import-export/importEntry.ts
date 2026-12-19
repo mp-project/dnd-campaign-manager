@@ -7,12 +7,14 @@ import { openLibraryCopy } from "@/core/campaign/libraryCopyRequest";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 
+import type { TranslatableAssetType } from "./api";
 import { type ImportContentType, importKindOf } from "./model";
+import { openTranslationFile, type TranslationFileRequest } from "./translationFileRequest";
 
 const drawer = () => import("./views/ImportDrawerPage.vue");
 
 /** The content kind of each list's imports, for copying that kind from the library. */
-const ASSET_TYPES: Partial<Record<ImportContentType, string>> = {
+const ASSET_TYPES: Partial<Record<ImportContentType, TranslatableAssetType>> = {
   locations: "LOCATION",
   npcs: "NPC",
   factions: "FACTION",
@@ -38,14 +40,37 @@ export function importRoute(contentType: ImportContentType): RouteRecordRaw {
 
 /**
  * The header menu „Übernehmen“ of a list with „Importieren …“ and „Aus meiner Bibliothek …“ (the
- * library with this campaign as where its entries go), for game master and editors of a writable
- * campaign (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`); empty otherwise.
+ * library with this campaign as where its entries go) and the translation files of the kind, for game
+ * master and editors of a writable campaign (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`); empty otherwise.
  */
 export function useImportMenu(contentType: ImportContentType) {
   const { t } = useAppI18n();
   const { can } = useCan();
   const route = useRoute();
   const { campaign } = useCurrentCampaign();
+
+  const translationFile = (mode: TranslationFileRequest["mode"], assetType: TranslatableAssetType) => () => {
+    if (campaign.value) openTranslationFile({ campaignId: campaign.value.id, mode, assetType });
+  };
+  const translationItems = (assetType: TranslatableAssetType | undefined): DropdownItem[] =>
+    assetType
+      ? [
+          { divider: true },
+          { heading: t("import-export.translations.menuHeading") },
+          {
+            label: t("import-export.translations.menuExport"),
+            icon: "aktion-export",
+            action: translationFile("export", assetType),
+            track: "content.translation.file.export",
+          },
+          {
+            label: t("import-export.translations.menuImport"),
+            icon: "aktion-import",
+            action: translationFile("import", assetType),
+            track: "content.translation.file.import",
+          },
+        ]
+      : [];
 
   return computed(() => {
     const kind = importKindOf(contentType);
@@ -70,6 +95,7 @@ export function useImportMenu(contentType: ImportContentType) {
                   track: "import-export.open.library",
                 }]
               : []),
+            ...translationItems(ASSET_TYPES[contentType]),
           ]
         : [];
 

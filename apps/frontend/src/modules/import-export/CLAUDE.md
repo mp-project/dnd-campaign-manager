@@ -51,6 +51,12 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 - `ContentOriginNote` at the top of every content dialog of the twelve packageable kinds and of peeks: source with version, "In der Kampagne geändert" for game masters/editors.
 - `OriginBadge` beside the name in their lists: "Offiziell"/"Paket", "· geändert", the full text as title.
 
+## Translations as a file
+
+- `TranslationFileDialog`, opened from anywhere with `openTranslationFile` (shell surface `ImportExportSurface`): from a list's menu „Übernehmen“ (its kind), the Daten tab (everything) and the translation dialog (this content only, whatever ids the file holds).
+- `translationFile.ts`: format `questaria.translations` (per content each `path` with `original` and `translation`, instructions for an AI), reading (tolerates a Markdown code fence), portions of 25 contents sent one after the other, waiting on 429. No worker, nothing stored: the dialog must stay open, what was written stays.
+- Import checks first (`apply: false`), then writes only entries that change something. Texts whose original changed since the export only with „Auch Texte übernehmen …“.
+
 ## Licence of content
 
 - `ContentLicenseNote` stands below the body in every content dialog and the peek: the foldable `LicenseNote`, and for whoever may edit the content stating or changing it (`ContentLicenseDialog`). Codes and helpers in `@/core/content/license`, texts in `common.license` (the SRD's attribution is prescribed word for word: never reword it).

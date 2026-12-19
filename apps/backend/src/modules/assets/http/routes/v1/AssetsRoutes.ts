@@ -14,13 +14,20 @@ import {
   UpdateAssetLicenseSchema,
 } from "#src/modules/assets/domain/dto/AssetLicenseDto";
 import {
+  ImportAssetTranslationsSchema,
   RequestAssetTranslationParamsSchema,
+  RequestAssetTranslationsParamsSchema,
+  RequestAssetTranslationsQuerySchema,
   ResponseAssetTranslationSchema,
+  ResponseAssetTranslationsSchema,
+  ResponseImportedTranslationsSchema,
   UpdateAssetTranslationSchema,
 } from "#src/modules/assets/domain/dto/AssetTranslationDto";
 import type { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
 import type { UpdateAssetLanguageController } from "#src/modules/assets/http/controller/UpdateAssetLanguageController";
 import type { GetAssetTranslationController } from "#src/modules/assets/http/controller/GetAssetTranslationController";
+import type { ImportAssetTranslationsController } from "#src/modules/assets/http/controller/ImportAssetTranslationsController";
+import type { ListAssetTranslationsController } from "#src/modules/assets/http/controller/ListAssetTranslationsController";
 import type { UpdateAssetTranslationController } from "#src/modules/assets/http/controller/UpdateAssetTranslationController";
 import type { ListContentLanguagesController } from "#src/modules/assets/http/controller/ListContentLanguagesController";
 import type { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
@@ -60,8 +67,13 @@ type AssetsRouteControllers = {
   updateAssetLanguageController: UpdateAssetLanguageController;
   getAssetTranslationController: GetAssetTranslationController;
   updateAssetTranslationController: UpdateAssetTranslationController;
+  listAssetTranslationsController: ListAssetTranslationsController;
+  importAssetTranslationsController: ImportAssetTranslationsController;
   listContentLanguagesController: ListContentLanguagesController;
 };
+
+/** A page of texts with their originals (Markdown up to 50 000 characters each). */
+const TRANSLATIONS_BODY_LIMIT = 8 * 1024 * 1024;
 
 const security = [{ bearerAuth: [] }] as const;
 
@@ -221,6 +233,43 @@ export function registerAssetsRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetTranslationController.handle(request)),
+  );
+
+  app.get(
+    "/campaigns/:campaignId/translations/:language",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.updateLanguage } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "listAssetTranslations",
+        description:
+          "The texts of the campaign's content next to their translation, page by page, for a translation file (game master and editors). Archived content, content without a stated language and what members write themselves stay out.",
+        security,
+        params: RequestAssetTranslationsParamsSchema,
+        querystring: RequestAssetTranslationsQuerySchema,
+        response: { 200: ResponseAssetTranslationsSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetTranslationsController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/translations/:language/import",
+    {
+      bodyLimit: TRANSLATIONS_BODY_LIMIT,
+      config: { permission: { key: ASSETS_PERMISSIONS.updateLanguage } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "importAssetTranslations",
+        description:
+          "Adds translated texts of a file to content the campaign holds (found by id, origin, else kind and name); with `apply` false it only tells what would change. The content itself, other languages and texts the file leaves out stay as they are.",
+        security,
+        params: RequestAssetTranslationsParamsSchema,
+        body: ImportAssetTranslationsSchema,
+        response: { 200: ResponseImportedTranslationsSchema, ...errorResponses(400, 401, 403, 404, 409, 413) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.importAssetTranslationsController.handle(request)),
   );
 
   app.get(

@@ -29,6 +29,7 @@ import { useVersionedForm } from "@/core/ui/versionedForm";
 import TranslatedPictures from "@/modules/media/components/TranslatedPictures.vue";
 
 import { updateContentTranslation } from "../api";
+import { openTranslationFile } from "../translationFileRequest";
 import { contentLicenseQuery, contentTranslationQuery } from "../queries";
 import { textGroupsOf, textNameOf, textsToStore, type TranslatableText } from "../translationTexts";
 import ContentLanguageField from "./ContentLanguageField.vue";
@@ -87,6 +88,18 @@ async function save(): Promise<void> {
   queryClient.setQueryData(contentTranslationQuery(props.campaignId, props.assetId, target).queryKey, stored);
   toast.show(t(stored.version ? "common.contentLanguage.translationSaved" : "common.contentLanguage.translationRemoved"));
   await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId) });
+}
+
+/** The same translation as a file, for another program or an AI; a file brought back shows here. */
+function openFile(): void {
+  const current = translation.value;
+  if (!current || !language.value) return;
+  const title = current.texts.find((text) => text.path === "title")?.original ?? "";
+  const asset = { id: props.assetId, assetType: current.assetType, title };
+  leaveGuard.confirm(() => {
+    editing.discard();
+    openTranslationFile({ campaignId: props.campaignId, mode: "export", language: language.value ?? "en", asset });
+  });
 }
 
 /** The emptied texts still have to be saved, like any other change. */
@@ -250,6 +263,16 @@ watch(
         @click="clear"
       >
         {{ t("common.contentLanguage.clear") }}
+      </BaseButton>
+      <BaseButton
+        v-if="translation"
+        variant="ghost"
+        icon="ui-file"
+        :disabled="editing.busy.value"
+        data-track="content.translation.file.open"
+        @click="openFile"
+      >
+        {{ t("import-export.translations.asFile") }}
       </BaseButton>
       <BaseButton
         :disabled="editing.busy.value"

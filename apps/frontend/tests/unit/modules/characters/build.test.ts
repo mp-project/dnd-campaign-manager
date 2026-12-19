@@ -7,12 +7,14 @@ import {
   answersOf,
   assignScore,
   blankBuild,
+  buildShape,
   newClass,
   pruneAnswers,
   rollAbility,
   scoresFromPool,
   STANDARD_ARRAY,
   withClass,
+  withFeat,
   withSpecies,
 } from "@/modules/characters/build";
 
@@ -124,6 +126,19 @@ describe("character build", () => {
     const pruned = pruneAnswers(build, [choice({ kind: "OPTIONS", path: ["classes", 0, "choices", "early"] })]);
     expect(pruned.classes[0]!.choices).toEqual({ early: ["a"] });
     expect(pruned.classes[0]!.featureChoices).toEqual([]);
+  });
+
+  it("adds, exchanges and removes feats, another feat starting its answers anew", () => {
+    const one = withFeat(blankBuild(), 0, "feat-a");
+    one.feats[0]!.choices = { ability: ["str"] };
+    const two = withFeat(one, 1, "feat-a");
+    expect(two.feats.map((row) => row.key)).toEqual(["feat_1", "feat_2"]);
+    expect(withFeat(two, 0, "feat-a")).toBe(two);
+    expect(withFeat(two, 0, "feat-b").feats[0]).toMatchObject({ featAssetId: "feat-b", choices: {} });
+    expect(buildShape(withFeat(two, 0, "feat-b"))).not.toBe(buildShape(two));
+    const left = withFeat(two, 0, null);
+    expect(left.feats.map((row) => row.key)).toEqual(["feat_2"]);
+    expect(withFeat(left, 1, "feat-c").feats.map((row) => row.key)).toEqual(["feat_2", "feat_3"]);
   });
 
   it("allocates increases without zeros", () => {

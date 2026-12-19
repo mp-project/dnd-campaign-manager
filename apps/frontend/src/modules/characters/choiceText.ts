@@ -19,8 +19,12 @@ export function useChoiceText(campaignId: MaybeRefOrGetter<string | null>, asset
       case "PROFICIENCY":
         // i18n-dynamic: characters.choices.proficiency.*
         return choice.choiceType ? t(`characters.choices.proficiency.${choice.choiceType}` as never) : t("characters.choices.kinds.PROFICIENCY");
-      case "VARIANTS":
       case "OPTIONS":
+        if (choice.label) return choice.label;
+        // i18n-dynamic: characters.choices.optionTypes.*
+        if (choice.choiceType && (choice.source === "CLASS" || choice.source === "SUBCLASS")) return t(`characters.choices.optionTypes.${choice.choiceType}` as never);
+        break;
+      case "VARIANTS":
       case "FEATURE":
         if (choice.label) return choice.label;
         break;

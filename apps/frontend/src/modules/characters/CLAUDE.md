@@ -42,7 +42,7 @@ Tabs with own URL; they stay at the top while scrolling (from `md`).
 ## Wizard (build and creation)
 
 - `CharacterWizard` in an `EditorDrawer`: `…/neu`, and the tab `…/aufbau?schritt=` of the sheet.
-- Steps: Spezies, Klassen (level steppers, more classes behind "Klasse hinzufügen"), Hintergrund, Attribute (standard array, 4d6 drop lowest, free), Wahlen; Name & Spieler only on create.
+- Steps: Spezies, Klassen (level steppers, more classes behind "Klasse hinzufügen"), Hintergrund, Talente (feats beside the background's, each with its choices; the server checks none of their prerequisites), Attribute (standard array, 4d6 drop lowest, free), Wahlen; Name & Spieler only on create.
 - Every change asks `POST …/preview` (debounced, `keepPreviousData`) and renders the server's `choices` generically (`ChoiceField`: allocation steppers, a select, checkboxes, compendium picks).
 - Answers go to the choice's `path` and are read from the build as edited (`build.ts`: `answerChoice`, `answersOf`; `pruneAnswers` drops answers no choice asks any more before saving).
 - Step "Zauber" (`WizardSpells`, only while the preview names a casting): picks cantrips and known/spellbook spells from the class list.

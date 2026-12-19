@@ -552,6 +552,40 @@ describe("characters", () => {
       expect(character.computed?.sheet.armorClass.value).toBe(13);
     });
 
+    it("calculates features with the ability scores the build raises", async () => {
+      const post = async (path: string, payload: Record<string, unknown>) => {
+        const response = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/${path}`, payload });
+        expect({ status: response.statusCode, body: response.statusCode === 201 ? null : response.json() }).toEqual({ status: 201, body: null });
+        return response.json() as { assetId: string };
+      };
+      const raise = await post("features", {
+        name: "Test hardiness",
+        featureType: "PASSIVE",
+        effects: [{ key: "con", payload: { type: "MODIFIER", stat: "ability.con", amount: { type: "CONST", value: 3 } }, displayOrder: 0 }],
+      });
+      const modifier = (ability: string) => ({ type: "VAR", key: `ability.${ability}.modifier` });
+      const hide = await post("features", {
+        name: "Test hide",
+        featureType: "PASSIVE",
+        resources: [{ key: "grit", name: "Grit", maximumExpression: modifier("con"), recovery: "LONG_REST" }],
+        effects: [
+          { key: "ac", payload: { type: "BASE_VALUE", stat: "ac.unarmored", value: { type: "ADD", args: [{ type: "CONST", value: 10 }, modifier("dex"), modifier("con")] } }, displayOrder: 0 },
+        ],
+      });
+      const grant = (key: string, featureAssetId: string, displayOrder: number) => ({ key, featureAssetId, grantOperation: "GRANT", displayOrder });
+      const klass = await post("classes", {
+        ...FIGHTER,
+        name: "Test hermit",
+        levels: Array.from({ length: 20 }, (_, index) => ({
+          level: index + 1,
+          featureGrants: index === 0 ? [grant("hide", hide.assetId, 0), grant("hardiness", raise.assetId, 1)] : [],
+        })),
+      });
+      const character = await createOk({ name: "Mira", classes: [fighter(klass.assetId, 1)] }, GM);
+
+      expect(character.computed?.sheet.armorClass.value).toBe(15);
+    });
+
     it("gives the spells, items, skills and languages of a species' features, readable for its player though unreleased", async () => {
       const post = async (path: string, payload: Record<string, unknown>) => {
         const response = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/${path}`, payload });

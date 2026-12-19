@@ -9,6 +9,7 @@ import type { CharacterChoice, FullCharacter, PreviewCharacterBody } from "./api
 
 type Required<T> = { [K in keyof T]-?: Exclude<T[K], undefined> };
 export type Build = Required<Omit<PreviewCharacterBody, "characterId">>;
+type BuildFeat = Build["feats"][number];
 type BuildBackground = NonNullable<Build["background"]>;
 export type BuildClass = Build["classes"][number];
 export type AbilityScores = Build["abilities"];
@@ -19,6 +20,7 @@ export const ABILITY_METHODS: readonly AbilityMethod[] = ["STANDARD_ARRAY", "ROL
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const;
 export const MAX_LEVEL = 20;
 export const MAX_CLASSES = 3;
+export const MAX_FEATS = 30;
 
 export function blankBuild(): Build {
   return {
@@ -64,13 +66,26 @@ export function withBackground(build: Build, backgroundAssetId: string | null): 
   };
 }
 
+/** A row key (`class_2`) no row of the list has. */
+function freeKey(rows: readonly { key: string }[], name: string): string {
+  const keys = new Set(rows.map((row) => row.key));
+  let index = rows.length + 1;
+  while (keys.has(`${name}_${index}`)) index += 1;
+  return `${name}_${index}`;
+}
+
+/** Chooses the feat at `index` (one past the last adds a row); another feat starts its answers anew, null removes the row. */
+export function withFeat(build: Build, index: number, featAssetId: string | null): Build {
+  if (featAssetId === null) return { ...build, feats: build.feats.filter((_, at) => at !== index) };
+  if (build.feats[index]?.featAssetId === featAssetId) return build;
+  const row: BuildFeat = { key: freeKey(build.feats, "feat"), featAssetId, choices: {}, featureChoices: [] };
+  return { ...build, feats: index < build.feats.length ? build.feats.map((feat, at) => (at === index ? row : feat)) : [...build.feats, row] };
+}
+
 /** A new class row with a key free among the build's classes. */
 export function newClass(build: Build, classAssetId: string, level = 1): BuildClass {
-  const keys = new Set(build.classes.map((row) => row.key));
-  let index = build.classes.length + 1;
-  while (keys.has(`class_${index}`)) index += 1;
   return {
-    key: `class_${index}`,
+    key: freeKey(build.classes, "class"),
     classAssetId,
     level,
     subclassAssetId: null,
@@ -134,7 +149,7 @@ export function buildShape(build: Build): string {
     build.species?.speciesAssetId ?? null,
     build.background?.backgroundAssetId ?? null,
     build.classes.map((row) => [row.key, row.classAssetId]),
-    build.feats.length,
+    build.feats.map((row) => [row.key, row.featAssetId]),
   ]);
 }
 

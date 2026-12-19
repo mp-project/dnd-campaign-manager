@@ -146,12 +146,14 @@ export const MODIFIER_STATS = [
   "save.all",
   ...ABILITIES.map((ability) => `save.${ability}`),
   ...ABILITIES.map((ability) => `ability.${ability}`),
+  "check.unproficient",
   "initiative",
   "speed",
+  "speed.unarmored",
   "hp.max",
 ] as const;
 /** Values an effect sets (`BASE_VALUE`, the highest applies). */
-export const BASE_VALUE_STATS = [...ABILITIES.map((ability) => `ability.${ability}`), "ac", "speed"] as const;
+export const BASE_VALUE_STATS = [...ABILITIES.map((ability) => `ability.${ability}`), "ac", "ac.unarmored", "speed"] as const;
 /** Rolls with advantage or disadvantage. */
 export const ADVANTAGE_TARGETS = [
   "attack",

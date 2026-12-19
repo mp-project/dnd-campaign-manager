@@ -10,6 +10,7 @@ import {
   checkClassSpells,
   type ClassCasting,
   type ClassCastingInput,
+  preparedByAbility,
   type SpellFacts,
 } from "#src/modules/characters/domain/CharacterSpells";
 import { type SlotCasting, type SpellSlotLimits, spellSlotsOf } from "#src/modules/characters/domain/SpellSlots";
@@ -127,6 +128,20 @@ type Deps = {
   findAssets(ids: readonly string[], db: AppDatabase): Promise<Map<string, AssetRow>>;
 };
 
+type ResolveInput = {
+  access: ContentAccess;
+  db: AppDatabase;
+  strict?: ReadonlySet<CharacterPart> | undefined;
+  /** The stored state before the write, so only what is chosen anew has to be active. */
+  previous?: CharacterBuild | null | undefined;
+  /** Parts whose newly named sources must be readable and active; the strict ones by default. */
+  checkAnew?: ReadonlySet<CharacterPart> | undefined;
+  /** The stored character's asset, whose items count; none for a build that isn't stored. */
+  owner?: { campaignId: string; assetId: string } | null | undefined;
+  /** The background's equipment option the new character takes, checked by the background. */
+  backgroundEquipment?: { optionCode: string; itemChoices: Record<string, string> } | null | undefined;
+};
+
 /**
  * The computed sheet of a character: resolves its species, background, classes (with subclasses)
  * and feats through their modules, combines the effects of every applied feature and computes the
@@ -140,22 +155,23 @@ type Deps = {
 export class CharacterSheetService {
   constructor(private readonly deps: Deps) {}
 
-  async resolve(
+  /**
+   * Features may read ability scores the build itself raises (a species' bonus, an increase), so a
+   * build whose scores differ from its base scores is resolved once more with the computed ones.
+   */
+  async resolve(row: CharacterBuild, input: ResolveInput): Promise<ResolvedCharacter> {
+    const first = await this.resolveWithScores(row, input, row.abilities);
+    const computed = Object.fromEntries(first.character.sheet.abilities.map((entry) => [entry.ability, entry.score]));
+    const unchanged = ABILITIES.every((ability) => computed[ability] === (row.abilities[ability] ?? 10));
+
+    return unchanged || !first.readsScores ? first.character : (await this.resolveWithScores(row, input, computed)).character;
+  }
+
+  private async resolveWithScores(
     row: CharacterBuild,
-    input: {
-      access: ContentAccess;
-      db: AppDatabase;
-      strict?: ReadonlySet<CharacterPart> | undefined;
-      /** The stored state before the write, so only what is chosen anew has to be active. */
-      previous?: CharacterBuild | null | undefined;
-      /** Parts whose newly named sources must be readable and active; the strict ones by default. */
-      checkAnew?: ReadonlySet<CharacterPart> | undefined;
-      /** The stored character's asset, whose items count; none for a build that isn't stored. */
-      owner?: { campaignId: string; assetId: string } | null | undefined;
-      /** The background's equipment option the new character takes, checked by the background. */
-      backgroundEquipment?: { optionCode: string; itemChoices: Record<string, string> } | null | undefined;
-    },
-  ): Promise<ResolvedCharacter> {
+    input: ResolveInput,
+    abilities: CharacterBuild["abilities"],
+  ): Promise<{ character: ResolvedCharacter; readsScores: boolean }> {
     const { access, db } = input;
     const strict = input.strict ?? new Set<CharacterPart>();
     const issues: SheetIssue[] = [];
@@ -180,7 +196,7 @@ export class CharacterSheetService {
       characterLevel,
       sourceLevel: characterLevel,
       ...(rulesetProficiencyBonus !== null ? { proficiencyBonus: rulesetProficiencyBonus } : {}),
-      abilities: row.abilities,
+      abilities,
     };
 
     await this.assertChosenAnew(row, input.previous ?? null, input.checkAnew ?? strict, access, db);
@@ -532,10 +548,15 @@ export class CharacterSheetService {
       }
     }
 
-    const spellPart = await this.resolveSpells(castingInputs, [...featSpells.map((entry) => ({ ...entry, source: "FEAT" as const })), ...featureSpells], sheet, { access, db, strict: strict.has("classes") });
+    const spellPart = await this.resolveSpells(castingInputs, [...featSpells.map((entry) => ({ ...entry, source: "FEAT" as const })), ...featureSpells], sheet, {
+      access,
+      db,
+      strict: strict.has("classes"),
+      editionYear: ruleset.ruleset.editionYear,
+    });
     issues.push(...spellPart.issues);
 
-    return {
+    const character: ResolvedCharacter = {
       sheet,
       size,
       creatureType,
@@ -553,6 +574,8 @@ export class CharacterSheetService {
       carrying: values.carrying,
       issues,
     };
+
+    return { character, readsScores: this.deps.features.service.readsAbilityScores(instances) };
   }
 
   /**
@@ -686,7 +709,7 @@ export class CharacterSheetService {
     inputs: readonly ClassCastingInput[],
     givenSpells: readonly GivenSpell[],
     sheet: ComputedSheet,
-    run: { access: ContentAccess; db: AppDatabase; strict: boolean },
+    run: { access: ContentAccess; db: AppDatabase; strict: boolean; editionYear: number },
   ): Promise<{ spellcasting: ResolvedCharacter["spellcasting"]; spells: CharacterSpell[]; issues: SheetIssue[] }> {
     const ids = [
       ...new Set([
@@ -737,8 +760,12 @@ export class CharacterSheetService {
         const listAssetId = checked.casting.spellListAssetId;
         const list = listAssetId ? await this.deps.spells.service.findReadableListByAsset(run.access, listAssetId, run.db) : null;
         const modifier = sheet.abilities.find((row) => row.ability === checked.casting?.spellcastingAbility)?.modifier ?? null;
+        const { preparationMode, preparedSpells, maxSpellLevel } = checked.casting;
+        const byAbility =
+          preparedSpells === null && run.editionYear < 2024 && (preparationMode === "PREPARED" || preparationMode === "SPELLBOOK") && maxSpellLevel > 0;
         spellcasting.push({
           ...checked.casting,
+          preparedSpells: byAbility ? preparedByAbility(input.profile, input.classLevel, modifier ?? 0) : preparedSpells,
           spellListId: list?.spellList.id ?? null,
           saveDc: modifier === null ? null : 8 + proficiencyBonus + modifier + sheet.spellBonuses.saveDc,
           attackBonus: modifier === null ? null : proficiencyBonus + modifier + sheet.spellBonuses.attack,

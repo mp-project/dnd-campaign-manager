@@ -35,7 +35,8 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
   - effects through `FeaturesService.evaluateEffects`
   - replacements (`REPLACE` grants) of any source (class, subclass, background, feat) take their target's place wherever it comes from, only once the replacement resolves (else the target stays)
   - feat answers (`featAnswersOf`): ability increases up to their highest score, proficiencies, spells
-  - bonuses on attacks and damage (`attack`, `attack.melee`, `attack.ranged`, same for `damage`) go into `attacks`, `spell.dc`/`spell.attack` into the castings, `ac.armored` counts in worn armor only
+  - bonuses on attacks and damage (`attack`, `attack.melee`, `attack.ranged`, same for `damage`) go into `attacks`, `spell.dc`/`spell.attack` into the castings, `ac.armored` counts in worn armor only, `ac.unarmored` (base value) and `speed.unarmored` only without it, `check.unproficient`/`check.<ability>.unproficient` on skills without proficiency
+  - features read the computed ability scores: a build raising its scores is resolved a second time with them (`readsAbilityScores`)
   - then the pure `computeSheet`: proficiency bonus from the ruleset's level progression, saving throws, skills (expertise from grants), hit points (first level max, then fixed), hit dice, armor class 10 + DEX, initiative, passive perception, speed, senses (each once, the longest range), size, creature type, features, spellcasting, `issues`; each value `{ value, computed, overridden }`
 - `choices` (`CharacterChoicesService`): every choice of the build, also those inside granted features, with `kind`, `path` into the build where its answer goes, options, `minimum`/`maximum`, `allocation` for ability increases, `selected`, `open`.
 - The sheet also carries `spellSlots` (`domain/SpellSlots.ts`: one casting takes its class table, several add their multiclass shares to a caster level looked up in the ruleset's slot progression, pact magic apart) and the ruleset's `editionYear`.
@@ -69,6 +70,7 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
 - Reported as `SPELL` references (`CONTENT_REFERENCE_INDEX_VERSION` 4).
 - Subclass `ALWAYS_PREPARED` grants (`SubclassesService.selectionPartOf` gives `spellGrants`) and feat `SPELL` choices are `GRANTED`: always prepared, outside the class limits.
 - Spells features give (`FeaturesService.contentGivenBy`) are `GRANTED` with the feature's origin as source (`SPECIES`, `BACKGROUND`, `CLASS`, …) and no `classKey`; they carry no save DC or attack bonus of their own. The same call adds skills, languages and item proficiencies of features; features of held items don't count there.
+- A caster preparing spells without a count in its table (before 2024) prepares its spellcasting modifier plus its share of the class level (`preparedByAbility`).
 - `computed.spellcasting` names per casting class `spellListId`, `maxSpellLevel`, counts, `saveDc`, `attackBonus`; `computed.spells` every spell with `origin` (`CANTRIP`/`KNOWN`/`SPELLBOOK`/`GRANTED`).
 - Prepared spells and concentration are live state:
   - `PREPARE_SPELL` (`classKey`): 409 `notPreparing` for known casters, `cantrip`, `notInSpellbook`, `preparedLimit`, `notOnList` through `SpellsService.checkSpellAccess` for whole-list casters

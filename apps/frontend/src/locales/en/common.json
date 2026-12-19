@@ -456,6 +456,7 @@
     "stats": {
       "ac": "Armor class",
       "acArmored": "Armor Class in armor",
+      "acUnarmored": "Armor Class without armor",
       "attack": "Attack rolls",
       "attackMelee": "Attack rolls with melee weapons",
       "attackRanged": "Attack rolls with ranged weapons",
@@ -468,9 +469,12 @@
       "save": "{ability} saving throw",
       "ability": "{ability}",
       "check": "{ability} check",
+      "checkUnproficient": "Checks with skills you lack",
+      "checkAbilityUnproficient": "{ability} check with a skill you lack",
       "skill": "{skill} check",
       "initiative": "Initiative",
       "speed": "Speed",
+      "speedUnarmored": "Speed without armor",
       "hpMax": "Hit point maximum",
       "concentration": "Concentration"
     },

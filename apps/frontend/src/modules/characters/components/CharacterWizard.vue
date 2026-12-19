@@ -51,6 +51,7 @@ import {
   type Build,
   buildOf,
   MAX_CLASSES,
+  MAX_FEATS,
   MAX_LEVEL,
   modifierOf,
   newClass,
@@ -62,6 +63,7 @@ import {
   totalLevel,
   withBackground,
   withClass,
+  withFeat,
   withoutClass,
   withSpecies,
 } from "../build";
@@ -224,6 +226,7 @@ const sections = computed(() => [
   { id: "species", label: speciesTerm.value, icon: "nav-spezies" as const },
   { id: "classes", label: t("characters.wizard.classes"), icon: "nav-klassen" as const },
   { id: "background", label: t("characters.wizard.background"), icon: "nav-hintergruende" as const },
+  { id: "feats", label: t("characters.wizard.feats"), icon: "nav-talente" as const },
   { id: "abilities", label: t("characters.wizard.abilities"), icon: "aktion-wuerfeln" as const },
   { id: "choices", label: t("characters.wizard.choices"), icon: "ui-check" as const },
   ...(castings.value.length ? [{ id: "spells", label: t("characters.wizard.spells"), icon: "ui-sparkle" as const }] : []),
@@ -247,6 +250,9 @@ const nextSection = computed(() => {
 });
 
 const choicesOf = (...kinds: CharacterChoice["source"][]) => choices.value.filter((choice) => kinds.includes(choice.source));
+
+/** The choices of the feat in row `index`; those of a background's feat belong to the background. */
+const featChoices = (index: number) => choices.value.filter((choice) => choice.path[0] === "feats" && choice.path[1] === index);
 
 function answer(choice: CharacterChoice, values: string[]): void {
   build.value = answerChoice(build.value, choice, values);
@@ -634,6 +640,67 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
           @answer="answer(choice, $event)"
           @allocate="distribute(choice, $event)"
         />
+      </section>
+
+      <section
+        v-else-if="current === 'feats'"
+        class="flex flex-col gap-4"
+      >
+        <p class="text-[0.875rem] text-ink-2">
+          {{ t("characters.wizard.featsHint") }}
+        </p>
+        <div
+          v-for="(row, index) in build.feats"
+          :key="row.key"
+          class="flex flex-col gap-4"
+        >
+          <div class="grid grid-cols-[1fr_auto] items-end gap-3">
+            <FormField :label="glossary('feat', edition)">
+              <template #default="{ id }">
+                <ContentReferenceInput
+                  :id="id"
+                  :model-value="row.featAssetId"
+                  :campaign-id="campaignId ?? ''"
+                  :types="['FEAT']"
+                  icon="nav-talente"
+                  hide-remove
+                  @update:model-value="build = withFeat(build, index, $event)"
+                />
+              </template>
+            </FormField>
+            <IconButton
+              icon="aktion-loeschen"
+              :label="t('characters.wizard.removeFeat')"
+              @click="build = withFeat(build, index, null)"
+            />
+          </div>
+          <ChoiceField
+            v-for="choice in featChoices(index)"
+            :key="choice.id"
+            :choice="choice"
+            :campaign-id="campaignId ?? ''"
+            :source-name="sourceName(choice)"
+            :selected="answersOf(build, choice)"
+            :disabled="choicesStale"
+            @answer="answer(choice, $event)"
+          />
+        </div>
+        <FormField
+          v-if="build.feats.length < MAX_FEATS"
+          :label="t('characters.wizard.addFeat')"
+        >
+          <template #default="{ id }">
+            <ContentReferenceInput
+              :id="id"
+              :key="build.feats.length"
+              :model-value="null"
+              :campaign-id="campaignId ?? ''"
+              :types="['FEAT']"
+              icon="nav-talente"
+              @update:model-value="build = withFeat(build, build.feats.length, $event)"
+            />
+          </template>
+        </FormField>
       </section>
 
       <section

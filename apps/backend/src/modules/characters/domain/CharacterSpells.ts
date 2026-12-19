@@ -26,6 +26,8 @@ export type ClassCastingInput = {
     unlockLevel: number | null;
     preparationMode: string;
     spellListAssetId: string | null;
+    multiclassNumerator: number | null;
+    multiclassDenominator: number | null;
     levels: readonly {
       level: number;
       cantripsKnown: number | null;
@@ -190,4 +192,16 @@ export function checkClassSpells(
         };
 
   return { casting, spells, issues };
+}
+
+/**
+ * How many spells a caster prepares whose table names no count, as before 2024: its spellcasting
+ * modifier plus its multiclass share of the class level, at least one.
+ */
+export function preparedByAbility(
+  profile: { multiclassNumerator: number | null; multiclassDenominator: number | null },
+  classLevel: number,
+  modifier: number,
+): number {
+  return Math.max(1, modifier + Math.floor((classLevel * (profile.multiclassNumerator ?? 1)) / (profile.multiclassDenominator ?? 1)));
 }

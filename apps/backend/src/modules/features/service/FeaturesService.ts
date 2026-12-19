@@ -31,6 +31,7 @@ import {
   collectAssetReferences,
   type DefinitionIssue,
   raisesAbilityScore,
+  usesAbilityScores,
   usesClassLevel,
 } from "#src/modules/features/domain/FeatureDefinition";
 import {
@@ -794,6 +795,11 @@ export class FeaturesService {
         resolved,
       })),
     );
+  }
+
+  /** Whether any of the features is calculated with ability scores, so it has to be resolved again when they change. */
+  readsAbilityScores(instances: readonly FeatureInstance[]): boolean {
+    return instances.some(({ found }) => usesAbilityScores(parseFeatureGraph(found.feature)));
   }
 
   /**

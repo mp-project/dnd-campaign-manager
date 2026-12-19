@@ -34,16 +34,8 @@ export function raisesAbilityScore(graph: Pick<FeatureGraph, "effects">): boolea
   });
 }
 
-/**
- * Whether the definition depends on the level of a class: a scaling track by `CLASS_LEVEL` or an
- * expression with `level.class`. Sources without a class level (species, feats) cannot resolve such
- * a feature.
- */
-export function usesClassLevel(graph: FeatureGraph): boolean {
-  if (graph.scalingTracks.some((track) => track.scaleBy === "CLASS_LEVEL")) {
-    return true;
-  }
-
+/** Every expression of the definition that reads variables. */
+function expressionsOf(graph: FeatureGraph): ({ kind: "value"; root: ValueExpression } | { kind: "predicate"; root: PredicateExpression })[] {
   const values: ValueExpression[] = [
     ...graph.resources.map((resource) => resource.maximumExpression),
     ...graph.activations.flatMap((activation) => [
@@ -52,14 +44,45 @@ export function usesClassLevel(graph: FeatureGraph): boolean {
     ]),
     ...graph.effects.flatMap((effect) => listPayloadExpressions(effect.payload)),
   ];
-  const expressions = [
-    ...values.map((root) => ({ kind: "value" as const, root })),
-    ...graph.effects.flatMap((effect) =>
-      effect.condition ? [{ kind: "predicate" as const, root: effect.condition }] : [],
-    ),
-  ];
 
-  return expressions.some((expression) => collectVariableKeys(expression).has("level.class"));
+  return [
+    ...values.map((root) => ({ kind: "value" as const, root })),
+    ...graph.effects.flatMap((effect) => (effect.condition ? [{ kind: "predicate" as const, root: effect.condition }] : [])),
+  ];
+}
+
+/**
+ * Whether the definition depends on the level of a class: a scaling track by `CLASS_LEVEL` or an
+ * expression with `level.class`. Sources without a class level (species, feats) cannot resolve such
+ * a feature.
+ */
+export function usesClassLevel(graph: FeatureGraph): boolean {
+  return (
+    graph.scalingTracks.some((track) => track.scaleBy === "CLASS_LEVEL") ||
+    expressionsOf(graph).some((expression) => collectVariableKeys(expression).has("level.class"))
+  );
+}
+
+function comparesAbility(node: PredicateExpression): boolean {
+  if (node.type === "ALL" || node.type === "ANY") return node.conditions.some(comparesAbility);
+  if (node.type === "NOT") return comparesAbility(node.condition);
+
+  return node.type === "ABILITY";
+}
+
+/**
+ * Whether the feature's values depend on ability scores: an expression or condition reading them, or
+ * a parameter, which the source may bind to one.
+ */
+export function usesAbilityScores(graph: FeatureGraph): boolean {
+  return (
+    graph.parameters.length > 0 ||
+    expressionsOf(graph).some(
+      (expression) =>
+        [...collectVariableKeys(expression)].some((key) => key.startsWith("ability.")) ||
+        (expression.kind === "predicate" && comparesAbility(expression.root)),
+    )
+  );
 }
 
 /** Values every resolution may provide; missing ones make results unknown, not invalid. */

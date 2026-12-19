@@ -456,6 +456,7 @@
     "stats": {
       "ac": "Rüstungsklasse",
       "acArmored": "Rüstungsklasse in Rüstung",
+      "acUnarmored": "Rüstungsklasse ohne Rüstung",
       "attack": "Angriffswürfe",
       "attackMelee": "Angriffswürfe mit Nahkampfwaffen",
       "attackRanged": "Angriffswürfe mit Fernkampfwaffen",
@@ -468,9 +469,12 @@
       "save": "Rettungswurf auf {ability}",
       "ability": "{ability}",
       "check": "Attributswurf auf {ability}",
+      "checkUnproficient": "Fertigkeitswürfe ohne Übung",
+      "checkAbilityUnproficient": "Ungeübter Fertigkeitswurf auf {ability}",
       "skill": "Fertigkeitswurf auf {skill}",
       "initiative": "Initiative",
       "speed": "Bewegungsrate",
+      "speedUnarmored": "Bewegungsrate ohne Rüstung",
       "hpMax": "Maximale Trefferpunkte",
       "concentration": "Konzentration"
     },

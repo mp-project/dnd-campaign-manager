@@ -113,6 +113,19 @@
       "FEAT": "Feat",
       "FEATURE": "Choice of a feature"
     },
+    "optionTypes": {
+      "SKILL_PROFICIENCY": "Skills",
+      "EXPERTISE": "Expertise",
+      "TOOL_PROFICIENCY": "Tools",
+      "EQUIPMENT": "Equipment",
+      "WEAPON_MASTERY": "Weapon mastery",
+      "FIGHTING_STYLE": "Fighting style",
+      "FEAT": "Feat",
+      "SPELL": "Spells",
+      "INVOCATION": "Invocations",
+      "METAMAGIC": "Metamagic",
+      "FEATURE_OPTION": "Feature option"
+    },
     "proficiency": {
       "SKILL": "Skills",
       "TOOL": "Tools",
@@ -157,7 +170,11 @@
     "spells": "Spells",
     "rollFirst": "Roll first: rolled ability scores need a roll.",
     "equipment": "Equipment",
-    "levelCapped": "New levels come through “Level up” on the sheet."
+    "levelCapped": "New levels come through “Level up” on the sheet.",
+    "feats": "Feats",
+    "addFeat": "Add feat",
+    "removeFeat": "Remove feat",
+    "featsHint": "Feats the character has in addition, such as from a level or their species. The background’s feat doesn’t go here."
   },
   "sheet": {
     "level": "Level",

@@ -77,12 +77,14 @@ function wholeTotals(totals: SheetInput["totals"]): SheetInput["totals"] {
  * - Ability score: base + increases (capped ones up to their score, lower caps first) +
  *   `ability.<x>` modifiers, at least a `BASE_VALUE` for it.
  * - Saving throw: modifier + proficiency bonus if proficient + `save.<x>` and `save.all`.
- * - Skill: modifier + proficiency bonus (twice with expertise) + `check.<ability>` and `skill.<x>`;
+ * - Skill: modifier + proficiency bonus (twice with expertise) + `check.<ability>` and `skill.<x>`,
+ *   without proficiency also the higher of `check.unproficient` and `check.<ability>.unproficient`;
  *   initiative is a dexterity check.
  * - Hit points: the starting class's first-level value, then per further level a roll or the fixed
  *   value, each with the constitution modifier (at least 1 per level), plus `hp.max`.
- * - Armor class: the best of a `BASE_VALUE` `ac`, worn armor and 10 + dexterity modifier, plus a
- *   shield's bonus and `ac`; `ac.armored` only counts in worn armor.
+ * - Armor class: the best of a `BASE_VALUE` `ac`, worn armor (without it: 10 + dexterity modifier or
+ *   a `BASE_VALUE` `ac.unarmored`), plus a shield's bonus and `ac`; `ac.armored` only counts in worn
+ *   armor, `speed.unarmored` only without it.
  * - Senses: each once, with its longest range.
  */
 export function computeSheet(input: SheetInput) {
@@ -130,6 +132,7 @@ export function computeSheet(input: SheetInput) {
     const computed =
       modifier[ability] +
       (proficiency === "EXPERTISE" ? 2 * pb : proficiency === "PROFICIENT" ? pb : 0) +
+      (proficiency === "NONE" ? Math.max(modifiers["check.unproficient"] ?? 0, modifiers[`check.${ability}.unproficient`] ?? 0) : 0) +
       (modifiers[`check.${ability}`] ?? 0) +
       (modifiers[`skill.${skill}`] ?? 0);
 
@@ -165,11 +168,16 @@ export function computeSheet(input: SheetInput) {
   const hitDice = new Map<string, number>();
   for (const entry of input.classes) hitDice.set(entry.hitDie, (hitDice.get(entry.hitDie) ?? 0) + entry.level);
 
-  const walking =
-    input.walkingSpeed === null ? null : Math.max(0, input.walkingSpeed + (modifiers.speed ?? 0) - (input.speedPenalty ?? 0));
   const worn = input.armor?.armorClass ?? null;
+  const walking =
+    input.walkingSpeed === null
+      ? null
+      : Math.max(
+          0,
+          input.walkingSpeed + (modifiers.speed ?? 0) + (worn === null ? (modifiers["speed.unarmored"] ?? 0) : 0) - (input.speedPenalty ?? 0),
+        );
   const armorClass =
-    Math.max(totals.baseValues.ac ?? 0, worn ?? 10 + modifier.dex) +
+    Math.max(totals.baseValues.ac ?? 0, worn ?? Math.max(10 + modifier.dex, totals.baseValues["ac.unarmored"] ?? 0)) +
     (input.armor?.shieldBonus ?? 0) +
     (modifiers.ac ?? 0) +
     (worn === null ? 0 : (modifiers["ac.armored"] ?? 0));

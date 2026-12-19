@@ -113,6 +113,19 @@
       "FEAT": "Talent",
       "FEATURE": "Auswahl eines Merkmals"
     },
+    "optionTypes": {
+      "SKILL_PROFICIENCY": "Fertigkeiten",
+      "EXPERTISE": "Expertise",
+      "TOOL_PROFICIENCY": "Werkzeuge",
+      "EQUIPMENT": "Ausrüstung",
+      "WEAPON_MASTERY": "Waffenbeherrschung",
+      "FIGHTING_STYLE": "Kampfstil",
+      "FEAT": "Talent",
+      "SPELL": "Zauber",
+      "INVOCATION": "Anrufungen",
+      "METAMAGIC": "Metamagie",
+      "FEATURE_OPTION": "Option eines Merkmals"
+    },
     "proficiency": {
       "SKILL": "Fertigkeiten",
       "TOOL": "Werkzeuge",
@@ -157,7 +170,11 @@
     "spells": "Zauber",
     "rollFirst": "Erst würfeln: Gewürfelte Attributswerte brauchen einen Wurf.",
     "equipment": "Ausrüstung",
-    "levelCapped": "Neue Stufen kommen über „Stufe aufsteigen“ im Bogen."
+    "levelCapped": "Neue Stufen kommen über „Stufe aufsteigen“ im Bogen.",
+    "feats": "Talente",
+    "addFeat": "Talent hinzufügen",
+    "removeFeat": "Talent entfernen",
+    "featsHint": "Talente, die der Charakter zusätzlich hat, etwa durch einen Stufenaufstieg oder seine Spezies. Das Talent des Hintergrunds gehört nicht hierher."
   },
   "sheet": {
     "level": "Stufe",

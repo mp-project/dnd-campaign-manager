@@ -1,5 +1,6 @@
 import { type SheetAttack, withAttackBonuses } from "#src/modules/characters/domain/CharacterInventory";
 import { computeSheet, type SheetInput } from "#src/modules/characters/domain/CharacterSheet";
+import { preparedByAbility } from "#src/modules/characters/domain/CharacterSpells";
 
 const input = (patch: Partial<SheetInput> = {}): SheetInput => ({
   abilities: { str: 15, dex: 14, con: 13, int: 8, wis: 12, cha: 10 },
@@ -113,6 +114,31 @@ describe("character sheet", () => {
     expect(sheet.spellBonuses).toEqual({ saveDc: 1, attack: 0 });
     expect(sheet.armorClass.value).toBe(12);
     expect(computeSheet(input({ totals, armor: { armorClass: 14, shieldBonus: 0 } })).armorClass.value).toBe(15);
+  });
+
+  it("counts values for characters without armor and checks without proficiency only there", () => {
+    const totals = {
+      modifiers: { "speed.unarmored": 10, "check.unproficient": 1, "check.str.unproficient": 2 },
+      baseValues: { "ac.unarmored": 15 },
+      grants: [],
+      advantages: [],
+    };
+    const proficiencies = [{ proficiencyType: "SKILL" as const, code: "stealth", assetId: null, source: "class" }];
+    const bare = computeSheet(input({ totals, proficiencies, armor: { armorClass: null, shieldBonus: 2 } }));
+    const armored = computeSheet(input({ totals, proficiencies, armor: { armorClass: 13, shieldBonus: 0 } }));
+    const skill = (name: string) => bare.skills.find((row) => row.skill === name)?.value;
+
+    expect([bare.armorClass.value, bare.speed.walk?.value]).toEqual([17, 40]);
+    expect([armored.armorClass.value, armored.speed.walk?.value]).toEqual([13, 30]);
+    expect([skill("stealth"), skill("acrobatics"), skill("athletics")]).toEqual([4, 3, 4]);
+  });
+
+  it("prepares by modifier and class level where the table names no count", () => {
+    const share = (multiclassNumerator: number | null, multiclassDenominator: number | null) => ({ multiclassNumerator, multiclassDenominator });
+
+    expect(preparedByAbility(share(1, 1), 5, 3)).toBe(8);
+    expect(preparedByAbility(share(1, 2), 5, 3)).toBe(5);
+    expect(preparedByAbility(share(1, 2), 2, -1)).toBe(1);
   });
 
   it("rounds effect amounts down and caps rolls at the class's die", () => {

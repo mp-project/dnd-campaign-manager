@@ -31,6 +31,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -92,6 +93,7 @@ const editRoute = (list: SpellListListItem) => ({
   params: { ...params.value, list: toRefSegment(list.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("spells.title") },
@@ -238,7 +240,7 @@ const importMenu = useImportMenu("spell-lists");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('spells.lists.caption')"
       :loading="lists.isPending.value"
     >
@@ -252,7 +254,7 @@ const importMenu = useImportMenu("spell-lists");
           </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
@@ -305,7 +307,7 @@ const importMenu = useImportMenu("spell-lists");
           </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * The list's dialog of one storyline: its body (`StorylineContent`, also shown in peeks and pinned
- * windows) with "Bearbeiten" and "Szene hinzufügen" for those who may change it, and pinning it as a
- * window (the dialog closes).
+ * The list's window of one storyline: its body (`StorylineContent`, also shown in peeks and pinned
+ * windows) with the editor as second tab and "Szene hinzufügen" for those who may change it, and pinning it as a
+ * window (the window closes).
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
-import ModalDialog from "@/components/content/ModalDialog.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
@@ -21,7 +21,7 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   storylineId: string;
-  /** Where the editor is, for those who may change it; without it no edit button. */
+  /** Where the editor is, for those who may change it; without it no edit tab. */
   editTo?: RouteLocationRaw;
   /** Where a new scene is written, for those who may create one. */
   addSceneTo?: RouteLocationRaw;
@@ -37,10 +37,11 @@ provideContentChain(() => storyline.value?.assetId);
 </script>
 
 <template>
-  <ModalDialog
+  <ContentWindow
     v-model="open"
     :title="storyline?.name ?? t('storylines.dialog.title')"
-    width="760px"
+    icon="nav-storylines"
+    :edit-to="!storyline || storyline.status !== 'ARCHIVED' ? editTo : undefined"
   >
     <template
       v-if="storyline"
@@ -56,9 +57,11 @@ provideContentChain(() => storyline.value?.assetId);
       :campaign-id="campaignId"
       :storyline-id="storylineId"
     />
-    <template #footer>
+    <template
+      v-if="storyline && storyline.status !== 'ARCHIVED' && (addSceneTo || canvasTo)"
+      #footer
+    >
       <div
-        v-if="storyline && storyline.status !== 'ARCHIVED' && (editTo || addSceneTo || canvasTo)"
         class="flex flex-wrap gap-2"
       >
         <BaseButton
@@ -69,13 +72,6 @@ provideContentChain(() => storyline.value?.assetId);
           {{ t("storylines.actions.canvas") }}
         </BaseButton>
         <BaseButton
-          v-if="editTo"
-          icon="aktion-bearbeiten"
-          :to="editTo"
-        >
-          {{ t("storylines.actions.edit") }}
-        </BaseButton>
-        <BaseButton
           v-if="addSceneTo"
           icon="aktion-hinzufuegen"
           :to="addSceneTo"
@@ -83,10 +79,6 @@ provideContentChain(() => storyline.value?.assetId);
           {{ t("storylines.actions.addScene") }}
         </BaseButton>
       </div>
-      <span v-else />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
     </template>
-  </ModalDialog>
+  </ContentWindow>
 </template>

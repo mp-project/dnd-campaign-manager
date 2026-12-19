@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a quest in the editor drawer (child route of the list: `…/quests/neu`,
- * `…/quests/:quest/bearbeiten`), back to the list afterwards. Sections: basics with repetition, who
+ * Creating and changing a quest in the content window (child route of the list: `…/quests/neu`,
+ * `…/quests/:quest/bearbeiten`). Sections: basics with repetition, who
  * sees it (its share), giver/hand-in/place, goals, prerequisites, items, reward, texts, links and
  * history (the last two once it exists). State and run change in the quest's view.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -96,6 +96,7 @@ const sections = computed(() => [
   historySection.value,
 ].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-quests", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (questId.value ? { name: "campaign-quests-quest", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -104,7 +105,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("quests.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!questId.value) {
+      await router.replace({ name: "campaign-quests-edit", params: { ...route.params, quest: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -120,7 +123,9 @@ const ready = computed(() => !campaign.value?.readOnly && (!questId.value || !!q
 <template>
   <EditorDrawer
     v-model="section"
-    :title="questId ? t('quests.editor.titleEdit') : t('quests.editor.titleNew')"
+    window
+    :title="questId ? (quest?.name ?? t('quests.editor.titleEdit')) : t('quests.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="quest?.status"
     icon="nav-quests"

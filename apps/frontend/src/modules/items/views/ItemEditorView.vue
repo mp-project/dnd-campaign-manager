@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own items in the editor drawer (child route of the
- * list: `…/neu`, `…/:item/bearbeiten`), back to the list afterwards. Sections: basics, the values
+ * Creating and changing one of the campaign's own items in the content window (child route of the
+ * list: `…/neu`, `…/:item/bearbeiten`). Sections: basics, the values
  * of the category, magic, description and links, and the cover picture (saved at once, once the item
  * exists). Effects, granted features and spells and recharge follow.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -67,12 +67,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("items.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("items.editor.sections.linksHint") },
 ]), historySection.value]);
 const list = computed(() => ({ name: "campaign-items", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (itemId.value ? { name: "campaign-items-item", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("items.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!itemId.value) {
+      await router.replace({ name: "campaign-items-edit", params: { ...route.params, item: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -87,7 +90,9 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="itemId ? t('items.editor.titleEdit') : t('items.editor.titleNew')"
+    window
+    :title="itemId ? (item?.name ?? t('items.editor.titleEdit')) : t('items.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="item?.status"
     icon="nav-gegenstaende"

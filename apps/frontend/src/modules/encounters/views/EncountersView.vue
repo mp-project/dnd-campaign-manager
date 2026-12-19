@@ -31,6 +31,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
@@ -226,6 +227,7 @@ const editRoute = (encounter: { id: string }) => ({
   params: { ...params.value, encounter: toRefSegment(encounter.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("encounters.title") },
@@ -390,7 +392,7 @@ const importMenu = useImportMenu("encounters");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('encounters.caption')"
       :loading="encounters.isPending.value"
     >
@@ -406,7 +408,7 @@ const importMenu = useImportMenu("encounters");
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}

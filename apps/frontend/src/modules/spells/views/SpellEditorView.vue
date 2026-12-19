@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own spells in the editor drawer (child route of the
- * list: `…/neu`, `…/:spell/bearbeiten`), back to the list afterwards. Sections: basics, casting,
+ * Creating and changing one of the campaign's own spells in the content window (child route of the
+ * list: `…/neu`, `…/:spell/bearbeiten`). Sections: basics, casting,
  * components, targets, effects, scaling, choices, spell lists, texts, the cover picture (saved at
  * once, once the spell exists) and links.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -76,12 +76,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("spells.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("spells.editor.sectionsNav.linksHint") },
 ]), historySection.value]);
 const list = computed(() => ({ name: "campaign-spells", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (spellId.value ? { name: "campaign-spells-spell", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("spells.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!spellId.value) {
+      await router.replace({ name: "campaign-spells-edit", params: { ...route.params, spell: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -96,7 +99,9 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="spellId ? t('spells.editor.titleEdit') : t('spells.editor.titleNew')"
+    window
+    :title="spellId ? (spell?.name ?? t('spells.editor.titleEdit')) : t('spells.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="spell?.status"
     icon="nav-zauber"

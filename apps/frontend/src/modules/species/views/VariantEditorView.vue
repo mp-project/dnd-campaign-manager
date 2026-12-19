@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a variant of one of the campaign's own species in the editor drawer
- * (`…/:species/varianten/neu?gruppe=<code>`, `…/:species/varianten/:variant/bearbeiten`), back to
- * the species dialog afterwards. Sections: basics (name, group, summary, status, whether it goes
+ * Creating and changing a variant of one of the campaign's own species in the content window
+ * (`…/:species/varianten/neu?gruppe=<code>`, `…/:species/varianten/:variant/bearbeiten`). Sections: basics (name, group, summary, status, whether it goes
  * to the players with the species or stays with the game master), the cover picture (once it
  * exists), granted features from a character level, description and links.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -117,7 +116,9 @@ const sections = computed(() => [...((
     description: t(`species.variants.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 /** Back to the species dialog. */
-const back = computed(() => ({
+const list = computed(() => ({ name: "campaign-species", params: { campaign: route.params.campaign }, query: overview.value.query }));
+/** The species the variant belongs to: the window's first tab. */
+const overview = computed(() => ({
   name: "campaign-species-species",
   params: { campaign: route.params.campaign, species: route.params.species },
   query: Object.fromEntries(Object.entries(route.query).filter(([key]) => key !== "gruppe")),
@@ -127,7 +128,9 @@ async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("species.variants.toast.saved", { name: stored.name }));
-    await router.push(back.value);
+    if (!variantId.value) {
+      await router.replace({ name: "campaign-species-variant-edit", params: { ...route.params, variant: toRefSegment(stored.id) }, query: overview.value.query });
+    }
     return;
   }
   const first = (Object.keys(VARIANT_FIELD_SECTIONS) as VariantErrorField[]).find((field) => editing.errors[field]);
@@ -141,12 +144,15 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="variantId ? t('species.variants.editor.titleEdit') : t('species.variants.editor.titleNew', { species: species?.name ?? '' })"
+    window
+    :view-to="overview"
+    :view-label="species?.name"
+    :title="variantId ? (variant?.name ?? t('species.variants.editor.titleEdit')) : t('species.variants.editor.titleNew', { species: species?.name ?? '' })"
     :sections="sections"
     :status="variant?.status"
     icon="nav-spezies"
     :save-label="t('species.variants.editor.save')"
-    :close-to="back"
+    :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
     :ready="!campaign?.readOnly && !loading && !failed && species?.status !== 'ARCHIVED'"

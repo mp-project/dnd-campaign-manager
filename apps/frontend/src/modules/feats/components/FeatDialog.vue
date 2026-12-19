@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
- * The list's dialog of one feat: its body (`FeatContent`, also shown in peeks and pinned windows)
- * with "Bearbeiten" for those who may change it, and pinning it as a window (the dialog closes).
+ * The list's window of one feat: its body (`FeatContent`, also shown in peeks and pinned windows)
+ * with the editor as second tab for those who may change it, and pinning it as a window (the window closes).
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import ModalDialog from "@/components/content/ModalDialog.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
@@ -23,7 +22,7 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   featId: string;
-  /** Where the editor is, for those who may change it; without it no edit button. */
+  /** Where the editor is, for those who may change it; without it no edit tab. */
   editTo?: RouteLocationRaw;
 }>();
 
@@ -35,10 +34,11 @@ provideContentChain(() => feat.value?.assetId);
 </script>
 
 <template>
-  <ModalDialog
+  <ContentWindow
     v-model="open"
     :title="feat?.name ?? t('feats.dialog.title')"
-    width="680px"
+    icon="nav-talente"
+    :edit-to="!feat || (feat.view === 'FULL' && feat.status !== 'ARCHIVED') ? editTo : undefined"
   >
     <template
       v-if="feat"
@@ -68,18 +68,5 @@ provideContentChain(() => feat.value?.assetId);
       :campaign-id="campaignId"
       :asset-id="feat.assetId"
     />
-    <template #footer>
-      <BaseButton
-        v-if="editTo && feat?.view === 'FULL' && feat.status !== 'ARCHIVED'"
-        icon="aktion-bearbeiten"
-        :to="editTo"
-      >
-        {{ t("feats.editor.edit") }}
-      </BaseButton>
-      <span v-else />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
-    </template>
-  </ModalDialog>
+  </ContentWindow>
 </template>

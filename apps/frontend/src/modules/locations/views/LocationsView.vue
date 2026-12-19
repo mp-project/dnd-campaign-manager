@@ -31,6 +31,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import type { Visibility } from "@/core/ui/visibility";
@@ -153,6 +154,7 @@ const editRoute = (place: { id: string }) => ({
   params: { ...params.value, location: toRefSegment(place.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 /** A new place inside this one; the editor picks the kind of the next level. */
 const insideRoute = (place: { id: string }) => ({
   name: "campaign-locations-new",
@@ -292,7 +294,7 @@ const importMenu = useImportMenu("locations");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('locations.caption')"
       :loading="places.isPending.value"
     >
@@ -314,7 +316,7 @@ const importMenu = useImportMenu("locations");
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}

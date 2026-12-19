@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own classes in the editor drawer (child route of the
- * list: `…/neu`, `…/:class/bearbeiten`), back to the list afterwards. Sections: basics, the cover
+ * Creating and changing one of the campaign's own classes in the content window (child route of the
+ * list: `…/neu`, `…/:class/bearbeiten`). Sections: basics, the cover
  * picture (saved at once, once the class exists), proficiencies, starting equipment, the class
  * table's own columns, features by level, choices, spellcasting, multiclassing, description and
  * links. The subclasses are managed from the class dialog.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -79,12 +79,15 @@ const sections = computed(() => [...((
     description: t(`classes.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 const list = computed(() => ({ name: "campaign-classes", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (classId.value ? { name: "campaign-classes-class", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("classes.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!classId.value) {
+      await router.replace({ name: "campaign-classes-edit", params: { ...route.params, class: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -99,7 +102,9 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="classId ? t('classes.editor.titleEdit') : t('classes.editor.titleNew')"
+    window
+    :title="classId ? (item?.name ?? t('classes.editor.titleEdit')) : t('classes.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="item?.status"
     icon="nav-klassen"

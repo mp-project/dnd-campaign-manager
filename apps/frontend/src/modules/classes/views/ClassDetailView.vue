@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/klassen/:class`: the class dialog over the list. Closing goes back to the list with its
+ * `…/klassen/:class`: the class window beside the list. Closing goes back to the list with its
  * filters, so a link to a class can be shared and the browser's back button closes it.
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";

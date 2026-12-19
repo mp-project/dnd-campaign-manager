@@ -4,7 +4,7 @@
  * copies too). Game master and editors (`/k/<campaign>/kompendium/klassen`) see every one with its
  * release and status, release classes to players, copy any class with its subclasses into a new
  * draft and archive/restore them. Players (`…/spiel/kompendium/klassen`) see the player view
- * of what they may read. A row opens the class dialog (`…/:class`). Search and filters ask the
+ * of what they may read. A row opens the class window (`…/:class`). Search and filters ask the
  * server; ordered by code.
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -32,6 +32,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
@@ -136,6 +137,7 @@ const editRoute = (item: { id: string }) => ({
   params: { ...params.value, class: toRefSegment(item.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("classes.title") },
@@ -291,7 +293,7 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('classes.caption')"
       :loading="classes.isPending.value"
     >
@@ -316,7 +318,7 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
           </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
@@ -406,7 +408,7 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
           </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}

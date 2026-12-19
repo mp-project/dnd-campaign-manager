@@ -4,7 +4,7 @@
  * copies too). Game master and editors (`/k/<campaign>/kompendium/zauber`) see every one with its
  * release and status, release spells to players, copy any spell into a new draft and
  * archive/restore them. Players (`…/spiel/kompendium/zauber`) see the player view of what
- * they may read. A row opens the spell dialog (`…/:spell`). Search and filters ask the server;
+ * they may read. A row opens the spell window (`…/:spell`). Search and filters ask the server;
  * the list is ordered by level, then code. The second tab holds the spell lists (`SpellListsView`).
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -34,6 +34,7 @@ import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -163,6 +164,7 @@ const editRoute = (spell: { id: string }) => ({
   params: { ...params.value, spell: toRefSegment(spell.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("spells.title") },
@@ -323,7 +325,7 @@ const importMenu = useImportMenu("spells");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('spells.caption')"
       :loading="spells.isPending.value"
     >
@@ -348,7 +350,7 @@ const importMenu = useImportMenu("spells");
           </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
@@ -452,7 +454,7 @@ const importMenu = useImportMenu("spells");
           </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}

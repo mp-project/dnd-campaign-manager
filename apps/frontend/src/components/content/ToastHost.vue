@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Shows the toasts of `useToast` (one instance in `App.vue`): bottom centre, on mobile above the
- * bottom bar. A polite live region reads each one out once; hovering or focusing a toast stops its
+ * bottom bar, above the actions of an open editor. A polite live region reads each one out once; hovering or focusing a toast stops its
  * timer, leaving starts it again. The action runs once and closes the toast. With motion a toast
  * shows the time it has left, can be swiped away, and the others glide when one comes or goes.
  */
@@ -102,7 +102,7 @@ onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
       role="status"
       aria-live="polite"
       data-overlay-keep
-      class="pointer-events-none fixed inset-x-0 bottom-20 z-80 flex flex-col items-center gap-2 px-4 md:bottom-6"
+      class="pointer-events-none fixed inset-x-0 bottom-20 z-80 flex flex-col items-center gap-2 px-4 md:bottom-6 md:in-[body:has([data-editor-footer])]:bottom-24"
     >
       <TransitionGroup v-bind="flow ? { css: false, onEnter, onLeave } : { name: 'fade' }">
         <div

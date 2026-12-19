@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Creating and changing a storyline in the editor drawer (child route of the list:
+ * Creating and changing a storyline in the content window (child route of the list:
  * `…/storylines/neu`, `…/storylines/:storyline/bearbeiten`). Sections: basics, acts, routes, the ways
  * between its scenes (once it has scenes), texts, links and history. A new storyline opens its
  * dialog after saving, where its scenes are added; editing closes back where it was opened from.
@@ -32,7 +32,7 @@ import StorylineConnectionsField from "../components/StorylineConnectionsField.v
 import StorylineFields from "../components/StorylineFields.vue";
 import StorylineRoutesField from "../components/StorylineRoutesField.vue";
 import { editableStorylineQuery } from "../queries";
-import { backsToList, storylinesRoutes } from "../routes";
+import { storylinesRoutes } from "../routes";
 import { storylineSectionOf, useStorylineEditing } from "../storylineEditing";
 
 type Section = "basics" | "acts" | "routes" | "connections" | "texts" | "music" | "links" | "history";
@@ -68,16 +68,15 @@ const sections = computed(() => [
 ]);
 
 const routes = computed(() => storylinesRoutes(segment.value ?? "", route.query));
-const back = computed(() =>
-  storylineId.value && !backsToList(route.query) ? routes.value.storyline(storylineId.value) : routes.value.list(),
-);
+const back = computed(() => routes.value.list());
+const overview = computed(() => (storylineId.value ? routes.value.storyline(storylineId.value) : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("storylines.toast.saved", { name: stored.name }));
-    // A new storyline opens its dialog, where its first scene is added.
-    await router.push(storylineId.value ? back.value : routes.value.storyline(stored.id));
+    // A new storyline opens its overview, where its first scene is added.
+    if (!storylineId.value) await router.replace(routes.value.storyline(stored.id));
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -94,7 +93,9 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && (!s
 <template>
   <EditorDrawer
     v-model="section"
-    :title="storylineId ? t('storylines.editor.titleEdit') : t('storylines.editor.titleNew')"
+    window
+    :view-to="overview"
+    :title="storylineId ? (storyline?.name ?? t('storylines.editor.titleEdit')) : t('storylines.editor.titleNew')"
     :sections="sections"
     :status="storyline?.status"
     icon="nav-storylines"

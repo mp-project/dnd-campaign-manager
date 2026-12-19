@@ -25,6 +25,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useSettledTerm } from "@/core/search/settledTerm";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
@@ -89,6 +90,7 @@ const editRoute = (note: NoteListItem) => ({
   name: `${base.value}-edit`,
   params: { ...params.value, note: toRefSegment(note.id) },
 });
+const entryRoute = useEntryRoute(editRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: lore.value ? t("notes.loreTitle") : t("notes.title") },
@@ -245,7 +247,7 @@ function menu(note: NoteListItem): DropdownItem[] {
         >
           <NoteCard
             :note="note"
-            :to="editRoute(note)"
+            :to="entryRoute(note)"
             :names="names"
             :menu="menu(note)"
             class="h-full"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/gegenstaende/:item`: the item dialog over the list. Closing goes back to the list with its
+ * `…/gegenstaende/:item`: the item window beside the list. Closing goes back to the list with its
  * filters, so a link to an item can be shared and the browser's back button closes it.
  */
 import { parseRefSegment } from "@dnd/contracts";

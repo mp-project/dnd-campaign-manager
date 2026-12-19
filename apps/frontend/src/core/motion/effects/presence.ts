@@ -1,7 +1,11 @@
 import { nextTick } from "vue";
 
+import type { WindowExchange } from "@/core/ui/contentWindow";
+
 import { gsap } from "../gsap";
+import { section } from "./contents";
 import { clickedOrigin } from "./origin";
+import { turnPage } from "./pageTurn";
 import type { PresenceEffect } from "./plain";
 import { inView, isPhone, partsOf, play } from "./runs";
 import { spring } from "./spring";
@@ -106,7 +110,7 @@ function drawer(element: HTMLElement): gsap.core.Timeline {
   const timeline = paused().fromTo(part(element, "panel"), { xPercent: 102 }, { xPercent: 0, duration: 0.52, ease: spring(0) }, 0);
   const backdrop = element.querySelector("[data-overlay-backdrop]");
   if (backdrop) timeline.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, 0);
-  const page = !isPhone() && element.closest("#overlay-host") ? document.querySelector("#main > .parchment-frame") : null;
+  const page = backdrop && !isPhone() && element.closest("#overlay-host") ? document.querySelector("#main > .parchment-frame") : null;
   if (page) timeline.fromTo(page, { x: 0 }, { x: -36, duration: 0.52, ease: spring(0) }, 0);
   return timeline;
 }
@@ -256,6 +260,37 @@ export function leave(effect: PresenceEffect, element: HTMLElement, context: Pre
     timeline.eventCallback("onReverseComplete", finish);
     timeline.progress(from).timeScale(CLOSE_RATE).reverse();
   }
+}
+
+/** Ends the exchange that still runs when the next one starts. */
+let endExchange: (() => void) | null = null;
+
+/**
+ * The window before gives way to the one already standing below it: for another content it is turned
+ * over like a page, another tab of the same content only fades over. It starts once the new one is
+ * painted: the time that takes would otherwise be missing from the movement.
+ */
+export function giveWay(element: HTMLElement, exchange: WindowExchange, done: () => void): void {
+  endExchange?.();
+  entries.get(element)?.finish();
+  element.style.zIndex = "31";
+  const panel = part(element, "panel") ?? element;
+  const timeline = exchange === "tab" ? paused().to(panel, { opacity: 0, duration: 0.16, ease: "none" }) : turnPage(panel);
+  const end = () => {
+    if (endExchange !== end) return;
+    endExchange = null;
+    timeline.kill();
+    done();
+  };
+  endExchange = end;
+  timeline.eventCallback("onComplete", end);
+  requestAnimationFrame(() => requestAnimationFrame(() => timeline.play()));
+}
+
+/** The contents of a window that took over from another one; below a turned page they already stand. */
+export function arrive(element: HTMLElement, exchange: WindowExchange): void {
+  const body = part(element, "body");
+  if (exchange === "tab" && body) section(body, 1);
 }
 
 function leaveToast(element: HTMLElement): gsap.core.Timeline {

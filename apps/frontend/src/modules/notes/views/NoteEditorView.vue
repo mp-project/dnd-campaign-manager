@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Writing a note in the editor drawer (child route of the notes or lore list: `…/neu`,
- * `…/:note/bearbeiten`), back to that list afterwards. Sections: content, who reads it, and the GM
+ * Writing a note in the content window (child route of the notes or lore list: `…/neu`,
+ * `…/:note/bearbeiten`). Sections: content, who reads it, and the GM
  * notes. Game master and editors start new notes for their own eyes (`GM_ONLY`); a lore page
  * starts lore entries.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -26,6 +26,7 @@ import { useHistorySection } from "@/modules/history/section";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { useToast } from "@/core/ui/toast";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullNote, NoteCategory } from "../api";
@@ -37,6 +38,7 @@ import { useCampaignReaders } from "../campaignReaders";
 const props = defineProps<{ category?: NoteCategory }>();
 
 const { t } = useAppI18n();
+const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 const me = useMe();
@@ -86,10 +88,14 @@ const sections = computed(() => [...([
 const list = computed(() => ({ name: route.matched.at(-2)?.name ?? "campaign-notes", params: { campaign: segment.value ?? "" } }));
 
 async function save(): Promise<void> {
-  if (await editing.save()) await router.push(list.value);
-  else if (editing.errors.name || editing.errors.summary || editing.errors.visibleTo) {
+  const stored = await editing.save();
+  if (stored) {
+    toast.show(t("notes.editor.saved"));
+    if (!noteId.value) {
+      await router.replace({ name: String(route.name).replace(/-new$/, "-edit"), params: { ...route.params, note: toRefSegment(stored.id) } });
+    }
+  } else if (editing.errors.name || editing.errors.summary || editing.errors.visibleTo) {
     section.value = editing.errors.name || editing.errors.summary ? "content" : "audience";
-    // The drawer makes the page behind inert, so the first invalid field in the document is its own.
     void focusFirstInvalid();
   }
 }
@@ -98,7 +104,8 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="noteId ? t('notes.editor.titleEdit') : t('notes.editor.titleNew')"
+    window
+    :title="noteId ? (note?.name ?? t('notes.editor.titleEdit')) : t('notes.editor.titleNew')"
     :sections="sections"
     :status="note?.status"
     icon="nav-notizen"

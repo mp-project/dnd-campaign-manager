@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Creating and changing a sound in the editor drawer (child routes of the ambience and effects
+ * Creating and changing a sound in the content window (child routes of the ambience and effects
  * tabs: `…/musik/ambience/neu`, `…/musik/ambience/:sound/bearbeiten`, the same below `effekte`;
  * the tab gives a new sound its kind). Sections: basics, file & playback (the file saved at once,
  * so only once the sound exists: a new sound opens its editor there after saving), links and
@@ -78,7 +78,6 @@ async function save(): Promise<void> {
       });
       return;
     }
-    await router.push({ name: tabOf(stored.kind), params: { campaign: segment.value ?? "" } });
     return;
   }
   if (editing.errors.name || editing.errors.summary) section.value = "basics";
@@ -90,7 +89,8 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="soundId ? t('audio.editor.soundEdit') : editing.form.kind === 'EFFECT' ? t('audio.editor.effectNew') : t('audio.editor.ambienceNew')"
+    window
+    :title="soundId ? (sound?.name ?? t('audio.editor.soundEdit')) : editing.form.kind === 'EFFECT' ? t('audio.editor.effectNew') : t('audio.editor.ambienceNew')"
     :sections="sections"
     :status="sound?.status"
     :icon="editing.form.kind === 'EFFECT' ? 'ui-sparkle' : 'ui-volume'"

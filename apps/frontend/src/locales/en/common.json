@@ -327,6 +327,10 @@
     "actions": "Actions"
   },
   "editor": {
+    "overview": "Overview",
+    "edit": "Edit",
+    "closeWindow": "Close window",
+    "tabs": "Overview and edit",
     "sections": "Sections",
     "close": "Close editor"
   },

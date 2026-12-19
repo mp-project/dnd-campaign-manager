@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Planning and changing a session in the editor drawer (child route of the list: `…/sessions/neu`,
+ * Planning and changing a session in the content window (child route of the list: `…/sessions/neu`,
  * `…/sessions/:session/bearbeiten`). Sections: basics (name, times, online or in person, place,
  * reply date), participants, texts (announcement, invitation text, agenda), preparation (start scene,
  * prepared content), for a played session its review (duration, who came, recap, protocol and
@@ -66,6 +66,7 @@ const sections = computed(() => [
   historySection.value,
 ]);
 const back = computed(() => ({ name: "campaign-sessions", params: { campaign: segment.value ?? "" } }));
+const overview = computed(() => (sessionId.value ? { name: "campaign-sessions-session", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const created = !session.value;
@@ -73,10 +74,10 @@ async function save(): Promise<void> {
   if (stored) {
     const createdKey = stored.participantIds.length > 0 ? "sessions.toast.created" : "sessions.toast.createdNobody";
     toast.show(t(created ? createdKey : "sessions.toast.saved", { name: stored.name }));
-    // A new session opens in its dialog, where it is invited.
-    await router.push(
-      created ? { name: "campaign-sessions-session", params: { campaign: segment.value ?? "", session: toRefSegment(stored.id) } } : back.value,
-    );
+    // A new session opens in its overview, where it is invited.
+    if (created) {
+      await router.replace({ name: "campaign-sessions-session", params: { campaign: segment.value ?? "", session: toRefSegment(stored.id) } });
+    }
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -92,7 +93,9 @@ const ready = computed(() => !campaign.value?.readOnly && (!sessionId.value || (
 <template>
   <EditorDrawer
     v-model="section"
-    :title="sessionId ? t('sessions.editor.titleEdit') : t('sessions.editor.titleNew')"
+    window
+    :title="sessionId ? (session?.name ?? t('sessions.editor.titleEdit')) : t('sessions.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     icon="nav-sessions"
     :save-label="sessionId ? t('sessions.editor.save') : t('sessions.editor.saveNew')"

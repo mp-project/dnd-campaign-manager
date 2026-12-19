@@ -4,7 +4,7 @@
  * copies too). Game master and editors (`/k/<campaign>/kompendium/hintergruende`) see every one
  * with its release and status, release backgrounds to players, copy any background into a new
  * draft and archive/restore them. Players (`…/spiel/kompendium/hintergruende`) see the
- * player view of what they may read. A row opens the background dialog (`…/:background`). Search
+ * player view of what they may read. A row opens the background window (`…/:background`). Search
  * and filters ask the server; ordered by code.
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -35,6 +35,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES, type Ability } from "@/core/rules/vocabulary";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -134,6 +135,7 @@ const editRoute = (background: { id: string }) => ({
   params: { ...params.value, background: toRefSegment(background.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("backgrounds.title") },
@@ -297,7 +299,7 @@ const importMenu = useImportMenu("backgrounds");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('backgrounds.caption')"
       :loading="backgrounds.isPending.value"
     >
@@ -322,7 +324,7 @@ const importMenu = useImportMenu("backgrounds");
           </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
@@ -410,7 +412,7 @@ const importMenu = useImportMenu("backgrounds");
           </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}

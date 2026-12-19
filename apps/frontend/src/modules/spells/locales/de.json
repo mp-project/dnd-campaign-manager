@@ -191,7 +191,6 @@
     "titleNew": "Zauber erstellen",
     "titleEdit": "Zauber bearbeiten",
     "save": "Zauber speichern",
-    "edit": "Bearbeiten",
     "sectionsNav": {
       "basics": "Grunddaten",
       "basicsHint": "Name, Grad, Schule und wer den Zauber sieht.",
@@ -514,7 +513,6 @@
     "dialogTitle": "Zauberliste",
     "spells": "Zauber der Liste",
     "noSpells": "Die Liste enthält keine Zauber, die du sehen kannst.",
-    "edit": "Bearbeiten",
     "titleNew": "Neue Zauberliste",
     "titleEdit": "Zauberliste bearbeiten",
     "save": "Zauberliste speichern",

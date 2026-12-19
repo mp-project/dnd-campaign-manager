@@ -31,6 +31,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
@@ -134,8 +135,13 @@ const sectionRoute = (storyline: { id: string }, section: { id: string }) => ({
   params: { ...params.value, storyline: toRefSegment(storyline.id), section: toRefSegment(section.id) },
   query: route.query,
 });
-/** A scene opens its own dialog; a storyline or act the storyline's. */
-const rowTo = (row: TreeRow) => (row.kind === "section" ? sectionRoute(row.storyline, row.section) : storylineRoute(row.storyline));
+const storylineEntry = useEntryRoute(storylineRoute, (storyline) => routes.value.editStoryline(storyline.id));
+const sectionEntry = useEntryRoute(
+  (row: Extract<TreeRow, { kind: "section" }>) => sectionRoute(row.storyline, row.section),
+  (row) => routes.value.editSection(row.storyline.id, row.section.id),
+);
+/** A scene opens itself; a storyline or act the storyline. */
+const rowTo = (row: TreeRow) => (row.kind === "section" ? sectionEntry(row) : storylineEntry(row.storyline));
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("storylines.title") },
@@ -282,7 +288,7 @@ function sectionMenu(row: Extract<TreeRow, { kind: "section" }>): DropdownItem[]
   }
   return [
     ...(can("storylines.update")
-      ? [{ label: t("storylines.actions.edit"), icon: "aktion-bearbeiten" as const, to: routes.value.editSection(storyline.id, section.id, true) }]
+      ? [{ label: t("storylines.actions.edit"), icon: "aktion-bearbeiten" as const, to: routes.value.editSection(storyline.id, section.id) }]
       : []),
     ...head,
     ...(can("storylines.delete")
@@ -315,10 +321,10 @@ function menu(row: TreeRow): DropdownItem[] {
   }
   const edits: DropdownItem[] = [
     ...(can("storylines.update")
-      ? [{ label: t("storylines.actions.edit"), icon: "aktion-bearbeiten" as const, to: routes.value.editStoryline(storyline.id, true) }]
+      ? [{ label: t("storylines.actions.edit"), icon: "aktion-bearbeiten" as const, to: routes.value.editStoryline(storyline.id) }]
       : []),
     ...(can("storylines.create")
-      ? [{ label: t("storylines.actions.addScene"), icon: "aktion-hinzufuegen" as const, to: routes.value.newSection(storyline.id, { fromList: true }) }]
+      ? [{ label: t("storylines.actions.addScene"), icon: "aktion-hinzufuegen" as const, to: routes.value.newSection(storyline.id) }]
       : []),
   ];
   return can("storylines.delete")

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 /**
- * Creating and changing a place in the editor drawer (child route of the list: `…/orte/neu`, with
- * `?in=<place>` for a place inside another, and `…/orte/:location/bearbeiten`), back to the list
- * afterwards. Sections: basics, who sees it (its share), access and condition, texts, ways, picture,
+ * Creating and changing a place in the content window (child route of the list: `…/orte/neu`, with
+ * `?in=<place>` for a place inside another, and `…/orte/:location/bearbeiten`). Sections: basics, who sees it (its share), access and condition, texts, ways, picture,
  * links and history (once the place exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -111,6 +110,7 @@ const back = computed(() =>
     ? { name: `campaign-locations-${route.query.zurueck}`, params: { campaign: segment.value ?? "" }, query: { ort: route.params.location } }
     : { name: "campaign-locations", params: { campaign: segment.value ?? "" }, query: route.query.in ? {} : route.query },
 );
+const overview = computed(() => (locationId.value ? { name: "campaign-locations-location", params: route.params, query: route.query } : undefined));
 const incoming = computed(() => (place.value?.ways ?? []).filter((way) => way.direction === "IN"));
 
 async function save(): Promise<void> {
@@ -120,7 +120,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("locations.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!locationId.value) {
+      await router.replace({ name: "campaign-locations-edit", params: { ...route.params, location: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(LOCATION_FIELD_SECTIONS) as LocationErrorField[]).find((field) => editing.errors[field]);
@@ -137,7 +139,9 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
 <template>
   <EditorDrawer
     v-model="section"
-    :title="locationId ? t('locations.editor.titleEdit') : t('locations.editor.titleNew')"
+    window
+    :title="locationId ? (place?.name ?? t('locations.editor.titleEdit')) : t('locations.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="place?.status"
     icon="nav-orte"

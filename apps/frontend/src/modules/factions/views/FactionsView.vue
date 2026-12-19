@@ -32,6 +32,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { pruneDerivedFilters } from "@/core/ui/listFilters";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -230,6 +231,7 @@ const editRoute = (faction: { id: string }) => ({
   params: { ...params.value, faction: toRefSegment(faction.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("factions.title") },
@@ -362,7 +364,7 @@ const importMenu = useImportMenu("factions");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('factions.caption')"
       :loading="factions.isPending.value"
     >
@@ -374,7 +376,7 @@ const importMenu = useImportMenu("factions");
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}

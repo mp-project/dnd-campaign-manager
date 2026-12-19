@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a monster in the editor drawer (child route of the list: `…/monster/neu`,
- * `…/monster/:monster/bearbeiten`), back to the list afterwards. Sections: basics, who sees it (its
+ * Creating and changing a monster in the content window (child route of the list: `…/monster/neu`,
+ * `…/monster/:monster/bearbeiten`). Sections: basics, who sees it (its
  * share) and what players know, the stat block's base values, skills and senses, traits and
  * actions, loot, texts, picture, links and history (the last three once it exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -96,6 +96,7 @@ const sections = computed(() => [
   historySection.value,
 ].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-monsters", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (monsterId.value ? { name: "campaign-monsters-monster", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -104,7 +105,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("monsters.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!monsterId.value) {
+      await router.replace({ name: "campaign-monsters-edit", params: { ...route.params, monster: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -120,7 +123,9 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
 <template>
   <EditorDrawer
     v-model="section"
-    :title="monsterId ? t('monsters.editor.titleEdit') : t('monsters.editor.titleNew')"
+    window
+    :title="monsterId ? (monster?.name ?? t('monsters.editor.titleEdit')) : t('monsters.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="monster?.status"
     icon="nav-monster"

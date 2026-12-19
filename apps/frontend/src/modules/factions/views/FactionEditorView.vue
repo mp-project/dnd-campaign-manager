@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a faction in the editor drawer (child route of the list:
- * `…/fraktionen/neu`, `…/fraktionen/:faction/bearbeiten`), back to the list afterwards. Sections:
+ * Creating and changing a faction in the content window (child route of the list:
+ * `…/fraktionen/neu`, `…/fraktionen/:faction/bearbeiten`). Sections:
  * basics, who sees it (its share), state and seat, presentation, members, relationships, secret and
  * notes, emblem picture, links and history (members and the four after secrets once it exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -116,6 +116,7 @@ const sections = computed(() => [
   historySection.value,
 ].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-factions", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (factionId.value ? { name: "campaign-factions-faction", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -124,7 +125,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("factions.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!factionId.value) {
+      await router.replace({ name: "campaign-factions-edit", params: { ...route.params, faction: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(FACTION_FIELD_SECTIONS) as FactionErrorField[]).find((field) => editing.errors[field]);
@@ -141,7 +144,9 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
 <template>
   <EditorDrawer
     v-model="section"
-    :title="factionId ? t('factions.editor.titleEdit') : t('factions.editor.titleNew')"
+    window
+    :title="factionId ? (faction?.name ?? t('factions.editor.titleEdit')) : t('factions.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="faction?.status"
     icon="nav-fraktionen"

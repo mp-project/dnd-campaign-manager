@@ -24,9 +24,9 @@ The game master's plot plans: storylines (`STORYLINE`) with acts, scenes (`STORY
 
 ## Editors
 
-`EditorDrawer`s (`routes.ts`): opened from the list's menu with `zurueck=liste` they close back to the list, else to the dialog they came from. Both editors check the graph rules at the field before sending and map the API's graph issue codes (`editorShared.ts`, `RULE_CODES`, `storylines.editor.errors.<code>`) onto fields.
+`EditorDrawer`s (`routes.ts`): tabs of the content window, over the canvas a drawer that returns there. Both editors check the graph rules at the field before sending and map the API's graph issue codes (`editorShared.ts`, `RULE_CODES`, `storylines.editor.errors.<code>`) onto fields.
 
-**Storyline** (`storylineEditing.ts`): `…/neu` (a draft by default, always planned: the game state shows only once it exists; saving opens its dialog) and `…/:storyline/bearbeiten`. Sections:
+**Storyline** (`storylineEditing.ts`): `…/neu` (a draft by default, always planned: the game state shows only once it exists; saving opens its overview) and `…/:storyline/bearbeiten`. Sections:
 
 - Grunddaten, with a sketch of the chosen structure (`StructureSketch`: one line of scenes, or a story that splits, meets again on one scene and reaches several ends) and its text.
 - Akte: an act holding active scenes can't go.

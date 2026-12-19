@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/hintergruende/:background`: the background dialog over the list. Closing goes back to the list with its
+ * `…/hintergruende/:background`: the background window beside the list. Closing goes back to the list with its
  * filters, so a link to a background can be shared and the browser's back button closes it.
  */
 import { parseRefSegment } from "@dnd/contracts";

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own species in the editor drawer (child route of the
- * list: `…/neu`, `…/:species/bearbeiten`), back to the list afterwards. Sections: basics, the cover
+ * Creating and changing one of the campaign's own species in the content window (child route of the
+ * list: `…/neu`, `…/:species/bearbeiten`). Sections: basics, the cover
  * picture (saved at once, once the species exists), size and movement, age and physique, granted
  * features (from a character level, parameters fixed or from the character), variant groups, text
  * sections, description and links. The variants themselves are written in their own drawer from
  * the species dialog; their groups and grant keys bind what may change here.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -91,12 +91,15 @@ const sections = computed(() => [...((
     description: t(`species.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 const list = computed(() => ({ name: "campaign-species", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (speciesId.value ? { name: "campaign-species-species", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("species.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!speciesId.value) {
+      await router.replace({ name: "campaign-species-edit", params: { ...route.params, species: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -111,7 +114,9 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="speciesId ? t('species.editor.titleEdit') : t('species.editor.titleNew')"
+    window
+    :title="speciesId ? (species?.name ?? t('species.editor.titleEdit')) : t('species.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="species?.status"
     icon="nav-spezies"

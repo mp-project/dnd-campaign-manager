@@ -36,6 +36,7 @@ import { usePinAction } from "@/core/content/pinAction";
 import { pruneDerivedFilters } from "@/core/ui/listFilters";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { logger } from "@/core/log";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -230,6 +231,7 @@ const editRoute = (npc: { id: string }) => ({
   params: { ...params.value, npc: toRefSegment(npc.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("npcs.title") },
@@ -388,7 +390,7 @@ const importMenu = useImportMenu("npcs");
           <GridCard
             :title="row.name"
             :description="row.summary ?? undefined"
-            :to="viewRoute(row)"
+            :to="entryRoute(row)"
             class="h-full"
           >
             <template #media>
@@ -474,7 +476,7 @@ const importMenu = useImportMenu("npcs");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('npcs.caption')"
       :loading="npcs.isPending.value"
       :class="view === 'grid' && (npcs.isPending.value || rows.length > 0) && 'md:hidden'"
@@ -489,7 +491,7 @@ const importMenu = useImportMenu("npcs");
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}

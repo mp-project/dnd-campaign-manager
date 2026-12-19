@@ -191,7 +191,6 @@
     "titleNew": "Create spell",
     "titleEdit": "Edit spell",
     "save": "Save spell",
-    "edit": "Edit",
     "sectionsNav": {
       "basics": "Basics",
       "basicsHint": "Name, level, school and who sees the spell.",
@@ -514,7 +513,6 @@
     "dialogTitle": "Spell list",
     "spells": "Spells of the list",
     "noSpells": "The list holds no spells you can see.",
-    "edit": "Edit",
     "titleNew": "New spell list",
     "titleEdit": "Edit spell list",
     "save": "Save spell list",

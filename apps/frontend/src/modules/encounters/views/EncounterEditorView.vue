@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing an encounter in the editor drawer (child route of the list:
- * `…/encounter/neu`, `…/encounter/:encounter/bearbeiten`), back to the list afterwards. Sections:
+ * Creating and changing an encounter in the content window (child route of the list:
+ * `…/encounter/neu`, `…/encounter/:encounter/bearbeiten`). Sections:
  * basics, who sees it (its share), place and trigger, opponents with the group and difficulty,
  * persons, course (phases and checks), the battle map (picture and grid), reward, texts, picture,
  * links and history (pictures, links and history once it exists). State and outcome change in the encounter's view.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -114,6 +114,7 @@ const sections = computed(() => [
   historySection.value,
 ].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-encounters", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (encounterId.value ? { name: "campaign-encounters-encounter", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -122,7 +123,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("encounters.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!encounterId.value) {
+      await router.replace({ name: "campaign-encounters-edit", params: { ...route.params, encounter: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -138,7 +141,9 @@ const ready = computed(() => !campaign.value?.readOnly && (!encounterId.value ||
 <template>
   <EditorDrawer
     v-model="section"
-    :title="encounterId ? t('encounters.editor.titleEdit') : t('encounters.editor.titleNew')"
+    window
+    :title="encounterId ? (encounter?.name ?? t('encounters.editor.titleEdit')) : t('encounters.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="encounter?.status"
     icon="nav-encounter"

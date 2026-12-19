@@ -6,9 +6,14 @@
  * - Mobile: full-width editor page with section tabs in one scrolling line and the actions at
  *   the bottom.
  * `v-model` is the active section; the default slot gets `{ section }`. Saving is the page's:
- * `save` is emitted, the page sends the request (`busy` meanwhile) and closes on success.
+ * `save` is emitted, the page sends the request (`busy` meanwhile) and closes on success,
+ *   a content window stays open.
  * Discard, the close button, Esc and a click beside it close (`closeTo`, else back); with
  * `unsaved` input they ask first (`useLeaveGuard`, also for browser back and closing the tab).
+ * `window`: the content window beside a list (`@/core/ui/contentWindow`), wide and without dimming. On
+ * a desktop the list stays usable: a click beside it closes nothing, another entry exchanges the
+ * contents. `viewTo` (an editor) and `editTo` (an overview) are the other tab; discarding in an
+ * editor leads to the overview. The section last open stays for the next entry.
  * It joins the overlay stack (`useOverlay`): Esc that a popup inside used (mention suggestions,
  * a picker, a dropdown) leaves the drawer open, Tab stays inside, the page behind is inert.
  * An editor that isn't a route (the feature editor, opened over whatever is open) passes
@@ -33,6 +38,7 @@ import { useAppI18n } from "@/core/i18n";
 import GlideMarker from "@/core/motion/GlideMarker.vue";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { announceSaved, flowFor } from "@/core/motion/effects";
+import { useContentWindow } from "@/core/ui/contentWindow";
 import { EDITOR_FIELD_FOCUS, takeRequestedFieldFocus } from "@/core/ui/editorFocus";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useOverlay } from "@/core/ui/overlayStack";
@@ -63,6 +69,14 @@ const props = withDefaults(
     closeWith?: () => void;
     /** `top`: among dialogs and peeks (same layer, opened later so above the one it came from), else over the work surface. */
     layer?: "page" | "top";
+    /** The content window beside a list instead of a dialog over it. */
+    window?: boolean;
+    /** Where the overview of the edited content is (its tab beside the editor). */
+    viewTo?: RouteLocationRaw;
+    /** Name of the overview's tab where it belongs to the content above (a variant's species). */
+    viewLabel?: string;
+    /** In an overview: where its editor is, for those who may change it. */
+    editTo?: RouteLocationRaw;
   }>(),
   {
     status: undefined,
@@ -74,8 +88,13 @@ const props = withDefaults(
     ready: true,
     closeWith: undefined,
     layer: "page",
+    viewTo: undefined,
+    viewLabel: undefined,
+    editTo: undefined,
   },
 );
+/** At least as wide as a dialog, and where there is room the names of the list stay readable. */
+const WINDOW_WIDTH = "min(100%, max(780px, min(1320px, 100% - 24rem)))";
 const emit = defineEmits<{ save: [] }>();
 const slots = defineSlots<{
   default(props: { section: string | undefined }): unknown;
@@ -89,6 +108,31 @@ const { t } = useAppI18n();
 const router = useRouter();
 const shell = useShellStore();
 
+/** An overview has no sections and nothing to save. */
+const overview = computed(() => props.window && props.sections.length === 0);
+const tabs = computed(() => {
+  if (props.viewTo) {
+    return [
+      { id: "view", label: props.viewLabel ?? t("common.editor.overview"), icon: "ui-eye" as const, to: props.viewTo },
+      { id: "edit", label: t("common.editor.edit"), icon: "aktion-bearbeiten" as const, to: undefined },
+    ];
+  }
+  if (!props.editTo) return [];
+  return [
+    { id: "view", label: t("common.editor.overview"), icon: "ui-eye" as const, to: undefined },
+    { id: "edit", label: t("common.editor.edit"), icon: "aktion-bearbeiten" as const, to: props.editTo },
+  ];
+});
+
+const here = router.currentRoute.value;
+const shown = props.window
+  ? useContentWindow({
+      content: props.viewTo ? router.resolve(props.viewTo).path : here.path,
+      list: here.matched.at(-2)?.path ?? "",
+      stored: () => !props.viewTo && !overview.value && storedJustNow(),
+    })
+  : null;
+
 if (!active.value && props.sections.length > 0) active.value = props.sections[0]!.id;
 const current = computed(() => props.sections.find((section) => section.id === active.value));
 
@@ -98,6 +142,7 @@ const strip = ref<HTMLElement>();
 let returnFocus: HTMLElement | null = null;
 
 watch(active, async (section, before) => {
+  if (section) shown?.rememberSection(section);
   if (body.value) body.value.scrollTop = 0;
   await nextTick();
   const at = (id: string | undefined) => props.sections.findIndex((entry) => entry.id === id);
@@ -124,23 +169,40 @@ function close(): void {
   else void router.replace(props.closeTo);
 }
 
+function discard(): void {
+  if (props.window && props.viewTo) void router.replace(props.viewTo);
+  else close();
+}
+
+/** Beside the window the list stays usable; where the window covers it, it is like a dialog. */
+function coversList(): boolean {
+  const panel = dialog.value?.$el;
+  return !panel || panel.offsetWidth >= (root.value?.offsetWidth ?? 0);
+}
+
 // Every way of closing leaves the route, so one guard covers them all.
 const leaveGuard = useLeaveGuard(() => !!props.unsaved);
 
 useOverlay({
   element: () => dialog.value?.$el,
+  get modal() {
+    return !props.window || coversList();
+  },
   onEscape: () => {
     if (!props.busy) close();
   },
   // Like a dialog: a click beside the drawer (backdrop, sidebar, top bar) closes it.
-  onOutsideClick: () => {
-    if (!props.busy) close();
-  },
+  onOutsideClick: props.window
+    ? undefined
+    : () => {
+        if (!props.busy) close();
+      },
 });
 
 /** When the last save ended; a drawer closing right then closes because of it. */
 let storedAt = 0;
 const STORED_MS = 400;
+const storedJustNow = () => props.busy || (storedAt > 0 && performance.now() - storedAt < STORED_MS);
 const root = ref<HTMLElement>();
 watch(
   () => props.busy,
@@ -150,7 +212,7 @@ watch(
   },
 );
 onBeforeUnmount(() => {
-  if (props.busy || (storedAt > 0 && performance.now() - storedAt < STORED_MS)) {
+  if (storedJustNow()) {
     announceSaved();
     root.value?.setAttribute("data-motion-saved", "");
   }
@@ -158,6 +220,10 @@ onBeforeUnmount(() => {
 
 /** A field the navigation asked to focus (`focusFieldState`), until its `FormField` appears. */
 let requestedField = takeRequestedFieldFocus();
+const before = shown?.sectionBefore();
+if (before && props.viewTo && !requestedField && active.value === props.sections[0]?.id && props.sections.some((section) => section.id === before)) {
+  active.value = before;
+}
 let opened = false;
 let requestedInput: (() => HTMLElement | null) | null = null;
 
@@ -182,14 +248,17 @@ onMounted(async () => {
   returnFocus = document.activeElement as HTMLElement | null;
   await nextTick();
   opened = true;
+  if (shown?.arrival && root.value) flowFor("drawer")?.arrive(root.value, shown.arrival);
   if (requestedInput && focusInput(requestedInput)) return;
+  // Chosen from the list: the focus stays there, for the next entry.
+  if (shown?.arrival && returnFocus && returnFocus !== document.body) return;
   // While it slides in, the drawer is still outside the screen: focusing it must not scroll the
   // shell sideways to bring it into view.
   dialog.value?.$el.focus({ preventScroll: true });
 });
 onBeforeUnmount(() => {
   shell.editorClosed();
-  returnFocus?.focus?.();
+  if (!props.window || root.value?.contains(document.activeElement)) returnFocus?.focus?.();
 });
 </script>
 
@@ -200,15 +269,17 @@ onBeforeUnmount(() => {
   >
     <MotionPresence
       effect="drawer"
-      appear
+      :appear="!shown?.arrival"
       farewell
+      :exchange="shown?.departure"
     >
       <div
         ref="root"
         class="inset-0 flex justify-end"
-        :class="layer === 'top' ? 'fixed z-70' : 'absolute z-30'"
+        :class="[layer === 'top' ? 'fixed z-70' : 'absolute z-30', window && 'pointer-events-none! md:right-(--pinned-room)!']"
       >
         <div
+          v-if="!window"
           class="absolute inset-0 hidden bg-navy-950/55 md:block"
           aria-hidden="true"
           data-overlay-backdrop
@@ -218,15 +289,33 @@ onBeforeUnmount(() => {
           data-motion="panel"
           tag="section"
           role="dialog"
-          aria-modal="true"
+          :aria-modal="window ? undefined : true"
           :aria-label="title"
           tabindex="-1"
-          class="relative flex h-full w-full flex-col md:shadow-drawer"
-          :style="{ maxWidth: `min(100%, ${width})` }"
+          class="pointer-events-auto relative flex h-full w-full flex-col md:shadow-drawer"
+          :style="{ maxWidth: window ? WINDOW_WIDTH : `min(100%, ${width})` }"
         >
+          <!-- Close to the list, where the pointer is; the labelled button in the head does the same. -->
+          <button
+            v-if="window"
+            type="button"
+            tabindex="-1"
+            aria-hidden="true"
+            :title="t('common.editor.closeWindow')"
+            class="window-handle absolute top-1/2 right-full hidden h-24 w-9 -translate-y-1/2 items-center justify-center rounded-l-card bg-primary text-parchment-card shadow-primary hover:brightness-110 lg:flex"
+            data-track="editor.handle"
+            :disabled="busy"
+            @click="close"
+          >
+            <Icon
+              name="ui-chevron-right"
+              :size="26"
+            />
+          </button>
           <!-- Mobile with the keyboard open (little height): no head, the room is for writing; discard and Esc still close. -->
           <header class="mx-4 flex shrink-0 items-center gap-2 border-b border-gold/60 py-0.5 max-md:[@media(max-height:500px)]:hidden md:mx-6 md:gap-4 md:pt-5 md:pb-4">
             <WingSeal
+              v-if="!window"
               :size="62"
               tone="parchment"
               class="hidden md:block"
@@ -234,12 +323,16 @@ onBeforeUnmount(() => {
             <Icon
               v-if="icon"
               :name="icon"
-              :size="24"
-              class="shrink-0 text-brand md:hidden"
+              :size="window ? 32 : 24"
+              class="shrink-0 text-brand"
+              :class="window ? 'max-md:size-6' : 'md:hidden'"
             />
             <!-- Mobile: one compact line (title cut short, status beside it), so the keyboard leaves room to write. -->
             <div class="flex min-w-0 flex-1 items-center gap-2 md:flex-wrap md:gap-x-4">
-              <h2 class="page-title min-w-0 truncate text-[1.125rem]! md:whitespace-normal md:text-[clamp(1.625rem,2.6vw,2.375rem)]!">
+              <h2
+                class="page-title min-w-0 truncate text-[1.125rem]! md:overflow-visible md:whitespace-normal"
+                :class="window ? 'md:text-[1.75rem]! md:leading-tight!' : 'md:text-[clamp(1.625rem,2.6vw,2.375rem)]!'"
+              >
                 {{ title }}
               </h2>
               <StatusBadge
@@ -252,7 +345,20 @@ onBeforeUnmount(() => {
               name="actions"
               :confirm="leaveGuard.confirm"
             />
+            <BaseButton
+              v-if="window"
+              variant="primary"
+              icon="aktion-schliessen"
+              :icon-size="24"
+              class="min-h-12 shrink-0 max-md:min-w-12 max-md:px-0"
+              data-track="editor.close"
+              :disabled="busy"
+              @click="close"
+            >
+              <span class="max-md:sr-only">{{ t("common.actions.close") }}</span>
+            </BaseButton>
             <CloseButton
+              v-else
               :icon-size="26"
               :label="t('common.editor.close')"
               class="shrink-0"
@@ -261,6 +367,30 @@ onBeforeUnmount(() => {
               @click="close"
             />
           </header>
+
+          <!-- Overview and editor of the same content -->
+          <nav
+            v-if="tabs.length > 0"
+            :aria-label="t('common.editor.tabs')"
+            class="mx-4 flex shrink-0 gap-2 border-b border-line py-2 max-md:[@media(max-height:500px)]:hidden md:mx-6"
+          >
+            <component
+              :is="tab.to ? 'RouterLink' : 'span'"
+              v-for="tab in tabs"
+              :key="tab.id"
+              v-bind="tab.to ? { to: tab.to, replace: true } : { 'aria-current': 'page' }"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-4 font-semibold max-md:flex-1"
+              :class="tab.to ? 'border-line-strong bg-parchment-card text-ink hover:bg-parchment-sunk' : 'border-primary bg-primary text-parchment-card shadow-primary'"
+              :data-track="`editor.tab.${tab.id}`"
+            >
+              <Icon
+                :name="tab.icon"
+                :size="20"
+                class="shrink-0"
+              />
+              <span class="min-w-0 truncate">{{ tab.label }}</span>
+            </component>
+          </nav>
 
           <!-- Section tabs (phones and tablets: the fields need the room) -->
           <div
@@ -368,7 +498,11 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <footer class="mx-4 flex shrink-0 items-stretch justify-between gap-3 border-t border-line py-2 md:mx-6 md:items-center md:py-4">
+          <footer
+            v-if="!overview || slots.footer"
+            data-editor-footer
+            class="mx-4 flex shrink-0 items-stretch justify-between gap-3 border-t border-line py-2 md:mx-6 md:items-center md:py-4"
+          >
             <slot
               v-if="slots.footer"
               name="footer"
@@ -379,7 +513,7 @@ onBeforeUnmount(() => {
                 class="shrink-0 md:min-w-36"
                 data-track="editor.discard"
                 :disabled="busy"
-                @click="close"
+                @click="discard"
               >
                 {{ t("common.actions.discard") }}
               </BaseButton>

@@ -13,7 +13,7 @@ import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
-import ModalDialog from "@/components/content/ModalDialog.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
@@ -31,7 +31,7 @@ const props = defineProps<{
   spellListId: string;
   /** Where a spell of the list opens (its dialog). */
   spellTo: (spell: SpellListItem) => RouteLocationRaw;
-  /** Where the editor of this list is, for those who may change it; without it no edit button. */
+  /** Where the editor of this list is, for those who may change it; without it no edit tab. */
   editTo?: RouteLocationRaw;
 }>();
 
@@ -45,10 +45,11 @@ const rows = computed(() => spells.data.value?.pages.flatMap((page) => page.data
 </script>
 
 <template>
-  <ModalDialog
+  <ContentWindow
     v-model="open"
     :title="list?.name ?? t('spells.lists.dialogTitle')"
-    width="640px"
+    icon="orig-buch"
+    :edit-to="!list || (list.view === 'FULL' && list.status !== 'ARCHIVED') ? editTo : undefined"
   >
     <SkeletonSwitch :loading="query.isPending.value">
       <template #skeleton>
@@ -175,20 +176,7 @@ const rows = computed(() => spells.data.value?.pages.flatMap((page) => page.data
         </section>
       </div>
     </SkeletonSwitch>
-    <template #footer>
-      <BaseButton
-        v-if="editTo && list?.view === 'FULL' && list.status !== 'ARCHIVED'"
-        icon="aktion-bearbeiten"
-        :to="editTo"
-      >
-        {{ t("spells.lists.edit") }}
-      </BaseButton>
-      <span v-else />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
-    </template>
-  </ModalDialog>
+  </ContentWindow>
 </template>
 
 <style scoped>

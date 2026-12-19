@@ -32,6 +32,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
@@ -193,6 +194,7 @@ const editRoute = (monster: { id: string }) => ({
   params: { ...params.value, monster: toRefSegment(monster.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("monsters.title") },
@@ -338,7 +340,7 @@ const importMenu = useImportMenu("monsters");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('monsters.caption')"
       :loading="monsters.isPending.value"
     >
@@ -350,7 +352,7 @@ const importMenu = useImportMenu("monsters");
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}

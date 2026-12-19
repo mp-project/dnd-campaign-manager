@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own subclasses in the editor drawer, opened from the
- * class dialog (`…/:class/unterklassen/neu`, `…/:class/unterklassen/:subclass/bearbeiten`), back
- * to the class dialog afterwards. Sections:
+ * Creating and changing one of the campaign's own subclasses in the content window, opened from the
+ * overview of its class (`…/:class/unterklassen/neu`, `…/:class/unterklassen/:subclass/bearbeiten`).
+ * Sections:
  * basics, the cover picture, the table's own columns, features by level, choices, spellcasting
  * (only for a class that doesn't cast itself), granted spells, description and links. Levels run
  * from the class's subclass level to its highest level.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -109,7 +109,9 @@ const sections = computed(() => [...((
     description: t(`classes.subclasses.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 /** Back to the class dialog. */
-const back = computed(() => ({
+const list = computed(() => ({ name: "campaign-classes", params: { campaign: route.params.campaign }, query: route.query }));
+/** The class the subclass belongs to: the window's first tab. */
+const overview = computed(() => ({
   name: "campaign-classes-class",
   params: { campaign: route.params.campaign, class: route.params.class },
   query: route.query,
@@ -119,7 +121,9 @@ async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("classes.subclasses.toast.saved", { name: stored.name }));
-    await router.push(back.value);
+    if (!subclassId.value) {
+      await router.replace({ name: "campaign-classes-subclass-edit", params: { ...route.params, subclass: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(SUBCLASS_FIELD_SECTIONS) as SubclassErrorField[]).find((field) => editing.errors[field]);
@@ -133,12 +137,15 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="subclassId ? t('classes.subclasses.editor.titleEdit') : t('classes.subclasses.editor.titleNew', { name: base?.name ?? '' })"
+    window
+    :view-to="overview"
+    :view-label="base?.name"
+    :title="subclassId ? (item?.name ?? t('classes.subclasses.editor.titleEdit')) : t('classes.subclasses.editor.titleNew', { name: base?.name ?? '' })"
     :sections="sections"
     :status="item?.status"
     icon="nav-klassen"
     :save-label="t('classes.subclasses.editor.save')"
-    :close-to="back"
+    :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
     :ready="!campaign?.readOnly && !loading && !failed"

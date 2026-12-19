@@ -68,6 +68,7 @@ async function open(view: "FULL" | "PLAYER") {
   server.answers[`GET ${base}`] = { status: 200, body: fireball(view) };
   server.answers[`GET ${base}/lists`] = { status: 200, body: { lists: [{ id: LIST, assetId: LIST, name: "Magier", code: "wizard", membership: "ENTRY" }] } };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  document.body.innerHTML = '<div id="overlay-host"></div>';
   await mountWithApp(SpellDialog, {
     props: { modelValue: true, campaignId: CAMPAIGN, spellId: SPELL },
     global: { plugins: [[VueQueryPlugin, { queryClient }]] },

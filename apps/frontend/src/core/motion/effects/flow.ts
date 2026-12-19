@@ -4,7 +4,7 @@ import { fold } from "./fold";
 import { captureList, count, dropLetters, reflow, shimmer } from "./lists";
 import { moveMarker } from "./marker";
 import { watchOrigin } from "./origin";
-import { enter, leave } from "./presence";
+import { arrive, enter, giveWay, leave } from "./presence";
 
 /**
  * The flow style ("Fluss"): things keep their identity and move from where they were. Every effect
@@ -15,6 +15,8 @@ export function createFlowEngine() {
   return {
     enter,
     leave,
+    giveWay,
+    arrive,
     page,
     publicPage,
     tab,

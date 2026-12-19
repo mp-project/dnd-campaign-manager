@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
- * The list's dialog of one item: its body (`ItemContent`, also shown in peeks and pinned windows)
- * with "Bearbeiten" for those who may change it, and pinning it as a window (the dialog closes).
+ * The list's window of one item: its body (`ItemContent`, also shown in peeks and pinned windows)
+ * with the editor as second tab for those who may change it, and pinning it as a window (the window closes).
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import ModalDialog from "@/components/content/ModalDialog.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
@@ -23,7 +22,7 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   itemId: string;
-  /** Where the editor is, for those who may change it; without it no edit button. */
+  /** Where the editor is, for those who may change it; without it no edit tab. */
   editTo?: RouteLocationRaw;
 }>();
 
@@ -35,10 +34,11 @@ provideContentChain(() => item.value?.assetId);
 </script>
 
 <template>
-  <ModalDialog
+  <ContentWindow
     v-model="open"
     :title="item?.name ?? t('items.dialog.title')"
-    width="720px"
+    icon="nav-gegenstaende"
+    :edit-to="!item || item.view === 'FULL' ? editTo : undefined"
   >
     <template
       v-if="item"
@@ -68,18 +68,5 @@ provideContentChain(() => item.value?.assetId);
       :campaign-id="campaignId"
       :asset-id="item.assetId"
     />
-    <template #footer>
-      <BaseButton
-        v-if="editTo && item?.view === 'FULL'"
-        icon="aktion-bearbeiten"
-        :to="editTo"
-      >
-        {{ t("items.editor.edit") }}
-      </BaseButton>
-      <span v-else />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
-    </template>
-  </ModalDialog>
+  </ContentWindow>
 </template>

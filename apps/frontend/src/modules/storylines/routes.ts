@@ -1,19 +1,14 @@
 import { toRefSegment } from "@dnd/contracts";
-import type { LocationQuery, RouteLocationRaw } from "vue-router";
+import type { LocationQuery, RouteLocationNamedRaw } from "vue-router";
 
 /**
- * Where the storylines' dialogs and editors lead. An editor opened from the list's menu carries
- * `zurueck=liste` and closes back to the list; opened from a dialog it closes back to that dialog.
- * The list's own filters travel along in the query.
+ * Where the storylines' overviews and editors lead. The list's own filters travel along in the query.
  */
-const BACK_TO_LIST = "liste";
 
-/** The list's query without the editor's way back and act. */
+/** The list's query without the act a new scene goes into. */
 function listQueryOf(query: LocationQuery): LocationQuery {
-  return Object.fromEntries(Object.entries(query).filter(([key]) => key !== "zurueck" && key !== "akt"));
+  return Object.fromEntries(Object.entries(query).filter(([key]) => key !== "akt"));
 }
-
-export const backsToList = (query: LocationQuery) => query.zurueck === BACK_TO_LIST;
 
 /** The canvas page a route belongs to (its own page or a scene editor over it), else null. */
 export function canvasPageOf(name: unknown): "campaign-storylines-board" | "campaign-storylines-focus" | null {
@@ -26,47 +21,46 @@ export function canvasPageOf(name: unknown): "campaign-storylines-board" | "camp
 export function storylinesRoutes(campaign: string, query: LocationQuery) {
   const params = { campaign };
   const listQuery = listQueryOf(query);
-  const editorQuery = (fromList: boolean) => (fromList ? { ...listQuery, zurueck: BACK_TO_LIST } : listQuery);
   return {
-    list: (): RouteLocationRaw => ({ name: "campaign-storylines", params, query: listQuery }),
-    storyline: (storylineId: string): RouteLocationRaw => ({
+    list: (): RouteLocationNamedRaw => ({ name: "campaign-storylines", params, query: listQuery }),
+    storyline: (storylineId: string): RouteLocationNamedRaw => ({
       name: "campaign-storylines-storyline",
       params: { ...params, storyline: toRefSegment(storylineId) },
       query: listQuery,
     }),
-    section: (storylineId: string, sectionId: string): RouteLocationRaw => ({
+    section: (storylineId: string, sectionId: string): RouteLocationNamedRaw => ({
       name: "campaign-storylines-section",
       params: { ...params, storyline: toRefSegment(storylineId), section: toRefSegment(sectionId) },
       query: listQuery,
     }),
     /** The storyline's canvas: the whole board, or `act` in focus. */
-    board: (storylineId: string): RouteLocationRaw => ({
+    board: (storylineId: string): RouteLocationNamedRaw => ({
       name: "campaign-storylines-board",
       params: { ...params, storyline: toRefSegment(storylineId) },
     }),
-    focus: (storylineId: string, act?: string): RouteLocationRaw => ({
+    focus: (storylineId: string, act?: string): RouteLocationNamedRaw => ({
       name: "campaign-storylines-focus",
       params: { ...params, storyline: toRefSegment(storylineId) },
       query: act ? { akt: act } : {},
     }),
-    newStoryline: (): RouteLocationRaw => ({ name: "campaign-storylines-new", params, query: editorQuery(true) }),
-    editStoryline: (storylineId: string, fromList = false): RouteLocationRaw => ({
+    newStoryline: (): RouteLocationNamedRaw => ({ name: "campaign-storylines-new", params, query: listQuery }),
+    editStoryline: (storylineId: string): RouteLocationNamedRaw => ({
       name: "campaign-storylines-edit",
       params: { ...params, storyline: toRefSegment(storylineId) },
-      query: editorQuery(fromList),
+      query: listQuery,
     }),
     /** A new scene; `act` puts it into that act. */
-    newSection: (storylineId: string, options: { act?: string; fromList?: boolean } = {}): RouteLocationRaw => ({
+    newSection: (storylineId: string, options: { act?: string } = {}): RouteLocationNamedRaw => ({
       name: "campaign-storylines-section-new",
       params: { ...params, storyline: toRefSegment(storylineId) },
-      query: { ...editorQuery(!!options.fromList), ...(options.act ? { akt: options.act } : {}) },
+      query: { ...listQuery, ...(options.act ? { akt: options.act } : {}) },
     }),
     /** A scene editor over the canvas page `page`; `act` puts a new scene into that act. */
     canvasSection: (
       page: "campaign-storylines-board" | "campaign-storylines-focus",
       storylineId: string,
       options: { sectionId?: string; act?: string | null; focusAct?: string | null } = {},
-    ): RouteLocationRaw => ({
+    ): RouteLocationNamedRaw => ({
       name: `${page}-section-${options.sectionId ? "edit" : "new"}`,
       params: {
         ...params,
@@ -78,10 +72,10 @@ export function storylinesRoutes(campaign: string, query: LocationQuery) {
         ...(options.act && !options.sectionId ? { neuIn: options.act } : {}),
       },
     }),
-    editSection: (storylineId: string, sectionId: string, fromList = false): RouteLocationRaw => ({
+    editSection: (storylineId: string, sectionId: string): RouteLocationNamedRaw => ({
       name: "campaign-storylines-section-edit",
       params: { ...params, storyline: toRefSegment(storylineId), section: toRefSegment(sectionId) },
-      query: editorQuery(fromList),
+      query: listQuery,
     }),
   };
 }

@@ -9,17 +9,21 @@
  * - `origin`: what it comes out of (a menu's trigger). Dialogs take the last click by themselves.
  * - `farewell`: it also moves out when the whole component goes with its route. Vue removes such an
  *   element at once, so it is put back for that moment, inert and hidden from screen readers.
+ * - `exchange`: asked when it goes with its route: whether another one takes its place in the same
+ *   moment, and how. Then it gives way above the new one instead of moving out.
  */
 import { computed, getCurrentInstance, onBeforeUnmount, onUnmounted } from "vue";
 
 import { useFlow } from "./effects";
 import { PLAIN_CLASS, type PresenceEffect } from "./effects/plain";
+import type { WindowExchange } from "@/core/ui/contentWindow";
 
 const props = defineProps<{
   effect: PresenceEffect;
   appear?: boolean | "flow";
   origin?: HTMLElement | null;
   farewell?: boolean;
+  exchange?: () => WindowExchange | null;
 }>();
 defineSlots<{ default(): unknown }>();
 
@@ -64,7 +68,9 @@ onBeforeUnmount(() => {
     element.setAttribute("aria-hidden", "true");
     parent.insertBefore(element, next?.parentNode === parent ? next : null);
     for (const { box, top } of scrolled) box.scrollTop = top;
-    engine.leave(props.effect, element, {}, () => element.remove());
+    const exchange = props.exchange?.();
+    if (exchange) engine.giveWay(element, exchange, () => element.remove());
+    else engine.leave(props.effect, element, {}, () => element.remove());
   };
 });
 onUnmounted(() => goodbye?.());

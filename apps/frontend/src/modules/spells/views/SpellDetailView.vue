@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/zauber/:spell`: the spell dialog over the list. Closing goes back to the list with its
+ * `…/zauber/:spell`: the spell window beside the list. Closing goes back to the list with its
  * filters, so a link to a spell can be shared and the browser's back button closes it.
  */
 import { parseRefSegment } from "@dnd/contracts";

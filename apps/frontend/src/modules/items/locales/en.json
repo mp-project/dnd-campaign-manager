@@ -178,7 +178,6 @@
     "titleNew": "Create item",
     "titleEdit": "Edit item",
     "save": "Save item",
-    "edit": "Open in editor",
     "sections": {
       "basics": "Basics",
       "basicsHint": "Name, kind, cost and weight.",

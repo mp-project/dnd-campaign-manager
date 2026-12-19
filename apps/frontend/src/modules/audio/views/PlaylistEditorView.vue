@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Creating and changing a playlist in the editor drawer (child routes of the playlists tab:
+ * Creating and changing a playlist in the content window (child routes of the playlists tab:
  * `…/musik/neu`, `…/musik/:playlist/bearbeiten`). Sections: basics, tracks (saved at once, so only
  * once the playlist exists: a new playlist opens its editor at the tracks after saving), links and
  * history. `?abschnitt=titel` opens the tracks.
@@ -73,7 +73,6 @@ async function save(): Promise<void> {
       });
       return;
     }
-    await router.push(back.value);
     return;
   }
   if (editing.errors.name || editing.errors.summary) {
@@ -86,7 +85,8 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="playlistId ? t('audio.editor.playlistEdit') : t('audio.editor.playlistNew')"
+    window
+    :title="playlistId ? (playlist?.name ?? t('audio.editor.playlistEdit')) : t('audio.editor.playlistNew')"
     :sections="sections"
     :status="playlist?.status"
     icon="ui-music"

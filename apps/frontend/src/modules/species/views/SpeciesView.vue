@@ -4,7 +4,7 @@
  * copies too). Game master and editors (`/k/<campaign>/kompendium/spezies`) see every one with its
  * release and status, release species to players, copy any species with its variants into a new
  * draft and archive/restore them. Players (`…/spiel/kompendium/spezies`) see the player view
- * of what they may read. A row opens the species dialog (`…/:species`). Search and filters ask the
+ * of what they may read. A row opens the species window (`…/:species`). Search and filters ask the
  * server; ordered by code. The page is called by the edition's term (2014 "Volk").
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -29,6 +29,7 @@ import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { usePinAction } from "@/core/content/pinAction";
@@ -137,6 +138,7 @@ const editRoute = (species: { id: string }) => ({
   params: { ...params.value, species: toRefSegment(species.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: title.value },
@@ -295,7 +297,7 @@ const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("al
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('species.caption')"
       :loading="speciesList.isPending.value"
     >
@@ -320,7 +322,7 @@ const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("al
           </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
@@ -392,7 +394,7 @@ const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("al
           </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}

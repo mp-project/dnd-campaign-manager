@@ -14,11 +14,12 @@
  *   table's shape (same rule as `SkeletonSwitch`), the header stays.
  * - `rowTo(row)` makes the row clickable as a shortcut; keep a real link in the row (e.g. the
  *   name) for the keyboard. Clicks on buttons, links and fields inside stay theirs.
+ * - The entry whose route is open (the content window beside the list) is marked.
  * - `selectable` instead: a click on the row emits `select` (a preview beside the table shows it),
  *   `selectedId` marks the chosen row; the row's own link or button opens it for the keyboard.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { type RouteLocationRaw, useRouter } from "vue-router";
+import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
@@ -54,6 +55,7 @@ defineSlots<
   }
 >();
 const { t } = useAppI18n();
+const route = useRoute();
 const router = useRouter();
 const phase = useSkeletonPhase(() => !!props.loading);
 const placeholders = ref<HTMLElement>();
@@ -101,6 +103,9 @@ useListMotion({ containers: [table, records], selector: "[data-motion-rows] > *"
 function valueOf(row: Row, key: string): unknown {
   return (row as Record<string, unknown>)[key];
 }
+
+/** Whether the content window shows this row. */
+const isOpen = (row: Row) => !!props.rowTo && router.resolve(props.rowTo(row)).path === route.path;
 
 function open(row: Row, event: MouseEvent): void {
   if ((event.target as HTMLElement).closest("button, a, input, select, textarea, label")) return;
@@ -247,7 +252,8 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
             <tr
               v-for="row in rows"
               :key="row.id"
-              :class="[(rowTo || selectable) && 'cursor-pointer', selectable && row.id === selectedId && '!bg-parchment-sunk']"
+              :class="[(rowTo || selectable) && 'cursor-pointer', selectable && row.id === selectedId && '!bg-parchment-sunk', isOpen(row) && 'row-open']"
+              :aria-current="isOpen(row) || undefined"
               :aria-selected="selectable ? row.id === selectedId : undefined"
               @click="open(row, $event)"
             >
@@ -289,7 +295,8 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
             v-for="row in rows"
             :key="row.id"
             class="border-b border-line px-4 py-3.5"
-            :class="rowTo && 'cursor-pointer active:bg-parchment-sunk'"
+            :class="[rowTo && 'cursor-pointer active:bg-parchment-sunk', isOpen(row) && 'row-open']"
+            :aria-current="isOpen(row) || undefined"
             @click="open(row, $event)"
           >
             <div class="flex items-start gap-2">
@@ -334,3 +341,15 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
     </template>
   </div>
 </template>
+
+<style scoped>
+/* The row the content window shows. */
+.row-open,
+.row-open > td {
+  background: var(--color-parchment-sunk);
+}
+li.row-open,
+tr.row-open > td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-primary);
+}
+</style>

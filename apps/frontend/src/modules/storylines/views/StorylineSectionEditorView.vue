@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Creating and changing a scene in the editor drawer (child route of the list:
+ * Creating and changing a scene in the content window (child route of the list:
  * `…/:storyline/szenen/neu?akt=<act>`, `…/:storyline/szenen/:section/bearbeiten`, and the same over the
  * canvas below `…/board` and `…/fokus`, `neuIn=<act>` naming a new scene's act there). Sections:
  * basics (kind, act, place), outcomes, effects, steps, texts, variants, picture, links and history. A new storyline's first
- * scene starts as its start. Saving opens the scene's dialog (over the canvas: back to it, the scene
+ * scene starts as its start. Saving keeps the editor open (over the canvas: back to it, the scene
  * selected), closing goes back where it was opened
  * from; the ways between scenes are edited at the storyline.
  */
@@ -38,7 +38,7 @@ import SectionEffectsField from "../components/SectionEffectsField.vue";
 import SectionStepsField from "../components/SectionStepsField.vue";
 import SectionVariantsField from "../components/SectionVariantsField.vue";
 import { storylineQuery, editableStorylineSectionQuery } from "../queries";
-import { backsToList, canvasPageOf, storylinesRoutes } from "../routes";
+import { canvasPageOf, storylinesRoutes } from "../routes";
 import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
 
 type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants" | "music" | "links" | "history";
@@ -110,9 +110,10 @@ const canvasBack = computed(() => {
   const akt = typeof route.query.akt === "string" ? route.query.akt : null;
   return { name: canvasPage.value, params: { campaign: route.params.campaign, storyline: route.params.storyline }, query: akt ? { akt } : {} };
 });
-const back = computed(() => {
-  if (canvasBack.value) return canvasBack.value;
-  if (backsToList(route.query) || !storylineId.value) return routes.value.list();
+const back = computed(() => canvasBack.value ?? routes.value.list());
+/** The scene itself, for a new one the storyline it goes into. */
+const overview = computed(() => {
+  if (canvasBack.value || !storylineId.value) return undefined;
   return sectionId.value ? routes.value.section(storylineId.value, sectionId.value) : routes.value.storyline(storylineId.value);
 });
 
@@ -125,7 +126,7 @@ async function save(): Promise<void> {
       await router.push({ ...canvasBack.value, state: { canvasSelect: stored.id } });
       return;
     }
-    await router.push(sectionId.value || !storylineId.value ? back.value : routes.value.section(storylineId.value, stored.id));
+    if (!sectionId.value && storylineId.value) await router.replace(routes.value.editSection(storylineId.value, stored.id));
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -144,7 +145,10 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
 <template>
   <EditorDrawer
     v-model="current"
-    :title="sectionId ? t('storylines.editor.sceneTitleEdit') : t('storylines.editor.sceneTitleNew')"
+    :window="!canvasBack"
+    :view-to="overview"
+    :view-label="sectionId ? undefined : storyline?.name"
+    :title="sectionId ? (section?.name ?? t('storylines.editor.sceneTitleEdit')) : t('storylines.editor.sceneTitleNew')"
     :sections="sections"
     :status="section?.status"
     icon="nav-storylines"

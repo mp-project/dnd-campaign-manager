@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own feats in the editor drawer (child route of the
- * list: `…/neu`, `…/:feat/bearbeiten`), back to the list afterwards. Sections: basics (with how
+ * Creating and changing one of the campaign's own feats in the content window (child route of the
+ * list: `…/neu`, `…/:feat/bearbeiten`). Sections: basics (with how
  * often it may be taken), the cover picture (saved at once, once the feat exists), prerequisites,
  * choices, granted features (parameters fixed, from the character or from a choice), description
  * and links.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -74,12 +74,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("feats.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("feats.editor.sectionsNav.linksHint") },
 ]), historySection.value]);
 const list = computed(() => ({ name: "campaign-feats", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (featId.value ? { name: "campaign-feats-feat", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("feats.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!featId.value) {
+      await router.replace({ name: "campaign-feats-edit", params: { ...route.params, feat: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -94,7 +97,9 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="featId ? t('feats.editor.titleEdit') : t('feats.editor.titleNew')"
+    window
+    :title="featId ? (feat?.name ?? t('feats.editor.titleEdit')) : t('feats.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="feat?.status"
     icon="nav-talente"

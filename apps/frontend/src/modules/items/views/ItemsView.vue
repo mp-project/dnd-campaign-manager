@@ -4,7 +4,7 @@
  * too). Game master and editors (`/k/<campaign>/kompendium/gegenstaende`) see every one with its
  * release and status, release items to players, copy any item into a new draft and archive/restore
  * them. Players (`…/spiel/kompendium/gegenstaende`) see the player view of what they may
- * read. A row opens the item dialog (`…/:item`). Search and filters ask the server.
+ * read. A row opens the item window (`…/:item`). Search and filters ask the server.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -34,6 +34,7 @@ import { assetCoversQuery } from "@/modules/media/queries";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -144,6 +145,7 @@ const editRoute = (item: { id: string }) => ({
   params: { ...params.value, item: toRefSegment(item.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("items.title") },
@@ -310,7 +312,7 @@ const importMenu = useImportMenu("items");
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="library ? t('items.libraryCaption') : t('items.caption')"
       :loading="items.isPending.value"
     >
@@ -336,7 +338,7 @@ const importMenu = useImportMenu("items");
           </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
@@ -454,7 +456,7 @@ const importMenu = useImportMenu("items");
           </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}

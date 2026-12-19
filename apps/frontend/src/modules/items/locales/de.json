@@ -178,7 +178,6 @@
     "titleNew": "Gegenstand erstellen",
     "titleEdit": "Gegenstand bearbeiten",
     "save": "Gegenstand speichern",
-    "edit": "Im Editor öffnen",
     "sections": {
       "basics": "Grunddaten",
       "basicsHint": "Name, Art, Preis und Gewicht.",

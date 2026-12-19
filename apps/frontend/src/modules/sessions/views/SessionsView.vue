@@ -30,6 +30,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -96,6 +97,7 @@ const editRoute = (session: { id: string }) => ({
   name: "campaign-sessions-edit",
   params: { ...params.value, session: toRefSegment(session.id) },
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("sessions.title") },
@@ -181,7 +183,7 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
                 </Badge>
               </div>
               <RouterLink
-                :to="viewRoute(session)"
+                :to="entryRoute(session)"
                 class="font-heading text-[1.25rem] font-bold text-heading hover:underline"
               >
                 {{ session.name }}
@@ -264,7 +266,7 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
             <!-- Phones: the text below label and badges across the whole row, else it is squeezed between them. -->
             <div class="order-last min-w-0 basis-full md:order-none md:basis-auto md:flex-1">
               <RouterLink
-                :to="viewRoute(session)"
+                :to="entryRoute(session)"
                 class="font-bold text-heading hover:underline"
               >
                 {{ session.name }}

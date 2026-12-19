@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing a person in the editor drawer (child route of the list: `…/personen/neu`,
- * `…/personen/:npc/bearbeiten`), back to the list afterwards. Sections: basics, who sees it (its
+ * Creating and changing a person in the content window (child route of the list: `…/personen/neu`,
+ * `…/personen/:npc/bearbeiten`). Sections: basics, who sees it (its
  * share), attitude and whereabouts, presentation, the stat block (its base values, skills and
  * senses, traits and actions: the last two only while it is on), relationships, factions, secret and
  * notes, portrait, links and history (relationships, factions and the last three once the person exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -133,6 +133,7 @@ const sections = computed(() => [
   historySection.value,
 ].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-npcs", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (npcId.value ? { name: "campaign-npcs-npc", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -141,7 +142,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("npcs.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!npcId.value) {
+      await router.replace({ name: "campaign-npcs-edit", params: { ...route.params, npc: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(NPC_FIELD_SECTIONS) as NpcErrorField[]).find((field) => editing.errors[field]);
@@ -159,7 +162,9 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
 <template>
   <EditorDrawer
     v-model="section"
-    :title="npcId ? t('npcs.editor.titleEdit') : t('npcs.editor.titleNew')"
+    window
+    :title="npcId ? (npc?.name ?? t('npcs.editor.titleEdit')) : t('npcs.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="npc?.status"
     icon="nav-personen"

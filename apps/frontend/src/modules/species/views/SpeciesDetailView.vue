@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/spezies/:species`: the species dialog over the list. Closing goes back to the list with its
+ * `…/spezies/:species`: the species window beside the list. Closing goes back to the list with its
  * filters, so a link to a species can be shared and the browser's back button closes it.
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";

@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type QuestListItem = ApiData<"listQuests">["data"][number];
@@ -21,8 +21,8 @@ export function listQuests(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/quests", { params: { path: { campaignId }, query } }));
 }
 
-export function getQuest(campaignId: string, questId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/quests/{questId}", { params: { path: { campaignId, questId } } }));
+export function getQuest(campaignId: string, questId: string, client = api) {
+  return unwrap(client.GET("/api/v1/campaigns/{campaignId}/quests/{questId}", { params: { path: { campaignId, questId } } }));
 }
 
 /** Archives a quest; it can be restored. */
@@ -49,7 +49,7 @@ export function createQuest(campaignId: string, body: CreateQuestBody) {
 
 /** The full view of a quest for the editor (game master and editors); null otherwise. */
 export async function getFullQuest(campaignId: string, questId: string): Promise<FullQuest | null> {
-  const quest = await getQuest(campaignId, questId);
+  const quest = await getQuest(campaignId, questId, originalApi);
   return quest.view === "FULL" ? quest : null;
 }
 

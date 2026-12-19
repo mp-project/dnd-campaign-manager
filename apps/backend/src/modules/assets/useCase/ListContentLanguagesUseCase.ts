@@ -1,3 +1,4 @@
+import { shownLanguage } from "#core/content/shownLanguage";
 import type { RequestContext } from "#core/http/requestContext";
 import type { ResponseContentLanguagesDto } from "#src/modules/assets/domain/dto/AssetLicenseDto";
 import type { AssetsService } from "#src/modules/assets/service/AssetsService";
@@ -9,6 +10,6 @@ export class ListContentLanguagesUseCase {
   async execute(context: RequestContext, campaignId: string): Promise<ResponseContentLanguagesDto> {
     const access = await this.assetsService.access(context, campaignId);
 
-    return { languages: await this.assetsService.listLanguages(access) };
+    return { languages: await this.assetsService.listLanguages(access), shown: shownLanguage() };
   }
 }

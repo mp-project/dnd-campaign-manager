@@ -20,7 +20,7 @@ import {
   updateSound,
   type UpdateSoundBody,
 } from "./api";
-import { playlistQuery, soundQuery } from "./queries";
+import { editablePlaylistQuery, editableSoundQuery } from "./queries";
 
 const NAME_MAX = 200;
 const SUMMARY_MAX = 500;
@@ -205,7 +205,7 @@ export function usePlaylistEditing(options: { campaignId: Ref<string | null>; pl
     blank: blankPlaylistForm,
     create: (campaignId, body) => createPlaylist(campaignId, body as CreatePlaylistBody),
     update: (campaignId, id, body) => updatePlaylist(campaignId, id, body as UpdatePlaylistBody) as Promise<FullPlaylist>,
-    queryKeyOf: (campaignId, id) => playlistQuery(campaignId, id).queryKey,
+    queryKeyOf: (campaignId, id) => editablePlaylistQuery(campaignId, id).queryKey,
   });
 }
 
@@ -218,6 +218,6 @@ export function useSoundEditing(options: { campaignId: Ref<string | null>; sound
     blank: () => blankSoundForm(options.kind()),
     create: (campaignId, body) => createSound(campaignId, body as CreateSoundBody),
     update: (campaignId, id, body) => updateSound(campaignId, id, body as UpdateSoundBody) as Promise<FullSound>,
-    queryKeyOf: (campaignId, id) => soundQuery(campaignId, id).queryKey,
+    queryKeyOf: (campaignId, id) => editableSoundQuery(campaignId, id).queryKey,
   });
 }

@@ -30,7 +30,7 @@ import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
 import { assetCoversQuery } from "@/modules/media/queries";
 
-import { type FullQuest, type QuestItemRole, updateQuest } from "../api";
+import { type FullQuest, type QuestItemRole, updateQuest, getFullQuest } from "../api";
 import { useQuestFormat } from "../format";
 import { QUEST_ITEM_ROLES, QUEST_STATE_LOOK, QUEST_TYPE_TONE, refOf } from "../model";
 import { questQuery } from "../queries";
@@ -100,14 +100,19 @@ const hasReward = computed(() => {
   return !!rewards.experience || rewards.coins.length > 0 || rewardItems.value.length > 0 || !!rewards.other || (full.value?.rewards.reputation.length ?? 0) > 0;
 });
 
-/** Ticking a goal off sends the goals with both versions; somebody else's change of the goals meanwhile is a 412. */
+/**
+ * Ticking a goal off sends the goals with both versions; somebody else's change of the goals meanwhile
+ * is a 412. The goals sent are the original ones: the page may show a translation.
+ */
 const goalMutation = useMutation({
-  mutationFn: ({ quest: current, key }: { quest: FullQuest; key: string }) =>
-    updateQuest(props.campaignId, current.id, {
-      goals: current.goals.map((goal) => (goal.key === key ? { ...goal, done: !goal.done } : goal)),
+  mutationFn: async ({ quest: current, key }: { quest: FullQuest; key: string }) => {
+    const original = await getFullQuest(props.campaignId, current.id);
+    return updateQuest(props.campaignId, current.id, {
+      goals: (original ?? current).goals.map((goal) => (goal.key === key ? { ...goal, done: !goal.done } : goal)),
       expectedVersion: current.version,
       expectedAssetVersion: current.assetVersion,
-    }),
+    });
+  },
   onError: (error) => toast.show(errorText(error), { tone: "danger" }),
   onSettled: () => queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "quests") }),
 });

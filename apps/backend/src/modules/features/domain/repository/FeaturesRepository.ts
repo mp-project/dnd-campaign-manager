@@ -5,7 +5,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import type { FeatureType } from "#src/modules/features/domain/dto/BaseFeatureDto";
 import { features } from "#src/modules/features/domain/entities/FeaturesTable";
 
@@ -79,14 +79,14 @@ export class FeaturesRepository {
           filter.assetId ? eq(features.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(features.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, features.code, features.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), features.id),
         ),
       )
-      .orderBy(asc(features.code), asc(features.id))
+      .orderBy(asc(shownTitle()), asc(features.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -109,9 +109,12 @@ export class FeaturesRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ feature: features, asset: assets })
-      .from(features)
-      .innerJoin(assets, and(eq(assets.id, features.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ feature: features, asset: assets })
+        .from(features)
+        .innerJoin(assets, and(eq(assets.id, features.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

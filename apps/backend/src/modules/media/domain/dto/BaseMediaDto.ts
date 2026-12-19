@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContentLanguageSchema } from "#core/content/language";
 import { isoDateTimeDto, uuidDto } from "#core/http/dto";
 import {
   ASSET_MEDIA_ROLES,
@@ -49,6 +50,15 @@ export const MediaUploadBaseSchema = MediaFileBaseSchema.pick({
 });
 
 /** All fields of an assignment; request and response DTOs derive from it via `pick`. */
+const AssetMediaTranslationsSchema = z.partialRecord(
+  ContentLanguageSchema,
+  z.strictObject({
+    title: z.string().trim().min(1).max(200).optional(),
+    caption: z.string().trim().min(1).max(5000).optional(),
+    altText: z.string().trim().min(1).max(500).optional(),
+  }),
+);
+
 export const AssetMediaBaseSchema = z.strictObject({
   id: uuidDto,
   campaignId: uuidDto,
@@ -58,6 +68,10 @@ export const AssetMediaBaseSchema = z.strictObject({
   title: MediaFileBaseSchema.shape.title,
   caption: z.string().trim().min(1).max(5000).nullable(),
   altText: MediaFileBaseSchema.shape.altText,
+  /** Shown only in this language, in place of the role's shared files; `null` for every language. */
+  language: ContentLanguageSchema.nullable(),
+  /** Its texts in other languages, for a file every language shares. */
+  translations: AssetMediaTranslationsSchema,
   visibility: z.enum(ASSET_MEDIA_VISIBILITIES),
   isPrimary: z.boolean(),
   displayOrder: z.number().int().min(0).max(1_000_000),

@@ -1,3 +1,4 @@
+import { FEAT_TEXTS } from "#src/modules/feats/domain/texts";
 import type { FastifyInstance } from "fastify";
 import { registerFeatImport } from "#src/modules/feats/imports/featImport";
 
@@ -122,6 +123,7 @@ async function registerFeatsModule(app: FastifyInstance, container: AppContainer
   assetsService.registerContentType({
     assetType: "FEAT",
     kind: "RULE",
+    texts: FEAT_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: FEAT_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

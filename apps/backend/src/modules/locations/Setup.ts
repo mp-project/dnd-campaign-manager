@@ -1,3 +1,4 @@
+import { LOCATION_TEXTS } from "#src/modules/locations/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import { registerMapParts } from "#src/modules/locations/imports/mapParts";
@@ -99,6 +100,7 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   assetsService.registerContentType({
     assetType: "LOCATION",
     kind: "STORY",
+    texts: LOCATION_TEXTS,
     playerView: {
       schema: LocationPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),

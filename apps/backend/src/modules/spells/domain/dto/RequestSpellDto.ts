@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { contentLanguageQueryDto } from "#core/content/language";
 import { booleanQueryDto, enumListQueryDto, paginationDto, uuidDto, valueListQueryDto } from "#core/http/dto";
 import { EFFECT_PAYLOAD_TYPES } from "#core/rules/contracts";
 import { AssetBaseSchema } from "#src/modules/assets/index";
@@ -27,7 +26,6 @@ const LIST_FILTER_MAX = 20;
 const listFilterShape = SpellBaseSchema.pick({ status: true })
   .partial()
   .extend({
-    language: contentLanguageQueryDto,
     search: z.string().trim().min(1).max(200).optional(),
     /** The spell of this asset (opening a search hit). */
     assetId: uuidDto.optional(),
@@ -102,7 +100,6 @@ export const RequestCampaignSpellListParamsSchema = RequestCampaignParamsSchema.
 });
 
 const spellListFilterShape = {
-  language: contentLanguageQueryDto,
   search: z.string().trim().min(1).max(200).optional(),
   status: SpellBaseSchema.shape.status.optional(),
 };

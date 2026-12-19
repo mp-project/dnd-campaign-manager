@@ -693,74 +693,151 @@ describe("feats", () => {
     });
   });
 
-  it("lists and finds content in the asked language and content that names none, and copies keep their language", async () => {
-    const german = await createOk({ name: "Test Wachsam", code: "test-wachsam" });
-    const english = await createOk({ name: "Test Alert", code: "test-alert" });
-    const unstated = await createOk({ name: "Test Neutral", code: "test-neutral" });
-    const languageUrl = (item: FeatBody) => `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/language`;
-    const state = (as: TestActor, item: FeatBody, language: string | null) =>
-      inject(as, "PUT", languageUrl(item), { expectedVersion: item.assetVersion, language });
-
-    expect((await state(PLAYER, german, "de")).statusCode).toBeGreaterThanOrEqual(403);
-    expect((await state(GM, german, "fr")).statusCode).toBe(400);
-    await expectStatus(await state(GM, german, "de"), 200);
-    expect((await state(GM, german, "en")).statusCode).toBe(412);
-    expect(await expectStatus(await state(EDITOR, english, "en"), 200)).toMatchObject({ language: "en", license: null, editable: true });
-
-    const listed = async (query: string) =>
-      (await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", `${catalogUrl()}?search=Test&${query}`), 200)).data.map((item) => item.name).sort();
-    expect(await listed("language=de")).toEqual(["Test Neutral", "Test Wachsam"]);
-    expect(await listed("language=en")).toEqual(["Test Alert", "Test Neutral"]);
-    expect(await listed("language=de,en")).toHaveLength(3);
-    expect(await listed("")).toHaveLength(3);
-
-    const found = await expectStatus<{ items: { id: string }[] }>(
-      await inject(GM, "GET", `/api/v1/campaigns/${ID.campaign}/search?types=FEAT&q=Test&language=de`),
-      200,
-    );
-    expect(found.items.map((item) => item.id).sort()).toEqual([german.assetId, unstated.assetId].sort());
-
-    const copy = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${german.id}/fork`, {}), 201);
-    const [stored] = await db.select({ language: assets.language }).from(assets).where(eq(assets.id, copy.assetId));
-    expect(stored?.language).toBe("de");
-  });
-
-  it("links language versions of the same content, one per language, and shows each reader those they may read", async () => {
-    const german = await createOk({ name: "Test Wachsam", code: "test-wachsam" });
-    const english = await createOk({ name: "Test Alert", code: "test-alert" });
-    const second = await createOk({ name: "Test Wachsam 2", code: "test-wachsam-2" });
+  describe("in another language", () => {
     const url = (item: FeatBody, part: string) => `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/${part}`;
-    type Stated = { assetVersion: number; language: string | null; versions: { assetId: string; name: string; language: string }[] };
-    const read = async (as: TestActor, item: FeatBody) => expectStatus<Stated>(await inject(as, "GET", url(item, "license")), 200);
-    const link = async (as: TestActor, item: FeatBody, other: FeatBody | null) =>
-      inject(as, "PUT", url(item, "translation"), {
-        expectedVersion: (await read(GM, item)).assetVersion,
-        otherAssetId: other?.assetId ?? null,
+    const inLanguage = async <T>(as: TestActor, language: string | null, path: string): Promise<T> => {
+      const response = await session.injectAs(as, { method: "GET", url: path, ...(language ? { headers: { "x-content-language": language } } : {}) });
+
+      return expectStatus<T>(response, 200);
+    };
+    type Translation = {
+      originalLanguage: string | null;
+      version: number | null;
+      texts: { path: string; original: string; translation: string | null; within: string[] }[];
+    };
+    const read = (item: FeatBody, language = "en") => inLanguage<Translation>(GM, null, url(item, `translations/${language}`));
+    const translate = (as: TestActor, item: FeatBody, texts: Record<string, string>, expectedVersion: number | null = null, language = "en") =>
+      inject(as, "PUT", url(item, `translations/${language}`), { expectedVersion, texts });
+    const create = async () => {
+      const feat = await createOk({
+        name: "Test Wachsam",
+        code: "test-wachsam",
+        summary: "Immer auf der Hut",
+        description: "Du bist **schwer** zu überraschen.",
+        choices: [
+          {
+            key: "way",
+            label: "Weg",
+            choiceType: "CUSTOM",
+            minimumSelections: 1,
+            maximumSelections: 1,
+            options: [{ code: "a", label: "Ruhig" }, { code: "b", label: "Wild" }],
+            displayOrder: 0,
+          },
+        ],
       });
-    const languages = async (as: TestActor) =>
-      (await expectStatus<{ languages: string[] }>(await inject(as, "GET", `/api/v1/campaigns/${ID.campaign}/content-languages`), 200)).languages;
+      const state = async () => (await inLanguage<{ assetVersion: number }>(GM, null, url(feat, "license"))).assetVersion;
 
-    expect(await languages(GM)).toEqual([]);
-    expect((await link(GM, german, english)).statusCode).toBe(409);
-    for (const [item, language] of [[german, "de"], [english, "en"], [second, "de"]] as const) {
-      await expectStatus(await inject(GM, "PUT", url(item, "language"), { expectedVersion: item.assetVersion, language }), 200);
-    }
-    expect(await languages(GM)).toEqual(["de", "en"]);
-    expect(await languages(PLAYER)).toEqual([]);
+      await expectStatus(await inject(GM, "PUT", url(feat, "language"), { expectedVersion: await state(), language: "de" }), 200);
+      return feat;
+    };
+    const TEXTS = { title: "Test Alert", description: "You are **hard** to surprise.", "choices/key:way/options/code:b/label": "Feral" };
 
-    expect((await link(PLAYER, german, english)).statusCode).toBeGreaterThanOrEqual(403);
-    expect(await expectStatus<Stated>(await link(EDITOR, german, english), 200)).toMatchObject({
-      versions: [{ assetId: english.assetId, name: "Test Alert", language: "en" }],
+    it("shows the translated texts in the asked language and the original for everything else", async () => {
+      const feat = await create();
+
+      expect((await read(feat)).texts.map(({ path, original, translation }) => [path, original, translation])).toEqual([
+        ["title", "Test Wachsam", null],
+        ["summary", "Immer auf der Hut", null],
+        ["description", "Du bist **schwer** zu überraschen.", null],
+        ["choices/key:way/label", "Weg", null],
+        ["choices/key:way/options/code:a/label", "Ruhig", null],
+        ["choices/key:way/options/code:b/label", "Wild", null],
+      ]);
+      await expectStatus(await translate(EDITOR, feat, TEXTS), 200);
+
+      type Detail = Omit<FeatBody, "choices"> & { summary: string; choices: { options: { label: string }[] }[] };
+      const shown = await inLanguage<Detail>(GM, "en", `${catalogUrl()}/${feat.id}`);
+
+      expect(shown).toMatchObject({ name: "Test Alert", summary: "Immer auf der Hut", code: "test-wachsam", category: feat.category });
+      expect(shown.descriptionHtml).toContain("<strong>hard</strong>");
+      expect(shown.choices[0]?.options.map((option) => option.label)).toEqual(["Ruhig", "Feral"]);
+      expect((await inLanguage<FeatBody>(GM, "original", `${catalogUrl()}/${feat.id}`)).name).toBe("Test Wachsam");
+      expect((await inLanguage<FeatBody>(GM, null, `${catalogUrl()}/${feat.id}`)).name).toBe("Test Wachsam");
+      expect((await inLanguage<{ language: string; translations: string[] }>(GM, "en", url(feat, "license")))).toMatchObject({
+        language: "de",
+        translations: ["en"],
+      });
+      expect((await inLanguage<{ languages: string[] }>(GM, null, `/api/v1/campaigns/${ID.campaign}/content-languages`)).languages).toEqual(["de", "en"]);
     });
-    expect((await read(GM, english)).versions.map((version) => version.name)).toEqual(["Test Wachsam"]);
-    expect((await link(GM, second, english)).statusCode).toBe(409);
 
-    await db.update(assets).set({ releasedToPlayers: true }).where(eq(assets.id, english.assetId));
-    expect(await languages(PLAYER)).toEqual(["en"]);
-    expect((await read(PLAYER, english)).versions).toEqual([]);
+    it("finds, names and sorts content by its shown name and follows the campaign's language", async () => {
+      const feat = await create();
+      const other = await createOk({ name: "Test Bogen", code: "test-bogen" });
 
-    await expectStatus(await link(GM, german, null), 200);
-    expect((await read(GM, english)).versions).toEqual([]);
-    await expectStatus(await link(GM, second, english), 200);
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+      const listed = async (language: string | null, query = "search=Test") =>
+        (await inLanguage<{ data: FeatBody[] }>(GM, language, `${catalogUrl()}?${query}`)).data.map((item) => item.name);
+
+      expect(await listed("en")).toEqual(["Test Alert", "Test Bogen"]);
+      expect(await listed("de")).toEqual(["Test Bogen", "Test Wachsam"]);
+      expect(await listed("de", "search=Alert")).toEqual(["Test Wachsam"]);
+      const found = async (language: string) =>
+        (await inLanguage<{ items: { id: string; name: string }[] }>(GM, language, `/api/v1/campaigns/${ID.campaign}/search?types=FEAT&q=alert`)).items;
+
+      expect(await found("en")).toMatchObject([{ id: feat.assetId, name: "Test Alert" }]);
+      expect(await found("de")).toMatchObject([{ id: feat.assetId, name: "Test Wachsam" }]);
+
+      const first = await inLanguage<{ data: FeatBody[]; pageInfo: { nextCursor: string } }>(GM, "en", `${catalogUrl()}?search=Test&limit=1`);
+      expect(first.data.map((item) => item.name)).toEqual(["Test Alert"]);
+      expect(await listed("en", `search=Test&limit=1&cursor=${encodeURIComponent(first.pageInfo.nextCursor)}`)).toEqual([other.name]);
+
+      await expectStatus(
+        await inject(GM, "PATCH", `/api/v1/campaigns/${ID.campaign}/settings/content-filter`, { language: "en", expectedVersion: 0 }),
+        200,
+      );
+      expect(await listed(null)).toEqual(["Test Alert", "Test Bogen"]);
+    });
+
+    it("never writes translated texts into the original and keeps translations in copies", async () => {
+      const feat = await create();
+
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+      const changed = await session.injectAs(GM, {
+        method: "PATCH",
+        url: itemUrl(feat),
+        headers: { "x-content-language": "en" },
+        payload: { name: "Test Hellwach", expectedVersion: feat.version, expectedAssetVersion: feat.assetVersion },
+      });
+
+      const stays = (changed.json() as { summary: string }).summary;
+
+      expect([changed.statusCode, stays]).toEqual([200, "Immer auf der Hut"]);
+      const copy = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${feat.id}/fork`, {}), 201);
+
+      expect((await inLanguage<FeatBody>(GM, "en", `${catalogUrl()}/${copy.id}`)).name).toBe("Test Alert");
+      const [stored] = await db.select({ language: assets.language }).from(assets).where(eq(assets.id, copy.assetId));
+      expect(stored?.language).toBe("de");
+    });
+
+    it("takes translations only from whoever may edit, for texts the content has, and one change at a time", async () => {
+      const feat = await create();
+      const unstated = await createOk({ name: "Test Neutral", code: "test-neutral" });
+
+      await db.update(assets).set({ language: null }).where(eq(assets.id, unstated.assetId));
+      expect((await translate(PLAYER, feat, TEXTS)).statusCode).toBeGreaterThanOrEqual(403);
+      expect((await inject(PLAYER, "GET", url(feat, "translations/en"))).statusCode).toBeGreaterThanOrEqual(403);
+      expect((await translate(GM, unstated, { title: "Test" })).statusCode).toBe(409);
+      expect((await translate(GM, feat, { title: "Test" }, null, "de")).statusCode).toBe(409);
+      expect((await translate(GM, feat, { code: "other" })).statusCode).toBe(400);
+      expect((await translate(GM, feat, { title: "x".repeat(161) })).statusCode).toBe(400);
+
+      const first = await expectStatus<Translation>(await translate(GM, feat, TEXTS), 200);
+      expect((await translate(GM, feat, TEXTS)).statusCode).toBe(412);
+      const second = await expectStatus<Translation>(await translate(GM, feat, { title: "Test Watchful" }, first.version), 200);
+      expect(second.texts.filter((text) => text.translation).map((text) => text.path)).toEqual(["title"]);
+
+      expect((await expectStatus<Translation>(await translate(GM, feat, {}, second.version), 200)).version).toBeNull();
+      expect((await inLanguage<FeatBody>(GM, "en", `${catalogUrl()}/${feat.id}`)).name).toBe("Test Wachsam");
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+    });
+
+    it("shows players the translation of what they may read", async () => {
+      const feat = await create();
+
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+      await db.update(assets).set({ releasedToPlayers: true }).where(eq(assets.id, feat.assetId));
+      expect((await inLanguage<FeatBody>(PLAYER, "en", `${catalogUrl()}/${feat.id}`)).name).toBe("Test Alert");
+    });
   });
 });

@@ -123,8 +123,8 @@
   },
   "contentLanguage": {
     "title": "Content language",
-    "intro": "Lists and pickers first show only content in this language and content that states none. Where there is content in several languages, each person switches it there for themselves with the globe.",
-    "all": "All languages",
+    "intro": "Content shows in this language where it is translated, otherwise in the original. New content counts as written in it. Each person can switch what they see with the globe.",
+    "all": "The owner's language",
     "saved": "The content language is saved."
   },
   "units": {

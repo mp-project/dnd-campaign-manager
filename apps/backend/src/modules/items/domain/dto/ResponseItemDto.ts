@@ -610,7 +610,7 @@ export function toItemPageResponse(params: {
     data: params.data,
     limit: params.limit,
     nextCursor:
-      params.page.hasMore && last ? encodePaginationCursor({ sortValue: last.item.code, id: last.item.id }) : null,
+      params.page.hasMore && last ? encodePaginationCursor({ sortValue: last.asset.title, id: last.item.id }) : null,
   });
 }
 

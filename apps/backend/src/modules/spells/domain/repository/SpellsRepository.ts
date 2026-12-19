@@ -8,7 +8,7 @@ import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
 import type { EffectPayloadType } from "#core/rules/contracts";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import { spellLists, spells } from "#src/modules/spells/domain/entities/SpellsTable";
 
 export type SpellRow = typeof spells.$inferSelect;
@@ -48,9 +48,9 @@ type SpellListFilter = {
 
 const jsonArray = (values: readonly unknown[]) => sql`${JSON.stringify(values)}::jsonb`;
 
-/** Cursor of a spell page: level and code, then id. */
-export function encodeSpellSortValue(row: Pick<SpellRow, "level" | "code">): string {
-  return `${row.level}:${row.code}`;
+/** Cursor of a spell page: level and name, then id. */
+export function encodeSpellSortValue({ spell, asset }: SpellWithAsset): string {
+  return `${spell.level}:${asset.title}`;
 }
 
 /** Spell rows only change through the history; reads join the asset they belong to. */
@@ -145,14 +145,14 @@ export class SpellsRepository {
           filter.memberOfAny ? (or(sql`false`, ...filter.memberOfAny.map((list) => this.membershipWhere(list))) as SQL) : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(spells.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
           this.buildCursorWhere(filter.cursor),
         ),
       )
-      .orderBy(asc(spells.level), asc(spells.code), asc(spells.id))
+      .orderBy(asc(spells.level), asc(shownTitle()), asc(spells.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -202,10 +202,13 @@ export class SpellsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ spell: spells, asset: assets })
-      .from(spells)
-      .innerJoin(assets, and(eq(assets.id, spells.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ spell: spells, asset: assets })
+        .from(spells)
+        .innerJoin(assets, and(eq(assets.id, spells.assetId), isNull(assets.deletedAt))),
+    );
   }
 
   private buildCursorWhere(cursor: string | undefined): SQL | undefined {
@@ -216,7 +219,8 @@ export class SpellsRepository {
     const { value, id } = decodeStringCursor(cursor);
     const separator = value.indexOf(":");
     const level = Number(value.slice(0, separator));
-    const code = value.slice(separator + 1);
+    const title = value.slice(separator + 1);
+    const shown = shownTitle();
 
     if (separator < 0 || !Number.isInteger(level)) {
       throw new ValidationError("Invalid cursor");
@@ -224,8 +228,8 @@ export class SpellsRepository {
 
     return or(
       gt(spells.level, level),
-      and(eq(spells.level, level), gt(spells.code, code)),
-      and(eq(spells.level, level), eq(spells.code, code), gt(spells.id, id)),
+      and(eq(spells.level, level), gt(shown, title)),
+      and(eq(spells.level, level), eq(shown, title), gt(spells.id, id)),
     );
   }
 }
@@ -306,7 +310,7 @@ export class SpellListsRepository {
           )}]::text[]`,
         ),
       )
-      .orderBy(asc(spellLists.code), asc(spellLists.id));
+      .orderBy(asc(shownTitle()), asc(spellLists.id));
   }
 
   async listContaining(db: AppDatabase, spellAssetId: string): Promise<SpellListWithAsset[]> {
@@ -317,7 +321,7 @@ export class SpellListsRepository {
           sql`${spellLists.spellIds} @> ${jsonArray([spellAssetId])}`,
         ),
       )
-      .orderBy(asc(spellLists.code), asc(spellLists.id));
+      .orderBy(asc(shownTitle()), asc(spellLists.id));
   }
 
   async listPage(
@@ -331,23 +335,26 @@ export class SpellListsRepository {
           filter.where,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(spellLists.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, spellLists.code, spellLists.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), spellLists.id),
         ),
       )
-      .orderBy(asc(spellLists.code), asc(spellLists.id))
+      .orderBy(asc(shownTitle()), asc(spellLists.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ spellList: spellLists, asset: assets })
-      .from(spellLists)
-      .innerJoin(assets, and(eq(assets.id, spellLists.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ spellList: spellLists, asset: assets })
+        .from(spellLists)
+        .innerJoin(assets, and(eq(assets.id, spellLists.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

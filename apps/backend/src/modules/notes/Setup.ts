@@ -1,3 +1,4 @@
+import { NOTE_TEXTS } from "#src/modules/notes/domain/texts";
 import { sql } from "drizzle-orm";
 import { registerNoteImport } from "#src/modules/notes/imports/noteImport";
 import type { FastifyInstance } from "fastify";
@@ -93,6 +94,7 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
   assetsService.registerContentType({
     assetType: "NOTE",
     kind: "AUTHORED",
+    texts: NOTE_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: NOTE_ASSET_ACTIONS,
     // The category is the note's search group, so "Lore" is a section of its own in pickers.

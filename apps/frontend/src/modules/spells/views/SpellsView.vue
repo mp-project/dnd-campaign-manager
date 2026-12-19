@@ -50,7 +50,6 @@ import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
 import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
-import { useLanguageFilter } from "@/modules/campaign-settings/contentLanguage";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
@@ -74,7 +73,6 @@ const term = ref("");
 const search = useSettledTerm(term);
 /** Chosen filter values per filter key (`ListToolbar`). */
 const active = ref<Record<string, string[]>>({});
-const languages = useLanguageFilter(campaignId);
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 /** A yes/no filter: one of the two narrows, both or none mean every spell. */
 const yesNo = (key: string) => {
@@ -106,14 +104,13 @@ const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
     ...(ritual !== undefined ? { ritual } : {}),
     ...(concentration !== undefined ? { concentration } : {}),
     ...(chosen("status").includes("archived") ? { archived: true } : {}),
-    ...languages.query.value,
   };
 });
-const spells = useCampaignInfiniteQuery(campaignId, (id) => spellsQuery(id, filter.value), () => languages.ready.value);
+const spells = useCampaignInfiniteQuery(campaignId, (id) => spellsQuery(id, filter.value));
 /** Where taken-over content came from (official or a marketplace package), marked beside its name. */
 const origins = useContentOrigins(campaignId, () => (spells.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<SpellListItem[]>(() => spells.data.value?.pages.flatMap((page) => page.data) ?? []);
-const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0) || languages.narrowed.value);
+const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page (a page is within the route's limit). */
 const coverPages = useQueries({
   queries: computed(() =>

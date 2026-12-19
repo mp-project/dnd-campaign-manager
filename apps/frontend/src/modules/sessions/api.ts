@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type SessionListItem = ApiData<"listSessions">["data"][number];
@@ -19,15 +19,15 @@ export function listSessions(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/sessions", { params: { path: { campaignId }, query } }));
 }
 
-export function getSession(campaignId: string, sessionId: string) {
+export function getSession(campaignId: string, sessionId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/sessions/{sessionId}", { params: { path: { campaignId, sessionId } } }),
+    client.GET("/api/v1/campaigns/{campaignId}/sessions/{sessionId}", { params: { path: { campaignId, sessionId } } }),
   );
 }
 
 /** The full view of a session for the editor (game master and editors); null otherwise. */
 export async function getFullSession(campaignId: string, sessionId: string): Promise<FullSession | null> {
-  const session = await getSession(campaignId, sessionId);
+  const session = await getSession(campaignId, sessionId, originalApi);
   return session.view === "FULL" ? session : null;
 }
 

@@ -1047,6 +1047,31 @@ describe("media", () => {
       expect((await link(forPlayers.id, OUTSIDER)).statusCode).toBe(404);
     });
 
+    it("shows the files of a language in place of the shared ones, and shared ones with their texts in it", async () => {
+      const shared = await uploadOk(png("shared.png"));
+      const map = await uploadOk(png("map.png"));
+      const english = await uploadOk(png("english.png"));
+      const visible = { visibility: "WITH_ASSET", isPrimary: true };
+
+      await attachOk(ID.shared, { ...visible, role: "COVER", mediaId: shared.id, altText: "Hafen", translations: { en: { altText: "Harbour" } } });
+      await attachOk(ID.shared, { ...visible, role: "MAP", mediaId: map.id, altText: "Karte" });
+      await attachOk(ID.shared, { ...visible, role: "MAP", mediaId: english.id, altText: "Map", language: "en" });
+      const shown = async (language: string, query = "") =>
+        (
+          (
+            await session.injectAs(GM, {
+              method: "GET",
+              url: `/api/v1/campaigns/${ID.campaign}/assets/${ID.shared}/media${query}`,
+              headers: { "x-content-language": language },
+            })
+          ).json().data as { role: string; altText: string }[]
+        ).map(({ role, altText }) => `${role} ${altText}`);
+
+      expect(await shown("en")).toEqual(["COVER Harbour", "MAP Map"]);
+      expect(await shown("de")).toEqual(["COVER Hafen", "MAP Karte"]);
+      expect(await shown("en", "?languages=all")).toHaveLength(3);
+    });
+
     it("lists the links of a gallery and leaves out what the viewer may not see", async () => {
       const forPlayers = await uploadOk(png("for-players.png"));
       const gmOnly = await uploadOk(png("gm-only.png"));

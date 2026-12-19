@@ -4,7 +4,6 @@ import { computed, type MaybeRefOrGetter, ref, toValue } from "vue";
 import { api, type ApiData, unwrap } from "@/core/api/client";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
-import type { ContentLanguage } from "@/core/content/language";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { type SearchAssetType, useSearch } from "@/core/search/useSearch";
@@ -93,13 +92,12 @@ export function warningOf(state: ReferenceState | undefined): UnavailableReason 
 
 /**
  * The search behind a reference field: content of the given types, listed by name before anything
- * is typed, only while `active` (the field's picker shows). `language` leaves out content in another one.
+ * is typed, only while `active` (the field's picker shows).
  */
 export function useReferenceSearch(
   campaignId: MaybeRefOrGetter<string | null>,
   types: readonly SearchAssetType[],
   active: () => boolean,
-  language?: () => ContentLanguage | null,
 ) {
   const term = ref("");
   const search = useSearch({
@@ -107,7 +105,6 @@ export function useReferenceSearch(
     term,
     types,
     listEmpty: true,
-    ...(language ? { language } : {}),
     limit: 12,
   });
   return { term, hits: search.hits, searching: search.pending };

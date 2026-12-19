@@ -5,7 +5,6 @@ import {
   exists,
   getTableColumns,
   gt,
-  ilike,
   inArray,
   isNotNull,
   isNull,
@@ -16,9 +15,9 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { union } from "drizzle-orm/pg-core";
 
 import type { ContentLanguage } from "#core/content/language";
-import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import { systemRuntimeState } from "#core/db/schemas/runtimeState.table";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -27,7 +26,9 @@ import {
   assetReferences,
   assetRulesets,
   assets,
+  assetTranslations,
 } from "#src/modules/assets/domain/entities/AssetsTable";
+import { shownTitle, titleContains, translatedContent } from "#src/modules/assets/domain/repository/translatedContent";
 import type {
   AssetType,
 } from "#src/modules/assets/domain/dto/BaseAssetDto";
@@ -90,33 +91,31 @@ export class AssetsRepository {
   }
 
   async findById(db: AppDatabase, assetId: string): Promise<AssetRow | null> {
-    const [row] = await db
-      .select()
-      .from(assets)
-      .where(and(eq(assets.id, assetId), isNull(assets.deletedAt)))
-      .limit(1);
+    const [row] = await translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(and(eq(assets.id, assetId), isNull(assets.deletedAt)))
+        .limit(1),
+    );
 
     return row ?? null;
   }
 
-  /** The language versions of one content in a campaign, by language. */
-  async listTranslations(db: AppDatabase, campaignId: string, translationGroupId: string): Promise<AssetRow[]> {
-    return db
-      .select()
-      .from(assets)
-      .where(and(eq(assets.campaignId, campaignId), eq(assets.translationGroupId, translationGroupId), isNull(assets.deletedAt)))
-      .orderBy(asc(assets.language), asc(assets.title), asc(assets.id));
-  }
-
-  /** The languages stated among the assets of a condition. */
+  /** The languages of the assets of a condition: their original ones and those they are translated into. */
   async listLanguages(db: AppDatabase, where: SQL): Promise<ContentLanguage[]> {
-    const rows = await db
-      .selectDistinct({ language: assets.language })
-      .from(assets)
-      .where(and(where, isNotNull(assets.language), isNull(assets.deletedAt)))
-      .orderBy(asc(assets.language));
+    const readable = and(where, isNull(assets.deletedAt));
+    const rows = await union(
+      db.select({ language: assets.language }).from(assets).where(and(readable, isNotNull(assets.language))),
+      db
+        .select({ language: assetTranslations.language })
+        .from(assetTranslations)
+        .innerJoin(assets, eq(assets.id, assetTranslations.assetId))
+        .where(and(readable, isNull(assetTranslations.deletedAt))),
+    );
 
-    return rows.flatMap(({ language }) => (language ? [language] : []));
+    return rows.flatMap(({ language }) => (language ? [language] : [])).sort();
   }
 
   async findByIds(db: AppDatabase, assetIds: readonly string[]): Promise<AssetRow[]> {
@@ -124,10 +123,13 @@ export class AssetsRepository {
       return [];
     }
 
-    return db
-      .select()
-      .from(assets)
-      .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt))),
+    );
   }
 
   /**
@@ -361,7 +363,7 @@ export class AssetsRepository {
           isNull(assets.deletedAt),
           filter.where,
           filter.assetType ? eq(assets.assetType, filter.assetType) : undefined,
-          filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
+          filter.search ? titleContains(filter.search) : undefined,
         ),
       );
 
@@ -393,25 +395,28 @@ export class AssetsRepository {
     db: AppDatabase,
     params: { assetFamilyId: string; rulesetId: string; campaignId: string | null },
   ): Promise<AssetRow[]> {
-    return db
-      .select()
-      .from(assets)
-      .where(
-        and(
-          isNull(assets.deletedAt),
-          eq(assets.assetFamilyId, params.assetFamilyId),
-          sql`${assets.status} <> 'ARCHIVED'`,
-          params.campaignId
-            ? or(eq(assets.scope, "SYSTEM"), eq(assets.campaignId, params.campaignId))
-            : eq(assets.scope, "SYSTEM"),
-          this.compatibleWith(db, params.rulesetId),
+    return translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(
+          and(
+            isNull(assets.deletedAt),
+            eq(assets.assetFamilyId, params.assetFamilyId),
+            sql`${assets.status} <> 'ARCHIVED'`,
+            params.campaignId
+              ? or(eq(assets.scope, "SYSTEM"), eq(assets.campaignId, params.campaignId))
+              : eq(assets.scope, "SYSTEM"),
+            this.compatibleWith(db, params.rulesetId),
+          ),
+        )
+        .orderBy(
+          sql`case when ${assets.rulesetPolicy} = 'RESTRICTED' then 0 else 1 end`,
+          sql`case when ${assets.scope} = 'CAMPAIGN' then 0 else 1 end`,
+          asc(assets.createdAt),
         ),
-      )
-      .orderBy(
-        sql`case when ${assets.rulesetPolicy} = 'RESTRICTED' then 0 else 1 end`,
-        sql`case when ${assets.scope} = 'CAMPAIGN' then 0 else 1 end`,
-        asc(assets.createdAt),
-      );
+    );
   }
 
   /**
@@ -603,22 +608,25 @@ export class AssetsRepository {
       return byTarget;
     }
 
-    const rows = await db
-      .select({ source: assets, reference: assetReferences })
-      .from(assetReferences)
-      .innerJoin(
-        assets,
-        and(eq(assets.id, assetReferences.sourceAssetId), isNull(assets.deletedAt)),
-      )
-      .where(
-        and(
-          inArray(assetReferences.targetAssetId, [...targetAssetIds]),
-          filter.campaignId
-            ? or(isNull(assets.campaignId), eq(assets.campaignId, filter.campaignId))
-            : undefined,
-        ),
-      )
-      .orderBy(asc(assets.title), asc(assets.id), asc(assetReferences.position));
+    const rows = await translatedContent(
+      db,
+      db
+        .select({ source: assets, reference: assetReferences })
+        .from(assetReferences)
+        .innerJoin(
+          assets,
+          and(eq(assets.id, assetReferences.sourceAssetId), isNull(assets.deletedAt)),
+        )
+        .where(
+          and(
+            inArray(assetReferences.targetAssetId, [...targetAssetIds]),
+            filter.campaignId
+              ? or(isNull(assets.campaignId), eq(assets.campaignId, filter.campaignId))
+              : undefined,
+          ),
+        )
+        .orderBy(asc(shownTitle()), asc(assets.id), asc(assetReferences.position)),
+    );
 
     for (const { source, reference } of rows) {
       byTarget.set(reference.targetAssetId, [
@@ -768,16 +776,14 @@ export class AssetsRepository {
     const where: (SQL | undefined)[] = [];
 
     if (input.search) {
-      where.push(ilike(assets.title, `%${escapeLike(input.search)}%`));
+      where.push(titleContains(input.search));
     }
 
     if (input.cursor) {
       const cursor = decodeStringCursor(input.cursor);
-      const title = cursor.value;
+      const shown = shownTitle();
 
-      where.push(
-        or(gt(assets.title, title), and(eq(assets.title, title), gt(assets.id, cursor.id))),
-      );
+      where.push(or(gt(shown, cursor.value), and(eq(shown, cursor.value), gt(assets.id, cursor.id))));
     }
 
     return where;
@@ -788,12 +794,15 @@ export class AssetsRepository {
     where: (SQL | undefined)[],
     limit: number,
   ): Promise<AssetPage> {
-    const rows = await db
-      .select()
-      .from(assets)
-      .where(and(...where))
-      .orderBy(asc(assets.title), asc(assets.id))
-      .limit(limit + 1);
+    const rows = await translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(and(...where))
+        .orderBy(asc(shownTitle()), asc(assets.id))
+        .limit(limit + 1),
+    );
 
     const pageRows = rows.slice(0, limit);
     const rulesetIdsByAsset = await this.listRulesetIds(

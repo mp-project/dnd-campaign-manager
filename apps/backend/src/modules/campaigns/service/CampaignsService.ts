@@ -285,11 +285,11 @@ export class CampaignsService {
     return this.buildAggregate(context, campaign, membership);
   }
 
-  /** The language of a campaign's owner, which its content lists start with; null for containers that are no campaign. */
+  /** The language of a campaign's owner, which its content is shown and written in; null for the official containers. */
   async ownerLanguageOf(campaignId: string, db: AppDatabase = this.db): Promise<MessageLocale | null> {
     const campaign = await this.repository.findById(db, campaignId);
 
-    if (campaign?.kind !== "CAMPAIGN") return null;
+    if (campaign?.kind !== "CAMPAIGN" && campaign?.kind !== "LIBRARY") return null;
     const owner = await this.usersDependencies.service.recipientOf(campaign.ownerUserId, db);
 
     return owner?.audience.locale ?? null;

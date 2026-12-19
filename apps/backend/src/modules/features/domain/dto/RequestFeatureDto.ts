@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { contentLanguageQueryDto } from "#core/content/language";
 import { jsonValueDto, paginationDto, uuidDto } from "#core/http/dto";
 import { campaignFactValues } from "#core/rules/campaignFacts";
 import { AssetBaseSchema } from "#src/modules/assets/index";
@@ -19,7 +18,6 @@ export const RequestCampaignFeatureParamsSchema = RequestCampaignFeaturesParamsS
 const listFilterShape = FeatureBaseSchema.pick({ featureType: true, status: true })
   .partial()
   .extend({
-    language: contentLanguageQueryDto,
     search: z.string().trim().min(1).max(200).optional(),
     /** The feature of one asset: grants of other content name features by their asset. */
     assetId: uuidDto.optional(),

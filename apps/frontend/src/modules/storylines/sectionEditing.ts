@@ -22,7 +22,7 @@ import { isMusicField, musicIssueKey } from "@/modules/audio/musicFields";
 
 import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, trimmed, useFieldErrors, wholeOf } from "./editorShared";
 import type { StorylineCondition } from "./conditions";
-import { storylineSectionQuery } from "./queries";
+import { editableStorylineSectionQuery } from "./queries";
 
 type OutcomeRow = { key: string; label: string };
 export type StorylineEffect = StorylineSection["effects"][number];
@@ -611,12 +611,12 @@ export function useSectionEditing(options: {
       {
         messageOf,
         reload: async () => {
-          if (current) await queryClient.invalidateQueries({ queryKey: storylineSectionQuery(campaignId, storylineId, current.id).queryKey });
+          if (current) await queryClient.invalidateQueries({ queryKey: editableStorylineSectionQuery(campaignId, storylineId, current.id).queryKey });
         },
       },
     );
     if (!stored) return null;
-    queryClient.setQueryData(storylineSectionQuery(campaignId, storylineId, stored.id).queryKey, stored);
+    queryClient.setQueryData(editableStorylineSectionQuery(campaignId, storylineId, stored.id).queryKey, stored);
     await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "storylines") });
     return stored;
   }

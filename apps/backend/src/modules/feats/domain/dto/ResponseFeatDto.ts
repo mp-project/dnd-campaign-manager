@@ -433,7 +433,7 @@ export function toFeatListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.feat.code, id: last.feat.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.feat.id })
         : null,
   });
 }

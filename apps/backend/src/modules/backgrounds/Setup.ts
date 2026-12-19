@@ -1,3 +1,4 @@
+import { BACKGROUND_TEXTS } from "#src/modules/backgrounds/domain/texts";
 import type { FastifyInstance } from "fastify";
 import { registerBackgroundImport } from "#src/modules/backgrounds/imports/backgroundImport";
 
@@ -132,6 +133,7 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
   assetsService.registerContentType({
     assetType: "BACKGROUND",
     kind: "RULE",
+    texts: BACKGROUND_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: BACKGROUND_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

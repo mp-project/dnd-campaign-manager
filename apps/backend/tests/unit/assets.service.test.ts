@@ -48,7 +48,6 @@ function createAssetRow(overrides: Partial<AssetRow> = {}): AssetRow {
     sourceReference: null,
     license: null,
     language: null,
-    translationGroupId: null,
     releasedToPlayers: false,
     ...overrides,
   };

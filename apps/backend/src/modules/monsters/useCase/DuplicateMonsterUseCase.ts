@@ -36,7 +36,7 @@ export class DuplicateMonsterUseCase extends ContentMutation<MonsterContent, Dup
       name: input.command.name,
     });
 
-    await this.assetsService.copyLicenseAndLanguage(scope, {
+    await this.assetsService.copyLicenseAndTranslations(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,
       toAssetId: copy.asset.id,

@@ -1,3 +1,4 @@
+import { inShownLanguage } from "#src/modules/media/domain/inShownLanguage";
 import type { Readable } from "node:stream";
 
 import type { PublicService } from "#core/app/publicService";
@@ -122,7 +123,7 @@ export class MediaService {
    * a ready variant; shared official files too), by asset id; content without one is left out.
    */
   async coverVariantKeys(campaignId: string, assetIds: readonly string[]): Promise<Map<string, string>> {
-    const covers = (await this.repository.listCoversOfAssets(this.db, assetIds)).filter(
+    const covers = inShownLanguage(await this.repository.listCoversOfAssets(this.db, assetIds)).filter(
       (row) => row.file.campaignId === campaignId || row.file.scope === "SYSTEM",
     );
     const variants = new Map(
@@ -467,7 +468,7 @@ export class MediaService {
     assertAltTextForPlayers(values);
 
     if (input.isPrimary) {
-      await this.clearPrimary(scope, asset.id, input.role);
+      await this.clearPrimary(scope, { assetId: asset.id, role: input.role, language: input.language });
     }
 
     const assignment = await this.withConstraintErrors(() =>
@@ -479,6 +480,8 @@ export class MediaService {
         role: input.role,
         title: input.title ?? file.title,
         caption: input.caption ?? null,
+        language: input.language,
+        translations: input.translations,
         isPrimary: input.isPrimary,
         displayOrder: input.displayOrder,
       }),
@@ -514,6 +517,8 @@ export class MediaService {
         title: assignment.title,
         caption: assignment.caption,
         altText: assignment.altText,
+        language: assignment.language,
+        translations: assignment.translations,
         visibility: assignment.visibility,
         isPrimary: assignment.isPrimary,
         displayOrder: assignment.displayOrder,
@@ -554,7 +559,7 @@ export class MediaService {
         }
 
         if (patch.isPrimary ?? current.isPrimary) {
-          await this.clearPrimary(scope, current.assetId, patch.role ?? current.role, current.id);
+          await this.clearPrimary(scope, { ...current, role: patch.role ?? current.role }, current.id);
         }
 
         return {
@@ -577,7 +582,7 @@ export class MediaService {
   ): Promise<Map<string, { assignment: AssetMediaRow; file: MediaFileRow }[]>> {
     const result = new Map<string, { assignment: AssetMediaRow; file: MediaFileRow }[]>();
 
-    for (const row of await this.repository.listAssignmentsOfAssets(db, assetIds, "TRACK")) {
+    for (const row of inShownLanguage(await this.repository.listAssignmentsOfAssets(db, assetIds, "TRACK"))) {
       result.set(row.assignment.assetId, [...(result.get(row.assignment.assetId) ?? []), row]);
     }
 
@@ -613,13 +618,13 @@ export class MediaService {
 
   private async clearPrimary(
     scope: ActionScope,
-    assetId: string,
-    role: AssetMediaRow["role"],
+    { assetId, role, language }: Pick<AssetMediaRow, "assetId" | "role" | "language">,
     exceptId?: string,
   ): Promise<void> {
     const primary = await this.repository.findPrimaryAssignment(scope.tx, {
       assetId,
       role,
+      language,
       ...(exceptId ? { exceptId } : {}),
     });
 

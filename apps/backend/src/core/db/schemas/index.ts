@@ -54,6 +54,7 @@ export {
   assetRulesetPolicyEnum,
   assetReferences,
   assetRulesets,
+  assetTranslations,
   assetScopeEnum,
   assetStatusEnum,
   assets,

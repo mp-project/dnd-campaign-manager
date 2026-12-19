@@ -18,6 +18,7 @@ import {
   CreateMediaUploadSchema,
   RequestAssetMediaItemParamsSchema,
   RequestAssetMediaParamsSchema,
+  RequestAssetMediaQuerySchema,
   RequestMediaContentQuerySchema,
   RequestMediaItemParamsSchema,
   RequestMediaParamsSchema,
@@ -395,6 +396,7 @@ export function registerMediaRoutes(
         operationId: "listAssetMedia",
         security,
         params: RequestAssetMediaParamsSchema,
+        querystring: RequestAssetMediaQuerySchema,
         response: { 200: ResponseAssetMediaListSchema, ...readErrorResponses },
       },
     },
@@ -405,6 +407,7 @@ export function registerMediaRoutes(
     "/campaigns/:campaignId/assets/covers",
     {
       config: {
+        readsContent: true,
         whileReadOnly: READS_ONLY,
         permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
         // Only reads, for a whole list of content at once.

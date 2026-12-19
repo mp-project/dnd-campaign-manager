@@ -25,9 +25,9 @@ export function listStorylines(campaignId: string, query: { archived?: boolean; 
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/storylines", { params: { path: { campaignId }, query } }));
 }
 
-export function getStoryline(campaignId: string, storylineId: string) {
+export function getStoryline(campaignId: string, storylineId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/storylines/{storylineId}", { params: { path: { campaignId, storylineId } } }),
+    client.GET("/api/v1/campaigns/{campaignId}/storylines/{storylineId}", { params: { path: { campaignId, storylineId } } }),
   );
 }
 
@@ -36,9 +36,9 @@ export function listStorylineSections(campaignId: string, query: SectionsQuery =
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/storylines/sections", { params: { path: { campaignId }, query } }));
 }
 
-export function getStorylineSection(campaignId: string, storylineId: string, sectionId: string) {
+export function getStorylineSection(campaignId: string, storylineId: string, sectionId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/storylines/{storylineId}/sections/{sectionId}", {
+    client.GET("/api/v1/campaigns/{campaignId}/storylines/{storylineId}/sections/{sectionId}", {
       params: { path: { campaignId, storylineId, sectionId } },
     }),
   );

@@ -17,7 +17,7 @@ export type AssetMediaRow = typeof assetMedia.$inferSelect;
 export type MediaUploadRow = typeof mediaUploads.$inferSelect;
 export type MediaVariantRow = typeof mediaVariants.$inferSelect;
 export type CampaignOwner = { ownerUserId: string };
-type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
+export type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
 
 export type MediaFilePage = {
   items: MediaFileRow[];
@@ -297,7 +297,7 @@ export class MediaRepository {
 
   async findPrimaryAssignment(
     db: AppDatabase,
-    params: { assetId: string; role: AssetMediaRow["role"]; exceptId?: string },
+    params: Pick<AssetMediaRow, "assetId" | "role" | "language"> & { exceptId?: string },
   ): Promise<AssetMediaRow | null> {
     const [row] = await db
       .select()
@@ -306,6 +306,7 @@ export class MediaRepository {
         and(
           eq(assetMedia.assetId, params.assetId),
           eq(assetMedia.role, params.role),
+          params.language ? eq(assetMedia.language, params.language) : isNull(assetMedia.language),
           eq(assetMedia.isPrimary, true),
           isNull(assetMedia.deletedAt),
           params.exceptId ? ne(assetMedia.id, params.exceptId) : undefined,

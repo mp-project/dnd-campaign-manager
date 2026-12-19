@@ -540,7 +540,7 @@ export function toSpellPageResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: encodeSpellSortValue(last.spell), id: last.spell.id })
+        ? encodePaginationCursor({ sortValue: encodeSpellSortValue(last), id: last.spell.id })
         : null,
   });
 }
@@ -622,7 +622,7 @@ export function toSpellListPageResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.spellList.code, id: last.spellList.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.spellList.id })
         : null,
   });
 }

@@ -38,6 +38,12 @@ export const CORE_REALTIME_HANDLERS: readonly RealtimeHandler[] = [
     },
   },
   {
+    // Translated names show wherever content is named: everything read of the campaign loads again.
+    resource: "content-translations",
+    invalidate: (message, queryClient) =>
+      message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId) }) : undefined,
+  },
+  {
     // Pictures and files of every kind of content: links, covers, maps, lists of a campaign.
     resource: "media",
     invalidate: async (message, queryClient) => {

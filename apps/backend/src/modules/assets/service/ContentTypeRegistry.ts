@@ -1,5 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { ZodType } from "zod";
+import type { ContentTextFields } from "#core/content/contentTexts";
 import type { ContentViewer } from "#core/content/viewer";
 import type { AppDatabase } from "#core/db/pool";
 import type { RequestContext } from "#core/http/requestContext";
@@ -66,6 +68,9 @@ export type AssetDeactivateHook = {
   name: string;
   onDeactivate(asset: AssetRow, db: AppDatabase): Promise<void>;
 };
+
+/** A table whose rows belong to an asset each. */
+export type ContentTable = PgTable & { assetId: PgColumn; deletedAt: PgColumn };
 
 /** A place in stored content that refers to another asset. */
 export type ContentReference = {
@@ -183,6 +188,12 @@ type ContentPrivacy = {
 export type ContentTypeDefinition = ContentKind & {
   assetType: AssetRow["assetType"];
   editRoutes: ContentEditRoutes;
+  /**
+   * The texts a translation may hold in another language besides name and summary: where they lie in
+   * the content's row of `table`, or in a row of its own below a name (`parts`: the stat block).
+   * Values, codes and links are no texts: they stay the same in every language.
+   */
+  texts?: { table: ContentTable; fields: ContentTextFields; parts?: Readonly<Record<string, ContentTable>> };
   /**
    * Actions of the module that change the asset (its name, status …). Those who may change the
    * content may also undo them in the history of the asset, next to archiving and restoring.

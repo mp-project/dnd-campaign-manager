@@ -1,3 +1,4 @@
+import type { ContentLanguage } from "#core/content/language";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { campaignRoleOf } from "#core/content/viewer";
@@ -9,6 +10,7 @@ import {
   type ResponseCampaignSettingsDto,
   toCampaignSettingsResponse,
 } from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
+import { contentFilterOf } from "#src/modules/campaign-settings/domain/ContentFilter";
 import { type Party, partyOf } from "#src/modules/campaign-settings/domain/Party";
 import { type Progression, progressionOf } from "#src/modules/campaign-settings/domain/Progression";
 import { type PlayerRights, playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
@@ -84,6 +86,16 @@ export class CampaignSettingsService {
   /** The settings as answered; content lists start with the owner's language while nothing else was chosen. */
   async respond(campaignId: string, row: CampaignSettingsRow | null, db: AppDatabase): Promise<ResponseCampaignSettingsDto> {
     return toCampaignSettingsResponse(campaignId, row, await this.campaigns.service.ownerLanguageOf(campaignId, db));
+  }
+
+  /** The language the campaign's content is shown and written in: the chosen one, else its owner's. */
+  async contentLanguageOf(campaignId: string, db: AppDatabase = this.db): Promise<ContentLanguage | null> {
+    const [row, start] = await Promise.all([
+      this.repository.findByCampaign(db, campaignId),
+      this.campaigns.service.ownerLanguageOf(campaignId, db),
+    ]);
+
+    return contentFilterOf(row?.contentFilter, start).language;
   }
 
   /** The player rights of a campaign, for modules that check one (defaults while nothing is stored). */

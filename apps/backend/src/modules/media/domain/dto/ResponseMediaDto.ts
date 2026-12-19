@@ -246,6 +246,8 @@ export function toAssetMediaFullResponse(
     title: assignment.title,
     caption: assignment.caption,
     altText: assignment.altText,
+    language: assignment.language,
+    translations: assignment.translations,
     visibility: assignment.visibility,
     isPrimary: assignment.isPrimary,
     displayOrder: assignment.displayOrder,

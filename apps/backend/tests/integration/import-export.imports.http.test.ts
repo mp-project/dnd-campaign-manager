@@ -8,6 +8,7 @@ import {
   assetFamilies,
   assetMedia,
   assetOrigins,
+  assetTranslations,
   assetRulesets,
   assets,
   assetTags,
@@ -247,6 +248,39 @@ describe("campaign imports", () => {
     expect(await db.select().from(assetOrigins).where(eq(assetOrigins.campaignId, ID.campaign))).toHaveLength(2);
     // The file is gone once written.
     expect(await storage.exists(`imports/${ID.campaign}/${checked.id}.json`)).toBe(false);
+  });
+
+  it("finds translated texts and the content they mention again under the new places", async () => {
+    const text = (id: string) => `Ask at @[Old tower](location:${id}).`;
+    const checked = await upload(
+      GM,
+      ID.campaign,
+      template([
+        {
+          assetId: "e7000000-0000-4000-8000-000000000001",
+          id: "2",
+          asset: {
+            title: "Keller",
+            language: "de",
+            translations: { en: { title: "Cellar", summary: null, texts: { "connections/targetId:1/note": "Only at night", "connections/targetId:99/note": "Gone", description: text("e7000000-0000-4000-8000-000000000002") } } },
+          },
+          locationType: "ROOM",
+          description: "Dunkel.",
+          connections: [{ key: "up", targetId: "1", kind: "PATH", travelMinutes: null, travelMode: null, danger: null, bidirectional: true, note: "Nur nachts" }],
+        },
+        { assetId: "e7000000-0000-4000-8000-000000000002", id: "1", asset: { title: "Old tower" }, locationType: "BUILDING" },
+      ]),
+      "application/json",
+    );
+    const done = await confirm(GM, ID.campaign, checked.id, { strategy: "SKIP" });
+    const idOf = (name: string) => done.result?.entries.find((entry) => entry.name === name)?.assetId ?? "";
+    const [tower] = await db.select().from(locations).where(eq(locations.assetId, idOf("Old tower")));
+    const [translation] = await db.select().from(assetTranslations).where(eq(assetTranslations.assetId, idOf("Keller")));
+
+    expect(translation?.texts).toEqual({
+      [`connections/targetId:${tower?.id}/note`]: "Only at night",
+      description: text(idOf("Old tower")),
+    });
   });
 
   it("overwrites a duplicate when chosen for that entry", async () => {

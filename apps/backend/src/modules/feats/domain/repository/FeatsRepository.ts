@@ -6,7 +6,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import { feats } from "#src/modules/feats/domain/entities/FeatsTable";
 import type { FeatCategory } from "#src/modules/feats/domain/FeatDefinition";
 
@@ -130,14 +130,14 @@ export class FeatsRepository {
               : sql`${feats.repeatability} ->> 'mode' = 'ONCE'`,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(feats.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, feats.code, feats.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), feats.id),
         ),
       )
-      .orderBy(asc(feats.code), asc(feats.id))
+      .orderBy(asc(shownTitle()), asc(feats.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -215,9 +215,12 @@ export class FeatsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ feat: feats, asset: assets })
-      .from(feats)
-      .innerJoin(assets, and(eq(assets.id, feats.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ feat: feats, asset: assets })
+        .from(feats)
+        .innerJoin(assets, and(eq(assets.id, feats.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

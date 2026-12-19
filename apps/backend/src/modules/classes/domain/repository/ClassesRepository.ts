@@ -6,7 +6,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import type { ClassHitDie } from "#src/modules/classes/domain/dto/BaseClassDto";
 import type { CastingType } from "#src/modules/classes/domain/dto/ClassDefinitionDto";
 import { classes } from "#src/modules/classes/domain/entities/ClassesTable";
@@ -125,14 +125,14 @@ export class ClassesRepository {
           filter.assetId ? eq(classes.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(classes.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, classes.code, classes.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), classes.id),
         ),
       )
-      .orderBy(asc(classes.code), asc(classes.id))
+      .orderBy(asc(shownTitle()), asc(classes.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -205,9 +205,12 @@ export class ClassesRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ characterClass: classes, asset: assets })
-      .from(classes)
-      .innerJoin(assets, and(eq(assets.id, classes.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ characterClass: classes, asset: assets })
+        .from(classes)
+        .innerJoin(assets, and(eq(assets.id, classes.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

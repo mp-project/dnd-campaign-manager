@@ -1,3 +1,4 @@
+import { QUEST_TEXTS } from "#src/modules/quests/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -66,6 +67,7 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
   assetsService.registerContentType({
     assetType: "QUEST",
     kind: "STORY",
+    texts: QUEST_TEXTS,
     playerView: {
       schema: QuestPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),

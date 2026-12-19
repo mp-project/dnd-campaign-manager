@@ -26,6 +26,8 @@ export const HISTORY_FIELDS: ReadonlySet<string> = new Set([
   "metadata",
   "code",
   "description",
+  "texts",
+  "translations",
   "displayOrder",
   "levels",
   "progressionTracks",

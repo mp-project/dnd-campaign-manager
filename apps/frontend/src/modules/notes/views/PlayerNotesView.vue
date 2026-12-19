@@ -41,7 +41,7 @@ import type { FullNote, NoteListItem } from "../api";
 import NoteFields from "../components/NoteFields.vue";
 import { CATEGORY_ICON } from "../model";
 import { useNoteEditing } from "../noteEditing";
-import { noteQuery, notesQuery } from "../queries";
+import { editableNoteQuery, noteQuery, notesQuery } from "../queries";
 import { useCampaignReaders } from "../campaignReaders";
 
 const { t } = useAppI18n();
@@ -92,10 +92,11 @@ const detail = useCampaignQuery(
   (id) => noteQuery(id, pickedId.value ?? ""),
   () => !!pickedId.value,
 );
-const ownNote = computed<FullNote | null>(() =>
-  detail.data.value?.view === "FULL" && detail.data.value.authorId === myId.value ? detail.data.value : null,
-);
-const reading = computed(() => (detail.data.value && !ownNote.value ? detail.data.value : null));
+const isOwn = computed(() => detail.data.value?.view === "FULL" && detail.data.value.authorId === myId.value);
+/** One's own note opens for writing, so as it was written. */
+const written = useCampaignQuery(campaignId, (id) => editableNoteQuery(id, pickedId.value ?? ""), () => isOwn.value && !!pickedId.value);
+const ownNote = computed<FullNote | null>(() => (isOwn.value && written.data.value?.view === "FULL" ? written.data.value : null));
+const reading = computed(() => (detail.data.value && !isOwn.value ? detail.data.value : null));
 const writing = computed(() => picked.value === "new" || !!ownNote.value);
 
 const editing = useNoteEditing({
@@ -260,7 +261,7 @@ const breadcrumb = computed(() => [
       aria-labelledby="note-panel-title"
     >
       <SkeletonSwitch
-        v-if="pickedId && detail.isPending.value"
+        v-if="pickedId && (detail.isPending.value || (isOwn && written.isPending.value))"
         loading
       >
         <template #skeleton>
@@ -272,10 +273,10 @@ const breadcrumb = computed(() => [
         </template>
       </SkeletonSwitch>
       <InfoNote
-        v-else-if="pickedId && detail.isError.value"
+        v-else-if="pickedId && (detail.isError.value || (isOwn && written.isError.value))"
         tone="danger"
       >
-        {{ t(errorMessageKey(detail.error.value)) }}
+        {{ t(errorMessageKey(detail.error.value ?? written.error.value)) }}
       </InfoNote>
       <template v-else-if="writing">
         <h2

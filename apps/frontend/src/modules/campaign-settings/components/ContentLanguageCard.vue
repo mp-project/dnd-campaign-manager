@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The language content lists and pickers of the campaign start with (game master). Saves at once
+ * The language the campaign's content is shown and written in (game master); without one its owner's. Saves at once
  * like the units; a choice that didn't go through keeps its position and can be sent again.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";

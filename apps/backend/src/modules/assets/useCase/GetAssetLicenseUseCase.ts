@@ -4,7 +4,7 @@ import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 
 /**
  * The licence of content, for everybody who may read it: whoever sees the text sees whom to name.
- * With it the language it is in and its other language versions.
+ * With it the language it is in and those it is translated into.
  */
 export class GetAssetLicenseUseCase {
   constructor(private readonly assetsService: AssetsService) {}
@@ -16,7 +16,7 @@ export class GetAssetLicenseUseCase {
 
     return toAssetLicenseResponse(
       asset,
-      await this.assetsService.translationsOf(context, asset),
+      await this.assetsService.translations.languagesOf(this.assetsService.db, asset.id),
       await this.assetsService.canWriteAsset(context, input),
     );
   }

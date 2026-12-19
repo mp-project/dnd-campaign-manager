@@ -326,7 +326,7 @@ export function registerFeatsRoutes(app: FastifyInstance, controllers: FeatsRout
   app.post(
     "/campaigns/:campaignId/catalog/feats/:featId/resolve",
     {
-      config: { permission: campaignEligibility, whileReadOnly: READS_ONLY },
+      config: { readsContent: true, permission: campaignEligibility, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveFeat",

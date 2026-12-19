@@ -138,7 +138,7 @@ export class MonstersService {
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined, language: input.language }),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 

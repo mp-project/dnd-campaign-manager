@@ -54,6 +54,7 @@ async function registerCampaignSettingsModule(app: FastifyInstance, container: A
     container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES),
   );
 
+  container.ports.contentLanguage = { startLanguageOf: (campaignId) => service.contentLanguageOf(campaignId) };
   history.register(service.trackedSettings);
   container.ports.eventBus.register(new PublishSettingsChangesHandler(container.ports.realtime));
   container.dependencies.set<CampaignSettingsModuleDependencies>(CAMPAIGN_SETTINGS_MODULE_DEPENDENCIES, { service });

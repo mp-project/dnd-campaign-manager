@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users, entityChangeEvents } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, assetTranslations, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users, entityChangeEvents } from "#core/db/schema";
 import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
@@ -34,6 +34,7 @@ const HEADERS: Partial<Record<Role, Record<string, string>>> = {
 };
 
 const assetMediaUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/media/${ID.assetMedia}`;
+const assetTranslationUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/translations/en`;
 const tagUrl = `/api/v1/campaigns/${ID.campaign}/tags/${ID.tag}`;
 const assetLinkUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/links/${ID.assetLink}`;
 const noteUrl = `/api/v1/campaigns/${ID.campaign}/notes/${ID.note}`;
@@ -96,7 +97,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof characters | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof sessions | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assetTranslations | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof characters | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof sessions | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -301,6 +302,26 @@ describe("history rights of every tracked entity", () => {
         patchAs(role, assetMediaUrl, {
           title: "Taken over",
           expectedVersion: await rowVersion(assetMedia, ID.assetMedia),
+        }),
+    },
+    assetTranslation: {
+      id: ID.assetTranslation,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await putAs("gm", assetTranslationUrl, {
+            texts: { title: unique() },
+            expectedVersion: await rowVersion(assetTranslations, ID.assetTranslation),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        putAs(role, assetTranslationUrl, {
+          texts: { title: "Taken over" },
+          expectedVersion: await rowVersion(assetTranslations, ID.assetTranslation),
         }),
     },
     note: {

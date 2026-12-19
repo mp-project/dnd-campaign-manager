@@ -123,8 +123,8 @@
   },
   "contentLanguage": {
     "title": "Sprache der Inhalte",
-    "intro": "Listen und Auswahlfelder zeigen zuerst nur Inhalte in dieser Sprache und solche ohne Angabe. Gibt es Inhalte in mehreren Sprachen, schaltet jede Person sie dort über die Weltkugel für sich um.",
-    "all": "Alle Sprachen",
+    "intro": "Inhalte erscheinen in dieser Sprache, soweit sie übersetzt sind, sonst im Original. Neue Inhalte gelten als in ihr geschrieben. Jede Person kann die Anzeige über die Weltkugel für sich umstellen.",
+    "all": "Sprache des Besitzers",
     "saved": "Die Sprache der Inhalte ist gespeichert."
   },
   "units": {

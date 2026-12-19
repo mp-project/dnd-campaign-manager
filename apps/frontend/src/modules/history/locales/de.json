@@ -166,7 +166,9 @@
     "archivedWithStoryline": "Mit der Storyline archiviert",
     "language": "Sprache",
     "translationGroupId": "Andere Sprachfassung",
-    "license": "Lizenz"
+    "license": "Lizenz",
+    "translations": "Texte in anderen Sprachen",
+    "texts": "Texte"
   },
   "section": "Verlauf",
   "intro": "Jede Änderung bleibt erhalten. Rückgängig machen und Wiederherstellen legen einen neuen Eintrag an.",
@@ -195,7 +197,7 @@
     "reputation_reverse": "Ruf-Änderung zurückgenommen",
     "other": "Geändert",
     "updateLanguage": "Sprache geändert",
-    "updateTranslation": "Sprachfassung verknüpft oder gelöst",
+    "updateTranslation": "Übersetzung geändert",
     "updateLicense": "Lizenz geändert"
   },
   "restoredFrom": "Stand {version} wiederhergestellt",
@@ -212,6 +214,7 @@
     "asset": "Inhalt",
     "assetLink": "Verknüpfung",
     "assetMedia": "Bild",
+    "assetTranslation": "Übersetzung",
     "reputation": "Ruf der Gruppe",
     "other": "Inhalt"
   },

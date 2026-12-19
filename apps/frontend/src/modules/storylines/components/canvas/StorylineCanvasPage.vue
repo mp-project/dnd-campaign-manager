@@ -66,7 +66,7 @@ import {
 import { useConditionReferences } from "../../conditions";
 import { apiIssuesOf, RULE_CODES } from "../../editorShared";
 import { ROUTE_COLOR_DOT, sectionLookOf } from "../../model";
-import { storylineQuery } from "../../queries";
+import { editableStorylineQuery } from "../../queries";
 import { canvasPageOf, storylinesRoutes } from "../../routes";
 import ConditionEditorDialog from "../conditions/ConditionEditorDialog.vue";
 import CanvasSidePanel from "./CanvasSidePanel.vue";
@@ -87,7 +87,7 @@ const { campaign, campaignId } = useCurrentCampaign();
 const storylineId = computed(() => (typeof route.params.storyline === "string" ? parseRefSegment(route.params.storyline)?.id : undefined));
 const query = useCampaignQuery(
   campaignId,
-  (id) => storylineQuery(id, storylineId.value ?? ""),
+  (id) => editableStorylineQuery(id, storylineId.value ?? ""),
   () => !!storylineId.value,
 );
 const storyline = computed(() => (storylineId.value ? query.data.value : undefined));
@@ -354,7 +354,7 @@ async function save(): Promise<void> {
   const id = campaignId.value;
   const current = storyline.value;
   if (!id || !current || changeCount.value === 0 || saving.value) return;
-  const key = storylineQuery(id, current.id).queryKey;
+  const key = editableStorylineQuery(id, current.id).queryKey;
   saving.value = true;
   try {
     // Acts first, each scene with the versions it has now (only its act changes), then the ways,

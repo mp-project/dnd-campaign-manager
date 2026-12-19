@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { quests } from "#src/modules/quests/domain/entities/QuestsTable";
 
 export type QuestRow = typeof quests.$inferSelect;
@@ -54,7 +54,7 @@ export class QuestsRepository {
             : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(quests.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(quests.id));
   }
 
   /** Quest ids by asset id; assets without an active quest are missing. */
@@ -72,9 +72,12 @@ export class QuestsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ quest: quests, asset: assets })
-      .from(quests)
-      .innerJoin(assets, and(eq(assets.id, quests.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ quest: quests, asset: assets })
+        .from(quests)
+        .innerJoin(assets, and(eq(assets.id, quests.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

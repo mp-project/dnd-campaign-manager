@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, playlists, sounds, characters, characterStates, chronicleEntries, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, assetTranslations, playlists, sounds, characters, characterStates, chronicleEntries, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
@@ -26,6 +26,7 @@ export const FULL_CAMPAIGN_IDS = {
   tag: "f0000000-0000-4000-8000-00000000000b",
   media: "f0000000-0000-4000-8000-00000000000c",
   assetMedia: "f0000000-0000-4000-8000-00000000000d",
+  assetTranslation: "f0000000-0000-4000-8000-0000000000e1",
   playerMembership: "e0000000-0000-4000-8000-00000000000a",
   campaignSettings: "e0000000-0000-4000-8000-00000000000b",
   noteAsset: "d0000000-0000-4000-8000-00000000000c",
@@ -741,6 +742,8 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     mediaId: ID.media,
     role: "DOCUMENT",
   });
+  await db.update(assets).set({ language: "de" }).where(eq(assets.id, ID.asset));
+  await db.insert(assetTranslations).values({ id: ID.assetTranslation, campaignId: ID.campaign, assetId: ID.asset, language: "en", title: "In English" });
   // Music: a playlist and an ambience sound the place suggests.
   await db.insert(assets).values([
     { id: ID.playlistAsset, title: "Tavern", slug: "tavern", assetType: "PLAYLIST" as const },

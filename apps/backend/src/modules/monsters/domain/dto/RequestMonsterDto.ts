@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { contentLanguageQueryDto } from "#core/content/language";
 import { booleanQueryDto, uuidDto } from "#core/http/dto";
 
 export const RequestMonstersParamsSchema = z.strictObject({
@@ -19,7 +18,6 @@ export const RequestMonsterItemParamsSchema = RequestMonstersParamsSchema.extend
 export const RequestMonstersQuerySchema = z.strictObject({
   archived: booleanQueryDto.optional(),
   assetId: uuidDto.optional(),
-  language: contentLanguageQueryDto,
 });
 
 export type RequestMonstersQueryDto = z.infer<typeof RequestMonstersQuerySchema>;

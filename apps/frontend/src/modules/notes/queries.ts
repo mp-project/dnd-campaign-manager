@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
+import { originalApi } from "@/core/api/client";
 import { campaignKey } from "@/core/api/queryClient";
 
 import { getNote, listNotes, type NotesFilter } from "./api";
@@ -24,5 +25,14 @@ export function noteQuery(campaignId: string, noteId: string) {
     queryKey: campaignKey(campaignId, "notes", "detail", noteId),
     queryFn: () => getNote(campaignId, noteId),
     ...cachePolicy("content"),
+  });
+}
+
+/** A note as its author wrote it, for its editor. */
+export function editableNoteQuery(campaignId: string, noteId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "notes", "editable", noteId),
+    queryFn: () => getNote(campaignId, noteId, originalApi),
+    ...cachePolicy("private"),
   });
 }

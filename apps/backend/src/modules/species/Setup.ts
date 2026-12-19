@@ -1,3 +1,4 @@
+import { SPECIES_TEXTS, SPECIES_VARIANT_TEXTS } from "#src/modules/species/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import { registerSpeciesImport } from "#src/modules/species/imports/speciesImport";
@@ -155,6 +156,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   assetsService.registerContentType({
     assetType: "SPECIES",
     kind: "RULE",
+    texts: SPECIES_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: SPECIES_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -163,6 +165,7 @@ async function registerSpeciesModule(app: FastifyInstance, container: AppContain
   assetsService.registerContentType({
     assetType: "SPECIES_VARIANT",
     kind: "RULE",
+    texts: SPECIES_VARIANT_TEXTS,
     // Released with the species; a variant's own release off keeps it to the game master.
     releasedWith: (campaignId) => service.releasedVariantIds(campaignId),
     // A variant characters chose is deactivated, not taken from them.

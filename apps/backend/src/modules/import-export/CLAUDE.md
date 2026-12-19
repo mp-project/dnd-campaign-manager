@@ -125,7 +125,7 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
 
 - `src/jobs/importContent.ts` (wiring `official/contentImport.ts`) imports files lying on the machine, again and again, as a named account and without an import row: `DatasetImportService` through `ImportExportModuleDependencies.datasets`. Places: a ruleset's workbench and the official library (administrators, set up when missing), the account's library, a campaign.
 - Every kind of a marketplace package (`PACKAGE_CONTENT_FILES`, so classes, species and features too), no links between content.
-- Run option `dataset` of the runner: entries are known by origin only, never by name (a file per language may share names; **its ids must differ**); overwriting brings tags (added, never taken away), licence and pictures along; a file the campaign holds already (sha256) is assigned instead of stored again.
+- Run option `dataset` of the runner: entries are known by origin only, never by name (**ids never change between runs**; translations lie in `asset.translations` of the same entry); overwriting brings tags (added, never taken away), licence and pictures along; a file the campaign holds already (sha256) is assigned instead of stored again.
 - After a run `asset_origins.synced_seq` is the history's newest entry. Content with a later one (`CHANGED`), archived or deleted content and copies without `synced_seq` (`UNKNOWN`: an import in the app, a killed run) stay and are reported; `--overwrite` writes over all but archived ones. A run with an unchanged file writes nothing.
 - Content a newer file no longer holds stays.
 

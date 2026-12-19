@@ -16,7 +16,7 @@ import { contentGone, type ContentView, useContentOfAsset } from "@/core/content
 import { DOCK_WIDTH, type PinnedRect, type PinnedWindow, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
 import type { IconName } from "@/components/base/iconNames";
-import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
+import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
 
 import ContentWindowHead from "./ContentWindowHead.vue";
 
@@ -139,11 +139,10 @@ const placement = computed(() => {
         :kind="kind"
         :name="name"
       >
-        <LanguageVersionSwitch
+        <ContentLanguageToggle
           :campaign-id="campaignId"
           :asset-id="window.assetId"
           size="sm"
-          :choose="(assetId) => pins.switchTo(window.key, assetId)"
         />
         <IconButton
           v-if="window.floating"

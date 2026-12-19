@@ -36,7 +36,6 @@ export const AssetBaseSchema = z.strictObject({
   sourceReference: z.record(z.string(), z.unknown()).nullable(),
   license: ContentLicenseSchema.nullable(),
   language: ContentLanguageSchema.nullable(),
-  translationGroupId: uuidDto.nullable(),
   /** Players of the campaign may see and use this custom content; only for releasable types. */
   releasedToPlayers: z.boolean(),
 });

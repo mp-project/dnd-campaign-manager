@@ -5,6 +5,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { editRoutePrefix } from "#core/content/editRoutes";
+import { withAskedLanguage, withShownLanguage } from "#core/content/shownLanguage";
 import { campaignRoleOf, contentViewOf, type ContentViewer } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
@@ -213,7 +214,12 @@ export class CharactersService {
       return toCharacterGroupResponse(found, named);
     }
 
-    return toCharacterFullResponse(found, { named, ...(await this.wholeSheetOf(found, access, db)), seesGmNotes: access.isFullView });
+    // Who sees it whole edits it in place: its own texts stay the original ones.
+    const original = await withShownLanguage(null, () =>
+      this.requireCharacter(db, { campaignId: found.character.campaignId, characterId: found.character.id }),
+    );
+
+    return toCharacterFullResponse(original, { named, ...(await this.wholeSheetOf(found, access, db)), seesGmNotes: access.isFullView });
   }
 
   /** The list for the viewer: the characters they see whole with their state, the others as the group view. */
@@ -231,9 +237,12 @@ export class CharactersService {
   /** The answer of a write, for the writer (its access is built in the transaction of the action). */
   async toWriteResponse(found: CharacterWithAsset, context: RequestContext, db: AppDatabase): Promise<ResponseCharacterFullDto> {
     const access = await this.accessOf(found.character.campaignId, this.actorIdOf(context), db, isSysAdminRole(context.systemRole));
-    const named = (await this.namedOf(access, [found], db)).get(found.character.id) as CharacterNamedDto;
+    const shown = await withAskedLanguage(async () => ({
+      named: (await this.namedOf(access, [found], db)).get(found.character.id) as CharacterNamedDto,
+      ...(await this.wholeSheetOf(found, access, db)),
+    }));
 
-    return toCharacterFullResponse(found, { named, ...(await this.wholeSheetOf(found, access, db)), seesGmNotes: access.isFullView });
+    return toCharacterFullResponse(found, { ...shown, seesGmNotes: access.isFullView });
   }
 
   /** Sheet, choices and live state of a stored character. */

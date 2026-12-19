@@ -101,11 +101,6 @@ export const assets = pgTable(
     /** The language its texts are in, travelling with every copy; null where nobody stated one. */
     language: varchar("language", { length: 8 }).$type<ContentLanguage>(),
     /**
-     * Shared by the language versions of the same content in a campaign; it travels with exports and
-     * packages unchanged, because it is only ever looked up together with the campaign.
-     */
-    translationGroupId: uuid("translation_group_id"),
-    /**
      * Custom rule content (classes, features, spells …) players of the campaign may see and use.
      * Global content needs no release; story content is revealed through content shares instead.
      */
@@ -133,9 +128,6 @@ export const assets = pgTable(
       sql`lower(immutable_unaccent(coalesce(${table.summary}, ''))) gin_trgm_ops`,
     ),
     index("assets_family_idx").on(table.assetFamilyId),
-    index("assets_campaign_translation_idx")
-      .on(table.campaignId, table.translationGroupId)
-      .where(sql`${table.translationGroupId} is not null`),
     index("assets_campaign_released_idx")
       .on(table.campaignId)
       .where(sql`${table.releasedToPlayers} and ${table.deletedAt} is null`),
@@ -148,6 +140,38 @@ export const assets = pgTable(
       sql`(${table.scope} = 'SYSTEM' and ${table.origin} = 'DEFAULT' and ${table.campaignId} is null)
         or (${table.scope} = 'CAMPAIGN' and ${table.origin} = 'CUSTOM' and ${table.campaignId} is not null)`,
     ),
+  ],
+);
+
+/**
+ * The texts of content in another language than its original one (`assets.language`). Only what
+ * differs is stored, everything else is the original's: values, links, status and release always,
+ * texts as long as the translation holds none.
+ */
+export const assetTranslations = pgTable(
+  "asset_translations",
+  {
+    ...baseColumns(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "restrict" }),
+    assetId: uuid("asset_id").notNull(),
+    language: varchar("language", { length: 8 }).$type<ContentLanguage>().notNull(),
+    title: varchar("title", { length: 200 }),
+    summary: varchar("summary", { length: 500 }),
+    /** The other texts by where they lie in the content's row (`#core/content/contentTexts`). */
+    texts: jsonb("texts").$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
+  },
+  (table) => [
+    foreignKey({
+      name: "asset_translations_asset_campaign_fk",
+      columns: [table.assetId, table.campaignId],
+      foreignColumns: [assets.id, assets.campaignId],
+    }).onDelete("restrict"),
+    uniqueActiveIndex("asset_translations_asset_language_active_unique_idx", [table.assetId, table.language], table.deletedAt),
+    index("asset_translations_campaign_language_idx").on(table.campaignId, table.language),
+    index("asset_translations_title_search_idx").using("gin", sql`lower(immutable_unaccent(coalesce(${table.title}, ''))) gin_trgm_ops`),
+    check("asset_translations_texts_check", sql`jsonb_typeof(${table.texts}) = 'object'`),
   ],
 );
 

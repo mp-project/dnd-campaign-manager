@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type SpellListItem = ApiData<"listSpellCatalog">["data"][number];
@@ -85,7 +85,7 @@ export type FullSpell = Extract<Awaited<ReturnType<typeof getSpell>>, { view: "F
 
 /** One of the campaign's own spells, in the full view (drafts and archived ones included). */
 export function getSpell(campaignId: string, spellId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } } }));
 }
 
 // Like items, the generated bodies hold recursive JSON values (effect payloads), which
@@ -131,7 +131,7 @@ export function listCatalogSpellListSpells(campaignId: string, spellListId: stri
 }
 
 export function getSpellList(campaignId: string, spellListId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } } }));
 }
 
 export function createSpellList(campaignId: string, body: CreateSpellListBody) {

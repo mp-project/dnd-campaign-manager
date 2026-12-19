@@ -17,6 +17,8 @@ export type RealtimeResource =
   | "classes"
   | "content-shares"
   | "media"
+  /** The translations of a campaign's content (without ids: translated names show in every list). */
+  | "content-translations"
   | "feats"
   | "features"
   | "items"

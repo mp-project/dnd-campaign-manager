@@ -1,3 +1,4 @@
+import { inShownLanguage } from "#src/modules/media/domain/inShownLanguage";
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -25,7 +26,9 @@ export class ListAssetCoversUseCase {
     const access = await this.assetsService.access(context, input.campaignId);
     const assets = await this.assetsService.findMany(input.command.assetIds);
     const readable = await access.readableIds("READ", [...assets.values()]);
-    const rows = await this.mediaService.repository.listCoversOfAssets(this.mediaService.db, [...readable], input.command.role);
+    const rows = inShownLanguage(
+      await this.mediaService.repository.listCoversOfAssets(this.mediaService.db, [...readable], input.command.role),
+    );
 
     const covers = new Map<string, { assetId: string; mediaId: string; altText: string | null }>();
     for (const { assignment, file } of rows) {

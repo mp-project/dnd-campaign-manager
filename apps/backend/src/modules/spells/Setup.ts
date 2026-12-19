@@ -1,3 +1,4 @@
+import { SPELL_TEXTS, SPELL_LIST_TEXTS } from "#src/modules/spells/domain/texts";
 import type { FastifyInstance } from "fastify";
 import { registerSpellImports } from "#src/modules/spells/imports/spellImport";
 
@@ -143,6 +144,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   assetsService.registerContentType({
     assetType: "SPELL",
     kind: "RULE",
+    texts: SPELL_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: SPELL_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -151,6 +153,7 @@ async function registerSpellsModule(app: FastifyInstance, container: AppContaine
   assetsService.registerContentType({
     assetType: "SPELL_LIST",
     kind: "RULE",
+    texts: SPELL_LIST_TEXTS,
     editRoutes: (input, db) => service.findListEditRoutes(input, db),
     revertibleActions: SPELL_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

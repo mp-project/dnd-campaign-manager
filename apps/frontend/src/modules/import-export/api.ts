@@ -261,11 +261,26 @@ export function updateContentLanguage(
   return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/language", { params: { path: { campaignId, assetId } }, body }));
 }
 
-/** Makes content the same content in another language as `otherAssetId`, `null` takes it out again. */
+/** Every text of a piece of content, original next to translation. */
+export type ContentTranslation = ApiData<"getAssetTranslation">;
+
+export function getContentTranslation(campaignId: string, assetId: string, language: ContentLanguage): Promise<ContentTranslation> {
+  return unwrap(
+    api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/translations/{language}", { params: { path: { campaignId, assetId, language } } }),
+  );
+}
+
+/** Stores the whole translation by text path; without any text it is removed. `expectedVersion`: the translation's, `null` while there is none. */
 export function updateContentTranslation(
   campaignId: string,
   assetId: string,
-  body: { otherAssetId: string | null; expectedVersion: number },
-): Promise<ContentLicenseStatement> {
-  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/translation", { params: { path: { campaignId, assetId } }, body }));
+  language: ContentLanguage,
+  body: { texts: Record<string, string>; expectedVersion: number | null },
+): Promise<ContentTranslation> {
+  return unwrap(
+    api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/translations/{language}", {
+      params: { path: { campaignId, assetId, language } },
+      body,
+    }),
+  );
 }

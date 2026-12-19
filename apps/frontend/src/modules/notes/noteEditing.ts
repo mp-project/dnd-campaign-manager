@@ -7,7 +7,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 
 import { createNote, type FullNote, type NoteCategory, type NoteVisibility, updateNote } from "./api";
-import { noteQuery } from "./queries";
+import { editableNoteQuery } from "./queries";
 
 const NAME_MAX = 200;
 const SUMMARY_MAX = 500;
@@ -170,12 +170,12 @@ export function useNoteEditing(options: {
       {
         messageOf,
         reload: () =>
-          current ? queryClient.invalidateQueries({ queryKey: noteQuery(campaignId, current.id).queryKey }) : Promise.resolve(),
+          current ? queryClient.invalidateQueries({ queryKey: editableNoteQuery(campaignId, current.id).queryKey }) : Promise.resolve(),
       },
     );
     if (!stored) return null;
-    queryClient.setQueryData(noteQuery(campaignId, stored.id).queryKey, stored);
-    await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "notes", "list") });
+    queryClient.setQueryData(editableNoteQuery(campaignId, stored.id).queryKey, stored);
+    await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "notes") });
     return stored;
   }
 

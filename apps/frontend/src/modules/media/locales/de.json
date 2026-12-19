@@ -10,7 +10,12 @@
     "altText": "Bildbeschreibung",
     "altTextHint": "Für Screenreader und wenn das Bild nicht lädt. Spieler brauchen sie, sobald sie das Bild sehen.",
     "forPlayers": "Spieler sehen das Bild",
-    "forPlayersHint": "Zusammen mit dem Inhalt, sobald sie ihn sehen dürfen."
+    "forPlayersHint": "Zusammen mit dem Inhalt, sobald sie ihn sehen dürfen.",
+    "inherited": "Die Übersetzung zeigt das Bild des Originals.",
+    "ofLanguage": "Dieses Bild erscheint nur in dieser Sprache.",
+    "uploadOwn": "Eigenes Bild für diese Sprache",
+    "removeOwn": "Wieder das Bild des Originals",
+    "altTextInherited": "Leer gilt die Beschreibung des Originals: {text}"
   },
   "map": {
     "present": "Die Karte erscheint im Atlas; die Orte darin werden auf ihr platziert.",
@@ -46,5 +51,10 @@
     "change": "Kampagnenbild ändern",
     "types": "PNG, JPEG, WebP oder GIF; am besten im Querformat.",
     "preparing": "Bild wird vorbereitet"
+  },
+  "roles": {
+    "COVER": "Titelbild",
+    "MAP": "Karte",
+    "BATTLEMAP": "Battlemap"
   }
 }

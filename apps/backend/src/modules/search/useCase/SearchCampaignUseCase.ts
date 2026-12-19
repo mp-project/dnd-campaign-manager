@@ -27,7 +27,7 @@ export class SearchCampaignUseCase {
         : undefined;
     const hits = await this.repository.search(this.db, {
       campaignId,
-      readable: access.searchWhere(query.language),
+      readable: access.searchWhere(),
       q: query.q,
       types: query.types,
       facet,

@@ -29,7 +29,7 @@ import MusicUsages from "../components/MusicUsages.vue";
 import PlaylistFields from "../components/PlaylistFields.vue";
 import TrackListField from "../components/TrackListField.vue";
 import { usePlaylistEditing } from "../editing";
-import { playlistQuery } from "../queries";
+import { editablePlaylistQuery } from "../queries";
 
 type Section = "usages" | "basics" | "tracks" | "links" | "history";
 
@@ -42,7 +42,7 @@ const { campaign, campaignId, segment } = useCurrentCampaign();
 const playlistId = computed(() => (typeof route.params.playlist === "string" ? (parseRefSegment(route.params.playlist)?.id ?? null) : null));
 const loaded = useCampaignQuery(
   campaignId,
-  (id) => playlistQuery(id, playlistId.value ?? ""),
+  (id) => editablePlaylistQuery(id, playlistId.value ?? ""),
   () => !!playlistId.value,
 );
 const playlist = computed(() => loaded.data.value ?? null);

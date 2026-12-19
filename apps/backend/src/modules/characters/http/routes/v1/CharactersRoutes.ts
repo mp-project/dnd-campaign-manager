@@ -99,6 +99,7 @@ export function registerCharactersRoutes(app: FastifyInstance, controllers: Char
     "/campaigns/:campaignId/characters/preview",
     {
       config: {
+        readsContent: true,
         permission: { key: CHARACTERS_PERMISSIONS.create },
         whileReadOnly: READS_ONLY,
       },

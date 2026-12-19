@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations, paths } from "@/core/api/generated/schema";
 
 /**
@@ -38,7 +38,7 @@ export type UpdateFeatureBody = NonNullable<operations["updateCampaignFeature"][
 
 /** One of the campaign's own features as its editor needs it. */
 export function getCampaignFeature(campaignId: string, featureId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/features/{featureId}", { params: { path: { campaignId, featureId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/features/{featureId}", { params: { path: { campaignId, featureId } } }));
 }
 
 /** Changes the sent fields of one of the campaign's own features; both versions from the last answer. */

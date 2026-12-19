@@ -166,7 +166,9 @@
     "archivedWithStoryline": "Archived with the storyline",
     "language": "Language",
     "translationGroupId": "Other language version",
-    "license": "Licence"
+    "license": "Licence",
+    "translations": "Texts in other languages",
+    "texts": "Texts"
   },
   "section": "History",
   "intro": "Every change is kept. Undoing and restoring add a new entry.",
@@ -195,7 +197,7 @@
     "reputation_reverse": "Reputation change taken back",
     "other": "Changed",
     "updateLanguage": "Language changed",
-    "updateTranslation": "Language version linked or unlinked",
+    "updateTranslation": "Translation changed",
     "updateLicense": "Licence changed"
   },
   "restoredFrom": "Restored state {version}",
@@ -212,6 +214,7 @@
     "asset": "Content",
     "assetLink": "Link",
     "assetMedia": "Picture",
+    "assetTranslation": "Translation",
     "reputation": "Group's reputation",
     "other": "Content"
   },

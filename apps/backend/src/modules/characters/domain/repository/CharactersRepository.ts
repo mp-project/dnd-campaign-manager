@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { characters } from "#src/modules/characters/domain/entities/CharactersTable";
 
 export type CharacterRow = typeof characters.$inferSelect;
@@ -35,7 +35,7 @@ export class CharactersRepository {
     if (characterIds.length === 0) return new Map();
 
     const rows = await db
-      .select({ id: characters.id, name: assets.title })
+      .select({ id: characters.id, name: shownTitle() })
       .from(characters)
       .innerJoin(assets, eq(assets.id, characters.assetId))
       .where(and(eq(characters.campaignId, campaignId), inArray(characters.id, [...characterIds]), isNull(characters.deletedAt)));
@@ -67,7 +67,7 @@ export class CharactersRepository {
           filter.assetId ? eq(characters.assetId, filter.assetId) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(characters.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(characters.id));
   }
 
   /** Every character asset of the campaign, as a select of `id`: members read them all (as a short view). */
@@ -93,9 +93,12 @@ export class CharactersRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ character: characters, asset: assets })
-      .from(characters)
-      .innerJoin(assets, and(eq(assets.id, characters.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ character: characters, asset: assets })
+        .from(characters)
+        .innerJoin(assets, and(eq(assets.id, characters.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

@@ -1,3 +1,4 @@
+import { STORYLINE_TEXTS, STORYLINE_SECTION_TEXTS } from "#src/modules/storylines/domain/texts";
 import type { FastifyInstance } from "fastify";
 import { registerStorylinePositionPart } from "#src/modules/storylines/imports/positionPart";
 import { registerStorylineImport } from "#src/modules/storylines/imports/storylineImport";
@@ -103,6 +104,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   assetsService.registerContentType({
     assetType: "STORYLINE",
     kind: "STORY",
+    texts: STORYLINE_TEXTS,
     ...notShared,
     editRoutes: (input, db) => service.findStorylineEditRoutes(input, db),
     revertibleActions: STORYLINE_ASSET_ACTIONS,
@@ -111,6 +113,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   assetsService.registerContentType({
     assetType: "STORYLINE_SECTION",
     kind: "STORY",
+    texts: STORYLINE_SECTION_TEXTS,
     ...notShared,
     editRoutes: (input, db) => service.findSectionEditRoutes(input, db),
     revertibleActions: STORYLINE_SECTION_ASSET_ACTIONS,

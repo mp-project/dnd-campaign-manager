@@ -35,6 +35,9 @@ import type {
   StoredAssetReference,
 } from "#src/modules/assets/domain/repository/AssetsRepository";
 import { createTrackedAsset, type TrackedAsset } from "#src/modules/assets/history/TrackedAsset";
+import { AssetTranslationsRepository } from "#src/modules/assets/domain/repository/AssetTranslationsRepository";
+import { createTrackedAssetTranslation, type TrackedAssetTranslation } from "#src/modules/assets/history/TrackedAssetTranslation";
+import { AssetTranslations } from "#src/modules/assets/service/AssetTranslations";
 import { type AssetCommandInput, AssetLifecycle } from "#src/modules/assets/service/AssetLifecycle";
 import { ContentAccess } from "#src/modules/assets/service/ContentAccess";
 import {
@@ -65,6 +68,9 @@ type AssetReferenceIssue = { path: (string | number)[]; message: string };
  */
 export class AssetsService {
   public readonly trackedAsset: TrackedAsset;
+  readonly trackedTranslation: TrackedAssetTranslation;
+  /** The texts of content in other languages. */
+  readonly translations: AssetTranslations;
   /** Registered content types and kernel extensions. */
   private readonly types: ContentTypeRegistry;
   /** `asset_references` and the checks at the end of every action. */
@@ -81,6 +87,8 @@ export class AssetsService {
     private readonly campaignAccess: CampaignAccessPort,
     /** Read when asked: the campaigns module provides it (none in some unit tests). */
     private readonly campaignWrites: () => CampaignWritesPort | undefined = () => undefined,
+    /** The language new content of a campaign starts with (the campaign settings know it). */
+    startLanguageOf: (campaignId: string) => Promise<ContentLanguage | null> = async () => null,
   ) {
     const types = new ContentTypeRegistry(repository);
 
@@ -98,7 +106,26 @@ export class AssetsService {
     this.references = new ReferenceIndex(db, transactionManager, repository, types, (context, items, tx) =>
       this.readableAmong(context, items, tx),
     );
-    this.lifecycle = new AssetLifecycle(repository, this.trackedAsset, campaignAccess, types);
+    const translationRows = new AssetTranslationsRepository();
+
+    this.trackedTranslation = createTrackedAssetTranslation({
+      resolveRole: async (campaignId, actorId, tx) => campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
+      authorOf: async (assetId, tx) => {
+        const asset = await repository.findById(tx, assetId);
+
+        return asset && types.isAuthored(asset.assetType) ? types.authorOf(asset, tx) : null;
+      },
+      historyOwner: async (assetId, tx) => {
+        const asset = await repository.findById(tx, assetId);
+
+        return asset ? types.historyOwnerOf(asset, tx) : null;
+      },
+      assertAssetChangeable: async (assetId, tx) => {
+        if ((await repository.findById(tx, assetId))?.status === "ARCHIVED") throw new ConflictError("Archived assets cannot be modified");
+      },
+    });
+    this.translations = new AssetTranslations(repository, translationRows, this.trackedTranslation, types);
+    this.lifecycle = new AssetLifecycle(repository, this.trackedAsset, campaignAccess, types, this.translations, startLanguageOf);
     this.contentVerifier = this.references.verifier;
   }
 
@@ -232,41 +259,14 @@ export class AssetsService {
     return this.lifecycle.updateLanguage(scope, params);
   }
 
-  /** Sets the group the language versions of content share (imports). */
-  updateTranslationGroup(
-    scope: ActionScope,
-    params: { campaignId: string; assetId: string; translationGroupId: string | null; baseVersion?: number },
-  ): Promise<ChangeResult<AssetRow>> {
-    return this.lifecycle.updateTranslationGroup(scope, params);
-  }
-
-  /** Makes two pieces of content of the campaign language versions of each other. */
-  linkTranslation(
-    scope: ActionScope,
-    params: { campaignId: string; assetId: string; otherAssetId: string; baseVersion: number },
-  ): Promise<ChangeResult<AssetRow>> {
-    return this.lifecycle.linkTranslation(scope, params);
-  }
-
-  /** The other language versions of content the actor may read, archived ones left out. */
-  async translationsOf(context: RequestContext, asset: AssetRow, db: AppDatabase = this.db): Promise<AssetRow[]> {
-    if (!asset.translationGroupId || !asset.campaignId) return [];
-    const versions = (await this.repository.listTranslations(db, asset.campaignId, asset.translationGroupId)).filter(
-      (version) => version.id !== asset.id && version.status !== "ARCHIVED",
-    );
-    const readable = await this.readableAmong(context, versions, db);
-
-    return versions.filter((version) => readable.has(version.id));
-  }
-
-  /** The languages stated for content the viewer may read. */
+  /** The languages content the viewer may read is in or translated into. */
   listLanguages(access: ContentAccess): Promise<ContentLanguage[]> {
     return this.repository.listLanguages(this.db, access.searchWhere());
   }
 
-  /** Gives a copy made in the campaign the licence and the language of its source. */
-  copyLicenseAndLanguage(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
-    return this.lifecycle.copyLicenseAndLanguage(scope, params);
+  /** Gives a copy made in the campaign the licence, the language and the translations of its source. */
+  copyLicenseAndTranslations(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+    return this.lifecycle.copyLicenseAndTranslations(scope, params);
   }
 
   createBase(

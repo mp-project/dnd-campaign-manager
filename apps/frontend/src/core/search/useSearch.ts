@@ -4,7 +4,6 @@ import { computed, type MaybeRefOrGetter, toValue } from "vue";
 import { api, type ApiData, unwrap } from "@/core/api/client";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
-import type { ContentLanguage } from "@/core/content/language";
 
 import { useSettledTerm } from "./settledTerm";
 
@@ -35,8 +34,6 @@ export function useSearch(options: {
   facet?: MaybeRefOrGetter<string | undefined>;
   /** With `types`: list them by name before anything is typed. */
   listEmpty?: boolean;
-  /** Leaves out content stated to be in another language. */
-  language?: MaybeRefOrGetter<ContentLanguage | null | undefined>;
   limit?: number;
 }) {
   const settled = useSettledTerm(options.term);
@@ -44,11 +41,10 @@ export function useSearch(options: {
   const types = computed(() => toValue(options.types));
   const campaignId = computed(() => toValue(options.campaignId));
   const facet = computed(() => toValue(options.facet));
-  const language = computed(() => toValue(options.language) ?? null);
   const can = () => searchable(settled.value, types.value, options.listEmpty);
   const query = useQuery(
     computed(() => ({
-      queryKey: campaignKey(campaignId.value ?? "", "search", settled.value, types.value?.join(",") ?? "", facet.value ?? "", language.value ?? "", options.limit ?? 20),
+      queryKey: campaignKey(campaignId.value ?? "", "search", settled.value, types.value?.join(",") ?? "", facet.value ?? "", options.limit ?? 20),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         unwrap(
           api.GET("/api/v1/campaigns/{campaignId}/search", {
@@ -59,7 +55,6 @@ export function useSearch(options: {
                 limit: options.limit ?? 20,
                 ...(types.value?.length ? { types: [...types.value] } : {}),
                 ...(facet.value && types.value?.length === 1 ? { facet: facet.value } : {}),
-                ...(language.value ? { language: [language.value] } : {}),
               },
             },
             signal,

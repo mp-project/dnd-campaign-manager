@@ -111,14 +111,6 @@ export const usePinnedContent = defineStore("pinnedContent", () => {
     }
   }
 
-  /** Shows another language version in the window; one pinned already comes to the front instead. */
-  function switchTo(key: string, assetId: string): void {
-    const present = windows.value.find((entry) => entry.assetId === assetId);
-    if (present) return restore(present.key);
-    const entry = find(key);
-    if (entry) entry.assetId = assetId;
-  }
-
   function unpin(key: string): void {
     windows.value = windows.value.filter((entry) => entry.key !== key);
     if (mobileOpen.value === key) mobileOpen.value = null;
@@ -161,7 +153,6 @@ export const usePinnedContent = defineStore("pinnedContent", () => {
     showCampaign,
     isPinned,
     pin,
-    switchTo,
     unpin,
     minimize,
     restore,

@@ -1887,7 +1887,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The licence content is under with whom to name, the language it is in and its other language versions, for everybody who may read the content. */
+        /** @description The licence content is under with whom to name, the language it is in and those it is translated into, for everybody who may read the content. */
         get: operations["getAssetLicense"];
         /** @description States the licence of content or takes the statement back (`null`), for whoever may edit the content. */
         put: operations["updateAssetLicense"];
@@ -1915,15 +1915,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/campaigns/{campaignId}/assets/{assetId}/translation": {
+    "/api/v1/campaigns/{campaignId}/assets/{assetId}/translations/{language}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** @description Makes content the same content in another language as `otherAssetId` (same kind, both with a stated language, one version per language), or takes it out (`null`), for whoever may edit both. */
+        /** @description Every text of content next to its translation into a language, for whoever may edit the content. */
+        get: operations["getAssetTranslation"];
+        /** @description Makes these texts the translation of content into a language; what is left out stays the original's, without any text the translation is removed. */
         put: operations["updateAssetTranslation"];
         post?: never;
         delete?: never;
@@ -1939,7 +1940,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The languages stated for content the member reads in the campaign. */
+        /** @description The languages content the member reads in the campaign is in or translated into. */
         get: operations["listContentLanguages"];
         put?: never;
         post?: never;
@@ -17473,8 +17474,6 @@ export interface operations {
                             } | null;
                             /** @enum {string|null} */
                             language: "de" | "en" | null;
-                            /** Format: uuid */
-                            translationGroupId: string | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -17707,13 +17706,7 @@ export interface operations {
                         } | null;
                         /** @enum {string|null} */
                         language: "de" | "en" | null;
-                        versions: {
-                            /** Format: uuid */
-                            assetId: string;
-                            name: string;
-                            /** @enum {string} */
-                            language: "de" | "en";
-                        }[];
+                        translations: ("de" | "en")[];
                         editable: boolean;
                     };
                 };
@@ -17826,13 +17819,7 @@ export interface operations {
                         } | null;
                         /** @enum {string|null} */
                         language: "de" | "en" | null;
-                        versions: {
-                            /** Format: uuid */
-                            assetId: string;
-                            name: string;
-                            /** @enum {string} */
-                            language: "de" | "en";
-                        }[];
+                        translations: ("de" | "en")[];
                         editable: boolean;
                     };
                 };
@@ -17958,13 +17945,7 @@ export interface operations {
                         } | null;
                         /** @enum {string|null} */
                         language: "de" | "en" | null;
-                        versions: {
-                            /** Format: uuid */
-                            assetId: string;
-                            name: string;
-                            /** @enum {string} */
-                            language: "de" | "en";
-                        }[];
+                        translations: ("de" | "en")[];
                         editable: boolean;
                     };
                 };
@@ -18051,6 +18032,114 @@ export interface operations {
             };
         };
     };
+    getAssetTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+                language: "de" | "en";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
+                        /** @enum {string|null} */
+                        originalLanguage: "de" | "en" | null;
+                        /** @enum {string} */
+                        language: "de" | "en";
+                        version: number | null;
+                        texts: {
+                            path: string;
+                            pattern: string;
+                            within: string[];
+                            /** @enum {string} */
+                            kind: "line" | "markdown";
+                            maxLength: number;
+                            original: string;
+                            translation: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     updateAssetTranslation: {
         parameters: {
             query?: never;
@@ -18058,15 +18147,17 @@ export interface operations {
             path: {
                 campaignId: string;
                 assetId: string;
+                language: "de" | "en";
             };
             cookie?: never;
         };
         requestBody: {
             content: {
                 "application/json": {
-                    expectedVersion: number;
-                    /** Format: uuid */
-                    otherAssetId: string | null;
+                    expectedVersion: number | null;
+                    texts: {
+                        [key: string]: string;
+                    };
                 };
             };
         };
@@ -18080,24 +18171,23 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         assetId: string;
-                        assetVersion: number;
                         /** @enum {string} */
                         assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
-                        license: {
-                            /** @enum {string} */
-                            code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
-                            attribution: string | null;
-                        } | null;
                         /** @enum {string|null} */
-                        language: "de" | "en" | null;
-                        versions: {
-                            /** Format: uuid */
-                            assetId: string;
-                            name: string;
+                        originalLanguage: "de" | "en" | null;
+                        /** @enum {string} */
+                        language: "de" | "en";
+                        version: number | null;
+                        texts: {
+                            path: string;
+                            pattern: string;
+                            within: string[];
                             /** @enum {string} */
-                            language: "de" | "en";
+                            kind: "line" | "markdown";
+                            maxLength: number;
+                            original: string;
+                            translation: string | null;
                         }[];
-                        editable: boolean;
                     };
                 };
             };
@@ -18202,6 +18292,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         languages: ("de" | "en")[];
+                        /** @enum {string|null} */
+                        shown: "de" | "en" | null;
                     };
                 };
             };
@@ -18336,8 +18428,6 @@ export interface operations {
                             } | null;
                             /** @enum {string|null} */
                             language: "de" | "en" | null;
-                            /** Format: uuid */
-                            translationGroupId: string | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -18486,8 +18576,6 @@ export interface operations {
                         } | null;
                         /** @enum {string|null} */
                         language: "de" | "en" | null;
-                        /** Format: uuid */
-                        translationGroupId: string | null;
                         releasedToPlayers: boolean;
                         /** @enum {string} */
                         view: "FULL";
@@ -18620,8 +18708,6 @@ export interface operations {
                             } | null;
                             /** @enum {string|null} */
                             language: "de" | "en" | null;
-                            /** Format: uuid */
-                            translationGroupId: string | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -19644,7 +19730,6 @@ export interface operations {
                 q?: string;
                 types?: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                 facet?: string;
-                language?: ("de" | "en")[];
                 limit?: number;
             };
             header?: never;
@@ -21984,7 +22069,9 @@ export interface operations {
     };
     listAssetMedia: {
         parameters: {
-            query?: never;
+            query?: {
+                languages?: "all";
+            };
             header?: never;
             path: {
                 campaignId: string;
@@ -22026,6 +22113,15 @@ export interface operations {
                             title: string | null;
                             caption: string | null;
                             altText: string | null;
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                            translations: {
+                                [key: string]: {
+                                    title?: string;
+                                    caption?: string;
+                                    altText?: string;
+                                };
+                            };
                             /** @enum {string} */
                             visibility: "GM_ONLY" | "WITH_ASSET";
                             isPrimary: boolean;
@@ -22142,6 +22238,19 @@ export interface operations {
                     caption?: string | null;
                     altText?: string | null;
                     /**
+                     * @default null
+                     * @enum {string|null}
+                     */
+                    language?: "de" | "en" | null;
+                    /** @default {} */
+                    translations?: {
+                        [key: string]: {
+                            title?: string;
+                            caption?: string;
+                            altText?: string;
+                        };
+                    };
+                    /**
                      * @default GM_ONLY
                      * @enum {string}
                      */
@@ -22185,6 +22294,15 @@ export interface operations {
                         title: string | null;
                         caption: string | null;
                         altText: string | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        translations: {
+                            [key: string]: {
+                                title?: string;
+                                caption?: string;
+                                altText?: string;
+                            };
+                        };
                         /** @enum {string} */
                         visibility: "GM_ONLY" | "WITH_ASSET";
                         isPrimary: boolean;
@@ -22501,6 +22619,13 @@ export interface operations {
                     title?: string | null;
                     caption?: string | null;
                     altText?: string | null;
+                    translations?: {
+                        [key: string]: {
+                            title?: string;
+                            caption?: string;
+                            altText?: string;
+                        };
+                    };
                     /** @enum {string} */
                     visibility?: "GM_ONLY" | "WITH_ASSET";
                     isPrimary?: boolean;
@@ -22541,6 +22666,15 @@ export interface operations {
                         title: string | null;
                         caption: string | null;
                         altText: string | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        translations: {
+                            [key: string]: {
+                                title?: string;
+                                caption?: string;
+                                altText?: string;
+                            };
+                        };
                         /** @enum {string} */
                         visibility: "GM_ONLY" | "WITH_ASSET";
                         isPrimary: boolean;
@@ -36706,7 +36840,6 @@ export interface operations {
             query?: {
                 archived?: boolean | ("true" | "false");
                 assetId?: string;
-                language?: ("de" | "en")[];
             };
             header?: never;
             path: {
@@ -46242,7 +46375,6 @@ export interface operations {
             query?: {
                 featureType?: "PASSIVE" | "ACTIVE" | "REACTION" | "RESOURCE" | "RULE";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 limit?: number;
@@ -48753,7 +48885,6 @@ export interface operations {
             query?: {
                 featureType?: "PASSIVE" | "ACTIVE" | "REACTION" | "RESOURCE" | "RULE";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 scope?: "SYSTEM" | "CAMPAIGN";
@@ -49602,7 +49733,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
                 spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
@@ -52564,7 +52694,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
                 spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
@@ -54735,7 +54864,6 @@ export interface operations {
                 classId?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                language?: ("de" | "en")[];
                 limit?: number;
                 cursor?: string;
             };
@@ -57240,7 +57368,6 @@ export interface operations {
                 classId?: string;
                 assetId?: string;
                 search?: string;
-                language?: ("de" | "en")[];
                 limit?: number;
                 cursor?: string;
             };
@@ -58764,7 +58891,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
                 size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
@@ -62237,7 +62363,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
                 size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
@@ -64154,7 +64279,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
                 assetId?: string;
@@ -66070,7 +66194,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
                 assetId?: string;
@@ -67933,7 +68056,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 level?: number[];
@@ -70807,7 +70929,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 level?: number[];
@@ -72646,7 +72767,6 @@ export interface operations {
     listSpellListCatalog: {
         parameters: {
             query?: {
-                language?: ("de" | "en")[];
                 search?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 scope?: "SYSTEM" | "CAMPAIGN";
@@ -72940,7 +73060,6 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 level?: number[];
@@ -73296,7 +73415,6 @@ export interface operations {
     listCampaignSpellLists: {
         parameters: {
             query?: {
-                language?: ("de" | "en")[];
                 search?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 limit?: number;
@@ -74548,7 +74666,6 @@ export interface operations {
                 rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
@@ -80300,7 +80417,6 @@ export interface operations {
                 rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
-                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
@@ -86570,7 +86686,6 @@ export interface operations {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
-                language?: ("de" | "en")[];
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
                 ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
@@ -89395,7 +89510,6 @@ export interface operations {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
-                language?: ("de" | "en")[];
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
                 ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];

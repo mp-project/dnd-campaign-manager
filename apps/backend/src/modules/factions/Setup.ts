@@ -1,3 +1,4 @@
+import { FACTION_TEXTS } from "#src/modules/factions/domain/texts";
 import type { PublicService } from "#core/app/publicService";
 import type { FastifyInstance } from "fastify";
 
@@ -65,6 +66,7 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
   assetsService.registerContentType({
     assetType: "FACTION",
     kind: "STORY",
+    texts: FACTION_TEXTS,
     playerView: {
       schema: FactionPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),

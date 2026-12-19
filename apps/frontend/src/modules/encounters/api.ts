@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type EncounterListItem = ApiData<"listEncounters">["data"][number];
@@ -27,15 +27,15 @@ export function listEncounters(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/encounters", { params: { path: { campaignId }, query } }));
 }
 
-export function getEncounter(campaignId: string, encounterId: string) {
+export function getEncounter(campaignId: string, encounterId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/encounters/{encounterId}", { params: { path: { campaignId, encounterId } } }),
+    client.GET("/api/v1/campaigns/{campaignId}/encounters/{encounterId}", { params: { path: { campaignId, encounterId } } }),
   );
 }
 
 /** One encounter in the full view (its editor); null when the viewer gets only the player view. */
 export async function getFullEncounter(campaignId: string, encounterId: string): Promise<FullEncounter | null> {
-  const encounter = await getEncounter(campaignId, encounterId);
+  const encounter = await getEncounter(campaignId, encounterId, originalApi);
   return encounter.view === "FULL" ? encounter : null;
 }
 

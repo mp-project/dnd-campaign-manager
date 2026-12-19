@@ -1,3 +1,4 @@
+import { CHARACTER_TEXTS } from "#src/modules/characters/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -131,6 +132,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
   assetsService.registerContentType({
     assetType: "PLAYER_CHARACTER",
     kind: "AUTHORED",
+    texts: CHARACTER_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: CHARACTER_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

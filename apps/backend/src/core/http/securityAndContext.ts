@@ -1,3 +1,4 @@
+import { useStartLanguage } from "#core/content/shownLanguage";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { LOG_EVENTS } from "#core/log/catalog/index";
@@ -239,6 +240,7 @@ async function resolveCampaignContext(
   };
 
   if (found) {
+    await useStartLanguage(async () => (await container.ports.contentLanguage?.startLanguageOf(found.campaignId)) ?? null);
     // Use cases read the campaign from here instead of looking it up again.
     request.requestContext = {
       ...baseContext,

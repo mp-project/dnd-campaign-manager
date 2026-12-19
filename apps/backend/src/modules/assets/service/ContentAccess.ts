@@ -1,6 +1,5 @@
-import { and, eq, inArray, isNull, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
-import type { ContentLanguage } from "#core/content/language";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { UnavailableReason } from "#core/content/unavailable";
 import type { ContentViewer } from "#core/content/viewer";
@@ -27,11 +26,6 @@ const NEVER: SQL = sql`false`;
  */
 const NO_IDS: ReadonlySet<string> = new Set();
 const NO_TYPES: ReadonlySet<AssetRow["assetType"]> = new Set();
-
-/** Content in one of the languages, and content that names none (it isn't known to be in another). */
-function languageWhere(language: readonly ContentLanguage[] | undefined): SQL | undefined {
-  return language?.length ? or(inArray(assets.language, [...language]), isNull(assets.language)) : undefined;
-}
 
 export class ContentAccess {
   constructor(
@@ -206,18 +200,18 @@ export class ContentAccess {
     return own;
   }
 
-  /** What a search in the campaign may find: what the viewer reads (`READ`) apart from archived content, in the languages asked for. */
-  searchWhere(language?: readonly ContentLanguage[]): SQL {
-    return and(this.where("READ"), ne(assets.status, "ARCHIVED"), languageWhere(language)) as SQL;
+  /** What a search in the campaign may find: what the viewer reads (`READ`) apart from archived content. */
+  searchWhere(): SQL {
+    return and(this.where("READ"), ne(assets.status, "ARCHIVED")) as SQL;
   }
 
   /**
-   * `where` for a list with the usual filters of the list routes: `scope`, `status` and `language` as asked.
+   * `where` for a list with the usual filters of the list routes: `scope` and `status` as asked.
    * Management lists of the full view leave archived content out unless it is asked for.
    */
   listWhere(
     purpose: ContentReadPurpose,
-    filter: { scope?: AssetRow["scope"] | undefined; status?: AssetRow["status"] | undefined; language?: readonly ContentLanguage[] | undefined } = {},
+    filter: { scope?: AssetRow["scope"] | undefined; status?: AssetRow["status"] | undefined } = {},
   ): SQL {
     // Players' own authored content is managed like the full view's: archived only on request.
     const defaultStatus =
@@ -231,7 +225,6 @@ export class ContentAccess {
       this.where(purpose),
       filter.scope ? eq(assets.scope, filter.scope) : undefined,
       filter.status ? eq(assets.status, filter.status) : defaultStatus,
-      languageWhere(filter.language),
     ) as SQL;
   }
 

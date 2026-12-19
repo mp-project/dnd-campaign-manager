@@ -44,7 +44,9 @@ export function listAssetCovers(campaignId: string, assetIds: string[], role: Pi
 /** Pictures and documents attached to one asset (players only get what is attached for them). */
 export function listAssetMedia(campaignId: string, assetId: string) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/media", { params: { path: { campaignId, assetId } } }),
+    api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/media", {
+      params: { path: { campaignId, assetId }, query: { languages: "all" } },
+    }),
   );
 }
 

@@ -11,11 +11,16 @@ import {
   RequestContentLanguagesParamsSchema,
   ResponseContentLanguagesSchema,
   UpdateAssetLanguageSchema,
-  UpdateAssetTranslationSchema,
   UpdateAssetLicenseSchema,
 } from "#src/modules/assets/domain/dto/AssetLicenseDto";
+import {
+  RequestAssetTranslationParamsSchema,
+  ResponseAssetTranslationSchema,
+  UpdateAssetTranslationSchema,
+} from "#src/modules/assets/domain/dto/AssetTranslationDto";
 import type { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
 import type { UpdateAssetLanguageController } from "#src/modules/assets/http/controller/UpdateAssetLanguageController";
+import type { GetAssetTranslationController } from "#src/modules/assets/http/controller/GetAssetTranslationController";
 import type { UpdateAssetTranslationController } from "#src/modules/assets/http/controller/UpdateAssetTranslationController";
 import type { ListContentLanguagesController } from "#src/modules/assets/http/controller/ListContentLanguagesController";
 import type { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
@@ -53,6 +58,7 @@ type AssetsRouteControllers = {
   getAssetLicenseController: GetAssetLicenseController;
   updateAssetLicenseController: UpdateAssetLicenseController;
   updateAssetLanguageController: UpdateAssetLanguageController;
+  getAssetTranslationController: GetAssetTranslationController;
   updateAssetTranslationController: UpdateAssetTranslationController;
   listContentLanguagesController: ListContentLanguagesController;
 };
@@ -113,7 +119,7 @@ export function registerAssetsRoutes(
   app.post(
     "/campaigns/:campaignId/assets/lookup",
     {
-      config: { permission: { key: ASSETS_PERMISSIONS.read }, whileReadOnly: READS_ONLY },
+      config: { readsContent: true, permission: { key: ASSETS_PERMISSIONS.read }, whileReadOnly: READS_ONLY },
       schema: {
         tags: ["Assets"],
         operationId: "lookupCampaignAssets",
@@ -140,7 +146,7 @@ export function registerAssetsRoutes(
       schema: {
         tags: ["Assets"],
         operationId: "getAssetLicense",
-        description: "The licence content is under with whom to name, the language it is in and its other language versions, for everybody who may read the content.",
+        description: "The licence content is under with whom to name, the language it is in and those it is translated into, for everybody who may read the content.",
         security,
         params: RequestAssetLicenseParamsSchema,
         response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404) },
@@ -183,19 +189,35 @@ export function registerAssetsRoutes(
     async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetLanguageController.handle(request)),
   );
 
+  app.get(
+    "/campaigns/:campaignId/assets/:assetId/translations/:language",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.updateLanguage } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "getAssetTranslation",
+        description: "Every text of content next to its translation into a language, for whoever may edit the content.",
+        security,
+        params: RequestAssetTranslationParamsSchema,
+        response: { 200: ResponseAssetTranslationSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getAssetTranslationController.handle(request)),
+  );
+
   app.put(
-    "/campaigns/:campaignId/assets/:assetId/translation",
+    "/campaigns/:campaignId/assets/:assetId/translations/:language",
     {
       config: { permission: { key: ASSETS_PERMISSIONS.updateLanguage } },
       schema: {
         tags: ["Assets"],
         operationId: "updateAssetTranslation",
         description:
-          "Makes content the same content in another language as `otherAssetId` (same kind, both with a stated language, one version per language), or takes it out (`null`), for whoever may edit both.",
+          "Makes these texts the translation of content into a language; what is left out stays the original's, without any text the translation is removed.",
         security,
-        params: RequestAssetLicenseParamsSchema,
+        params: RequestAssetTranslationParamsSchema,
         body: UpdateAssetTranslationSchema,
-        response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404, 409) },
+        response: { 200: ResponseAssetTranslationSchema, ...errorResponses(400, 401, 403, 404, 409) },
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetTranslationController.handle(request)),
@@ -208,7 +230,7 @@ export function registerAssetsRoutes(
       schema: {
         tags: ["Assets"],
         operationId: "listContentLanguages",
-        description: "The languages stated for content the member reads in the campaign.",
+        description: "The languages content the member reads in the campaign is in or translated into.",
         security,
         params: RequestContentLanguagesParamsSchema,
         response: { 200: ResponseContentLanguagesSchema, ...errorResponses(400, 401, 403, 404) },

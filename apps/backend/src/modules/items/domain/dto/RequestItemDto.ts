@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { contentLanguageQueryDto } from "#core/content/language";
 import { booleanQueryDto, enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { EFFECT_PAYLOAD_TYPES } from "#core/rules/contracts";
 import { AssetBaseSchema } from "#src/modules/assets/index";
@@ -30,7 +29,6 @@ const listFilterShape = ItemBaseSchema.pick({
 })
   .partial()
   .extend({
-    language: contentLanguageQueryDto,
     /** Items of any of these categories. */
     category: enumListQueryDto(ItemBaseSchema.shape.category).optional(),
     /** Items of any of these rarities. */

@@ -10,7 +10,12 @@
     "altText": "Picture description",
     "altTextHint": "For screen readers and when the picture doesn't load. Players need it as soon as they see the picture.",
     "forPlayers": "Players see the picture",
-    "forPlayersHint": "Together with the content, as soon as they may see it."
+    "forPlayersHint": "Together with the content, as soon as they may see it.",
+    "inherited": "The translation shows the original's picture.",
+    "ofLanguage": "This picture shows in this language only.",
+    "uploadOwn": "Own picture for this language",
+    "removeOwn": "Back to the original's picture",
+    "altTextInherited": "Left empty, the original's description applies: {text}"
   },
   "map": {
     "present": "The map shows in the atlas; the places inside are placed on it.",
@@ -46,5 +51,10 @@
     "change": "Change campaign picture",
     "types": "PNG, JPEG, WebP or GIF; landscape works best.",
     "preparing": "Picture is being prepared"
+  },
+  "roles": {
+    "COVER": "Cover picture",
+    "MAP": "Map",
+    "BATTLEMAP": "Battle map"
   }
 }

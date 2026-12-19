@@ -9,7 +9,7 @@ import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
 import type { EffectPayloadType } from "#core/rules/contracts";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import type { BaseItemChoice } from "#src/modules/items/domain/dto/ItemDefinitionDto";
 import {
   itemInstanceKnowledge,
@@ -128,14 +128,14 @@ export class ItemsRepository {
           filter.effect ? sql`${items.effects} @> ${jsonArray([{ payload: { type: filter.effect } }])}` : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(items.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, items.code, items.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), items.id),
         ),
       )
-      .orderBy(asc(items.code), asc(items.id))
+      .orderBy(asc(shownTitle()), asc(items.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -153,10 +153,13 @@ export class ItemsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ item: items, asset: assets })
-      .from(items)
-      .innerJoin(assets, and(eq(assets.id, items.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ item: items, asset: assets })
+        .from(items)
+        .innerJoin(assets, and(eq(assets.id, items.assetId), isNull(assets.deletedAt))),
+    );
   }
 }
 

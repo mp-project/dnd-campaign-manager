@@ -1,3 +1,4 @@
+import { inShownLanguage } from "#src/modules/media/domain/inShownLanguage";
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetsService } from "#src/modules/assets/index";
@@ -16,16 +17,14 @@ export class ListAssetMediaUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId: string; assetId: string },
+    input: { campaignId: string; assetId: string; languages?: "all" | undefined },
   ): Promise<ResponseAssetMediaListDto> {
     const access = await this.assetsService.access(context, input.campaignId);
     const asset = await this.assetsService.requireReadable(access, input.assetId);
     // Authors of their own content (a player's character) manage its pictures, so they see them whole.
     const isPlayer = !access.isFullView && !access.isOwnAuthored(asset);
-    const rows = await this.mediaService.repository.listAssignmentsOfAsset(
-      this.mediaService.db,
-      asset.id,
-    );
+    const all = await this.mediaService.repository.listAssignmentsOfAsset(this.mediaService.db, asset.id);
+    const rows = input.languages === "all" && !isPlayer ? all : inShownLanguage(all);
 
     if (isPlayer) {
       return {

@@ -1,3 +1,4 @@
+import { ENCOUNTER_TEXTS } from "#src/modules/encounters/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -85,6 +86,7 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
   assetsService.registerContentType({
     assetType: "ENCOUNTER",
     kind: "STORY",
+    texts: ENCOUNTER_TEXTS,
     playerView: {
       schema: EncounterPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),

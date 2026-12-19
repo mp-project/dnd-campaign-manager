@@ -409,7 +409,7 @@ export function toSubclassListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.subclass.code, id: last.subclass.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.subclass.id })
         : null,
   });
 }

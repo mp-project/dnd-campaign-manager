@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type ClassListItem = ApiData<"listClassCatalog">["data"][number];
@@ -73,7 +73,7 @@ export type UpdateClassBody = NonNullable<operations["updateCampaignClass"]["req
 
 /** One of the campaign's own classes, as its editor starts from it. */
 export function getCampaignClass(campaignId: string, classId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/classes/{classId}", { params: { path: { campaignId, classId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/classes/{classId}", { params: { path: { campaignId, classId } } }));
 }
 
 export function createClass(campaignId: string, body: CreateClassBody) {
@@ -110,7 +110,7 @@ export function getCatalogSubclass(campaignId: string, subclassId: string) {
 
 /** One of the campaign's own subclasses, as its editor starts from it. */
 export function getCampaignSubclass(campaignId: string, subclassId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}", { params: { path: { campaignId, subclassId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/subclasses/{subclassId}", { params: { path: { campaignId, subclassId } } }));
 }
 
 export function createSubclass(campaignId: string, body: CreateSubclassBody) {

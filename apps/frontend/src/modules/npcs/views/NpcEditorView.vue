@@ -28,7 +28,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
-import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
@@ -174,7 +174,7 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
       v-if="npc"
       #actions
     >
-      <LanguageVersionSwitch
+      <ContentTranslationButton
         :campaign-id="campaignId"
         :asset-id="npc.assetId"
       />

@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { monsters } from "#src/modules/monsters/domain/entities/MonstersTable";
 
 export type MonsterRow = typeof monsters.$inferSelect;
@@ -47,7 +47,7 @@ export class MonstersRepository {
           filter.assetIds ? inArray(monsters.assetId, [...filter.assetIds]) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(monsters.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(monsters.id));
   }
 
   /** Monster ids by asset id; assets without an active monster are missing. */
@@ -65,9 +65,12 @@ export class MonstersRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ monster: monsters, asset: assets })
-      .from(monsters)
-      .innerJoin(assets, and(eq(assets.id, monsters.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ monster: monsters, asset: assets })
+        .from(monsters)
+        .innerJoin(assets, and(eq(assets.id, monsters.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

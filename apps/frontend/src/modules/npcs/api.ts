@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type NpcListItem = ApiData<"listNpcs">["data"][number];
@@ -17,8 +17,8 @@ export function listNpcs(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/npcs", { params: { path: { campaignId }, query } }));
 }
 
-export function getNpc(campaignId: string, npcId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/npcs/{npcId}", { params: { path: { campaignId, npcId } } }));
+export function getNpc(campaignId: string, npcId: string, client = api) {
+  return unwrap(client.GET("/api/v1/campaigns/{campaignId}/npcs/{npcId}", { params: { path: { campaignId, npcId } } }));
 }
 
 /** Archives a person; it can be restored. */
@@ -47,7 +47,7 @@ export type UpdateNpcBody = BodyOf<"updateNpc">;
 
 /** The full view of a person for the editor (game master and editors); null otherwise. */
 export async function getFullNpc(campaignId: string, npcId: string): Promise<FullNpc | null> {
-  const npc = await getNpc(campaignId, npcId);
+  const npc = await getNpc(campaignId, npcId, originalApi);
   return npc.view === "FULL" ? npc : null;
 }
 

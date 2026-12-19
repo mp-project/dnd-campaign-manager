@@ -61,6 +61,7 @@ export function createTrackedAssetMedia(deps: TrackedAssetMediaDeps) {
       title: field.value(),
       caption: field.value(),
       altText: field.value(),
+      translations: field.value({ addedLater: true }),
       visibility: field.value(),
       isPrimary: field.value(),
       displayOrder: field.position(),
@@ -69,6 +70,7 @@ export function createTrackedAssetMedia(deps: TrackedAssetMediaDeps) {
       assetId: field.ignore(),
       mediaId: field.ignore(),
       isImage: field.ignore(),
+      language: field.ignore(),
     },
     validate: (next) => {
       if (!next.deletedAt) {

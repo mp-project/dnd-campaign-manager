@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type BackgroundListItem = ApiData<"listBackgroundCatalog">["data"][number];
@@ -76,7 +76,7 @@ export type FullBackground = Extract<Awaited<ReturnType<typeof getBackground>>, 
 /** One of the campaign's own backgrounds, in the full view (drafts and archived ones included). */
 export function getBackground(campaignId: string, backgroundId: string) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/backgrounds/{backgroundId}", { params: { path: { campaignId, backgroundId } } }),
+    originalApi.GET("/api/v1/campaigns/{campaignId}/backgrounds/{backgroundId}", { params: { path: { campaignId, backgroundId } } }),
   );
 }
 

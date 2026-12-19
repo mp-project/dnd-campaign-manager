@@ -74,7 +74,32 @@ const RECORD_FIELDS: Record<string, JsonSchema> = {
       },
       language: {
         anyOf: [{ type: "string", enum: ContentLanguageSchema.options }, { type: "null" }],
-        description: "The language the texts are in; campaigns can show only content in theirs",
+        description: "The language the texts are in",
+      },
+      translations: {
+        type: "object",
+        properties: Object.fromEntries(
+          ContentLanguageSchema.options.map((language) => [
+            language,
+            {
+              type: "object",
+              properties: {
+                title: { anyOf: [{ type: "string", minLength: 1, maxLength: 200 }, { type: "null" }] },
+                summary: { anyOf: [{ type: "string", maxLength: 500 }, { type: "null" }] },
+                texts: {
+                  type: "object",
+                  additionalProperties: { type: "string", minLength: 1 },
+                  description:
+                    "Each text by where it lies in the record: field names joined by `/`, list elements as `key:<key>` (else `id:`, `code:`, `level:`, or `#<index>`), e.g. `description`, `sections/key:rules/title`",
+                },
+              },
+              required: ["title", "summary", "texts"],
+              additionalProperties: false,
+            },
+          ]),
+        ),
+        additionalProperties: false,
+        description: "The texts in other languages than `language`; what a translation leaves out is shown in the original. Values and links are never translated",
       },
     },
     required: ["title"],

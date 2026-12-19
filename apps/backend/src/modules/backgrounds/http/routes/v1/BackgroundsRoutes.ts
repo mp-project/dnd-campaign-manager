@@ -301,7 +301,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/resolve",
     {
-      config: { permission: campaignResolve, whileReadOnly: READS_ONLY },
+      config: { readsContent: true, permission: campaignResolve, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveBackground",

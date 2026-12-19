@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -16,6 +17,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+import type { ContentLanguage } from "../../../../core/content/language.js";
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
 import { assets } from "../../../assets/domain/entities/AssetsTable.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
@@ -165,6 +167,9 @@ export const mediaVariants = pgTable(
   ],
 );
 
+/** Title, caption and description of an assigned file by language; missing ones are the original's. */
+type AssetMediaTranslations = Partial<Record<ContentLanguage, { title?: string; caption?: string; altText?: string }>>;
+
 /**
  * A file on an asset. The composite foreign key keeps the asset in the campaign, so global assets
  * have no assignments; the file may be global, so its campaign is checked by the service.
@@ -184,6 +189,10 @@ export const assetMedia = pgTable(
     title: varchar("title", { length: 160 }),
     caption: text("caption"),
     altText: varchar("alt_text", { length: 500 }),
+    /** Shown only in this language, in place of the role's shared files; null for every language. */
+    language: varchar("language", { length: 8 }).$type<ContentLanguage>(),
+    /** Its texts in other languages, for a file every language shares. */
+    translations: jsonb("translations").$type<AssetMediaTranslations>().notNull().default(sql`'{}'::jsonb`),
     visibility: assetMediaVisibilityEnum("visibility").notNull().default("GM_ONLY"),
     isPrimary: boolean("is_primary").notNull().default(false),
     displayOrder: integer("display_order").notNull().default(0),
@@ -202,7 +211,7 @@ export const assetMedia = pgTable(
       table.deletedAt,
     ),
     uniqueIndex("asset_media_primary_active_unique_idx")
-      .on(table.assetId, table.role)
+      .on(table.assetId, table.role, sql`coalesce(${table.language}, '')`)
       .where(sql`${table.deletedAt} is null and ${table.isPrimary} = true`),
     index("asset_media_asset_order_idx").on(table.assetId, table.displayOrder),
     index("asset_media_media_idx").on(table.mediaId),

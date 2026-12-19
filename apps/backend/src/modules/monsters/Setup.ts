@@ -1,3 +1,4 @@
+import { MONSTER_TEXTS } from "#src/modules/monsters/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -74,6 +75,7 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
   assetsService.registerContentType({
     assetType: "MONSTER",
     kind: "STORY",
+    texts: MONSTER_TEXTS,
     playerView: {
       schema: MonsterPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),

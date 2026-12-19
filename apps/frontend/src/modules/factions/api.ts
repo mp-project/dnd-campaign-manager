@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type FactionListItem = ApiData<"listFactions">["data"][number];
@@ -16,9 +16,9 @@ export function listFactions(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/factions", { params: { path: { campaignId }, query } }));
 }
 
-export function getFaction(campaignId: string, factionId: string) {
+export function getFaction(campaignId: string, factionId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/factions/{factionId}", { params: { path: { campaignId, factionId } } }),
+    client.GET("/api/v1/campaigns/{campaignId}/factions/{factionId}", { params: { path: { campaignId, factionId } } }),
   );
 }
 
@@ -46,7 +46,7 @@ export type UpdateFactionBody = BodyOf<"updateFaction">;
 
 /** The full view of a faction for the editor (game master and editors); null otherwise. */
 export async function getFullFaction(campaignId: string, factionId: string): Promise<FullFaction | null> {
-  const faction = await getFaction(campaignId, factionId);
+  const faction = await getFaction(campaignId, factionId, originalApi);
   return faction.view === "FULL" ? faction : null;
 }
 

@@ -73,7 +73,6 @@ export abstract class ContentListing<T extends ContentListTypes> {
       where: access.listWhere(purpose, {
         scope: "scope" in query ? query.scope : undefined,
         status: query.status,
-        language: query.language,
       }),
     });
 

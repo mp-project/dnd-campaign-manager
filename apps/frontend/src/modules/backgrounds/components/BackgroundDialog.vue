@@ -13,7 +13,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
 import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
-import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
+import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { backgroundQuery } from "../queries";
@@ -44,7 +44,7 @@ provideContentChain(() => background.value?.assetId);
       v-if="background"
       #actions
     >
-      <LanguageVersionSwitch
+      <ContentLanguageToggle
         :campaign-id="campaignId"
         :asset-id="background.assetId"
       />

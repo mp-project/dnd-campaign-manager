@@ -13,7 +13,7 @@ import { contentGone, type ContentView, useContentOfAsset } from "@/core/content
 import { type PinnedWindow, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
 import { useOverlay } from "@/core/ui/overlayStack";
-import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
+import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
 
 import ContentWindowHead from "./ContentWindowHead.vue";
 
@@ -67,11 +67,10 @@ watch(
         :kind="kind"
         :name="name"
       >
-        <LanguageVersionSwitch
+        <ContentLanguageToggle
           :campaign-id="campaignId"
           :asset-id="window.assetId"
           size="md"
-          :choose="(assetId) => pins.switchTo(window.key, assetId)"
         />
         <IconButton
           icon="ui-minus"

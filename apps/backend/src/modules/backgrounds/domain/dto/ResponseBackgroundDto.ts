@@ -517,7 +517,7 @@ export function toBackgroundListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.background.code, id: last.background.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.background.id })
         : null,
   });
 }

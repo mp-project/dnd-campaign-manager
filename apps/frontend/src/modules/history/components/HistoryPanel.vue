@@ -270,7 +270,7 @@ function changesOf(field: ChangedField) {
                 class="flex flex-wrap items-baseline gap-x-2"
               >
                 <span class="font-semibold">
-                  <template v-if="rowPart(row.entityType) === 'assetLink' || rowPart(row.entityType) === 'assetMedia'">{{ partLabel(row.entityType) }}: </template>{{ fieldLabel(row.entityType, field.field) }}
+                  <template v-if="['assetLink', 'assetMedia', 'assetTranslation'].includes(rowPart(row.entityType))">{{ partLabel(row.entityType) }}: </template>{{ fieldLabel(row.entityType, field.field) }}
                 </span>
                 <span
                   v-if="field.redacted"

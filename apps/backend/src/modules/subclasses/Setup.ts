@@ -1,3 +1,4 @@
+import { SUBCLASS_TEXTS } from "#src/modules/subclasses/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import { registerSubclassImport } from "#src/modules/subclasses/imports/subclassImport";
@@ -124,6 +125,7 @@ async function registerSubclassesModule(
   assetsService.registerContentType({
     assetType: "SUBCLASS",
     kind: "RULE",
+    texts: SUBCLASS_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: SUBCLASS_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -144,7 +146,7 @@ async function registerSubclassesModule(
     });
 
     for (const pair of copied) {
-      await assets.service.copyLicenseAndLanguage(scope, { campaignId, ...pair });
+      await assets.service.copyLicenseAndTranslations(scope, { campaignId, ...pair });
       await media.service.copyAssignments(scope, { campaignId, ...pair });
     }
   });

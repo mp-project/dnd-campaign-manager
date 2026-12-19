@@ -36,6 +36,7 @@ import { foldText } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
 import type { Visibility } from "@/core/ui/visibility";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import { assetCoversQuery } from "@/modules/media/queries";
@@ -356,7 +357,11 @@ const importMenu = useImportMenu("encounters");
     :placeholder="t('encounters.search.placeholder')"
     :filters="filters"
     :sort-options="sortOptions"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"

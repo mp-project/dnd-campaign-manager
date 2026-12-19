@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
+import { originalApi } from "@/core/api/client";
 import { campaignKey } from "@/core/api/queryClient";
 
 import { getStoryline, getStorylineSection, listStorylines, listStorylineSections, type StorylineSection } from "./api";
@@ -49,5 +50,23 @@ export function involvedSectionsQuery(campaignId: string, assetId: string) {
     queryKey: campaignKey(campaignId, "storylines", "involved", assetId),
     queryFn: async () => (await listStorylineSections(campaignId, { involvedAssetId: assetId })).data,
     ...cachePolicy("content"),
+  });
+}
+
+/** A storyline as it was written, for what changes it (editor, canvas). */
+export function editableStorylineQuery(campaignId: string, storylineId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "storylines", "editable", storylineId),
+    queryFn: () => getStoryline(campaignId, storylineId, originalApi),
+    ...cachePolicy("private"),
+  });
+}
+
+/** A scene as it was written, for its editor. */
+export function editableStorylineSectionQuery(campaignId: string, storylineId: string, sectionId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "storylines", "editable-section", sectionId),
+    queryFn: () => getStorylineSection(campaignId, storylineId, sectionId, originalApi),
+    ...cachePolicy("private"),
   });
 }

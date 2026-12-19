@@ -46,7 +46,7 @@ export class ForkFeatUseCase extends ContentMutation<FeatContent, ForkInput, Res
     );
 
     const copy = await this.featsService.forkFeat(scope, { actorId, campaignId: input.campaignId, source }, input.command);
-    await this.assetsService.copyLicenseAndLanguage(scope, {
+    await this.assetsService.copyLicenseAndTranslations(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,
       toAssetId: copy.asset.id,

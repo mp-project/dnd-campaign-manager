@@ -37,7 +37,7 @@ import SectionOutcomesField from "../components/SectionOutcomesField.vue";
 import SectionEffectsField from "../components/SectionEffectsField.vue";
 import SectionStepsField from "../components/SectionStepsField.vue";
 import SectionVariantsField from "../components/SectionVariantsField.vue";
-import { storylineQuery, storylineSectionQuery } from "../queries";
+import { storylineQuery, editableStorylineSectionQuery } from "../queries";
 import { backsToList, canvasPageOf, storylinesRoutes } from "../routes";
 import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
 
@@ -57,7 +57,7 @@ const storylineLoaded = useCampaignQuery(campaignId, (id) => storylineQuery(id, 
 const storyline = computed<Storyline | null>(() => storylineLoaded.data.value ?? null);
 const sectionLoaded = useCampaignQuery(
   campaignId,
-  (id) => storylineSectionQuery(id, storylineId.value ?? "", sectionId.value ?? ""),
+  (id) => editableStorylineSectionQuery(id, storylineId.value ?? "", sectionId.value ?? ""),
   () => !!storylineId.value && !!sectionId.value,
 );
 const section = computed<StorylineSection | null>(() => (sectionId.value ? (sectionLoaded.data.value ?? null) : null));

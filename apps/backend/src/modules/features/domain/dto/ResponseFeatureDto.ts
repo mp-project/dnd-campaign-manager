@@ -414,7 +414,7 @@ export function toFeatureListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.feature.code, id: last.feature.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.feature.id })
         : null,
   });
 }

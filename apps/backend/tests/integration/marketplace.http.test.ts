@@ -270,7 +270,7 @@ describe("the marketplace", () => {
     expect(copies).toEqual(
       expect.arrayContaining([
         { title: "Test Hafen", license: { code: "SRD_5_1", attribution: null }, language: "de" },
-        { title: "Test Wirt", license: own, language: null },
+        { title: "Test Wirt", license: own, language: "de" },
       ]),
     );
 

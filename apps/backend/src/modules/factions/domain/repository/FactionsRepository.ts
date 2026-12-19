@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { factions } from "#src/modules/factions/domain/entities/FactionsTable";
 
 export type FactionRow = typeof factions.$inferSelect;
@@ -47,7 +47,7 @@ export class FactionsRepository {
           filter.assetIds ? inArray(factions.assetId, [...filter.assetIds]) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(factions.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(factions.id));
   }
 
   /** Faction ids by asset id; assets without an active faction are missing. */
@@ -65,9 +65,12 @@ export class FactionsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ faction: factions, asset: assets })
-      .from(factions)
-      .innerJoin(assets, and(eq(assets.id, factions.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ faction: factions, asset: assets })
+        .from(factions)
+        .innerJoin(assets, and(eq(assets.id, factions.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

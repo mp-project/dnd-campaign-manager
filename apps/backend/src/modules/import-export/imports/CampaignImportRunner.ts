@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import type { Readable } from "node:stream";
 
@@ -5,9 +6,9 @@ import { ZodError } from "zod";
 
 import { type ContentLanguage, ContentLanguageSchema } from "#core/content/language";
 import { type ContentLicense, ContentLicenseSchema } from "#core/content/license";
+import { type ContentTranslations, ContentTranslationsSchema } from "#core/content/translations";
 import type { AppDatabase } from "#core/db/pool";
 import { AppError } from "#core/error/AppError";
-import { uuidDto } from "#core/http/dto";
 import { reportErrorInContext } from "#core/log/reportError";
 import { replaceMentionsDeep } from "#core/text/mentions";
 import { nameBasedUuid } from "#core/uuid";
@@ -657,12 +658,14 @@ export class CampaignImportRunner {
     try {
       const issues: ImportIssue[] = [];
       const refs = this.refs(prepared, issues, placement, matchRows);
+      const assetId = result.assetId as string;
+      const record = refs.withMentions(entry.record);
+      const { translations } = statedOf(record, this.refs(prepared, [], placement, matchRows));
 
-      await prepared.definition.update(
-        writer,
-        result.assetId as string,
-        prepared.definition.schema.parse(prepared.definition.toCommand(refs.withMentions(entry.record), refs)),
-      );
+      await prepared.definition.update(writer, assetId, prepared.definition.schema.parse(prepared.definition.toCommand(record, refs)));
+      if (translations) {
+        await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames: [], translations, media: [] });
+      }
       result.issues = mergeIssues(
         result.issues.filter((issue) => issue.code !== "REFERENCE_MISSING"),
         issues,
@@ -750,13 +753,13 @@ export class CampaignImportRunner {
             throw parsed.error;
           }
           const command = parsed.data;
+          const stated = statedOf(record, this.refs(prepared, [], placement, matchRows));
 
           if (action === "OVERWRITE" && match) {
             await definition.update(writer, match.assetId, command);
-            const stated = statedOf(record);
 
             if (prepared.run?.dataset) {
-              mediaStored += await this.completeEntry(prepared, archive, writer, entry, match.assetId, how.storedMedia, issues);
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, match.assetId, how.storedMedia, issues);
             } else if (Object.keys(stated).length > 0) {
               await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId: match.assetId, tagNames: [], ...stated, media: [] });
             }
@@ -775,7 +778,7 @@ export class CampaignImportRunner {
               await this.repository.createOrigin(this.db, { assetId: created.assetId, campaignId: writer.campaignId, originAssetId: origin });
             }
             try {
-              mediaStored += await this.completeEntry(prepared, archive, writer, entry, created.assetId, how.storedMedia, issues);
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, created.assetId, how.storedMedia, issues);
             } catch (error) {
               // The entry exists; only its tags or pictures are missing, said with the reason.
               result.error = errorOf(error, writer.campaignId);
@@ -801,6 +804,7 @@ export class CampaignImportRunner {
     archive: ImportArchive,
     writer: ImportWriter,
     entry: Entry,
+    stated: StatedDetails,
     assetId: string,
     stored: Map<string, string>,
     issues: ImportIssue[],
@@ -841,9 +845,8 @@ export class CampaignImportRunner {
         mediaId,
       });
     }
-    const stated = statedOf(entry.record);
 
-    for (const name of ["license", "language", "translationGroupId"] as const) {
+    for (const name of ["license", "language", "translations"] as const) {
       const written = (entry.record.asset as Record<string, unknown> | undefined)?.[name];
       if (written !== undefined && stated[name] === undefined) issues.push({ path: `asset.${name}`, code: "INVALID" });
     }
@@ -860,7 +863,7 @@ export class CampaignImportRunner {
       });
 
       if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
-    } else if (tagNames.length > 0 || media.length > 0 || stated.license || stated.language || stated.translationGroupId) {
+    } else if (tagNames.length > 0 || media.length > 0 || stated.license || stated.language || stated.translations) {
       const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, ...stated, media });
 
       if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
@@ -873,9 +876,9 @@ export class CampaignImportRunner {
   private async changedMedia(db: AppDatabase, assetId: string, wanted: readonly ImportMediaAssignment[]) {
     const current = await this.media.assignmentsOf(db, assetId);
     const same = (one: ImportMediaAssignment, other: ImportMediaAssignment) =>
-      (["mediaId", "role", "title", "caption", "altText", "visibility", "isPrimary", "displayOrder"] as const).every(
+      (["mediaId", "role", "title", "caption", "altText", "language", "visibility", "isPrimary", "displayOrder"] as const).every(
         (name) => (one[name] ?? null) === (other[name] ?? null),
-      );
+      ) && isDeepStrictEqual(one.translations ?? {}, other.translations ?? {});
 
     return {
       media: wanted.filter((assignment) => !current.some((existing) => same(existing, assignment))),
@@ -1225,24 +1228,53 @@ export class CampaignImportRunner {
   }
 }
 
+type StatedDetails = { license?: ContentLicense | null; language?: ContentLanguage | null; translations?: ContentTranslations };
+
+/** The translated texts under the places this campaign's rows have: a way's note is found by the place it leads to. */
+function placedTranslations(translations: ContentTranslations, refs: ImportRefs): ContentTranslations {
+  const placed = (path: string): string | null => {
+    let known = true;
+    const moved = path.replace(/(?<=^|\/)targetId:([^/~]+)/g, (_segment, rowId: string) => {
+      const row = refs.row(path, rowId);
+
+      known &&= row !== null;
+      return `targetId:${row}`;
+    });
+
+    return known ? moved : null;
+  };
+
+  return Object.fromEntries(
+    Object.entries(translations).map(([language, translation]) => [
+      language,
+      {
+        ...translation,
+        texts: Object.fromEntries(
+          Object.entries(translation.texts).flatMap(([path, text]) => {
+            const place = placed(path);
+
+            return place === null ? [] : [[place, text]];
+          }),
+        ),
+      },
+    ]),
+  );
+}
+
 /**
- * The licence, the language and the group of language versions the file states for a record: `null` where it states none on purpose,
+ * The licence, the language and the translations the file states for a record: `null` where it states none on purpose,
  * left out where it says nothing (older files) or nothing valid.
  */
-function statedOf(record: ImportRecord): {
-  license?: ContentLicense | null;
-  language?: ContentLanguage | null;
-  translationGroupId?: string | null;
-} {
-  const asset = record.asset as { license?: unknown; language?: unknown; translationGroupId?: unknown } | undefined;
+function statedOf(record: ImportRecord, refs: ImportRefs): StatedDetails {
+  const asset = record.asset as { license?: unknown; language?: unknown; translations?: unknown } | undefined;
   const license = asset?.license === undefined ? undefined : ContentLicenseSchema.nullable().safeParse(asset.license).data;
   const language = asset?.language === undefined ? undefined : ContentLanguageSchema.nullable().safeParse(asset.language).data;
-  const translationGroupId = asset?.translationGroupId === undefined ? undefined : uuidDto.nullable().safeParse(asset.translationGroupId).data;
+  const translations = asset?.translations === undefined ? undefined : ContentTranslationsSchema.safeParse(asset.translations).data;
 
   return {
     ...(license === undefined ? {} : { license }),
     ...(language === undefined ? {} : { language }),
-    ...(translationGroupId === undefined ? {} : { translationGroupId }),
+    ...(translations === undefined ? {} : { translations: placedTranslations(translations, refs) }),
   };
 }
 

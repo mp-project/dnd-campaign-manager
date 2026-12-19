@@ -237,7 +237,7 @@ export function registerFeaturesRoutes(
   app.post(
     "/campaigns/:campaignId/catalog/features/:featureId/resolve",
     {
-      config: { permission: campaignRead, whileReadOnly: READS_ONLY },
+      config: { readsContent: true, permission: campaignRead, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveCatalogFeature",

@@ -7,7 +7,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import type { CreatureType } from "#src/modules/species/domain/dto/BaseSpeciesDto";
 import type { SpeciesSize } from "#src/modules/species/domain/dto/SpeciesDefinitionDto";
 import { species, speciesVariants } from "#src/modules/species/domain/entities/SpeciesTable";
@@ -143,14 +143,14 @@ export class SpeciesRepository {
             : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(species.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, species.code, species.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), species.id),
         ),
       )
-      .orderBy(asc(species.code), asc(species.id))
+      .orderBy(asc(shownTitle()), asc(species.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -280,17 +280,23 @@ export class SpeciesRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ species, asset: assets })
-      .from(species)
-      .innerJoin(assets, and(eq(assets.id, species.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ species, asset: assets })
+        .from(species)
+        .innerJoin(assets, and(eq(assets.id, species.assetId), isNull(assets.deletedAt))),
+    );
   }
 
   private selectVariantWithAsset(db: AppDatabase) {
-    return db
-      .select({ variant: speciesVariants, asset: assets, speciesAssetId: species.assetId })
-      .from(speciesVariants)
-      .innerJoin(assets, and(eq(assets.id, speciesVariants.assetId), isNull(assets.deletedAt)))
-      .innerJoin(species, eq(species.id, speciesVariants.speciesId));
+    return translatedContent(
+      db,
+      db
+        .select({ variant: speciesVariants, asset: assets, speciesAssetId: species.assetId })
+        .from(speciesVariants)
+        .innerJoin(assets, and(eq(assets.id, speciesVariants.assetId), isNull(assets.deletedAt)))
+        .innerJoin(species, eq(species.id, speciesVariants.speciesId)),
+    );
   }
 }

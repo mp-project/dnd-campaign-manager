@@ -18,13 +18,12 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
-import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullFeature } from "../api";
-import { openFeatureEditor } from "../editor";
 import { FEATURE_FIELD_SECTIONS, type FeatureErrorField, type FeatureSection, useFeatureEditing } from "../featureEditing";
 import { editableFeatureQuery } from "../queries";
 import FeatureActivationsSection from "./FeatureActivationsSection.vue";
@@ -109,12 +108,11 @@ async function save(): Promise<void> {
   >
     <template
       v-if="item"
-      #actions="{ confirm }"
+      #actions
     >
-      <LanguageVersionSwitch
+      <ContentTranslationButton
         :campaign-id="props.campaignId"
         :asset-id="item.assetId"
-        :choose="(_assetId, found) => confirm(() => openFeatureEditor(props.campaignId, found.id))"
       />
     </template>
     <template #default="{ section: shown }">

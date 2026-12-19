@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, max, notInArray, type SQL, sql } f
 
 import type { AppDatabase } from "#core/db/pool";
 import { campaigns } from "#core/db/schema";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, translatedContent } from "#src/modules/assets/index";
 import {
   type SessionReminderKind,
   sessionReminders,
@@ -241,9 +241,12 @@ export class SessionsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ session: sessions, asset: assets })
-      .from(sessions)
-      .innerJoin(assets, and(eq(assets.id, sessions.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ session: sessions, asset: assets })
+        .from(sessions)
+        .innerJoin(assets, and(eq(assets.id, sessions.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

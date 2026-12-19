@@ -90,7 +90,7 @@ export class SpellListing {
     const page = await repository.listPage(db, {
       ...this.baseFilter(query),
       ...memberships,
-      where: access.listWhere(purpose, { scope: query.scope, status: query.status, language: query.language }),
+      where: access.listWhere(purpose, { scope: query.scope, status: query.status }),
     });
 
     return this.toResponse(page, access.isFullView, query.limit, (lists) => access.readableIds("CATALOG", lists));
@@ -141,7 +141,7 @@ export class SpellListing {
       limit: query.limit,
       cursor: query.cursor,
       search: query.search,
-      where: access.listWhere(purpose, { scope: query.scope, status: query.status, language: query.language }),
+      where: access.listWhere(purpose, { scope: query.scope, status: query.status }),
     });
 
     return this.toListResponse(page, access.isFullView, query.limit);

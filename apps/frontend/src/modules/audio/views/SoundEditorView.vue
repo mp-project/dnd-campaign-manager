@@ -31,7 +31,7 @@ import MusicUsages from "../components/MusicUsages.vue";
 import SoundFields from "../components/SoundFields.vue";
 import SoundFileField from "../components/SoundFileField.vue";
 import { useSoundEditing } from "../editing";
-import { soundQuery } from "../queries";
+import { editableSoundQuery } from "../queries";
 
 type Section = "usages" | "basics" | "file" | "links" | "history";
 
@@ -46,7 +46,7 @@ const routeKind = computed<SoundKind>(() => (String(route.name).startsWith("camp
 const soundId = computed(() => (typeof route.params.sound === "string" ? (parseRefSegment(route.params.sound)?.id ?? null) : null));
 const loaded = useCampaignQuery(
   campaignId,
-  (id) => soundQuery(id, soundId.value ?? ""),
+  (id) => editableSoundQuery(id, soundId.value ?? ""),
   () => !!soundId.value,
 );
 const sound = computed(() => loaded.data.value ?? null);

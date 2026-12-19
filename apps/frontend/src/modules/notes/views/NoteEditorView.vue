@@ -31,7 +31,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import type { FullNote, NoteCategory } from "../api";
 import NoteFields from "../components/NoteFields.vue";
 import { useNoteEditing } from "../noteEditing";
-import { noteQuery } from "../queries";
+import { editableNoteQuery } from "../queries";
 import { useCampaignReaders } from "../campaignReaders";
 
 const props = defineProps<{ category?: NoteCategory }>();
@@ -49,7 +49,7 @@ const noteId = computed(() => {
 });
 const loaded = useCampaignQuery(
   campaignId,
-  (id) => noteQuery(id, noteId.value ?? ""),
+  (id) => editableNoteQuery(id, noteId.value ?? ""),
   () => !!noteId.value,
 );
 const note = computed<FullNote | null>(() => (loaded.data.value?.view === "FULL" ? loaded.data.value : null));

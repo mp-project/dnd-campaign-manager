@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { encounters } from "#src/modules/encounters/domain/entities/EncountersTable";
 
 export type EncounterRow = typeof encounters.$inferSelect;
@@ -78,7 +78,7 @@ export class EncountersRepository {
             : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(encounters.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(encounters.id));
   }
 
   /** Encounter ids by asset id; assets without an active encounter are missing. */
@@ -96,9 +96,12 @@ export class EncountersRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ encounter: encounters, asset: assets })
-      .from(encounters)
-      .innerJoin(assets, and(eq(assets.id, encounters.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ encounter: encounters, asset: assets })
+        .from(encounters)
+        .innerJoin(assets, and(eq(assets.id, encounters.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

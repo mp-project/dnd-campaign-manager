@@ -1,3 +1,4 @@
+import { CLASS_TEXTS } from "#src/modules/classes/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import { registerClassImport } from "#src/modules/classes/imports/classImport";
@@ -111,6 +112,7 @@ async function registerClassesModule(
   assetsService.registerContentType({
     assetType: "CLASS",
     kind: "RULE",
+    texts: CLASS_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: CLASS_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

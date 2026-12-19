@@ -1,3 +1,4 @@
+import { NPC_TEXTS } from "#src/modules/npcs/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -65,6 +66,7 @@ async function registerNpcsModule(app: FastifyInstance, container: AppContainer)
   assetsService.registerContentType({
     assetType: "NPC",
     kind: "STORY",
+    texts: NPC_TEXTS,
     playerView: {
       schema: NpcPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),

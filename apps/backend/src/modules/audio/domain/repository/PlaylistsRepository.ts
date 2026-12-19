@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { playlists } from "#src/modules/audio/domain/entities/AudioTables";
 
 export type PlaylistRow = typeof playlists.$inferSelect;
@@ -41,7 +41,7 @@ export class PlaylistsRepository {
           filter.assetIds ? inArray(playlists.assetId, [...filter.assetIds]) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(playlists.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(playlists.id));
   }
 
   /** Playlist ids by asset id; assets without an active playlist are missing. */
@@ -57,9 +57,12 @@ export class PlaylistsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ playlist: playlists, asset: assets })
-      .from(playlists)
-      .innerJoin(assets, and(eq(assets.id, playlists.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ playlist: playlists, asset: assets })
+        .from(playlists)
+        .innerJoin(assets, and(eq(assets.id, playlists.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

@@ -93,7 +93,6 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
       sourceReference: field.value(),
       license: field.value({ addedLater: true }),
       language: field.value({ addedLater: true }),
-      translationGroupId: field.value({ addedLater: true }),
       releasedToPlayers: field.value(),
       // Set once when the asset is created.
       assetType: field.ignore(),

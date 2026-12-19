@@ -2,6 +2,7 @@ import { logEvent } from "#core/log/events/index";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import type { FastifyInstance } from "fastify";
 
+import { PublishTranslationChangesHandler } from "#src/modules/assets/events/PublishTranslationChangesHandler";
 import { registerAssetExports } from "#src/modules/assets/export/assetExports";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -36,11 +37,13 @@ import { ListCatalogController } from "#src/modules/assets/http/controller/ListC
 import { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
 import { ListContentLanguagesController } from "#src/modules/assets/http/controller/ListContentLanguagesController";
 import { UpdateAssetLanguageController } from "#src/modules/assets/http/controller/UpdateAssetLanguageController";
+import { GetAssetTranslationController } from "#src/modules/assets/http/controller/GetAssetTranslationController";
 import { UpdateAssetTranslationController } from "#src/modules/assets/http/controller/UpdateAssetTranslationController";
 import { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
 import { GetAssetLicenseUseCase } from "#src/modules/assets/useCase/GetAssetLicenseUseCase";
 import { ListContentLanguagesUseCase } from "#src/modules/assets/useCase/ListContentLanguagesUseCase";
 import { UpdateAssetLanguageUseCase } from "#src/modules/assets/useCase/UpdateAssetLanguageUseCase";
+import { GetAssetTranslationUseCase } from "#src/modules/assets/useCase/GetAssetTranslationUseCase";
 import { UpdateAssetTranslationUseCase } from "#src/modules/assets/useCase/UpdateAssetTranslationUseCase";
 import { UpdateAssetLicenseUseCase } from "#src/modules/assets/useCase/UpdateAssetLicenseUseCase";
 import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
@@ -84,10 +87,13 @@ async function registerAssetsModule(
     repository,
     campaignsDependencies.access,
     () => container.ports.campaignWrites,
+    async (campaignId) => (await container.ports.contentLanguage?.startLanguageOf(campaignId)) ?? null,
   );
 
   history.register(service.trackedAsset);
+  history.register(service.trackedTranslation);
   history.registerVerifier(service.contentVerifier);
+  container.ports.eventBus.register(new PublishTranslationChangesHandler(container.ports.realtime));
   // Once all modules registered their content types: bring the reference index up to date, in the
   // background so the app answers meanwhile (deployments do it before the start, in the `reindex`
   // init container). A database that isn't reachable or migrated yet must not stop the app, so a
@@ -153,6 +159,7 @@ async function registerAssetsModule(
       getAssetByIdController: new GetAssetByIdController(getAssetByIdUseCase),
       getAssetLicenseController: new GetAssetLicenseController(new GetAssetLicenseUseCase(service)),
       updateAssetLanguageController: new UpdateAssetLanguageController(new UpdateAssetLanguageUseCase(history, service)),
+      getAssetTranslationController: new GetAssetTranslationController(new GetAssetTranslationUseCase(service)),
       updateAssetTranslationController: new UpdateAssetTranslationController(new UpdateAssetTranslationUseCase(history, service)),
       listContentLanguagesController: new ListContentLanguagesController(new ListContentLanguagesUseCase(service)),
       updateAssetLicenseController: new UpdateAssetLicenseController(new UpdateAssetLicenseUseCase(history, service)),
@@ -185,9 +192,7 @@ async function registerAssetsModule(
       updateLanguage: async (scope, params) => {
         await service.updateLanguage(scope, params);
       },
-      updateTranslationGroup: async (scope, params) => {
-        await service.updateTranslationGroup(scope, params);
-      },
+      updateTranslations: (scope, params) => service.translations.replaceAll(scope, params),
       assertCanWrite: async (context, campaignId, db) => {
         await service.assertCanWrite(context, "EDIT", campaignId, db);
       },

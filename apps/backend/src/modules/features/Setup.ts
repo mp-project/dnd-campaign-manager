@@ -1,3 +1,4 @@
+import { FEATURE_TEXTS } from "#src/modules/features/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import { registerFeatureImport } from "#src/modules/features/imports/featureImport";
@@ -97,6 +98,7 @@ async function registerFeaturesModule(
   assetsService.registerContentType({
     assetType: "FEATURE",
     kind: "RULE",
+    texts: FEATURE_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: FEATURE_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

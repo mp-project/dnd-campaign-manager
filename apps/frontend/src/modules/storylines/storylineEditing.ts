@@ -21,7 +21,7 @@ import type { StorylineCondition } from "./conditions";
 import { isMusicField, musicIssueKey } from "@/modules/audio/musicFields";
 
 import { apiIssuesOf, type Issue, LIMITS, RULE_CODES, same, tooLong, tooMany, trimmed, useFieldErrors } from "./editorShared";
-import { storylineQuery } from "./queries";
+import { editableStorylineQuery } from "./queries";
 
 type ActRow = { key: string; title: string; summary: string };
 export type RouteColor = Storyline["routes"][number]["color"];
@@ -332,12 +332,12 @@ export function useStorylineEditing(options: { campaignId: Ref<string | null>; s
       {
         messageOf,
         reload: async () => {
-          if (current) await queryClient.invalidateQueries({ queryKey: storylineQuery(campaignId, current.id).queryKey });
+          if (current) await queryClient.invalidateQueries({ queryKey: editableStorylineQuery(campaignId, current.id).queryKey });
         },
       },
     );
     if (!stored) return null;
-    queryClient.setQueryData(storylineQuery(campaignId, stored.id).queryKey, stored);
+    queryClient.setQueryData(editableStorylineQuery(campaignId, stored.id).queryKey, stored);
     await queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "storylines") });
     return stored;
   }

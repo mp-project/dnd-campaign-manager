@@ -49,6 +49,7 @@ Uploaded files of a campaign: tables `media_files`, `media_uploads`, `media_vari
 
 - `POST /campaigns/:campaignId/assets/covers` (≤100 asset ids; `role` `COVER` default, `MAP` for places' maps or `BATTLEMAP` for encounters' battle maps; `TRACK`, audio files of playlists and sounds, is not a cover) answers the cover (`COVER`, primary first, file `READY`) of every readable asset as `mediaId` + `altText`; for players only `WITH_ASSET` ones. The picture comes through the media links.
 - Images players see need `altText` (check constraint).
+- Per language (see Translations in `assets/CLAUDE.md`): `asset_media.language` (null: every language) makes a file the picture of one language; files of the shown language replace the shared ones of their role, shared ones carry `translations` of title, caption and description (`domain/inShownLanguage.ts`). `GET …/media?languages=all` answers all of them for editors.
 - A delete hook ends a deleted asset's picture assignments; the files stay.
 
 ## WebP variants

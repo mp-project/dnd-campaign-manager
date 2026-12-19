@@ -1,3 +1,4 @@
+import { ITEM_TEXTS } from "#src/modules/items/domain/texts";
 import type { FastifyInstance } from "fastify";
 import { registerItemImport } from "#src/modules/items/imports/itemImport";
 
@@ -151,6 +152,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   assetsService.registerContentType({
     assetType: "ITEM",
     kind: "RULE",
+    texts: ITEM_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: ITEM_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),

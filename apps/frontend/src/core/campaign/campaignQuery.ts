@@ -39,13 +39,12 @@ export function useCampaignInfiniteQuery<
 >(
   campaignId: MaybeRefOrGetter<string | null | undefined>,
   options: (campaignId: string) => UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-  when: () => boolean = () => true,
 ) {
   return useInfiniteQuery(
     computed(() => {
       const id = toValue(campaignId);
 
-      return { ...options(id ?? ""), enabled: !!id && when() };
+      return { ...options(id ?? ""), enabled: !!id };
     }),
   );
 }

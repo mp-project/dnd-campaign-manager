@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import {
   storylines,
   storylineSectionPositions,
@@ -100,7 +100,7 @@ export class StorylinesRepository {
           filter.assetIds ? inArray(storylines.assetId, [...filter.assetIds]) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(storylines.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(storylines.id));
   }
 
   /** Storyline ids by asset id; assets without an active storyline are missing. */
@@ -158,7 +158,7 @@ export class StorylinesRepository {
 
     return this.selectSections(db)
       .where(and(inArray(storylineSections.storylineId, [...storylineIds]), isNull(storylineSections.deletedAt)))
-      .orderBy(asc(sql`lower(${assets.title})`), asc(storylineSections.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(storylineSections.id));
   }
 
   /**
@@ -195,7 +195,7 @@ export class StorylinesRepository {
             : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(storylineSections.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(storylineSections.id));
   }
 
   /** Scene ids with their storyline by asset id; assets without an active scene are missing. */
@@ -219,7 +219,7 @@ export class StorylinesRepository {
   async listActiveStorylinesOfCampaign(db: AppDatabase, campaignId: string): Promise<StorylineWithAsset[]> {
     return this.selectStorylines(db)
       .where(and(eq(storylines.campaignId, campaignId), isNull(storylines.deletedAt), ne(assets.status, "ARCHIVED")))
-      .orderBy(asc(sql`lower(${assets.title})`), asc(storylines.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(storylines.id));
   }
 
   /** Ends (not deleted, not archived) of the campaign whose story goes on in the storyline of that asset, by name. */
@@ -232,7 +232,7 @@ export class StorylinesRepository {
           ne(assets.status, "ARCHIVED"),
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(storylineSections.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(storylineSections.id));
   }
 
   /** Where the storyline's scenes (not deleted) lie on its canvases, by scene id. */
@@ -268,16 +268,22 @@ export class StorylinesRepository {
   }
 
   private selectStorylines(db: AppDatabase) {
-    return db
-      .select({ storyline: storylines, asset: assets })
-      .from(storylines)
-      .innerJoin(assets, and(eq(assets.id, storylines.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ storyline: storylines, asset: assets })
+        .from(storylines)
+        .innerJoin(assets, and(eq(assets.id, storylines.assetId), isNull(assets.deletedAt))),
+    );
   }
 
   private selectSections(db: AppDatabase) {
-    return db
-      .select({ section: storylineSections, asset: assets })
-      .from(storylineSections)
-      .innerJoin(assets, and(eq(assets.id, storylineSections.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ section: storylineSections, asset: assets })
+        .from(storylineSections)
+        .innerJoin(assets, and(eq(assets.id, storylineSections.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

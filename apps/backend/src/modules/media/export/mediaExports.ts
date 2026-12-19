@@ -106,6 +106,8 @@ export function registerMediaExports(importExport: ImportExportModuleDependencie
             title: row.title,
             caption: row.caption,
             altText: row.altText,
+            language: row.language,
+            translations: row.translations,
             visibility: row.visibility,
             isPrimary: row.isPrimary,
             displayOrder: row.displayOrder,

@@ -3,6 +3,8 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey, meKey } from "@/core/api/queryClient";
 
+import type { ContentLanguage } from "@/core/content/language";
+
 import {
   getCampaignImport,
   getOwnCampaignImport,
@@ -11,6 +13,7 @@ import {
   listContentOrigins,
   listContentUpdates,
   listOwnCampaignImports,
+  getContentTranslation,
   previewCampaignExport,
   readContentLicense,
 } from "./api";
@@ -101,5 +104,14 @@ export function contentLicenseQuery(campaignId: string, assetId: string) {
     queryKey: campaignKey(campaignId, "imports", "license", assetId),
     queryFn: () => readContentLicense(campaignId, assetId),
     ...cachePolicy("live"),
+  });
+}
+
+/** The texts of a piece of content in one language, original beside translation (`ContentTranslationDialog`). */
+export function contentTranslationQuery(campaignId: string, assetId: string, language: ContentLanguage) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "imports", "translation", assetId, language),
+    queryFn: () => getContentTranslation(campaignId, assetId, language),
+    ...cachePolicy("private"),
   });
 }

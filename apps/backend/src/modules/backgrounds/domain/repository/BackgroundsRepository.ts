@@ -6,7 +6,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import type { AbilityRuleMode } from "#src/modules/backgrounds/domain/dto/BackgroundDefinitionDto";
 import { backgrounds } from "#src/modules/backgrounds/domain/entities/BackgroundsTable";
 import type { CustomizationMode } from "#src/modules/backgrounds/domain/BackgroundDefinition";
@@ -118,14 +118,14 @@ export class BackgroundsRepository {
             : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(backgrounds.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, backgrounds.code, backgrounds.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), backgrounds.id),
         ),
       )
-      .orderBy(asc(backgrounds.code), asc(backgrounds.id))
+      .orderBy(asc(shownTitle()), asc(backgrounds.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -173,9 +173,12 @@ export class BackgroundsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ background: backgrounds, asset: assets })
-      .from(backgrounds)
-      .innerJoin(assets, and(eq(assets.id, backgrounds.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ background: backgrounds, asset: assets })
+        .from(backgrounds)
+        .innerJoin(assets, and(eq(assets.id, backgrounds.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

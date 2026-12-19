@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Switches the language content lists and pickers show, for the signed-in person only
- * (`useContentLanguage`). Shows itself only where the campaign has content in several languages.
+ * The globe beside a list's search: switches the language the campaign's content is shown in, for
+ * the signed-in person only (`useContentLanguage`). Shows itself only where there is content in
+ * several languages.
  */
 import { computed } from "vue";
 
@@ -10,21 +11,22 @@ import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.
 import { useAppI18n } from "@/core/i18n";
 
 import { useContentLanguage } from "../contentLanguage";
-import type { LanguageChoice } from "../languageChoice";
 
 const props = defineProps<{ campaignId: string | null | undefined; size?: "sm" | "lg" }>();
 
 // i18n-dynamic: common.contentLanguage.names.*
 const { t } = useAppI18n();
-const { languages, choice, switchable, choose } = useContentLanguage(() => props.campaignId);
+const { languages, shown, switchable, choose } = useContentLanguage(() => props.campaignId);
 
-const nameOf = (value: LanguageChoice) => (value === "all" ? t("common.contentLanguage.all") : t(`common.contentLanguage.names.${value}`));
+const label = computed(() =>
+  t("common.contentLanguage.switch", { name: t(shown.value ? `common.contentLanguage.names.${shown.value}` : "common.contentLanguage.original") }),
+);
 const items = computed<DropdownItem[]>(() =>
-  (["all", ...languages.value] as const).map((value) => ({
-    label: nameOf(value),
-    active: choice.value === value,
+  languages.value.map((language) => ({
+    label: t(`common.contentLanguage.names.${language}`),
+    active: shown.value === language,
     track: "content.language.switch",
-    action: () => choose(value),
+    action: () => void choose(language),
   })),
 );
 </script>
@@ -33,20 +35,20 @@ const items = computed<DropdownItem[]>(() =>
   <DropdownMenu
     v-if="switchable"
     :items="items"
-    :label="t('common.contentLanguage.switch', { name: nameOf(choice) })"
+    :label="label"
   >
     <template #trigger="{ open, toggle }">
       <BaseButton
         variant="quiet"
         :size="size ?? 'lg'"
         icon="ui-globe"
-        :aria-label="t('common.contentLanguage.switch', { name: nameOf(choice) })"
-        :title="t('common.contentLanguage.switch', { name: nameOf(choice) })"
+        :aria-label="label"
+        :title="label"
         :aria-expanded="open"
         aria-haspopup="menu"
         @click="toggle"
       >
-        {{ choice === "all" ? t("common.contentLanguage.allShort") : choice.toUpperCase() }}
+        {{ shown?.toUpperCase() }}
       </BaseButton>
     </template>
   </DropdownMenu>

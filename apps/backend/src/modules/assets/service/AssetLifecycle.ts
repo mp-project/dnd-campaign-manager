@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense } from "#core/content/license";
@@ -12,6 +10,7 @@ import type { UpdateAssetMetadataDto } from "#src/modules/assets/domain/dto/Upda
 import type { AssetRecord, AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
 import { slugify } from "#src/modules/assets/domain/slugify";
 import { assertReleasable, type TrackedAsset } from "#src/modules/assets/history/TrackedAsset";
+import type { AssetTranslations } from "#src/modules/assets/service/AssetTranslations";
 import type { ContentTypeRegistry } from "#src/modules/assets/service/ContentTypeRegistry";
 
 export type AssetCommandInput = {
@@ -30,6 +29,9 @@ export class AssetLifecycle {
     private readonly trackedAsset: TrackedAsset,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly types: ContentTypeRegistry,
+    private readonly translations: AssetTranslations,
+    /** The language new content of a campaign is in unless its author says otherwise. */
+    private readonly startLanguageOf: (campaignId: string) => Promise<ContentLanguage | null>,
   ) {}
 
   registerTrackedList(field: string, rule: ListFieldRule, action: string): void {
@@ -88,55 +90,8 @@ export class AssetLifecycle {
     });
   }
 
-  /** Sets the group the language versions of content share; unchanged it writes nothing. */
-  async updateTranslationGroup(
-    scope: ActionScope,
-    params: { campaignId: string; assetId: string; translationGroupId: string | null; baseVersion?: number },
-  ): Promise<ChangeResult<AssetRow>> {
-    return scope.change(this.trackedAsset, params.assetId, (current) => {
-      if (current.campaignId !== params.campaignId) throw new NotFoundError("Asset not found");
-
-      return {
-        set: { translationGroupId: params.translationGroupId },
-        ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
-      };
-    });
-  }
-
-  /**
-   * Makes two pieces of content language versions of each other: the asset joins the other's group.
-   * Both are of one kind and state different languages; a group holds one version per language.
-   */
-  async linkTranslation(
-    scope: ActionScope,
-    params: { campaignId: string; assetId: string; otherAssetId: string; baseVersion: number },
-  ): Promise<ChangeResult<AssetRow>> {
-    const rows = await this.repository.findByIdsForUpdate(scope.tx, [params.assetId, params.otherAssetId]);
-    const asset = rows.find((row) => row.id === params.assetId && row.campaignId === params.campaignId);
-    const other = rows.find((row) => row.id === params.otherAssetId && row.campaignId === params.campaignId);
-
-    if (!asset || !other || asset.id === other.id) throw new NotFoundError("Asset not found");
-    if (asset.assetType !== other.assetType) throw new ValidationError("Language versions are of the same kind of content");
-    if (!asset.language || !other.language) {
-      throw new ConflictError("Both pieces of content need a stated language", { reason: "translationLanguageMissing" });
-    }
-    const translationGroupId = other.translationGroupId ?? randomUUID();
-    const versions = other.translationGroupId
-      ? await this.repository.listTranslations(scope.tx, params.campaignId, translationGroupId)
-      : [other];
-
-    if (versions.some((version) => version.id !== asset.id && version.language === asset.language)) {
-      throw new ConflictError("There is a version in this language already", { reason: "translationLanguageTaken" });
-    }
-    if (!other.translationGroupId) {
-      await this.updateTranslationGroup(scope, { campaignId: params.campaignId, assetId: other.id, translationGroupId });
-    }
-
-    return this.updateTranslationGroup(scope, { ...params, translationGroupId });
-  }
-
-  /** A copy of content stays under the licence of its source, and in its language. */
-  async copyLicenseAndLanguage(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+  /** A copy of content stays under the licence of its source, and in its languages. */
+  async copyLicenseAndTranslations(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
     const source = await this.repository.findById(scope.tx, params.fromAssetId);
 
     if (source?.license) {
@@ -145,6 +100,7 @@ export class AssetLifecycle {
     if (source?.language) {
       await this.updateLanguage(scope, { campaignId: params.campaignId, assetId: params.toAssetId, language: source.language });
     }
+    await this.translations.copy(scope, params);
   }
 
   async createBase(
@@ -200,7 +156,7 @@ export class AssetLifecycle {
       throw new ValidationError("Asset slug cannot be derived from title");
     }
 
-    const asset = await this.withConstraintErrors(() =>
+    const asset = await this.withConstraintErrors(async () =>
       scope.create(this.trackedAsset, {
         assetType: data.assetType,
         title: data.title,
@@ -214,6 +170,7 @@ export class AssetLifecycle {
         rulesetPolicy: data.rulesetPolicy,
         sourceReference: data.sourceReference ?? null,
         releasedToPlayers: data.releasedToPlayers,
+        language: params.campaignId ? await this.startLanguageOf(params.campaignId) : null,
         rulesetIds,
       }),
     );

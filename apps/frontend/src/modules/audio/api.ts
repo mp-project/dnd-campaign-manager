@@ -36,8 +36,8 @@ export async function listSounds(campaignId: string, archived = false): Promise<
   ).data;
 }
 
-export function getPlaylist(campaignId: string, playlistId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/playlists/{playlistId}", { params: { path: { campaignId, playlistId } } }));
+export function getPlaylist(campaignId: string, playlistId: string, client = api) {
+  return unwrap(client.GET("/api/v1/campaigns/{campaignId}/playlists/{playlistId}", { params: { path: { campaignId, playlistId } } }));
 }
 
 export function createPlaylist(campaignId: string, body: CreatePlaylistBody) {
@@ -65,8 +65,8 @@ export function restorePlaylist(campaignId: string, playlistId: string, expected
   );
 }
 
-export function getSound(campaignId: string, soundId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/sounds/{soundId}", { params: { path: { campaignId, soundId } } }));
+export function getSound(campaignId: string, soundId: string, client = api) {
+  return unwrap(client.GET("/api/v1/campaigns/{campaignId}/sounds/{soundId}", { params: { path: { campaignId, soundId } } }));
 }
 
 export function createSound(campaignId: string, body: CreateSoundBody) {

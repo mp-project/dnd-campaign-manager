@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { contentLanguageQueryDto } from "#core/content/language";
 import { paginationDto, uuidDto } from "#core/http/dto";
 import { CLASS_MAX_LEVEL } from "#src/modules/classes/index";
 import { SubclassBaseSchema } from "#src/modules/subclasses/domain/dto/BaseSubclassDto";
@@ -19,7 +18,7 @@ export const RequestCatalogClassSubclassesParamsSchema = RequestCampaignSubclass
 
 const listFilterShape = SubclassBaseSchema.pick({ classId: true, status: true })
   .partial()
-  .extend({ search: z.string().trim().min(1).max(200).optional(), language: contentLanguageQueryDto }).shape;
+  .extend({ search: z.string().trim().min(1).max(200).optional() }).shape;
 
 /** `status` only applies to GMs and editors; players always get active subclasses they may see. */
 export const RequestCampaignSubclassesQuerySchema = z
@@ -29,7 +28,7 @@ export const RequestCampaignSubclassesQuerySchema = z
 /** The subclasses the campaign may choose; `assetId` finds the one of a search hit or mention. */
 export const RequestCatalogSubclassesQuerySchema = z
   .strictObject(SubclassBaseSchema.pick({ classId: true }).partial().shape)
-  .extend({ assetId: uuidDto.optional(), search: listFilterShape.search, language: listFilterShape.language })
+  .extend({ assetId: uuidDto.optional(), search: listFilterShape.search })
   .extend(paginationDto.shape);
 
 /**

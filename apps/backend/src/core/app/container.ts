@@ -1,3 +1,4 @@
+import type { ContentLanguagePort } from "#core/content/shownLanguage";
 import { createScheduledTasks, type ScheduledTasks } from "#core/app/scheduledTasks";
 import type { HistoryPort } from "#core/history/types";
 import type { CampaignRole } from "#core/http/requestContext";
@@ -83,6 +84,8 @@ export type AppPublicPorts = {
   presence?: PresencePort;
   /** Whether a campaign is read-only (archived, over its owner's plan); set by the campaigns module. */
   campaignWrites?: CampaignWritesPort;
+  /** The language a campaign's content is shown and written in; set by the campaign settings module. */
+  contentLanguage?: ContentLanguagePort;
 };
 
 type DependencyRegistry = {

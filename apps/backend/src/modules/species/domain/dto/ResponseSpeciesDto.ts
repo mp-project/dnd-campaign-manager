@@ -427,7 +427,7 @@ export function toSpeciesListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.species.code, id: last.species.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.species.id })
         : null,
   });
 }

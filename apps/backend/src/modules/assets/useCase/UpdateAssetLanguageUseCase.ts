@@ -30,7 +30,7 @@ export class UpdateAssetLanguageUseCase extends MutationUseCase<UpdateAssetLangu
     return authorized();
   }
 
-  protected async perform(scope: ActionScope, context: RequestContext, input: UpdateAssetLanguageInput): Promise<ResponseAssetLicenseDto> {
+  protected async perform(scope: ActionScope, _context: RequestContext, input: UpdateAssetLanguageInput): Promise<ResponseAssetLicenseDto> {
     const { row } = await this.assetsService.updateLanguage(scope, {
       campaignId: input.campaignId,
       assetId: input.assetId,
@@ -38,6 +38,6 @@ export class UpdateAssetLanguageUseCase extends MutationUseCase<UpdateAssetLangu
       baseVersion: input.command.expectedVersion,
     });
 
-    return toAssetLicenseResponse(row, await this.assetsService.translationsOf(context, row, scope.tx), true);
+    return toAssetLicenseResponse(row, await this.assetsService.translations.languagesOf(scope.tx, row.id), true);
   }
 }

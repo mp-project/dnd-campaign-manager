@@ -1,3 +1,4 @@
+import { SESSION_TEXTS } from "#src/modules/sessions/domain/texts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
@@ -101,6 +102,7 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
   assetsService.registerContentType({
     assetType: "SESSION",
     kind: "STORY",
+    texts: SESSION_TEXTS,
     playerView: { schema: z.strictObject({}), load: async () => null },
     assertShareable: async () => {
       throw new ConflictError("Sessions reach their participants, they aren't shared", { reason: "notShareable" });

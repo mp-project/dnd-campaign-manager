@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { contentLanguageQueryDto } from "#core/content/language";
 import { enumListQueryDto, uuidDto } from "#core/http/dto";
 import { ASSET_TYPES } from "#src/modules/assets/domain/entities/AssetsTable";
 
@@ -17,7 +16,6 @@ export const RequestSearchQuerySchema = z
     q: z.string().trim().max(200).default(""),
     types: typesDto.optional(),
     facet: z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/).optional(),
-    language: contentLanguageQueryDto,
     limit: z.coerce.number().int().min(1).max(50).default(20),
   })
   .refine((value) => value.q.length >= 2 || value.types !== undefined, {

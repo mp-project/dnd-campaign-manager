@@ -12,13 +12,21 @@ import {
   assetReferences,
   assetRulesets,
   assets,
+  assetTranslations,
 } from "#src/modules/assets/domain/entities/AssetsTable";
+import type { AssetTranslationRow } from "#src/modules/assets/domain/repository/AssetTranslationsRepository";
+import { portable } from "#src/modules/assets/service/AssetTranslations";
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
 
-/** What every exported content record carries as `asset`: its name, status and release. */
+/** What every exported content record carries as `asset`: its name, status and release, and its texts in other languages. */
 async function assetPart(context: ExportContext, assetIds: readonly string[]): Promise<ReadonlyMap<string, unknown>> {
   const wanted = new Set(assetIds);
   const rows = await campaignRows(context.db, assets, context.campaignId);
+  const translations = new Map<string, AssetTranslationRow[]>();
+
+  for (const row of (await campaignRows(context.db, assetTranslations, context.campaignId)) as AssetTranslationRow[]) {
+    translations.set(row.assetId, [...(translations.get(row.assetId) ?? []), row]);
+  }
 
   return new Map(
     rows
@@ -36,7 +44,7 @@ async function assetPart(context: ExportContext, assetIds: readonly string[]): P
           sourceReference: row.sourceReference,
           license: row.license,
           language: row.language,
-          translationGroupId: row.translationGroupId,
+          translations: portable(translations.get(row.id as string) ?? []),
           createdAt: row.createdAt,
           updatedAt: row.updatedAt,
         },
@@ -112,7 +120,7 @@ export function registerAssetExports(
   importExport: ImportExportModuleDependencies,
   rulesets: RulesetModuleDependencies["service"],
 ): void {
-  importExport.exports.registerAssetPart({ module: "assets", key: "asset", tables: ["assets"], of: assetPart });
+  importExport.exports.registerAssetPart({ module: "assets", key: "asset", tables: ["assets", "asset_translations"], of: assetPart });
   importExport.exports.registerReferencedAssets({ module: "assets", of: referencedAssets });
   importExport.exports.describeSystemAssetsWith(systemAssetDescriber(rulesets));
 }

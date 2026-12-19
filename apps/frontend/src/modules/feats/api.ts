@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type FeatListItem = ApiData<"listFeatCatalog">["data"][number];
@@ -76,7 +76,7 @@ export type FullFeat = Extract<Awaited<ReturnType<typeof getFeat>>, { view: "FUL
 
 /** One of the campaign's own feats, in the full view (drafts and archived ones included). */
 export function getFeat(campaignId: string, featId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/feats/{featId}", { params: { path: { campaignId, featId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/feats/{featId}", { params: { path: { campaignId, featId } } }));
 }
 
 // The generated bodies hold recursive values (the prerequisite tree, static binding values), which

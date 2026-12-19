@@ -31,7 +31,7 @@ import StorylineActsField from "../components/StorylineActsField.vue";
 import StorylineConnectionsField from "../components/StorylineConnectionsField.vue";
 import StorylineFields from "../components/StorylineFields.vue";
 import StorylineRoutesField from "../components/StorylineRoutesField.vue";
-import { storylineQuery } from "../queries";
+import { editableStorylineQuery } from "../queries";
 import { backsToList, storylinesRoutes } from "../routes";
 import { storylineSectionOf, useStorylineEditing } from "../storylineEditing";
 
@@ -44,7 +44,7 @@ const router = useRouter();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const storylineId = computed(() => (typeof route.params.storyline === "string" ? (parseRefSegment(route.params.storyline)?.id ?? null) : null));
-const loaded = useCampaignQuery(campaignId, (id) => storylineQuery(id, storylineId.value ?? ""), () => !!storylineId.value);
+const loaded = useCampaignQuery(campaignId, (id) => editableStorylineQuery(id, storylineId.value ?? ""), () => !!storylineId.value);
 const storyline = computed<Storyline | null>(() => (storylineId.value ? (loaded.data.value ?? null) : null));
 
 const editing = useStorylineEditing({ campaignId, storyline, key: () => storylineId.value ?? "new" });

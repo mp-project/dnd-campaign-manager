@@ -49,7 +49,6 @@ import { usePublishAction } from "@/modules/marketplace/publishAction";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
 import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
-import { useLanguageFilter } from "@/modules/campaign-settings/contentLanguage";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
@@ -73,7 +72,6 @@ const term = ref("");
 const search = useSettledTerm(term);
 /** Chosen filter values per filter key (`ListToolbar`). */
 const active = ref<Record<string, string[]>>({});
-const languages = useLanguageFilter(campaignId);
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<FeatCatalogFilter & { archived?: boolean }>(() => {
@@ -84,14 +82,13 @@ const filter = computed<FeatCatalogFilter & { archived?: boolean }>(() => {
     ...(category.length ? { category } : {}),
     ...(repeatable.length === 1 ? { repeatable: repeatable[0] === "yes" } : {}),
     ...(chosen("status").includes("archived") ? { archived: true } : {}),
-    ...languages.query.value,
   };
 });
-const feats = useCampaignInfiniteQuery(campaignId, (id) => featsQuery(id, filter.value), () => languages.ready.value);
+const feats = useCampaignInfiniteQuery(campaignId, (id) => featsQuery(id, filter.value));
 /** Where taken-over content came from (official or a marketplace package), marked beside its name. */
 const origins = useContentOrigins(campaignId, () => (feats.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<FeatListItem[]>(() => feats.data.value?.pages.flatMap((page) => page.data) ?? []);
-const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0) || languages.narrowed.value);
+const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page. */
 const coverPages = useQueries({
   queries: computed(() =>

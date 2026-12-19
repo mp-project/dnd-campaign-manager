@@ -19,6 +19,9 @@ export const RequestAssetMediaParamsSchema = RequestMediaParamsSchema.extend({
   assetId: uuidDto,
 });
 
+/** `languages=all`: the files of every language with their own texts, for editing; else those of the language shown. */
+export const RequestAssetMediaQuerySchema = z.strictObject({ languages: z.literal("all").optional() });
+
 export const RequestAssetMediaItemParamsSchema = RequestAssetMediaParamsSchema.extend({
   assignmentId: uuidDto,
 });
@@ -69,6 +72,8 @@ export const AttachMediaSchema = AssetMediaBaseSchema.pick({
   title: AssetMediaBaseSchema.shape.title.optional(),
   caption: AssetMediaBaseSchema.shape.caption.optional(),
   altText: AssetMediaBaseSchema.shape.altText.optional(),
+  language: AssetMediaBaseSchema.shape.language.default(null),
+  translations: AssetMediaBaseSchema.shape.translations.default({}),
   visibility: AssetMediaBaseSchema.shape.visibility.default("GM_ONLY"),
   isPrimary: AssetMediaBaseSchema.shape.isPrimary.default(false),
   displayOrder: AssetMediaBaseSchema.shape.displayOrder.default(0),
@@ -80,6 +85,7 @@ export const UpdateAssetMediaSchema = AssetMediaBaseSchema.pick({
   title: true,
   caption: true,
   altText: true,
+  translations: true,
   visibility: true,
   isPrimary: true,
   displayOrder: true,

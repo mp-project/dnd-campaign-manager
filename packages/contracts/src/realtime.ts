@@ -26,6 +26,8 @@ export type RealtimeResource =
   | "content-shares"
   /** Pictures and files attached to a campaign's content, and when a file is ready to show (scanned, smaller copies made). */
   | "media"
+  /** The translations of a campaign's content (without ids: translated names show in every list). */
+  | "content-translations"
   /** The campaign's classes and their subclasses (without ids: what a player sees depends on releases). */
   | "classes"
   /** The campaign's backgrounds (without ids: what a player sees depends on releases). */

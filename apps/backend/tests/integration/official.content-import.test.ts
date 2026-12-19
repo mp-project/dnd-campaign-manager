@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { ZipFile } from "yazl";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assetMedia, assets, entityChangeEvents, features, mediaFiles, rulesets, spellLists, spells, tags, users } from "#core/db/schema";
+import { assetMedia, assets, assetTranslations, entityChangeEvents, features, mediaFiles, rulesets, spellLists, spells, tags, users } from "#core/db/schema";
 import type { DatasetImportReport } from "#src/modules/import-export/index";
 import { defaultAppModules } from "#src/modules/index";
 import { type ContentImporter, type ContentImportRequest, createContentImportModule } from "#src/modules/official/contentImport";
@@ -26,7 +26,7 @@ const ADMIN: TestActor = { actorId: ID.admin, systemRole: "ADMIN" };
 const ADMIN_EMAIL = "admin@example.test";
 const PLAYER_EMAIL = "player@example.test";
 
-type Spell = { id: string; name: string; level?: number; picture?: string; lists?: string[] };
+type Spell = { german?: string; id: string; name: string; level?: number; picture?: string; lists?: string[] };
 
 describe("importing content from files as an account", () => {
   const pool = createPgPool(TEST_DB_URL);
@@ -86,7 +86,16 @@ describe("importing content from files as an account", () => {
       "spell-lists": [{ id: "list-wizard", asset: { title: "Wizard", status: "ACTIVE" }, code: "wizard", spellIds: list.map((spell) => spell.id) }],
       spells: list.map((spell) => ({
         id: spell.id,
-        asset: { title: spell.name, summary: "A spell", status: "ACTIVE", license: { code: "SRD_5_1", attribution: null } },
+        asset: {
+          title: spell.name,
+          summary: "A spell",
+          status: "ACTIVE",
+          license: { code: "SRD_5_1", attribution: null },
+          language: "en",
+          ...(spell.german === undefined
+            ? {}
+            : { translations: spell.german ? { de: { title: spell.german, summary: null, texts: { description: "Licht." } } } : {} }),
+        },
         tags: ["SRD 5.1"],
         code: spell.name.toLowerCase(),
         level: spell.level ?? 1,
@@ -229,6 +238,32 @@ describe("importing content from files as an account", () => {
     expect(namesOf(german.created)).toEqual(["Light"]);
     expect((await active()).filter((asset) => asset.title === "Light")).toHaveLength(2);
     expect(await db.$count(mediaFiles)).toBe(1);
+  });
+
+  it("brings the translations of the file, and changes and ends them with it", async () => {
+    const light = { id: "srd-light", name: "Light", german: "Licht" };
+    const stored = async () =>
+      (await db.select().from(assetTranslations).where(isNull(assetTranslations.deletedAt))).map(({ language, title, texts }) => ({ language, title, texts }));
+
+    await run([light]);
+    expect(await stored()).toEqual([{ language: "de", title: "Licht", texts: { description: "Licht." } }]);
+    expect(await run([light])).toMatchObject({ updated: [], kept: [] });
+
+    expect(namesOf((await run([{ ...light, german: "Helles Licht" }])).updated)).toEqual(["Light"]);
+    expect(await stored()).toMatchObject([{ title: "Helles Licht" }]);
+    expect(namesOf((await run([{ ...light, german: "" }])).updated)).toEqual(["Light"]);
+    expect(await stored()).toEqual([]);
+
+    const row = await spellRow("Light");
+    const byHand = await session.injectAs(ADMIN, {
+      method: "PUT",
+      url: `/api/v1/campaigns/${row?.asset.campaignId}/assets/${row?.asset.id}/translations/de`,
+      payload: { expectedVersion: null, texts: { title: "Leuchten" } },
+    });
+
+    expect(byHand.statusCode).toBe(200);
+    expect((await run([light])).kept).toMatchObject([{ name: "Light", reason: "CHANGED" }]);
+    expect(await stored()).toMatchObject([{ title: "Leuchten" }]);
   });
 
   it("gives a feature whose code is taken in the workbench the next free one", async () => {

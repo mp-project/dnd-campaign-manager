@@ -1,4 +1,4 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type LocationListItem = ApiData<"listLocations">["data"][number];
@@ -17,9 +17,9 @@ export function listLocations(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/locations", { params: { path: { campaignId }, query } }));
 }
 
-export function getLocation(campaignId: string, locationId: string) {
+export function getLocation(campaignId: string, locationId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/locations/{locationId}", { params: { path: { campaignId, locationId } } }),
+    client.GET("/api/v1/campaigns/{campaignId}/locations/{locationId}", { params: { path: { campaignId, locationId } } }),
   );
 }
 
@@ -49,7 +49,7 @@ export type UpdateLocationBody = BodyOf<"updateLocation">;
 
 /** The full view of a place for the editor (game master and editors). */
 export async function getFullLocation(campaignId: string, locationId: string): Promise<FullLocation | null> {
-  const place = await getLocation(campaignId, locationId);
+  const place = await getLocation(campaignId, locationId, originalApi);
   return place.view === "FULL" ? place : null;
 }
 

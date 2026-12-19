@@ -3,6 +3,7 @@ import createClient, { type Client } from "openapi-fetch";
 import { createAuthFetch, type SessionExpiredListener, type SessionTokenSource } from "@/core/api/authFetch";
 import { networkError, toApiError } from "@/core/api/errors";
 import { sessionToken } from "@/core/auth/clerk";
+import { chosenContentLanguage } from "@/core/content/languageChoice";
 import { supportEditHeaders } from "@/core/campaign/supportEdit";
 import { trackApiAction } from "@/core/telemetry/analytics";
 import type { operations, paths } from "@/core/api/generated/schema";
@@ -44,11 +45,15 @@ export function apiOrigin(apiBaseUrl: string): string {
   return apiBaseUrl.replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 }
 
+const CONTENT_LANGUAGE_HEADER = "x-content-language";
+
 export function createApiClient(options: {
   apiBaseUrl: string;
   sessionToken: SessionTokenSource;
   fetch?: typeof globalThis.fetch;
   headers?: () => Record<string, string>;
+  /** The language content of a campaign is asked for in; none leaves it to the campaign. */
+  contentLanguage?: (campaignId: string) => string | null;
 }): ApiClient {
   const authFetch = createAuthFetch({
     sessionToken: options.sessionToken,
@@ -62,6 +67,13 @@ export function createApiClient(options: {
     fetch: authFetch,
   });
   client.use({
+    onRequest({ request, params }) {
+      const campaignId = (params.path as { campaignId?: unknown } | undefined)?.campaignId;
+      const language = typeof campaignId === "string" ? options.contentLanguage?.(campaignId) : null;
+      if (!language) return undefined;
+      request.headers.set(CONTENT_LANGUAGE_HEADER, language);
+      return request;
+    },
     async onResponse({ request, response, schemaPath }) {
       if (response.ok) {
         trackApiAction(request.method, schemaPath);
@@ -85,6 +97,18 @@ export const api: ApiClient = createApiClient({
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api/v1",
   sessionToken,
   headers: supportEditHeaders,
+  contentLanguage: chosenContentLanguage,
+});
+
+/**
+ * Asks for content as its author wrote it, never in a translation: for everything whose answer is
+ * changed and sent back (editors, ticking off a goal), which would store the translation as the original.
+ */
+export const originalApi: ApiClient = createApiClient({
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api/v1",
+  sessionToken,
+  headers: supportEditHeaders,
+  contentLanguage: () => "original",
 });
 
 type ClientResult<T> = { data?: T; error?: unknown; response: Response };

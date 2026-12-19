@@ -331,6 +331,7 @@ describe("combining features of one actor", () => {
 
     expect(result.totals).toEqual({
       modifiers: { ac: 3 },
+      cappedModifiers: [],
       baseValues: { ac: 15 },
       grants: [{ grantType: "RESISTANCE", value: "fire" }],
       advantages: [{ mode: "ADVANTAGE", on: "save.str" }],

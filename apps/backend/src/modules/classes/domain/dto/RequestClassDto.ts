@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { contentLanguageQueryDto } from "#core/content/language";
 import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { ABILITIES } from "#src/modules/features/index";
@@ -17,6 +18,7 @@ export const RequestCampaignClassParamsSchema = RequestCampaignClassesParamsSche
 const listFilterShape = ClassBaseSchema.pick({ status: true })
   .partial()
   .extend({
+    language: contentLanguageQueryDto,
     /** One or more hit dice (repeated parameter or comma list): classes with any of them. */
     hitDie: enumListQueryDto(ClassBaseSchema.shape.hitDie).optional(),
     search: z.string().trim().min(1).max(200).optional(),

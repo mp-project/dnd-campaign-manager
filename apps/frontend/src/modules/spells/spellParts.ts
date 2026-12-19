@@ -214,7 +214,7 @@ function effectRowOf(effect: Effect): EffectRow {
     case "MODIFIER":
     case "BASE_VALUE": {
       const value = constOf(payload.type === "MODIFIER" ? payload.amount : payload.value);
-      return value === null ? keep() : { ...row, type: payload.type, stat: payload.stat, amount: String(value) };
+      return value === null || (payload.type === "MODIFIER" && payload.maximumScore !== undefined) ? keep() : { ...row, type: payload.type, stat: payload.stat, amount: String(value) };
     }
     case "ADVANTAGE":
       return { ...row, type: "ADVANTAGE", mode: payload.mode, stat: payload.on };

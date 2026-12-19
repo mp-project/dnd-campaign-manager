@@ -17,6 +17,7 @@ export type InventoryItem = {
 
 type Totals = {
   modifiers: Record<string, number>;
+  cappedModifiers: { stat: string; amount: number; maximumScore: number }[];
   baseValues: Record<string, number>;
   grants: { grantType: string; value: string }[];
   advantages: { mode: "ADVANTAGE" | "DISADVANTAGE"; on: string }[];
@@ -78,11 +79,12 @@ const CARRYING_PER_STRENGTH = 15;
 
 /** Effects of several items as one total: modifiers add up, the highest base value counts, grants once each. */
 function addTotals(all: readonly Totals[]): Totals {
-  const totals: Totals = { modifiers: {}, baseValues: {}, grants: [], advantages: [] };
+  const totals: Totals = { modifiers: {}, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] };
   const grantKeys = new Set<string>();
 
   for (const part of all) {
     for (const [stat, amount] of Object.entries(part.modifiers)) totals.modifiers[stat] = (totals.modifiers[stat] ?? 0) + amount;
+    totals.cappedModifiers.push(...part.cappedModifiers);
     for (const [stat, value] of Object.entries(part.baseValues)) totals.baseValues[stat] = Math.max(totals.baseValues[stat] ?? value, value);
     for (const grant of part.grants) {
       const key = `${grant.grantType}:${grant.value}`;

@@ -85,7 +85,7 @@ describe("feat editing", () => {
   it("offers catalog choices without options and empties what no longer applies", () => {
     const base = { ...blankForm(), name: "Magieeingeweihter" };
     const spells = { ...blankChoice([]), label: "Zaubertricks", choiceType: "SPELL" as const, fromCatalog: true, maximumSelections: "2", minimumSelections: "2" };
-    spells.options = [{ code: "option_1", label: "Stale", linkedAssetId: FEATURE }];
+    spells.options = [{ code: "option_1", label: "Stale", linkedAssetId: FEATURE, forAnswers: [] }];
     const form: FeatForm = { ...base, choices: [spells], maximumOccurrences: "5" };
 
     expect(issuesOf(form)).toEqual({});
@@ -124,12 +124,27 @@ describe("prerequisite limits", () => {
       choiceType: "ABILITY_SCORE" as const,
       raises: true,
       maximumSelections: "2",
-      options: ["str", "dex"].map((code) => ({ code, label: code, linkedAssetId: null })),
+      options: ["str", "dex"].map((code) => ({ code, label: code, linkedAssetId: null, forAnswers: [] })),
     };
     const sent = (change: Partial<typeof row>) => changesOf({ ...base, choices: [{ ...row, ...change }] }, base).choices?.[0]?.abilityIncrease;
 
     expect(issuesOf({ ...base, choices: [row] })).toEqual({ "choices.0.increaseTotal": "increaseTooSmall" });
     expect(sent({ increaseTotal: "2" })).toEqual({ total: 2, maximumScore: 20 });
     expect(sent({ raises: false })).toBeNull();
+  });
+
+  it("ties options to answers of the choice before, and drops answers that are gone", () => {
+    const base = { ...blankForm(), name: "Eingeweihter" };
+    const list = { ...blankChoice([]), label: "Liste", options: [{ code: "wizard", label: "Magier", linkedAssetId: null, forAnswers: [] }] };
+    const spells = {
+      ...blankChoice([list]),
+      label: "Zauber",
+      dependsOnChoiceKey: list.key,
+      options: [{ code: "light", label: "Licht", linkedAssetId: null, forAnswers: ["wizard", "cleric"] }],
+    };
+    const sent = (rows: FeatForm["choices"]) => changesOf({ ...base, choices: rows }, base).choices?.at(-1)?.options[0]?.forAnswers;
+
+    expect(sent([list, spells])).toEqual(["wizard"]);
+    expect(sent([list, { ...spells, dependsOnChoiceKey: "" }])).toEqual([]);
   });
 });

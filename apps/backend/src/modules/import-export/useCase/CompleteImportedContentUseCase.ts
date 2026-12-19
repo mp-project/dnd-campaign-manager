@@ -1,3 +1,4 @@
+import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import { authorized, type Authorization } from "#core/history/authorization";
@@ -16,6 +17,10 @@ type CompleteImportedContentInput = {
   tagNames: readonly string[];
   /** The licence the file states; left out where it says nothing about it. */
   license?: ContentLicense | null;
+  /** The language the file states, likewise. */
+  language?: ContentLanguage | null;
+  /** What its language versions share in the file, likewise. */
+  translationGroupId?: string | null;
   /** Files already stored for the import, with how the entry showed them. */
   media: readonly ImportMediaAssignment[];
   /** Assignments the file no longer shows, ended before the new ones are made. */
@@ -23,7 +28,7 @@ type CompleteImportedContentInput = {
 };
 
 /**
- * Gives content an import wrote the tags (by name, missing ones created), the licence and the pictures
+ * Gives content an import wrote the tags (by name, missing ones created), the licence, the language and the pictures
  * the file brought, in one action of the asset. The entry itself was created by its module's use case.
  * Answers how many assignments were refused (not valid as the file gave them).
  */
@@ -52,6 +57,13 @@ export class CompleteImportedContentUseCase extends MutationUseCase<CompleteImpo
     }
     if (input.license !== undefined) {
       await content.updateLicense(scope, { campaignId: input.campaignId, assetId: input.assetId, license: input.license });
+    }
+    if (input.language !== undefined) {
+      await content.updateLanguage(scope, { campaignId: input.campaignId, assetId: input.assetId, language: input.language });
+    }
+    if (input.translationGroupId !== undefined) {
+      const { campaignId, assetId, translationGroupId } = input;
+      await content.updateTranslationGroup(scope, { campaignId, assetId, translationGroupId });
     }
     for (const assignmentId of input.endedMediaIds ?? []) {
       await media.detach(scope, { campaignId: input.campaignId, assetId: input.assetId, assignmentId });

@@ -35,6 +35,7 @@ import { archiveCampaign, type CampaignStatus, restoreCampaign, updateCampaign }
 import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDialog.vue";
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
 import CampaignPictureField from "@/modules/media/components/CampaignPictureField.vue";
+import ContentLanguageCard from "../components/ContentLanguageCard.vue";
 import UnitsCard from "../components/UnitsCard.vue";
 
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
@@ -327,6 +328,8 @@ const confirmPurge = ref(false);
     </section>
 
     <UnitsCard />
+
+    <ContentLanguageCard />
 
     <section
       v-if="!archived"

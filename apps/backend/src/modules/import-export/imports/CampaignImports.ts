@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { Readable } from "node:stream";
 
 import { nextFreeCode } from "#core/content/freeCode";
+import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import { NotFoundError } from "#core/error/http/index";
@@ -159,6 +160,10 @@ type ImportParts = {
     readableAmong(context: RequestContext, assetIds: readonly string[], db: AppDatabase): Promise<Set<string>>;
     /** Sets the licence of content the import wrote. */
     updateLicense(scope: ActionScope, params: { campaignId: string; assetId: string; license: ContentLicense | null }): Promise<void>;
+    /** Sets the language of content the import wrote. */
+    updateLanguage(scope: ActionScope, params: { campaignId: string; assetId: string; language: ContentLanguage | null }): Promise<void>;
+    /** Sets the group the language versions of content share. */
+    updateTranslationGroup(scope: ActionScope, params: { campaignId: string; assetId: string; translationGroupId: string | null }): Promise<void>;
     /** Refuses unless the context may write the campaign's content. */
     assertCanWrite(context: RequestContext, campaignId: string, db: AppDatabase): Promise<void>;
   };

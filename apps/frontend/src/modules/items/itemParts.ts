@@ -1,6 +1,6 @@
 import type { FullItem } from "./api";
 import { freeKey, numberOf } from "@/core/ui/formRows";
-import { DAMAGE_TYPES } from "@/core/rules/vocabulary";
+import { DAMAGE_TYPES, isAbilityScore } from "@/core/rules/vocabulary";
 import { checkGrant, plainBindingOf, grantOf, grantRowOf, type GrantRow as BaseGrantRow } from "@/modules/features/grants";
 
 /**
@@ -47,6 +47,8 @@ export type EffectRow = {
   stat: string;
   /** MODIFIER amount, BASE_VALUE value, MOVEMENT distance, HEAL/DAMAGE flat part. */
   amount: string;
+  /** MODIFIER of an ability score: the score it stops at; empty: no limit. */
+  maximumScore: string;
   mode: "ADVANTAGE" | "DISADVANTAGE";
   grantType: GrantType;
   /** GRANT: damage type, condition, sense or free text. */
@@ -125,6 +127,7 @@ export function blankEffect(key: string, type: EffectType = "MODIFIER"): EffectR
     type,
     stat: type === "BASE_VALUE" ? "ability.str" : type === "ADVANTAGE" ? "save.all" : "ac",
     amount: type === "MODIFIER" ? "1" : "",
+    maximumScore: "",
     mode: "ADVANTAGE",
     grantType: "RESISTANCE",
     grantValue: "",
@@ -153,7 +156,8 @@ function effectRowOf(effect: Effect): EffectRow {
     case "MODIFIER":
     case "BASE_VALUE": {
       const value = constOf(payload.type === "MODIFIER" ? payload.amount : payload.value);
-      return value === null ? keep() : { ...row, type: payload.type, stat: payload.stat, amount: String(value) };
+      const maximumScore = payload.type === "MODIFIER" && payload.maximumScore !== undefined ? String(payload.maximumScore) : "";
+      return value === null ? keep() : { ...row, type: payload.type, stat: payload.stat, amount: String(value), maximumScore };
     }
     case "ADVANTAGE":
       return { ...row, type: "ADVANTAGE", mode: payload.mode, stat: payload.on };
@@ -266,7 +270,12 @@ function payloadOf(row: EffectRow): Payload {
   const amount = numberOf(row.amount);
   switch (row.type) {
     case "MODIFIER":
-      return { type: "MODIFIER", stat: row.stat, amount: constant(amount ?? 0) };
+      return {
+        type: "MODIFIER",
+        stat: row.stat,
+        amount: constant(amount ?? 0),
+        ...(isAbilityScore(row.stat) && numberOf(row.maximumScore) !== null ? { maximumScore: numberOf(row.maximumScore)! } : {}),
+      };
     case "BASE_VALUE":
       return { type: "BASE_VALUE", stat: row.stat, value: constant(amount ?? 0) };
     case "ADVANTAGE":
@@ -413,6 +422,7 @@ export function checkParts(
     switch (row.type) {
       case "MODIFIER":
         whole(at("amount"), row.amount, -100, 100, true);
+        if (isAbilityScore(row.stat)) whole(at("maximumScore"), row.maximumScore, 1, 30, false);
         break;
       case "BASE_VALUE":
         whole(at("amount"), row.amount, 0, 100, true);

@@ -142,7 +142,9 @@ const asset = {
   restore: defineActionEvent({ type: "asset.restored", action: "asset.restore", subject: "asset" }),
   updateTags: defineActionEvent({ type: "asset.tagsChanged", action: "asset.updateTags", subject: "asset" }),
   updateLicense: defineActionEvent({ type: "asset.licenseChanged", action: "asset.updateLicense", subject: "asset" }),
-  /** An import gives content it created the tags, licence and pictures the file brought. */
+  updateLanguage: defineActionEvent({ type: "asset.languageChanged", action: "asset.updateLanguage", subject: "asset" }),
+  updateTranslation: defineActionEvent({ type: "asset.translationChanged", action: "asset.updateTranslation", subject: "asset" }),
+  /** An import gives content it created the tags, licence, language and pictures the file brought. */
   completeImport: defineActionEvent({ type: "asset.importCompleted", action: "asset.completeImport", subject: "asset" }),
 };
 
@@ -220,6 +222,11 @@ const campaignSettings = {
   updateUnits: defineActionEvent({
     type: "campaignSettings.unitsChanged",
     action: "campaignSettings.updateUnits",
+    subject: "campaignSettings",
+  }),
+  updateContentFilter: defineActionEvent({
+    type: "campaignSettings.contentFilterChanged",
+    action: "campaignSettings.updateContentFilter",
     subject: "campaignSettings",
   }),
   updateReputation: defineActionEvent({

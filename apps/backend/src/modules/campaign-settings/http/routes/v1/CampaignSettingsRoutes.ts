@@ -9,6 +9,7 @@ import { UpdateTableRulesSchema } from "#src/modules/campaign-settings/domain/dt
 import { UpdateReputationSettingsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateReputationSettingsDto";
 import { UpdatePartySchema } from "#src/modules/campaign-settings/domain/dto/UpdatePartyDto";
 import { UpdateProgressionSchema } from "#src/modules/campaign-settings/domain/dto/UpdateProgressionDto";
+import { UpdateContentFilterSchema } from "#src/modules/campaign-settings/domain/dto/UpdateContentFilterDto";
 import { UpdateUnitsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateUnitsDto";
 import type { GetCampaignSettingsController } from "#src/modules/campaign-settings/http/controller/GetCampaignSettingsController";
 import type { UpdatePlayerRightsController } from "#src/modules/campaign-settings/http/controller/UpdatePlayerRightsController";
@@ -16,6 +17,7 @@ import type { UpdateTableRulesController } from "#src/modules/campaign-settings/
 import type { UpdateReputationSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateReputationSettingsController";
 import type { UpdatePartyController } from "#src/modules/campaign-settings/http/controller/UpdatePartyController";
 import type { UpdateProgressionController } from "#src/modules/campaign-settings/http/controller/UpdateProgressionController";
+import type { UpdateContentFilterController } from "#src/modules/campaign-settings/http/controller/UpdateContentFilterController";
 import type { UpdateUnitsController } from "#src/modules/campaign-settings/http/controller/UpdateUnitsController";
 import { CAMPAIGN_SETTINGS_PERMISSIONS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 
@@ -24,6 +26,7 @@ type CampaignSettingsRouteControllers = {
   updateTableRulesController: UpdateTableRulesController;
   updatePlayerRightsController: UpdatePlayerRightsController;
   updateUnitsController: UpdateUnitsController;
+  updateContentFilterController: UpdateContentFilterController;
   updatePartyController: UpdatePartyController;
   updateProgressionController: UpdateProgressionController;
   updateReputationSettingsController: UpdateReputationSettingsController;
@@ -134,6 +137,33 @@ export function registerCampaignSettingsRoutes(app: FastifyInstance, controllers
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.updateUnitsController.handle(request)),
+  );
+
+  app.patch(
+    "/campaigns/:campaignId/settings/content-filter",
+    {
+      config: { permission: { key: CAMPAIGN_SETTINGS_PERMISSIONS.update } },
+      schema: {
+        tags,
+        operationId: "updateCampaignContentFilter",
+        description:
+          "Chooses the language content lists and pickers start with (game master), `null` for every language. `expectedVersion` is the settings' version, 0 while nothing was stored.",
+        security,
+        params: RequestCampaignSettingsParamsSchema,
+        body: UpdateContentFilterSchema,
+        response: {
+          200: ResponseCampaignSettingsSchema,
+          400: errorResponseDto,
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+          409: errorResponseDto,
+          412: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.updateContentFilterController.handle(request)),
   );
 
   app.patch(

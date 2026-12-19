@@ -152,6 +152,8 @@ export const MODIFIER_STATS = [
   "speed.unarmored",
   "hp.max",
 ] as const;
+/** Whether a value is an ability score itself, so a bonus on it may stop at a score. */
+export const isAbilityScore = (stat: string) => ABILITIES.some((ability) => stat === `ability.${ability}`);
 /** Values an effect sets (`BASE_VALUE`, the highest applies). */
 export const BASE_VALUE_STATS = [...ABILITIES.map((ability) => `ability.${ability}`), "ac", "ac.unarmored", "speed"] as const;
 /** Rolls with advantage or disadvantage. */

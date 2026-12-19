@@ -35,6 +35,8 @@ async function assetPart(context: ExportContext, assetIds: readonly string[]): P
           rulesetPolicy: row.rulesetPolicy,
           sourceReference: row.sourceReference,
           license: row.license,
+          language: row.language,
+          translationGroupId: row.translationGroupId,
           createdAt: row.createdAt,
           updatedAt: row.updatedAt,
         },

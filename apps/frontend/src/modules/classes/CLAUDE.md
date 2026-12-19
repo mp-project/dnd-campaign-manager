@@ -31,7 +31,7 @@ Classes (`CLASS`) of the compendium; the module also holds the subclasses UI (`S
   - Startausrüstung: options of items, money or both; an entry is a named item or a pick by item/tool category, "oder" makes it an alternative to the one before;
   - Klassentabelle: own columns (number, bonus, die, distance, text), values in a level grid;
   - Merkmale: `FeatureGrantRow` with level and "only when a choice picks it"; parameters also from a column (`tracks`) or the class level (`classLevels`);
-  - Wahlen: the subclass choice is made by the class itself at its subclass level; a choice belongs to a feature and then takes its level; own options and/or compendium content of the kinds its type allows;
+  - Wahlen: the subclass choice is made by the class itself at its subclass level; a choice belongs to a feature and then takes its level; its number is fixed or comes from a whole-number column (`countTrackKey`); own options and/or compendium content of the kinds its type allows;
   - Zauberwirken: kind, ability, preparation, spell list, rituals, multiclass share; the spell table with the columns the class uses;
   - Mehrere Klassen, Beschreibung, Verknüpfungen.
 - `classEditing.ts` + `classParts.ts`: one flat form; a change to one definition part or level setting sends all of them; checks mirror the DTO's refinements and `validateClassDefinition` at the field.

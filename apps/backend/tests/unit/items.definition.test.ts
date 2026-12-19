@@ -262,6 +262,7 @@ describe("item calculation", () => {
 
     expect(resolved.totals).toEqual({
       modifiers: { ac: 1, "ability.str": 2 },
+      cappedModifiers: [],
       baseValues: {},
       grants: [{ grantType: "resistance", value: "fire" }],
       advantages: [],
@@ -270,7 +271,7 @@ describe("item calculation", () => {
     expect(resolveItem(ring, { actor: {}, state: { ...state, carried: false }, attack: { twoHanded: false } }).totals.modifiers).toEqual({});
     // Requiring attunement, it does nothing until attuned.
     const unattuned = resolveItem(ring, { actor: {}, state: { carried: true, equipped: true, attuned: false, currentCharges: 2 }, attack: { twoHanded: false } });
-    expect(unattuned.totals).toEqual({ modifiers: {}, baseValues: {}, grants: [], advantages: [] });
+    expect(unattuned.totals).toEqual({ modifiers: {}, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] });
   });
 
   it("computes ability modifiers like the rules", () => {

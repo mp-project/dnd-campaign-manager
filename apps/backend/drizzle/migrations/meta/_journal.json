@@ -729,6 +729,20 @@
       "when": 1797678427673,
       "tag": "0103_item_bases",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797690832495,
+      "tag": "0104_content_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797694023038,
+      "tag": "0105_content_translation",
+      "breakpoints": true
     }
   ]
 }

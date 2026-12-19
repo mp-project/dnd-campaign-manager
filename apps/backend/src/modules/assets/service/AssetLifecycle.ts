@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
+
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
+import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense } from "#core/content/license";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
@@ -70,12 +73,77 @@ export class AssetLifecycle {
     });
   }
 
-  /** A copy of content stays under the licence of its source. */
-  async copyLicense(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+  /** Sets the language of content; unchanged it writes nothing. */
+  async updateLanguage(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; language: ContentLanguage | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return scope.change(this.trackedAsset, params.assetId, (current) => {
+      if (current.campaignId !== params.campaignId) throw new NotFoundError("Asset not found");
+
+      return {
+        set: { language: params.language },
+        ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
+      };
+    });
+  }
+
+  /** Sets the group the language versions of content share; unchanged it writes nothing. */
+  async updateTranslationGroup(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; translationGroupId: string | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return scope.change(this.trackedAsset, params.assetId, (current) => {
+      if (current.campaignId !== params.campaignId) throw new NotFoundError("Asset not found");
+
+      return {
+        set: { translationGroupId: params.translationGroupId },
+        ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
+      };
+    });
+  }
+
+  /**
+   * Makes two pieces of content language versions of each other: the asset joins the other's group.
+   * Both are of one kind and state different languages; a group holds one version per language.
+   */
+  async linkTranslation(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; otherAssetId: string; baseVersion: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    const rows = await this.repository.findByIdsForUpdate(scope.tx, [params.assetId, params.otherAssetId]);
+    const asset = rows.find((row) => row.id === params.assetId && row.campaignId === params.campaignId);
+    const other = rows.find((row) => row.id === params.otherAssetId && row.campaignId === params.campaignId);
+
+    if (!asset || !other || asset.id === other.id) throw new NotFoundError("Asset not found");
+    if (asset.assetType !== other.assetType) throw new ValidationError("Language versions are of the same kind of content");
+    if (!asset.language || !other.language) {
+      throw new ConflictError("Both pieces of content need a stated language", { reason: "translationLanguageMissing" });
+    }
+    const translationGroupId = other.translationGroupId ?? randomUUID();
+    const versions = other.translationGroupId
+      ? await this.repository.listTranslations(scope.tx, params.campaignId, translationGroupId)
+      : [other];
+
+    if (versions.some((version) => version.id !== asset.id && version.language === asset.language)) {
+      throw new ConflictError("There is a version in this language already", { reason: "translationLanguageTaken" });
+    }
+    if (!other.translationGroupId) {
+      await this.updateTranslationGroup(scope, { campaignId: params.campaignId, assetId: other.id, translationGroupId });
+    }
+
+    return this.updateTranslationGroup(scope, { ...params, translationGroupId });
+  }
+
+  /** A copy of content stays under the licence of its source, and in its language. */
+  async copyLicenseAndLanguage(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
     const source = await this.repository.findById(scope.tx, params.fromAssetId);
 
     if (source?.license) {
       await this.updateLicense(scope, { campaignId: params.campaignId, assetId: params.toAssetId, license: source.license });
+    }
+    if (source?.language) {
+      await this.updateLanguage(scope, { campaignId: params.campaignId, assetId: params.toAssetId, language: source.language });
     }
   }
 

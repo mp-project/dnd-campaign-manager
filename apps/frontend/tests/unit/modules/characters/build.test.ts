@@ -36,6 +36,7 @@ function choice(part: Partial<CharacterChoice> & Pick<CharacterChoice, "kind" | 
     featCategories: [],
     allocation: null,
     selected: [],
+    resets: [],
     open: true,
     ...part,
     featureChoice,
@@ -126,6 +127,14 @@ describe("character build", () => {
     const pruned = pruneAnswers(build, [choice({ kind: "OPTIONS", path: ["classes", 0, "choices", "early"] })]);
     expect(pruned.classes[0]!.choices).toEqual({ early: ["a"] });
     expect(pruned.classes[0]!.featureChoices).toEqual([]);
+  });
+
+  it("empties the choices whose options depend on a changed answer", () => {
+    const build = withFeat(blankBuild(), 0, "feat-a");
+    build.feats[0]!.choices = { list: ["wizard"], spell: ["shield"], ability: ["int"] };
+    const list = choice({ kind: "OPTIONS", path: ["feats", 0, "choices", "list"], resets: ["spell"] });
+
+    expect(answerChoice(build, list, ["cleric"]).feats[0]!.choices).toEqual({ list: ["cleric"], ability: ["int"] });
   });
 
   it("adds, exchanges and removes feats, another feat starting its answers anew", () => {

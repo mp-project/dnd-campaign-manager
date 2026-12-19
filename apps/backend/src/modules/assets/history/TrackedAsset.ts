@@ -21,6 +21,8 @@ export const CAMPAIGN_REVERTIBLE_ASSET_ACTIONS: readonly string[] = [
   ASSET_ACTIONS.archive,
   ASSET_ACTIONS.restore,
   ASSET_ACTIONS.updateLicense,
+  ASSET_ACTIONS.updateLanguage,
+  ASSET_ACTIONS.updateTranslation,
 ];
 
 type TrackedAssetDeps = {
@@ -90,6 +92,8 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
       rulesetPolicy: field.value(),
       sourceReference: field.value(),
       license: field.value({ addedLater: true }),
+      language: field.value({ addedLater: true }),
+      translationGroupId: field.value({ addedLater: true }),
       releasedToPlayers: field.value(),
       // Set once when the asset is created.
       assetType: field.ignore(),

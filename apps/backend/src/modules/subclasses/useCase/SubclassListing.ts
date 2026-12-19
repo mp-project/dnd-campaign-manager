@@ -37,7 +37,7 @@ export class SubclassListing {
     const { db, repository } = this.subclassesService;
     const page = await repository.listPage(db, {
       ...this.baseFilter(input.query),
-      where: access.listWhere("MANAGE", { status: input.query.status }),
+      where: access.listWhere("MANAGE", { status: input.query.status, language: input.query.language }),
     });
     const items = await this.subclassesService.filterByReadableClass(access, page.items, "MANAGE");
 
@@ -61,7 +61,7 @@ export class SubclassListing {
     const page = await repository.listPage(db, {
       ...this.baseFilter(input.query),
       assetId: input.query.assetId,
-      where: access.listWhere("CATALOG"),
+      where: access.listWhere("CATALOG", { language: input.query.language }),
     });
     const items = await this.subclassesService.filterByReadableClass(access, page.items, "CATALOG");
 

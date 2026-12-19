@@ -8,9 +8,16 @@ import type { LookupCampaignAssetsController } from "#src/modules/assets/http/co
 import {
   RequestAssetLicenseParamsSchema,
   ResponseAssetLicenseSchema,
+  RequestContentLanguagesParamsSchema,
+  ResponseContentLanguagesSchema,
+  UpdateAssetLanguageSchema,
+  UpdateAssetTranslationSchema,
   UpdateAssetLicenseSchema,
 } from "#src/modules/assets/domain/dto/AssetLicenseDto";
 import type { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
+import type { UpdateAssetLanguageController } from "#src/modules/assets/http/controller/UpdateAssetLanguageController";
+import type { UpdateAssetTranslationController } from "#src/modules/assets/http/controller/UpdateAssetTranslationController";
+import type { ListContentLanguagesController } from "#src/modules/assets/http/controller/ListContentLanguagesController";
 import type { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
 import { errorResponseDto } from "#core/http/dto";
 import { errorResponses } from "#core/http/errorResponses";
@@ -45,6 +52,9 @@ type AssetsRouteControllers = {
   listMyRecentContentController: ListMyRecentContentController;
   getAssetLicenseController: GetAssetLicenseController;
   updateAssetLicenseController: UpdateAssetLicenseController;
+  updateAssetLanguageController: UpdateAssetLanguageController;
+  updateAssetTranslationController: UpdateAssetTranslationController;
+  listContentLanguagesController: ListContentLanguagesController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -130,7 +140,7 @@ export function registerAssetsRoutes(
       schema: {
         tags: ["Assets"],
         operationId: "getAssetLicense",
-        description: "The licence content is under and whom to name, for everybody who may read the content.",
+        description: "The licence content is under with whom to name, the language it is in and its other language versions, for everybody who may read the content.",
         security,
         params: RequestAssetLicenseParamsSchema,
         response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404) },
@@ -154,6 +164,57 @@ export function registerAssetsRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetLicenseController.handle(request)),
+  );
+
+  app.put(
+    "/campaigns/:campaignId/assets/:assetId/language",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.updateLanguage } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "updateAssetLanguage",
+        description: "States the language the texts of content are in, or takes the statement back (`null`), for whoever may edit the content.",
+        security,
+        params: RequestAssetLicenseParamsSchema,
+        body: UpdateAssetLanguageSchema,
+        response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetLanguageController.handle(request)),
+  );
+
+  app.put(
+    "/campaigns/:campaignId/assets/:assetId/translation",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.updateLanguage } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "updateAssetTranslation",
+        description:
+          "Makes content the same content in another language as `otherAssetId` (same kind, both with a stated language, one version per language), or takes it out (`null`), for whoever may edit both.",
+        security,
+        params: RequestAssetLicenseParamsSchema,
+        body: UpdateAssetTranslationSchema,
+        response: { 200: ResponseAssetLicenseSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.updateAssetTranslationController.handle(request)),
+  );
+
+  app.get(
+    "/campaigns/:campaignId/content-languages",
+    {
+      config: { permission: { key: ASSETS_PERMISSIONS.read } },
+      schema: {
+        tags: ["Assets"],
+        operationId: "listContentLanguages",
+        description: "The languages stated for content the member reads in the campaign.",
+        security,
+        params: RequestContentLanguagesParamsSchema,
+        response: { 200: ResponseContentLanguagesSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listContentLanguagesController.handle(request)),
   );
 
   app.get(

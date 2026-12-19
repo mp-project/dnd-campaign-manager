@@ -117,7 +117,7 @@ describe("campaign settings", () => {
   });
 
   it("saves the units at once, and distance fields then take metres while the form keeps feet", async () => {
-    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 0, tableRules: RULES, playerRights: { shareNotes: true, changeHitPoints: true }, units: { distance: "FEET" } };
+    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 0, tableRules: RULES, playerRights: { shareNotes: true, changeHitPoints: true }, units: { distance: "FEET" }, contentFilter: { language: null } };
     server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: SETTINGS };
     server.answers[`PATCH /api/v1/campaigns/${CAMPAIGN_ID}/settings/units`] = { status: 200, body: { ...SETTINGS, version: 1, units: { distance: "METRES" } } };

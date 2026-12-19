@@ -4,7 +4,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listSpeciesCatalog } from "./api";
+import { listCatalogSpeciesVariants, listSpeciesCatalog } from "./api";
 
 const list = () => import("./views/SpeciesView.vue");
 const detail = () => import("./views/SpeciesDetailView.vue");
@@ -117,8 +117,12 @@ export const speciesModule = defineFrontendModule({
       routes: {},
       view: defineContentView({
         resource: "species",
-        find: async (campaignId, assetId) =>
-          (await listSpeciesCatalog(campaignId, { variantAssetId: assetId, limit: 1 })).data[0] ? { id: assetId } : null,
+        find: async (campaignId, assetId) => {
+          const species = (await listSpeciesCatalog(campaignId, { variantAssetId: assetId, limit: 1 })).data[0];
+          if (!species) return null;
+          const variant = (await listCatalogSpeciesVariants(campaignId, species.id)).data.find((entry) => entry.assetId === assetId);
+          return { id: assetId, routeIds: { species: species.id, ...(variant ? { variant: variant.id } : {}) } };
+        },
         body: defineAsyncComponent(() => import("./components/VariantContent.vue")),
         idProp: "variantAssetId",
         width: "560px",

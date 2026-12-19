@@ -30,7 +30,7 @@ export class UpdateAssetLicenseUseCase extends MutationUseCase<UpdateAssetLicens
     return authorized();
   }
 
-  protected async perform(scope: ActionScope, _context: RequestContext, input: UpdateAssetLicenseInput): Promise<ResponseAssetLicenseDto> {
+  protected async perform(scope: ActionScope, context: RequestContext, input: UpdateAssetLicenseInput): Promise<ResponseAssetLicenseDto> {
     const { row } = await this.assetsService.updateLicense(scope, {
       campaignId: input.campaignId,
       assetId: input.assetId,
@@ -38,6 +38,6 @@ export class UpdateAssetLicenseUseCase extends MutationUseCase<UpdateAssetLicens
       baseVersion: input.command.expectedVersion,
     });
 
-    return toAssetLicenseResponse(row, true);
+    return toAssetLicenseResponse(row, await this.assetsService.translationsOf(context, row, scope.tx), true);
   }
 }

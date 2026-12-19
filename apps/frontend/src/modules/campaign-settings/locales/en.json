@@ -121,6 +121,12 @@
     "manageInventoryHint": "Players equip and unequip items, attune, use charges, take released items from the compendium and give items to others. The game master always can.",
     "saved": "Saved."
   },
+  "contentLanguage": {
+    "title": "Content language",
+    "intro": "Lists and pickers first show only content in this language and content that states none. Where there is content in several languages, each person switches it there for themselves with the globe.",
+    "all": "All languages",
+    "saved": "The content language is saved."
+  },
   "units": {
     "title": "Units",
     "intro": "Content stores distances in feet, as the rules print them. With metres the campaign shows them converted (5 feet = 1.5 m) and takes input in metres.",

@@ -26,7 +26,7 @@ export type ClassAnswers = {
 export type ProgressionIssue = { path: (string | number)[]; code: string; message: string };
 
 /** What a choice must be to fill one parameter of a granted feature (`choiceBindingProblems`). */
-export type BindableChoice = Pick<ClassChoice, "key" | "maximumSelections" | "optionFilter" | "options">;
+export type BindableChoice = Pick<ClassChoice, "key" | "maximumSelections" | "countTrackKey" | "optionFilter" | "options">;
 
 /**
  * Why a choice can never fill a parameter of this type, else nothing: it gives one value, so at
@@ -37,7 +37,7 @@ export type BindableChoice = Pick<ClassChoice, "key" | "maximumSelections" | "op
 export function choiceBindingProblems(choice: BindableChoice, valueType: "TEXT" | "ASSET_REF"): string[] {
   const problems: string[] = [];
 
-  if (choice.maximumSelections > 1) {
+  if (choice.maximumSelections > 1 || choice.countTrackKey) {
     problems.push(`Choice '${choice.key}' allows several selections, but a parameter takes one value`);
   }
 
@@ -81,9 +81,20 @@ export function trackValuesAt(tracks: readonly ProgressionTrack[], classLevel: n
   return values;
 }
 
-/** Choices made at or below the class level; choices at the start (`level` null) count from level 1. */
-export function choicesDueAt(part: Pick<ClassProgressionPart, "choices">, classLevel: number): ClassChoice[] {
-  return part.choices.filter((choice) => (choice.level ?? 1) <= classLevel && choice.choiceType !== "SUBCLASS");
+/**
+ * Choices made at or below the class level; choices at the start (`level` null) count from level 1.
+ * One counted by a track takes the track's value at the level as minimum and maximum (none: not due).
+ */
+export function choicesDueAt(part: Pick<ClassProgressionPart, "choices" | "progressionTracks">, classLevel: number): ClassChoice[] {
+  const counts = trackValuesAt(part.progressionTracks, classLevel);
+
+  return part.choices.flatMap((choice) => {
+    if ((choice.level ?? 1) > classLevel || choice.choiceType === "SUBCLASS") return [];
+    if (!choice.countTrackKey) return [choice];
+    const count = Number(counts[choice.countTrackKey] ?? 0);
+
+    return count > 0 ? [{ ...choice, minimumSelections: count, maximumSelections: count }] : [];
+  });
 }
 
 /**
@@ -185,7 +196,7 @@ export function grantsDueAt(
  * fewer than its minimum is open, not wrong, so a character can be saved half made.
  */
 export function checkAnswers(
-  part: Pick<ClassProgressionPart, "choices">,
+  part: Pick<ClassProgressionPart, "choices" | "progressionTracks">,
   classLevel: number,
   answers: ClassAnswers,
   pathPrefix: (string | number)[],

@@ -220,6 +220,7 @@
     "increaseTotalHint": "Gleichmäßig auf die gewählten Attribute verteilt.",
     "increaseMaximum": "Höchster Attributswert",
     "dependsOn": "Erst nach",
+    "forAnswers": "Nur angeboten bei (ohne Auswahl: immer):",
     "dependsOnHint": "Eine Wahl, die vorher beantwortet sein muss.",
     "dependsOnNone": "Keiner anderen Wahl",
     "fromCatalog": "Aus dem Kompendium",

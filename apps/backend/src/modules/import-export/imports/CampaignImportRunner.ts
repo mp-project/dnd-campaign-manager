@@ -3,9 +3,11 @@ import type { Readable } from "node:stream";
 
 import { ZodError } from "zod";
 
+import { type ContentLanguage, ContentLanguageSchema } from "#core/content/language";
 import { type ContentLicense, ContentLicenseSchema } from "#core/content/license";
 import type { AppDatabase } from "#core/db/pool";
 import { AppError } from "#core/error/AppError";
+import { uuidDto } from "#core/http/dto";
 import { reportErrorInContext } from "#core/log/reportError";
 import { replaceMentionsDeep } from "#core/text/mentions";
 import { nameBasedUuid } from "#core/uuid";
@@ -751,12 +753,12 @@ export class CampaignImportRunner {
 
           if (action === "OVERWRITE" && match) {
             await definition.update(writer, match.assetId, command);
-            const license = licenseOf(record);
+            const stated = statedOf(record);
 
             if (prepared.run?.dataset) {
               mediaStored += await this.completeEntry(prepared, archive, writer, entry, match.assetId, how.storedMedia, issues);
-            } else if (license !== undefined) {
-              await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId: match.assetId, tagNames: [], license, media: [] });
+            } else if (Object.keys(stated).length > 0) {
+              await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId: match.assetId, tagNames: [], ...stated, media: [] });
             }
             result.outcome = "UPDATED";
           } else {
@@ -793,7 +795,7 @@ export class CampaignImportRunner {
     return { results, later, waiting, placement, matchRows, mediaStored };
   }
 
-  /** Tags, licence and pictures of a created entry; answers how many files it stored. */
+  /** Tags, licence, language and pictures of a created entry; answers how many files it stored. */
   private async completeEntry(
     prepared: Prepared,
     archive: ImportArchive,
@@ -839,10 +841,11 @@ export class CampaignImportRunner {
         mediaId,
       });
     }
-    const license = licenseOf(entry.record);
+    const stated = statedOf(entry.record);
 
-    if (license === undefined && (entry.record.asset as { license?: unknown } | undefined)?.license !== undefined) {
-      issues.push({ path: "asset.license", code: "INVALID" });
+    for (const name of ["license", "language", "translationGroupId"] as const) {
+      const written = (entry.record.asset as Record<string, unknown> | undefined)?.[name];
+      if (written !== undefined && stated[name] === undefined) issues.push({ path: `asset.${name}`, code: "INVALID" });
     }
     if (prepared.run?.dataset) {
       const whole = Array.isArray(entry.record.media) && media.length === entry.record.media.length;
@@ -851,14 +854,14 @@ export class CampaignImportRunner {
         campaignId: writer.campaignId,
         assetId,
         tagNames,
-        ...(license === undefined ? {} : { license }),
+        ...stated,
         media: changed.media,
         endedMediaIds: whole ? changed.endedMediaIds : [],
       });
 
       if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
-    } else if (tagNames.length > 0 || media.length > 0 || license) {
-      const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, ...(license ? { license } : {}), media });
+    } else if (tagNames.length > 0 || media.length > 0 || stated.license || stated.language || stated.translationGroupId) {
+      const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, ...stated, media });
 
       if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
     }
@@ -1223,13 +1226,24 @@ export class CampaignImportRunner {
 }
 
 /**
- * The licence the file states for a record: `null` where it states none on purpose, undefined where
- * it says nothing (older files) or nothing valid.
+ * The licence, the language and the group of language versions the file states for a record: `null` where it states none on purpose,
+ * left out where it says nothing (older files) or nothing valid.
  */
-function licenseOf(record: ImportRecord): ContentLicense | null | undefined {
-  const stated = (record.asset as { license?: unknown } | undefined)?.license;
+function statedOf(record: ImportRecord): {
+  license?: ContentLicense | null;
+  language?: ContentLanguage | null;
+  translationGroupId?: string | null;
+} {
+  const asset = record.asset as { license?: unknown; language?: unknown; translationGroupId?: unknown } | undefined;
+  const license = asset?.license === undefined ? undefined : ContentLicenseSchema.nullable().safeParse(asset.license).data;
+  const language = asset?.language === undefined ? undefined : ContentLanguageSchema.nullable().safeParse(asset.language).data;
+  const translationGroupId = asset?.translationGroupId === undefined ? undefined : uuidDto.nullable().safeParse(asset.translationGroupId).data;
 
-  return stated === undefined ? undefined : ContentLicenseSchema.nullable().safeParse(stated).data;
+  return {
+    ...(license === undefined ? {} : { license }),
+    ...(language === undefined ? {} : { language }),
+    ...(translationGroupId === undefined ? {} : { translationGroupId }),
+  };
 }
 
 async function sha256Of(file: { open: () => Promise<Readable> }): Promise<string> {

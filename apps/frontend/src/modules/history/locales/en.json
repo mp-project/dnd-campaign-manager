@@ -164,6 +164,8 @@
       "repeatable": "Repeatable"
     },
     "archivedWithStoryline": "Archived with the storyline",
+    "language": "Language",
+    "translationGroupId": "Other language version",
     "license": "Licence"
   },
   "section": "History",
@@ -192,6 +194,8 @@
     "reputation_adjust": "Group's reputation changed",
     "reputation_reverse": "Reputation change taken back",
     "other": "Changed",
+    "updateLanguage": "Language changed",
+    "updateTranslation": "Language version linked or unlinked",
     "updateLicense": "Licence changed"
   },
   "restoredFrom": "Restored state {version}",

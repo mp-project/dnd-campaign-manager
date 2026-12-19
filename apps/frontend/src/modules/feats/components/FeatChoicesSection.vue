@@ -9,6 +9,7 @@
 import { computed } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
+import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
 import type { IconName } from "@/components/base/iconNames";
 import IconButton from "@/components/base/IconButton.vue";
@@ -21,7 +22,7 @@ import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES, DAMAGE_TYPES } from "@/core/rules/vocabulary";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
-import { ABILITY_CHOICES, blankChoice, blankOption, CHOICE_ASSET_TYPES, CHOICE_TYPES, type ChoiceRow, type FeatErrors, type FeatForm } from "../featEditing";
+import { ABILITY_CHOICES, answersBefore, blankChoice, blankOption, CHOICE_ASSET_TYPES, CHOICE_TYPES, type ChoiceRow, type FeatErrors, type FeatForm } from "../featEditing";
 
 const form = defineModel<FeatForm>("form", { required: true });
 const props = defineProps<{
@@ -67,7 +68,11 @@ function changeType(row: ChoiceRow, type: ChoiceRow["choiceType"]): void {
 
 function chooseValue(row: ChoiceRow, index: number, code: string): void {
   const entry = valuesOf(row.choiceType).find((value) => value.value === code);
-  row.options[index] = { code, label: entry?.label ?? code, linkedAssetId: null };
+  row.options[index] = { code, label: entry?.label ?? code, linkedAssetId: null, forAnswers: row.options[index]?.forAnswers ?? [] };
+}
+
+function offerFor(option: ChoiceRow["options"][number], answer: string, on: boolean): void {
+  option.forAnswers = on ? [...option.forAnswers, answer] : option.forAnswers.filter((entry) => entry !== answer);
 }
 
 function addOption(row: ChoiceRow): void {
@@ -77,13 +82,13 @@ function addOption(row: ChoiceRow): void {
     return;
   }
   const free = values.find((value) => !row.options.some((option) => option.code === value.value));
-  if (free) row.options.push({ code: free.value, label: free.label, linkedAssetId: null });
+  if (free) row.options.push({ code: free.value, label: free.label, linkedAssetId: null, forAnswers: [] });
 }
 
 /** Every value of the kind at once (all six abilities …). */
 function addAll(row: ChoiceRow): void {
   for (const value of valuesOf(row.choiceType)) {
-    if (!row.options.some((option) => option.code === value.value)) row.options.push({ code: value.value, label: value.label, linkedAssetId: null });
+    if (!row.options.some((option) => option.code === value.value)) row.options.push({ code: value.value, label: value.label, linkedAssetId: null, forAnswers: [] });
   }
 }
 
@@ -270,7 +275,7 @@ function remove(index: number): void {
         <div
           v-for="(option, optionIndex) in row.options"
           :key="option.code"
-          class="flex items-start gap-2"
+          class="flex flex-wrap items-start gap-2"
         >
           <FormField
             v-slot="f"
@@ -316,6 +321,25 @@ function remove(index: number): void {
             :label="t('feats.editor.removeOption', { n: optionIndex + 1 })"
             @click="row.options.splice(optionIndex, 1)"
           />
+          <fieldset
+            v-if="answersBefore(form.choices, row).length"
+            class="flex w-full flex-wrap items-center gap-x-4"
+          >
+            <legend class="sr-only">
+              {{ t("feats.editor.forAnswers") }}
+            </legend>
+            <span
+              aria-hidden="true"
+              class="meta"
+            >{{ t("feats.editor.forAnswers") }}</span>
+            <CheckBox
+              v-for="before in answersBefore(form.choices, row)"
+              :key="before.code"
+              :model-value="option.forAnswers.includes(before.code)"
+              :label="before.label.trim() || before.code"
+              @update:model-value="offerFor(option, before.code, $event as boolean)"
+            />
+          </fieldset>
         </div>
         <div class="flex flex-wrap gap-2">
           <BaseButton

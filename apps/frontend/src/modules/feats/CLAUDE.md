@@ -21,7 +21,7 @@ Feats (`FEAT`) of the compendium. Follows the list page, view, editor and rule c
   - Grunddaten: category of the ruleset, minimum level, repeatability with maximum or the choice that must differ;
   - Bild;
   - Voraussetzungen (`PrerequisiteGroup`, `featPrerequisites.ts`): a tree of conditions with groups "all"/"one of" up to three levels and "not" per row; a single condition is sent without group;
-  - Wahlen: fixed options, abilities/damage types offered, or "from the compendium" as `optionFilter` for linkable types; `dependsOnChoiceKey`;
+  - Wahlen: fixed options, abilities/damage types offered, or "from the compendium" as `optionFilter` for linkable types; `dependsOnChoiceKey`, then per option the answers it is offered for (`forAnswers`);
   - Merkmale: `FeatureGrantRow` with bindings fixed, from the character or from a choice of the feat;
   - Beschreibung, Verknüpfungen.
 - `featEditing.ts`: one flat form; a change to one definition part sends all four (prerequisites, repeatability, choices, grants); checks mirror `validateFeatDefinition` at the field.

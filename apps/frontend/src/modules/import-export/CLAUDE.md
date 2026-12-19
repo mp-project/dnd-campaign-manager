@@ -54,4 +54,5 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 ## Licence of content
 
 - `ContentLicenseNote` stands below the body in every content dialog and the peek: the foldable `LicenseNote`, and for whoever may edit the content stating or changing it (`ContentLicenseDialog`). Codes and helpers in `@/core/content/license`, texts in `common.license` (the SRD's attribution is prescribed word for word: never reword it).
+- `LanguageVersionSwitch` (globe) stands in the head of content dialogs, peeks, pinned windows and editors while the content has a version in another language the reader may open; it puts that version in the same place (`useLanguageVersions`: the page's address; `choose` where there is none). **A new content dialog or editor adds it** (`actions` slot of `ModalDialog`/`EditorDrawer`); a kind whose editor address names a parent returns it as `routeIds` from its view's `find`. `ContentLicenseNote` also states the language (`ContentLanguageField`) and links versions (`LanguageVersionField`).
 - The rulebook (`ruleset`) shows the SRD note of its edition.

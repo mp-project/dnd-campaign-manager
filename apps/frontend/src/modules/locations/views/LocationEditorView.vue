@@ -24,6 +24,7 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
@@ -147,6 +148,15 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="place"
+      #actions
+    >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="place.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="(locationId && loaded.isPending.value) || all.isPending.value"

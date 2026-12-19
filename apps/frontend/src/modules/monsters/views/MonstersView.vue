@@ -36,6 +36,8 @@ import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLanguageFilter } from "@/modules/campaign-settings/contentLanguage";
 import type { Visibility } from "@/core/ui/visibility";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
@@ -82,11 +84,12 @@ const writable = computed(() => !player.value && !campaign.value?.readOnly);
 const term = ref("");
 /** Chosen filter values per filter key (`ListToolbar`). */
 const active = ref<Record<string, string[]>>({});
+const languages = useLanguageFilter(campaignId);
 const chosen = (key: string) => active.value[key] ?? [];
 const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
-const monsters = useCampaignQuery(campaignId, (id) => monstersQuery(id, archived.value));
+const monsters = useCampaignQuery(campaignId, (id) => monstersQuery(id, { archived: archived.value, ...languages.query.value }), () => languages.ready.value);
 /** Where taken-over content came from (official or a marketplace package), marked beside its name. */
 const origins = useContentOrigins(campaignId, () => (monsters.data.value ?? []).map((row) => row.assetId));
 /** Who sees a monster is its share; only game master and editors ask. */
@@ -121,7 +124,7 @@ const visibilityOf = (monster: MonsterListItem): Visibility | null => {
 };
 
 /** Search or a filter narrows the list ("Archiviert" chooses another list, it narrows nothing). */
-const filtered = computed(() => !!term.value.trim() || Object.entries(active.value).some(([key, values]) => key !== "status" && values.length > 0));
+const filtered = computed(() => !!term.value.trim() || Object.entries(active.value).some(([key, values]) => key !== "status" && values.length > 0) || languages.narrowed.value);
 const rows = computed(() => {
   const criteria = {
     needle: foldText(term.value.trim()),
@@ -304,7 +307,11 @@ const importMenu = useImportMenu("monsters");
     :placeholder="t('monsters.search.placeholder')"
     :filters="filters"
     :sort-options="sortOptions"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"

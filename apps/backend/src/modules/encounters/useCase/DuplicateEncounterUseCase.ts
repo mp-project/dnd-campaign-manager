@@ -36,7 +36,7 @@ export class DuplicateEncounterUseCase extends ContentMutation<EncounterContent,
       name: input.command.name,
     });
 
-    await this.assetsService.copyLicense(scope, {
+    await this.assetsService.copyLicenseAndLanguage(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,
       toAssetId: copy.asset.id,

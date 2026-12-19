@@ -14,6 +14,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
 import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { npcQuery } from "../queries";
@@ -44,6 +45,10 @@ provideContentChain(() => npc.value?.assetId);
       v-if="npc"
       #actions
     >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="npc.assetId"
+      />
       <PinContentButton
         :asset-id="npc.assetId"
         asset-type="NPC"

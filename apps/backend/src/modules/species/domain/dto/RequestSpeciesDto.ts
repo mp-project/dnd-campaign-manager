@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { contentLanguageQueryDto } from "#core/content/language";
 import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { ActorSnapshotSchema, featureKeyDto } from "#src/modules/features/index";
@@ -24,6 +25,7 @@ export const RequestSpeciesVariantParamsSchema = RequestCampaignSpeciesParamsSch
 const listFilterShape = SpeciesBaseSchema.pick({ status: true })
   .partial()
   .extend({
+    language: contentLanguageQueryDto,
     search: z.string().trim().min(1).max(200).optional(),
     /** One or more creature types (repeated parameter or comma list). */
     creatureType: enumListQueryDto(SpeciesBaseSchema.shape.creatureType).optional(),

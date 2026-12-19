@@ -1,8 +1,5 @@
 import type { RequestContext } from "#core/http/requestContext";
-import {
-  type ResponseCampaignSettingsDto,
-  toCampaignSettingsResponse,
-} from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
+import type { ResponseCampaignSettingsDto } from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
 import type { CampaignSettingsService } from "#src/modules/campaign-settings/service/CampaignSettingsService";
 
 /**
@@ -14,9 +11,8 @@ export class GetCampaignSettingsUseCase {
   constructor(private readonly service: CampaignSettingsService) {}
 
   async execute(_context: RequestContext, campaignId: string): Promise<ResponseCampaignSettingsDto> {
-    return toCampaignSettingsResponse(
-      campaignId,
-      await this.service.repository.findByCampaign(this.service.db, campaignId),
-    );
+    const { db, repository } = this.service;
+
+    return this.service.respond(campaignId, await repository.findByCampaign(db, campaignId), db);
   }
 }

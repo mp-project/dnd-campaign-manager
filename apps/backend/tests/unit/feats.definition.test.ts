@@ -368,6 +368,34 @@ describe("evaluateFeatEligibility", () => {
 });
 
 describe("validateFeatChoices", () => {
+  it("offers options tied to an answer only with that answer", () => {
+    const parts = {
+      choices: [
+        { key: "list", label: "List", choiceType: "CUSTOM", minimumSelections: 1, maximumSelections: 1, options: [{ code: "wizard", label: "Wizard" }, { code: "cleric", label: "Cleric" }] },
+        {
+          key: "spell",
+          label: "Spell",
+          choiceType: "SPELL",
+          minimumSelections: 1,
+          maximumSelections: 1,
+          dependsOnChoiceKey: "list",
+          options: [{ code: "light", label: "Light" }, { code: "shield", label: "Shield", forAnswers: ["wizard"] }],
+        },
+      ],
+    } as unknown as Partial<FeatDefinition>;
+    const tied = definition(parts);
+
+    expect(validateFeatDefinition(tied)).toEqual([]);
+    expect(validateFeatChoices(tied.choices, { list: ["wizard"], spell: ["shield"] })).toEqual([]);
+    expect(validateFeatChoices(tied.choices, { list: ["cleric"], spell: ["light"] })).toEqual([]);
+    expect(validateFeatChoices(tied.choices, { list: ["cleric"], spell: ["shield"] })).toEqual([
+      { path: ["choices", "spell"], message: "'shield' is no option of the choice" },
+    ]);
+
+    tied.choices[1]!.options[1]!.forAnswers = ["druid"];
+    expect(validateFeatDefinition(tied).map((issue) => issue.path)).toEqual([["choices", 1, "options", 1, "forAnswers"]]);
+  });
+
   const spellList = {
     key: "list",
     label: "List",

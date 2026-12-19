@@ -232,6 +232,7 @@ const CharacterChoiceSchema = z.strictObject({
   options: z.array(z.strictObject({ value: z.string(), label: z.string().nullable(), assetId: uuidDto.nullable() })),
   assetTypes: z.array(z.string()),
   featCategories: z.array(z.string()),
+  resets: z.array(z.string()),
   allocation: z.strictObject({ total: z.number().int(), maximumPerAbility: z.number().int() }).nullable(),
   selected: z.array(z.string()),
   open: z.boolean(),

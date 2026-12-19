@@ -37,6 +37,8 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLanguageFilter } from "@/modules/campaign-settings/contentLanguage";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -75,6 +77,7 @@ const term = ref("");
 const search = useSettledTerm(term);
 /** Chosen filter values per filter key (`ListToolbar`). */
 const active = ref<Record<string, string[]>>({});
+const languages = useLanguageFilter(campaignId);
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<ItemCatalogFilter & { archived?: boolean }>(() => {
@@ -87,13 +90,14 @@ const filter = computed<ItemCatalogFilter & { archived?: boolean }>(() => {
     ...(rarity.length ? { rarity } : {}),
     ...(attunement.length ? { attunement } : {}),
     ...(chosen("status").includes("archived") ? { archived: true } : {}),
+    ...languages.query.value,
   };
 });
-const items = useCampaignInfiniteQuery(campaignId, (id) => itemsQuery(id, filter.value));
+const items = useCampaignInfiniteQuery(campaignId, (id) => itemsQuery(id, filter.value), () => languages.ready.value);
 /** Where taken-over content came from (official or a marketplace package), marked beside its name. */
 const origins = useContentOrigins(campaignId, () => (items.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<ItemListItem[]>(() => items.data.value?.pages.flatMap((page) => page.data) ?? []);
-const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
+const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0) || languages.narrowed.value);
 /** The cover pictures, one request per loaded page (a page is within the route's limit). */
 const coverPages = useQueries({
   queries: computed(() =>
@@ -280,7 +284,11 @@ const importMenu = useImportMenu("items");
     v-model:active="active"
     :placeholder="t('items.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"

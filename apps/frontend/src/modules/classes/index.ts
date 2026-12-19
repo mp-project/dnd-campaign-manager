@@ -109,7 +109,10 @@ export const classesModule = defineFrontendModule({
       routes: {},
       view: defineContentView({
         resource: "classes",
-        find: async (campaignId, assetId) => (await listCatalogSubclasses(campaignId, { assetId, limit: 1 })).data[0],
+        find: async (campaignId, assetId) => {
+          const subclass = (await listCatalogSubclasses(campaignId, { assetId, limit: 1 })).data[0];
+          return subclass && { ...subclass, routeIds: { class: subclass.classId } };
+        },
         body: defineAsyncComponent(() => import("./components/SubclassContent.vue")),
         idProp: "subclassId",
         width: "640px",

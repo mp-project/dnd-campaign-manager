@@ -3,10 +3,7 @@ import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import {
-  type ResponseCampaignSettingsDto,
-  toCampaignSettingsResponse,
-} from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
+import type { ResponseCampaignSettingsDto } from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
 import type { UpdateProgressionDto } from "#src/modules/campaign-settings/domain/dto/UpdateProgressionDto";
 import { progressionOf } from "#src/modules/campaign-settings/domain/Progression";
 import { CAMPAIGN_SETTINGS_ACTIONS } from "#src/modules/campaign-settings/history/TrackedCampaignSettings";
@@ -43,6 +40,6 @@ export class UpdateProgressionUseCase extends MutationUseCase<UpdateProgressionI
       section: (stored) => ({ progression: { ...progressionOf(stored?.progression), ...sentParts(parts) } }),
     });
 
-    return toCampaignSettingsResponse(input.campaignId, row);
+    return this.service.respond(input.campaignId, row, scope.tx);
   }
 }

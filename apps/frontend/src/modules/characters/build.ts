@@ -205,6 +205,7 @@ export function answerChoice(build: Build, choice: CharacterChoice, values: read
       throw new Error("Ability increases are allocated, see allocate()");
     default:
       setIn(next, path, values.length ? [...values] : undefined);
+      for (const key of choice.resets) setIn(next, [...path.slice(0, -1), key], undefined);
   }
 
   return next as unknown as Build;

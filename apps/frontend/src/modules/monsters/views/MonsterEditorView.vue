@@ -28,6 +28,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
@@ -130,6 +131,15 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="monster"
+      #actions
+    >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="monster.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="monsterId && loaded.isPending.value"

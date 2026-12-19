@@ -112,6 +112,8 @@ export type ChoiceRow = {
   grantKey: string;
   minimum: string;
   maximum: string;
+  /** A whole-number column of the level table that counts the selections instead; empty: minimum and maximum. */
+  countTrackKey: string;
   replacementPolicy: (typeof REPLACEMENT_POLICIES)[number];
   filterTypes: string[];
   options: { code: string; label: string; linkedAssetId: string | null }[];
@@ -302,6 +304,7 @@ export function choiceRowOf(choice: StoredChoice): ChoiceRow {
     grantKey: choice.grantKey ?? "",
     minimum: String(choice.minimumSelections),
     maximum: String(choice.maximumSelections),
+    countTrackKey: choice.countTrackKey ?? "",
     replacementPolicy: choice.replacementPolicy,
     filterTypes: [...(choice.optionFilter?.assetTypes ?? [])],
     options: choice.options.map((option) => ({ code: option.code, label: option.label, linkedAssetId: option.linkedAssetId })),
@@ -404,6 +407,7 @@ export const blankChoice = (rows: readonly { key: string }[]): ChoiceRow => ({
   grantKey: "",
   minimum: "1",
   maximum: "1",
+  countTrackKey: "",
   replacementPolicy: "NONE",
   filterTypes: [],
   options: [],
@@ -525,6 +529,7 @@ export function choicesOf(rows: readonly ChoiceRow[], grants: readonly ClassGran
       choiceType: row.choiceType,
       minimumSelections: numberOf(row.minimum) ?? 0,
       maximumSelections: numberOf(row.maximum) ?? 1,
+      countTrackKey: row.countTrackKey || null,
       replacementPolicy: row.replacementPolicy,
       optionFilter: filter.length ? { assetTypes: filter as never } : null,
       displayOrder: index + firstOrder,
@@ -562,6 +567,7 @@ export function definitionOf(form: DefinitionForm, maximum: number, subclassLeve
       choiceType: "SUBCLASS",
       minimumSelections: 1,
       maximumSelections: 1,
+      countTrackKey: null,
       replacementPolicy: form.subclassChoice.replacementPolicy,
       optionFilter: { assetTypes: ["SUBCLASS"] },
       displayOrder: 0,

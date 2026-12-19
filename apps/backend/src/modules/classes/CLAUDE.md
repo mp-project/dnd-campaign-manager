@@ -11,6 +11,7 @@
   - a `TEXT` only from plain options;
   - an option linking content hands the feature that content, not its code.
 - References are checked with `AssetsService.collectReferenceIssues` (expected types per field), bindings against `FeaturesService.listParameters`.
+- A choice with `countTrackKey` (an `INTEGER` track of the same definition) takes its number of selections from that track at the class level (`choicesDueAt`; no value yet: not due), e.g. invocations.
 - A `SUBCLASS` choice lists no options.
 - Proficiency bonus comes from the ruleset.
 

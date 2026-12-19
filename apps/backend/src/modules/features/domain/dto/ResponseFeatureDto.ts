@@ -164,7 +164,7 @@ const resolvedDice = z
 
 /** An effect payload with its expressions computed; null where a value is missing. */
 export const ResolvedPayloadSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("MODIFIER"), stat: z.string(), amount: nullableNumber }),
+  z.strictObject({ type: z.literal("MODIFIER"), stat: z.string(), amount: nullableNumber, maximumScore: z.number().optional() }),
   z.strictObject({ type: z.literal("BASE_VALUE"), stat: z.string(), value: nullableNumber }),
   z.strictObject({ type: z.literal("GRANT"), grantType: z.string(), value: z.string() }),
   z.strictObject({ type: z.literal("ADVANTAGE"), mode: z.enum(ADVANTAGE_MODES), on: z.string() }),

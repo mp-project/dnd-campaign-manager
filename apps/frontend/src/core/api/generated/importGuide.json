@@ -86,6 +86,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -521,6 +536,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -1638,6 +1668,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -1892,6 +1937,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -2558,6 +2618,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -3708,6 +3783,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -4450,6 +4540,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -4775,6 +4880,14 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "forAnswers": {
+                        "default": [],
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/shared2"
+                        }
                       }
                     },
                     "required": [
@@ -5270,6 +5383,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -6027,6 +6155,11 @@
                         },
                         "amount": {
                           "$ref": "#/$defs/shared4"
+                        },
+                        "maximumScore": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
                         }
                       },
                       "required": [
@@ -6807,6 +6940,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [
@@ -6961,6 +7109,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -7311,6 +7474,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -7536,6 +7714,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -7722,6 +7915,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -7929,6 +8137,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -8139,6 +8362,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -8410,6 +8648,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -8575,6 +8828,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -8740,6 +9008,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -8905,6 +9188,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -9070,6 +9368,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -9235,6 +9548,21 @@
                       }
                     ],
                     "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "de",
+                          "en"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The language the texts are in; campaigns can show only content in theirs"
                   }
                 },
                 "required": [
@@ -9840,6 +10168,11 @@
                         },
                         "amount": {
                           "$ref": "#/$defs/shared27"
+                        },
+                        "maximumScore": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 30
                         }
                       },
                       "required": [
@@ -10780,6 +11113,21 @@
                   }
                 ],
                 "description": "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)"
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "de",
+                      "en"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The language the texts are in; campaigns can show only content in theirs"
               }
             },
             "required": [

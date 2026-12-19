@@ -650,6 +650,29 @@
     "overview": "Overview: move the visible area",
     "scrollHint": "Zoom with Ctrl or ⌘ + mouse wheel · Move: drag"
   },
+  "contentLanguage": {
+    "label": "Language",
+    "names": {
+      "de": "German",
+      "en": "English"
+    },
+    "none": "Not stated",
+    "ofContent": "Language of the content",
+    "saved": "Language saved.",
+    "all": "All languages",
+    "allShort": "All",
+    "switch": "Content language: {name}",
+    "open": "Open in {language}: {name}",
+    "versions": "Other language versions",
+    "linkedWith": "Other language version: {names}",
+    "link": "Link a version in {language}",
+    "linkHint": "Choose the same content in the other language. The globe at the top then switches between the two.",
+    "linked": "Language version linked.",
+    "unlink": "Unlink",
+    "unlinked": "Language version unlinked.",
+    "linkNeedsLanguage": "State the language of the other content first.",
+    "linkTaken": "This content already has a version in this language."
+  },
   "license": {
     "title": "Licence of the content",
     "label": "Licence",

@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelpers.js";
+import type { ContentLanguage } from "../../../../core/content/language.js";
 import type { ContentLicense } from "../../../../core/content/license.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
 import { rulesets } from "../../../ruleset/domain/entities/RulesetTable.js";
@@ -97,6 +98,13 @@ export const assets = pgTable(
     sourceReference: jsonb("source_reference"),
     /** The licence its texts are under, travelling with every copy; null where nobody stated one. */
     license: jsonb("license").$type<ContentLicense>(),
+    /** The language its texts are in, travelling with every copy; null where nobody stated one. */
+    language: varchar("language", { length: 8 }).$type<ContentLanguage>(),
+    /**
+     * Shared by the language versions of the same content in a campaign; it travels with exports and
+     * packages unchanged, because it is only ever looked up together with the campaign.
+     */
+    translationGroupId: uuid("translation_group_id"),
     /**
      * Custom rule content (classes, features, spells …) players of the campaign may see and use.
      * Global content needs no release; story content is revealed through content shares instead.
@@ -125,6 +133,9 @@ export const assets = pgTable(
       sql`lower(immutable_unaccent(coalesce(${table.summary}, ''))) gin_trgm_ops`,
     ),
     index("assets_family_idx").on(table.assetFamilyId),
+    index("assets_campaign_translation_idx")
+      .on(table.campaignId, table.translationGroupId)
+      .where(sql`${table.translationGroupId} is not null`),
     index("assets_campaign_released_idx")
       .on(table.campaignId)
       .where(sql`${table.releasedToPlayers} and ${table.deletedAt} is null`),

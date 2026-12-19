@@ -1,3 +1,4 @@
+import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense } from "#core/content/license";
 import { GlobalContent } from "#src/modules/assets/kit/GlobalContent";
 import type { SQL } from "drizzle-orm";
@@ -223,9 +224,49 @@ export class AssetsService {
     return this.lifecycle.updateLicense(scope, params);
   }
 
-  /** Gives a copy made in the campaign the licence of its source. */
-  copyLicense(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
-    return this.lifecycle.copyLicense(scope, params);
+  /** Sets the language of content of the campaign. */
+  updateLanguage(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; language: ContentLanguage | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return this.lifecycle.updateLanguage(scope, params);
+  }
+
+  /** Sets the group the language versions of content share (imports). */
+  updateTranslationGroup(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; translationGroupId: string | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return this.lifecycle.updateTranslationGroup(scope, params);
+  }
+
+  /** Makes two pieces of content of the campaign language versions of each other. */
+  linkTranslation(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; otherAssetId: string; baseVersion: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return this.lifecycle.linkTranslation(scope, params);
+  }
+
+  /** The other language versions of content the actor may read, archived ones left out. */
+  async translationsOf(context: RequestContext, asset: AssetRow, db: AppDatabase = this.db): Promise<AssetRow[]> {
+    if (!asset.translationGroupId || !asset.campaignId) return [];
+    const versions = (await this.repository.listTranslations(db, asset.campaignId, asset.translationGroupId)).filter(
+      (version) => version.id !== asset.id && version.status !== "ARCHIVED",
+    );
+    const readable = await this.readableAmong(context, versions, db);
+
+    return versions.filter((version) => readable.has(version.id));
+  }
+
+  /** The languages stated for content the viewer may read. */
+  listLanguages(access: ContentAccess): Promise<ContentLanguage[]> {
+    return this.repository.listLanguages(this.db, access.searchWhere());
+  }
+
+  /** Gives a copy made in the campaign the licence and the language of its source. */
+  copyLicenseAndLanguage(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+    return this.lifecycle.copyLicenseAndLanguage(scope, params);
   }
 
   createBase(

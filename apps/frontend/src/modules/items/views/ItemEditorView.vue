@@ -21,6 +21,7 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
@@ -97,6 +98,15 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!itemId || !!item)"
     @save="save"
   >
+    <template
+      v-if="item"
+      #actions
+    >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="itemId && loaded.isPending.value"

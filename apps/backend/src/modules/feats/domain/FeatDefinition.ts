@@ -155,6 +155,13 @@ export function validateFeatDefinition(definition: FeatDefinition): DefinitionIs
 
   definition.choices.forEach((choice, index) => {
     const dependency = choice.dependsOnChoiceKey;
+    const answers = definition.choices.find((entry) => entry.key === dependency && entry.optionFilter === null)?.options.map((option) => option.code);
+
+    choice.options.forEach((option, optionIndex) => {
+      if (option.forAnswers.some((answer) => !answers?.includes(answer))) {
+        add(["choices", index, "options", optionIndex, "forAnswers"], "Options can only be tied to options of the choice this one depends on");
+      }
+    });
 
     if (dependency === null) {
       return;

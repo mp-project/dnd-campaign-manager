@@ -164,6 +164,8 @@
       "repeatable": "Wiederkehrend"
     },
     "archivedWithStoryline": "Mit der Storyline archiviert",
+    "language": "Sprache",
+    "translationGroupId": "Andere Sprachfassung",
     "license": "Lizenz"
   },
   "section": "Verlauf",
@@ -192,6 +194,8 @@
     "reputation_adjust": "Ruf der Gruppe geändert",
     "reputation_reverse": "Ruf-Änderung zurückgenommen",
     "other": "Geändert",
+    "updateLanguage": "Sprache geändert",
+    "updateTranslation": "Sprachfassung verknüpft oder gelöst",
     "updateLicense": "Lizenz geändert"
   },
   "restoredFrom": "Stand {version} wiederhergestellt",

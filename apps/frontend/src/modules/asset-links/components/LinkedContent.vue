@@ -18,6 +18,8 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
 import { kindOfHit, useSearchContentKinds } from "@/core/search/entries";
 import { useSearch } from "@/core/search/useSearch";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useContentLanguage } from "@/modules/campaign-settings/contentLanguage";
 
 import { linkAssets, unlinkAssets } from "../api";
 import { usagesQuery } from "../queries";
@@ -44,7 +46,13 @@ function routeOf(assetType: string | null, assetId: string | null) {
 
 const picking = ref(false);
 const term = ref("");
-const search = useSearch({ campaignId: computed(() => (picking.value ? props.campaignId : null)), term, limit: 12 });
+const shown = useContentLanguage(() => props.campaignId);
+const search = useSearch({
+  campaignId: computed(() => (picking.value && shown.ready.value ? props.campaignId : null)),
+  term,
+  language: shown.language,
+  limit: 12,
+});
 const candidates = computed<LinkCandidate[]>(() => {
   const linked = new Set(links.value.map((item) => item.assetId));
   return search.hits.value
@@ -144,7 +152,17 @@ const remove = (linkId: string) => change(() => unlinkMutation.mutateAsync(linkI
         :searching="search.pending.value"
         autofocus
         @pick="add"
-      />
+      >
+        <template
+          v-if="shown.switchable.value"
+          #footer
+        >
+          <ContentLanguageSwitch
+            :campaign-id="campaignId"
+            size="sm"
+          />
+        </template>
+      </LinkPicker>
     </div>
     <InfoNote
       v-if="failure"

@@ -194,6 +194,8 @@ export const FeatChoiceOptionSchema = z.strictObject({
   code: featureKeyDto,
   label: labelDto,
   linkedAssetId: uuidDto.nullable().default(null),
+  /** Answers of the choice this one depends on (`dependsOnChoiceKey`) that offer the option; none: always offered. */
+  forAnswers: z.array(featureKeyDto).max(20).default([]),
 });
 
 const criterionValueDto = z.union([

@@ -8,6 +8,7 @@ import {
   UnauthenticatedError,
 } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import type { MessageLocale } from "#core/email/locale";
 import type { CampaignContext, RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { PermissionService } from "#core/permissions/service";
@@ -282,6 +283,16 @@ export class CampaignsService {
     );
 
     return this.buildAggregate(context, campaign, membership);
+  }
+
+  /** The language of a campaign's owner, which its content lists start with; null for containers that are no campaign. */
+  async ownerLanguageOf(campaignId: string, db: AppDatabase = this.db): Promise<MessageLocale | null> {
+    const campaign = await this.repository.findById(db, campaignId);
+
+    if (campaign?.kind !== "CAMPAIGN") return null;
+    const owner = await this.usersDependencies.service.recipientOf(campaign.ownerUserId, db);
+
+    return owner?.audience.locale ?? null;
   }
 
   /** Owner, name and slug of a campaign, for messages to its game master (links, push texts); null when gone. */

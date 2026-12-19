@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContentLanguageSchema } from "#core/content/language";
 import { ContentLicenseSchema } from "#core/content/license";
 import type { CampaignImports, ImportRecord, ImportRefs, ImportTypeDefinition } from "#src/modules/import-export/imports/CampaignImports";
 import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
@@ -70,6 +71,10 @@ const RECORD_FIELDS: Record<string, JsonSchema> = {
         ],
         description:
           "The licence the text is under, only for content taken from elsewhere; `attribution` names the author (null for SRD_5_1 and SRD_5_2_1, whose text is prescribed)",
+      },
+      language: {
+        anyOf: [{ type: "string", enum: ContentLanguageSchema.options }, { type: "null" }],
+        description: "The language the texts are in; campaigns can show only content in theirs",
       },
     },
     required: ["title"],

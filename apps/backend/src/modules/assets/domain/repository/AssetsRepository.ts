@@ -7,6 +7,7 @@ import {
   gt,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   notExists,
@@ -16,6 +17,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 
+import type { ContentLanguage } from "#core/content/language";
 import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import { systemRuntimeState } from "#core/db/schemas/runtimeState.table";
@@ -95,6 +97,26 @@ export class AssetsRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  /** The language versions of one content in a campaign, by language. */
+  async listTranslations(db: AppDatabase, campaignId: string, translationGroupId: string): Promise<AssetRow[]> {
+    return db
+      .select()
+      .from(assets)
+      .where(and(eq(assets.campaignId, campaignId), eq(assets.translationGroupId, translationGroupId), isNull(assets.deletedAt)))
+      .orderBy(asc(assets.language), asc(assets.title), asc(assets.id));
+  }
+
+  /** The languages stated among the assets of a condition. */
+  async listLanguages(db: AppDatabase, where: SQL): Promise<ContentLanguage[]> {
+    const rows = await db
+      .selectDistinct({ language: assets.language })
+      .from(assets)
+      .where(and(where, isNotNull(assets.language), isNull(assets.deletedAt)))
+      .orderBy(asc(assets.language));
+
+    return rows.flatMap(({ language }) => (language ? [language] : []));
   }
 
   async findByIds(db: AppDatabase, assetIds: readonly string[]): Promise<AssetRow[]> {

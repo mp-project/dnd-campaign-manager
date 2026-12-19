@@ -14,6 +14,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
 import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { questQuery } from "../queries";
@@ -44,6 +45,10 @@ provideContentChain(() => quest.value?.assetId);
       v-if="quest"
       #actions
     >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="quest.assetId"
+      />
       <PinContentButton
         :asset-id="quest.assetId"
         asset-type="QUEST"

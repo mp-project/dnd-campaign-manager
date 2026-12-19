@@ -121,6 +121,12 @@
     "manageInventoryHint": "Spieler legen Gegenstände an und ab, stimmen sich ein, verbrauchen Ladungen, nehmen freigegebene Gegenstände aus dem Kompendium auf und geben Gegenstände weiter. Die Spielleitung kann es immer.",
     "saved": "Gespeichert."
   },
+  "contentLanguage": {
+    "title": "Sprache der Inhalte",
+    "intro": "Listen und Auswahlfelder zeigen zuerst nur Inhalte in dieser Sprache und solche ohne Angabe. Gibt es Inhalte in mehreren Sprachen, schaltet jede Person sie dort über die Weltkugel für sich um.",
+    "all": "Alle Sprachen",
+    "saved": "Die Sprache der Inhalte ist gespeichert."
+  },
   "units": {
     "title": "Maßeinheiten",
     "intro": "Inhalte speichern Entfernungen in Fuß, wie die Regeln sie drucken. Mit Metern zeigt die Kampagne sie umgerechnet (5 Fuß = 1,5 m) und nimmt Eingaben in Metern.",

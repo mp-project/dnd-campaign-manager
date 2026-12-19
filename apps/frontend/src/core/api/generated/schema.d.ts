@@ -1727,6 +1727,23 @@ export interface paths {
         patch: operations["updateCampaignUnits"];
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/settings/content-filter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Chooses the language content lists and pickers start with (game master), `null` for every language. `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        patch: operations["updateCampaignContentFilter"];
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/settings/reputation": {
         parameters: {
             query?: never;
@@ -1870,10 +1887,61 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The licence content is under and whom to name, for everybody who may read the content. */
+        /** @description The licence content is under with whom to name, the language it is in and its other language versions, for everybody who may read the content. */
         get: operations["getAssetLicense"];
         /** @description States the licence of content or takes the statement back (`null`), for whoever may edit the content. */
         put: operations["updateAssetLicense"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/assets/{assetId}/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description States the language the texts of content are in, or takes the statement back (`null`), for whoever may edit the content. */
+        put: operations["updateAssetLanguage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/assets/{assetId}/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Makes content the same content in another language as `otherAssetId` (same kind, both with a stated language, one version per language), or takes it out (`null`), for whoever may edit both. */
+        put: operations["updateAssetTranslation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/content-languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The languages stated for content the member reads in the campaign. */
+        get: operations["listContentLanguages"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -15536,6 +15604,10 @@ export interface operations {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
                         };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                        };
                         reputation: {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
@@ -15666,6 +15738,10 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                        };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
                         };
                         reputation: {
                             enabled: boolean;
@@ -15828,6 +15904,10 @@ export interface operations {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
                         };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                        };
                         reputation: {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
@@ -15987,6 +16067,174 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                        };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                        };
+                        reputation: {
+                            enabled: boolean;
+                            sharePercent: 0 | 10 | 25 | 50;
+                        };
+                        party: {
+                            size: number;
+                            level: number;
+                        };
+                        progression: {
+                            /** @enum {string} */
+                            mode: "XP" | "MILESTONE";
+                            rollHitPoints: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateCampaignContentFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string|null} */
+                    language: "de" | "en" | null;
+                    expectedVersion: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        campaignId: string;
+                        version: number;
+                        tableRules: {
+                            houseRules: string;
+                            lines: string[];
+                            veils: string[];
+                            safetyTools: ("X_CARD" | "OPEN_DOOR" | "SCRIPT_CHANGE" | "CHECK_IN" | "STARS_AND_WISHES" | "SESSION_ZERO")[];
+                            notes: string;
+                            houseRulesHtml: string;
+                        };
+                        playerRights: {
+                            shareNotes: boolean;
+                            changeHitPoints: boolean;
+                            manageInventory: boolean;
+                        };
+                        units: {
+                            /** @enum {string} */
+                            distance: "FEET" | "METRES";
+                        };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
                         };
                         reputation: {
                             enabled: boolean;
@@ -16148,6 +16396,10 @@ export interface operations {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
                         };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                        };
                         reputation: {
                             enabled: boolean;
                             sharePercent: 0 | 10 | 25 | 50;
@@ -16307,6 +16559,10 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                        };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
                         };
                         reputation: {
                             enabled: boolean;
@@ -16468,6 +16724,10 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                        };
+                        contentFilter: {
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
                         };
                         reputation: {
                             enabled: boolean;
@@ -17211,6 +17471,10 @@ export interface operations {
                                 code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                                 attribution: string | null;
                             } | null;
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                            /** Format: uuid */
+                            translationGroupId: string | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -17434,11 +17698,22 @@ export interface operations {
                         /** Format: uuid */
                         assetId: string;
                         assetVersion: number;
+                        /** @enum {string} */
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         license: {
                             /** @enum {string} */
                             code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                             attribution: string | null;
                         } | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        versions: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            language: "de" | "en";
+                        }[];
                         editable: boolean;
                     };
                 };
@@ -17542,11 +17817,22 @@ export interface operations {
                         /** Format: uuid */
                         assetId: string;
                         assetVersion: number;
+                        /** @enum {string} */
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
                         license: {
                             /** @enum {string} */
                             code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                             attribution: string | null;
                         } | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        versions: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            language: "de" | "en";
+                        }[];
                         editable: boolean;
                     };
                 };
@@ -17633,6 +17919,358 @@ export interface operations {
             };
         };
     };
+    updateAssetLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    /** @enum {string|null} */
+                    language: "de" | "en" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        assetVersion: number;
+                        /** @enum {string} */
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
+                        license: {
+                            /** @enum {string} */
+                            code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                            attribution: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        versions: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            language: "de" | "en";
+                        }[];
+                        editable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    updateAssetTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    /** Format: uuid */
+                    otherAssetId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        assetVersion: number;
+                        /** @enum {string} */
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
+                        license: {
+                            /** @enum {string} */
+                            code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                            attribution: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        versions: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** @enum {string} */
+                            language: "de" | "en";
+                        }[];
+                        editable: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listContentLanguages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        languages: ("de" | "en")[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     listCampaignAssetCatalog: {
         parameters: {
             query?: {
@@ -17696,6 +18334,10 @@ export interface operations {
                                 code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                                 attribution: string | null;
                             } | null;
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                            /** Format: uuid */
+                            translationGroupId: string | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -17842,6 +18484,10 @@ export interface operations {
                             code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                             attribution: string | null;
                         } | null;
+                        /** @enum {string|null} */
+                        language: "de" | "en" | null;
+                        /** Format: uuid */
+                        translationGroupId: string | null;
                         releasedToPlayers: boolean;
                         /** @enum {string} */
                         view: "FULL";
@@ -17972,6 +18618,10 @@ export interface operations {
                                 code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                                 attribution: string | null;
                             } | null;
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                            /** Format: uuid */
+                            translationGroupId: string | null;
                             releasedToPlayers: boolean;
                             /** @enum {string} */
                             view: "FULL";
@@ -18994,6 +19644,7 @@ export interface operations {
                 q?: string;
                 types?: ("NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND")[];
                 facet?: string;
+                language?: ("de" | "en")[];
                 limit?: number;
             };
             header?: never;
@@ -36055,6 +36706,7 @@ export interface operations {
             query?: {
                 archived?: boolean | ("true" | "false");
                 assetId?: string;
+                language?: ("de" | "en")[];
             };
             header?: never;
             path: {
@@ -45590,6 +46242,7 @@ export interface operations {
             query?: {
                 featureType?: "PASSIVE" | "ACTIVE" | "REACTION" | "RESOURCE" | "RULE";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 limit?: number;
@@ -45879,6 +46532,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -46077,6 +46731,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -46394,6 +47049,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -46568,6 +47224,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -46854,6 +47511,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -47150,6 +47808,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -47351,6 +48010,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -47675,6 +48335,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -48092,6 +48753,7 @@ export interface operations {
             query?: {
                 featureType?: "PASSIVE" | "ACTIVE" | "REACTION" | "RESOURCE" | "RULE";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 scope?: "SYSTEM" | "CAMPAIGN";
@@ -48385,6 +49047,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -48559,6 +49222,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -48812,6 +49476,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: number | null;
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -48937,6 +49602,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
                 spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
@@ -49274,6 +49940,8 @@ export interface operations {
                         choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                         minimumSelections: number;
                         maximumSelections: number;
+                        /** @default null */
+                        countTrackKey?: string | null;
                         /**
                          * @default NONE
                          * @enum {string}
@@ -49537,6 +50205,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -49907,6 +50577,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -50133,6 +50805,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -50472,6 +51146,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -50815,6 +51491,8 @@ export interface operations {
                         choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                         minimumSelections: number;
                         maximumSelections: number;
+                        /** @default null */
+                        countTrackKey?: string | null;
                         /**
                          * @default NONE
                          * @enum {string}
@@ -51075,6 +51753,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -51452,6 +52132,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -51882,6 +52564,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 hitDie?: ("D6" | "D8" | "D10" | "D12")[];
                 search?: string;
                 spellcastingType?: ("FULL" | "HALF" | "PACT" | "NONE")[];
@@ -52233,6 +52916,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -52459,6 +53144,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -52889,6 +53576,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -53850,6 +54539,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -54044,6 +54735,7 @@ export interface operations {
                 classId?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
+                language?: ("de" | "en")[];
                 limit?: number;
                 cursor?: string;
             };
@@ -54294,6 +54986,8 @@ export interface operations {
                         choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                         minimumSelections: number;
                         maximumSelections: number;
+                        /** @default null */
+                        countTrackKey?: string | null;
                         /**
                          * @default NONE
                          * @enum {string}
@@ -54483,6 +55177,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -54784,6 +55480,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -54942,6 +55640,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -55212,6 +55912,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -55481,6 +56183,8 @@ export interface operations {
                         choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                         minimumSelections: number;
                         maximumSelections: number;
+                        /** @default null */
+                        countTrackKey?: string | null;
                         /**
                          * @default NONE
                          * @enum {string}
@@ -55672,6 +56376,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -56105,6 +56811,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -56532,6 +57240,7 @@ export interface operations {
                 classId?: string;
                 assetId?: string;
                 search?: string;
+                language?: ("de" | "en")[];
                 limit?: number;
                 cursor?: string;
             };
@@ -56957,6 +57666,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -57115,6 +57826,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -57548,6 +58261,8 @@ export interface operations {
                             choiceType: "SKILL_PROFICIENCY" | "TOOL_PROFICIENCY" | "EQUIPMENT" | "FIGHTING_STYLE" | "WEAPON_MASTERY" | "EXPERTISE" | "SUBCLASS" | "FEAT" | "SPELL" | "INVOCATION" | "METAMAGIC" | "FEATURE_OPTION";
                             minimumSelections: number;
                             maximumSelections: number;
+                            /** @default null */
+                            countTrackKey: string | null;
                             /**
                              * @default NONE
                              * @enum {string}
@@ -58049,6 +58764,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
                 size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
@@ -61521,6 +62237,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 creatureType?: ("ABERRATION" | "BEAST" | "CELESTIAL" | "CONSTRUCT" | "DRAGON" | "ELEMENTAL" | "FEY" | "FIEND" | "GIANT" | "HUMANOID" | "MONSTROSITY" | "OOZE" | "PLANT" | "UNDEAD")[];
                 size?: ("TINY" | "SMALL" | "MEDIUM" | "LARGE")[];
@@ -62854,6 +63571,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: number | null;
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -62912,6 +63630,11 @@ export interface operations {
                             modifiers: {
                                 [key: string]: number;
                             };
+                            cappedModifiers: {
+                                stat: string;
+                                amount: number;
+                                maximumScore: number;
+                            }[];
                             baseValues: {
                                 [key: string]: number;
                             };
@@ -63431,6 +64154,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
                 assetId?: string;
@@ -63687,6 +64411,8 @@ export interface operations {
                              * @default null
                              */
                             linkedAssetId?: string | null;
+                            /** @default [] */
+                            forAnswers?: string[];
                         }[];
                     }[];
                     /** @default [] */
@@ -63812,6 +64538,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -64050,6 +64778,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -64145,6 +64875,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -64367,6 +65099,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -64578,6 +65312,8 @@ export interface operations {
                              * @default null
                              */
                             linkedAssetId?: string | null;
+                            /** @default [] */
+                            forAnswers?: string[];
                         }[];
                     }[];
                     featureGrants?: {
@@ -64706,6 +65442,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -64951,6 +65689,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -65330,6 +66070,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 category?: ("ORIGIN" | "GENERAL" | "FIGHTING_STYLE" | "EPIC_BOON")[];
                 search?: string;
                 assetId?: string;
@@ -65683,6 +66424,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -65778,6 +66521,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -66077,6 +66822,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                     };
@@ -66545,6 +67292,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                             excludedValues: string[];
                         }[];
@@ -66766,6 +67515,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: number | null;
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -66824,6 +67574,11 @@ export interface operations {
                             modifiers: {
                                 [key: string]: number;
                             };
+                            cappedModifiers: {
+                                stat: string;
+                                amount: number;
+                                maximumScore: number;
+                            }[];
                             baseValues: {
                                 [key: string]: number;
                             };
@@ -67035,6 +67790,8 @@ export interface operations {
                                  * @default null
                                  */
                                 linkedAssetId: string | null;
+                                /** @default [] */
+                                forAnswers: string[];
                             }[];
                         }[];
                         featureGrants: {
@@ -67176,6 +67933,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 level?: number[];
@@ -67575,6 +68333,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -67814,6 +68573,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -68166,6 +68926,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -68374,6 +69135,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -68712,6 +69474,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -69036,6 +69799,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -69277,6 +70041,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -69636,6 +70401,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -70041,6 +70807,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 level?: number[];
@@ -70439,6 +71206,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -70647,6 +71415,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -70882,6 +71651,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -71347,6 +72117,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: number | null;
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -71708,6 +72479,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -71874,6 +72646,7 @@ export interface operations {
     listSpellListCatalog: {
         parameters: {
             query?: {
+                language?: ("de" | "en")[];
                 search?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 scope?: "SYSTEM" | "CAMPAIGN";
@@ -72167,6 +72940,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 level?: number[];
@@ -72522,6 +73296,7 @@ export interface operations {
     listCampaignSpellLists: {
         parameters: {
             query?: {
+                language?: ("de" | "en")[];
                 search?: string;
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 limit?: number;
@@ -73773,6 +74548,7 @@ export interface operations {
                 rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
@@ -74082,6 +74858,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -74349,6 +75126,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -74593,6 +75371,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -74838,6 +75617,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -75078,6 +75858,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -75312,6 +76093,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -75558,6 +76340,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -75789,6 +76572,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -76020,6 +76804,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -76251,6 +77036,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -76482,6 +77268,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -76713,6 +77500,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -76991,6 +77779,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -77382,6 +78171,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -77629,6 +78419,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -78001,6 +78792,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -78365,6 +79157,7 @@ export interface operations {
                             type: "MODIFIER";
                             stat: string;
                             amount: components["schemas"]["ValueExpressionInput"];
+                            maximumScore?: number;
                         } | {
                             /** @enum {string} */
                             type: "BASE_VALUE";
@@ -78643,6 +79436,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -79041,6 +79835,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -79505,6 +80300,7 @@ export interface operations {
                 rarity?: ("COMMON" | "UNCOMMON" | "RARE" | "VERY_RARE" | "LEGENDARY" | "ARTIFACT" | "VARIES")[];
                 weaponCategory?: "SIMPLE" | "MARTIAL";
                 armorCategory?: "LIGHT" | "MEDIUM" | "HEAVY" | "SHIELD";
+                language?: ("de" | "en")[];
                 search?: string;
                 assetId?: string;
                 magical?: boolean | ("true" | "false");
@@ -79860,6 +80656,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -80107,6 +80904,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -80372,6 +81170,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -80994,6 +81793,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: components["schemas"]["ValueExpression"];
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -81328,6 +82128,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: number | null;
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -81384,6 +82185,11 @@ export interface operations {
                             modifiers: {
                                 [key: string]: number;
                             };
+                            cappedModifiers: {
+                                stat: string;
+                                amount: number;
+                                maximumScore: number;
+                            }[];
                             baseValues: {
                                 [key: string]: number;
                             };
@@ -81485,6 +82291,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: number | null;
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -81810,6 +82617,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: components["schemas"]["ValueExpression"];
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -82314,6 +83122,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: components["schemas"]["ValueExpression"];
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -83020,6 +83829,7 @@ export interface operations {
                                     type: "MODIFIER";
                                     stat: string;
                                     amount: components["schemas"]["ValueExpression"];
+                                    maximumScore?: number;
                                 } | {
                                     /** @enum {string} */
                                     type: "BASE_VALUE";
@@ -85451,6 +86261,7 @@ export interface operations {
                                 type: "MODIFIER";
                                 stat: string;
                                 amount: number | null;
+                                maximumScore?: number;
                             } | {
                                 /** @enum {string} */
                                 type: "BASE_VALUE";
@@ -85507,6 +86318,11 @@ export interface operations {
                             modifiers: {
                                 [key: string]: number;
                             };
+                            cappedModifiers: {
+                                stat: string;
+                                amount: number;
+                                maximumScore: number;
+                            }[];
                             baseValues: {
                                 [key: string]: number;
                             };
@@ -85608,6 +86424,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: number | null;
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -85753,6 +86570,7 @@ export interface operations {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
+                language?: ("de" | "en")[];
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
                 ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
@@ -88577,6 +89395,7 @@ export interface operations {
             query?: {
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 customizationMode?: "FIXED" | "RULESET_CUSTOMIZABLE";
+                language?: ("de" | "en")[];
                 search?: string;
                 abilityMode?: "NONE" | "FIXED" | "CHOOSE_2024";
                 ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
@@ -90341,6 +91160,7 @@ export interface operations {
                                         type: "MODIFIER";
                                         stat: string;
                                         amount: number | null;
+                                        maximumScore?: number;
                                     } | {
                                         /** @enum {string} */
                                         type: "BASE_VALUE";
@@ -90399,6 +91219,11 @@ export interface operations {
                             modifiers: {
                                 [key: string]: number;
                             };
+                            cappedModifiers: {
+                                stat: string;
+                                amount: number;
+                                maximumScore: number;
+                            }[];
                             baseValues: {
                                 [key: string]: number;
                             };
@@ -91402,6 +92227,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -91581,6 +92407,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -92157,6 +92984,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -92336,6 +93164,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -93227,6 +94056,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -93406,6 +94236,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -94307,6 +95138,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -94486,6 +95318,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -95149,6 +95982,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -95328,6 +96162,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -95935,6 +96770,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -96114,6 +96950,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -96728,6 +97565,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -96907,6 +97745,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -97664,6 +98503,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -97843,6 +98683,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;
@@ -98457,6 +99298,7 @@ export interface operations {
                                             type: "MODIFIER";
                                             stat: string;
                                             amount: number | null;
+                                            maximumScore?: number;
                                         } | {
                                             /** @enum {string} */
                                             type: "BASE_VALUE";
@@ -98636,6 +99478,7 @@ export interface operations {
                             }[];
                             assetTypes: string[];
                             featCategories: string[];
+                            resets: string[];
                             allocation: {
                                 total: number;
                                 maximumPerAbility: number;

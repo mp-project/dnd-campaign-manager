@@ -10,6 +10,7 @@ import {
   SpellcastingProfileSchema,
   StartingEquipmentOptionSchema,
 } from "#src/modules/classes/domain/dto/ClassDefinitionDto";
+import { choicesDueAt } from "#src/modules/classes/domain/ClassProgression";
 import {
   collectClassReferences,
   validateClassDefinition,
@@ -480,5 +481,34 @@ describe("class views", () => {
     expect(view.choices.map((choice) => choice.key)).toEqual(["subclass", "totem"]);
     expect(view.levels[8]?.featureGrants).toEqual([]);
     expect(view.levels[9]?.featureGrants[0]?.bindings).toEqual([]);
+  });
+});
+
+describe("choices counted by a track", () => {
+  const part = {
+    progressionTracks: [
+      ProgressionTrackSchema.parse({
+        key: "invocations",
+        label: "Invocations",
+        valueType: "INTEGER",
+        displayOrder: 0,
+        values: [{ level: 2, value: 2 }, { level: 5, value: 3 }],
+      }),
+    ],
+    choices: ClassDefinitionSchema.shape.choices.parse([{ ...totemChoice, key: "invocations", level: 1, countTrackKey: "invocations" }]),
+  };
+  const countAt = (level: number) => choicesDueAt(part, level).map((choice) => [choice.minimumSelections, choice.maximumSelections]);
+
+  it("asks for as many answers as the track says at the level, and for none before its first value", () => {
+    expect(countAt(1)).toEqual([]);
+    expect(countAt(2)).toEqual([[2, 2]]);
+    expect(countAt(6)).toEqual([[3, 3]]);
+  });
+
+  it("needs a track with whole numbers", () => {
+    const definition = barbarian();
+    definition.choices.push({ ...part.choices[0]!, countTrackKey: "missing" });
+
+    expect(validateClassDefinition({ maximumLevel: 20, subclassSelectionLevel: 3 }, definition).map((issue) => issue.path.at(-1))).toContain("countTrackKey");
   });
 });

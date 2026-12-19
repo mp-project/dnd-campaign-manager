@@ -23,6 +23,8 @@ export type SheetClassLevels = {
 /** Passive effects of all applied features, added up (`FeaturesService.evaluateEffects`). */
 type SheetTotals = {
   modifiers: Record<string, number>;
+  /** Increases of an ability score that stop at a score. */
+  cappedModifiers: readonly { stat: string; amount: number; maximumScore: number }[];
   baseValues: Record<string, number>;
   grants: { grantType: string; value: string }[];
   advantages: { mode: "ADVANTAGE" | "DISADVANTAGE"; on: string }[];
@@ -96,7 +98,10 @@ export function computeSheet(input: SheetInput) {
   const bonusOf = (...stats: string[]) => stats.reduce((sum, stat) => sum + (modifiers[stat] ?? 0), 0);
   const abilityRows = ABILITIES.map((ability) => {
     const base = input.abilities[ability];
-    const raised = [...(input.cappedIncreases ?? [])]
+    const capped = totals.cappedModifiers
+      .filter((entry) => entry.stat === `ability.${ability}`)
+      .map((entry) => ({ ability, amount: Math.floor(entry.amount), maximumScore: entry.maximumScore }));
+    const raised = [...(input.cappedIncreases ?? []), ...capped]
       .filter((entry) => entry.ability === ability)
       .sort((a, b) => a.maximumScore - b.maximumScore)
       .reduce(

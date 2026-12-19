@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { contentLanguageQueryDto } from "#core/content/language";
 import { enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { BackgroundBaseSchema } from "#src/modules/backgrounds/domain/dto/BaseBackgroundDto";
@@ -17,6 +18,7 @@ export const RequestCampaignBackgroundParamsSchema = RequestCampaignBackgroundsP
 const listFilterShape = BackgroundBaseSchema.pick({ status: true, customizationMode: true })
   .partial()
   .extend({
+    language: contentLanguageQueryDto,
     search: z.string().trim().min(1).max(200).optional(),
     abilityMode: z.enum(ABILITY_RULE_MODES).optional(),
     /**

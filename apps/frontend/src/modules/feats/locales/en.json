@@ -220,6 +220,7 @@
     "increaseTotalHint": "Spread evenly over the chosen abilities.",
     "increaseMaximum": "Highest ability score",
     "dependsOn": "Only after",
+    "forAnswers": "Only offered for (none checked: always):",
     "dependsOnHint": "A choice that must be answered first.",
     "dependsOnNone": "No other choice",
     "fromCatalog": "From the compendium",

@@ -17,6 +17,7 @@ Table `campaign_settings`, one row per campaign, tracked `campaignSettings`, his
   - `manageInventory`, default true: players run their own characters' inventory.
 - Table rules (`PATCH …/settings/table-rules`).
 - `units` (`PATCH …/settings/units`): `distance` `FEET` (default) or `METRES`; content always stores feet, only the frontend converts.
+- `contentFilter` (`PATCH …/settings/content-filter`): `language` `de`/`en` or null (every language): what content lists and pickers start with. While nobody chose one it is the owner's language (`CampaignsService.ownerLanguageOf`, null for workbenches, libraries and official campaigns). Only the frontend applies it; the API filters by the `language` it is asked for.
 - `reputation` (`PATCH …/settings/reputation`; read via `CampaignSettingsModuleDependencies.service.reputation`): `enabled`, default false; `sharePercent` 0/10/25/50, default 25.
 - `party` (`PATCH …/settings/party`; read via `CampaignSettingsModuleDependencies.service.party`): the group encounters are planned for until characters exist: `size` 1..10, `level` 1..20, default 4 × 1.
 - `progression` (`PATCH …/settings/progression`; read via `CampaignSettingsModuleDependencies.service.progression`): how characters advance: `mode` `XP` (default, the ruleset's experience thresholds) or `MILESTONE`; `rollHitPoints` default false.

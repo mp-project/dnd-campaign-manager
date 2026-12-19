@@ -1,3 +1,4 @@
+import type { ContentLanguage } from "#core/content/language";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { editRoutePrefix } from "#core/content/editRoutes";
@@ -131,13 +132,13 @@ export class MonstersService {
   /** The monsters the viewer reads (`archived`: the archived ones instead), by name. */
   async list(
     access: ContentAccess,
-    input: { campaignId: string; archived?: boolean | undefined; assetId?: string | undefined },
+    input: { campaignId: string; archived?: boolean | undefined; assetId?: string | undefined; language?: readonly ContentLanguage[] | undefined },
     db: AppDatabase = this.db,
   ): Promise<MonsterWithAsset[]> {
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined, language: input.language }),
     });
   }
 

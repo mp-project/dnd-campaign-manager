@@ -61,7 +61,8 @@ export const CHOICE_ASSET_TYPES: Record<ChoiceType, readonly AssetType[]> = {
 /** Choices among the abilities: their options are the six abilities (codes `str` …). */
 export const ABILITY_CHOICES = new Set<ChoiceType>(["ABILITY_SCORE", "SAVING_THROW"]);
 
-export type OptionRow = { code: string; label: string; linkedAssetId: string | null };
+/** `forAnswers`: the answers of the choice this one depends on that offer the option; none: always. */
+export type OptionRow = { code: string; label: string; linkedAssetId: string | null; forAnswers: string[] };
 export type ChoiceRow = {
   key: string;
   label: string;
@@ -121,10 +122,16 @@ export const blankChoice = (rows: readonly ChoiceRow[]): ChoiceRow => ({
   criteria: {},
   options: [],
 });
+/** The options of the choice that is answered before this one (none: it depends on no choice with own options). */
+export function answersBefore(rows: readonly ChoiceRow[], row: ChoiceRow): OptionRow[] {
+  const before = rows.find((entry) => entry.key === row.dependsOnChoiceKey);
+  return before && !catalogChoice(before) ? before.options : [];
+}
 export const blankOption = (rows: readonly OptionRow[]): OptionRow => ({
   code: freeKey("option", rows.map((row) => ({ key: row.code }))),
   label: "",
   linkedAssetId: null,
+  forAnswers: [],
 });
 
 function formOf(feat: FullFeat): FeatForm {
@@ -153,7 +160,7 @@ function formOf(feat: FullFeat): FeatForm {
       increaseMaximum: String(choice.abilityIncrease?.maximumScore ?? 20),
       fromCatalog: choice.optionFilter !== null,
       criteria: choice.optionFilter?.criteria ?? {},
-      options: choice.options.map((option) => ({ ...option })),
+      options: choice.options.map((option) => ({ ...option, forAnswers: [...option.forAnswers] })),
     })),
     featureGrants: byOrder(feat.featureGrants).map(grantRowOf),
     description: feat.description ?? "",
@@ -206,6 +213,7 @@ function valuesOf(form: FeatForm) {
       repeatabilityChoiceKey: mode === "DISTINCT_BY_CHOICE" ? form.repeatabilityChoiceKey || null : null,
     },
     choices: form.choices.map((row, index): Choice => {
+      const answers = new Set(answersBefore(form.choices, row).map((option) => option.code));
       const catalog = catalogChoice(row);
       const linkable = CHOICE_ASSET_TYPES[row.choiceType].length > 0;
       return {
@@ -220,7 +228,7 @@ function valuesOf(form: FeatForm) {
         displayOrder: index,
         options: catalog
           ? []
-          : row.options.map((option) => ({ code: option.code, label: option.label.trim(), linkedAssetId: linkable ? option.linkedAssetId : null })),
+          : row.options.map((option) => ({ code: option.code, label: option.label.trim(), linkedAssetId: linkable ? option.linkedAssetId : null, forAnswers: option.forAnswers.filter((answer) => answers.has(answer)) })),
       };
     }),
     featureGrants: form.featureGrants.map((row, index) => ({

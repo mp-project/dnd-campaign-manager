@@ -650,6 +650,29 @@
     "overview": "Übersicht: Ausschnitt verschieben",
     "scrollHint": "Zum Zoomen Strg bzw. ⌘ + Mausrad · Verschieben: ziehen"
   },
+  "contentLanguage": {
+    "label": "Sprache",
+    "names": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "none": "Nicht angegeben",
+    "ofContent": "Sprache des Inhalts",
+    "saved": "Sprache gespeichert.",
+    "all": "Alle Sprachen",
+    "allShort": "Alle",
+    "switch": "Sprache der Inhalte: {name}",
+    "open": "Auf {language} öffnen: {name}",
+    "versions": "Andere Sprachfassungen",
+    "linkedWith": "Andere Sprachfassung: {names}",
+    "link": "Fassung auf {language} verknüpfen",
+    "linkHint": "Wähle den gleichen Inhalt in der anderen Sprache. Die Weltkugel oben wechselt danach zwischen beiden.",
+    "linked": "Sprachfassung verknüpft.",
+    "unlink": "Verknüpfung lösen",
+    "unlinked": "Verknüpfung gelöst.",
+    "linkNeedsLanguage": "Gib zuerst auch beim anderen Inhalt die Sprache an.",
+    "linkTaken": "Dieser Inhalt hat schon eine Fassung in dieser Sprache."
+  },
   "license": {
     "title": "Lizenz des Inhalts",
     "label": "Lizenz",

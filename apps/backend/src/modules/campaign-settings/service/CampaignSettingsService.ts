@@ -5,6 +5,10 @@ import { VersionConflictError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { CampaignSettingsRow } from "#src/modules/campaign-settings/domain/entities/CampaignSettingsTable";
+import {
+  type ResponseCampaignSettingsDto,
+  toCampaignSettingsResponse,
+} from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
 import { type Party, partyOf } from "#src/modules/campaign-settings/domain/Party";
 import { type Progression, progressionOf } from "#src/modules/campaign-settings/domain/Progression";
 import { type PlayerRights, playerRightsOf } from "#src/modules/campaign-settings/domain/PlayerRights";
@@ -45,7 +49,7 @@ export class CampaignSettingsService {
     input: {
       campaignId: string;
       expectedVersion: number;
-      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "reputation" | "party" | "progression">>;
+      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "contentFilter" | "reputation" | "party" | "progression">>;
     },
   ): Promise<CampaignSettingsRow> {
     // The first write creates the row, which no guard sees: check (and lock) the campaign here; the
@@ -75,6 +79,11 @@ export class CampaignSettingsService {
     }));
 
     return row;
+  }
+
+  /** The settings as answered; content lists start with the owner's language while nothing else was chosen. */
+  async respond(campaignId: string, row: CampaignSettingsRow | null, db: AppDatabase): Promise<ResponseCampaignSettingsDto> {
+    return toCampaignSettingsResponse(campaignId, row, await this.campaigns.service.ownerLanguageOf(campaignId, db));
   }
 
   /** The player rights of a campaign, for modules that check one (defaults while nothing is stored). */

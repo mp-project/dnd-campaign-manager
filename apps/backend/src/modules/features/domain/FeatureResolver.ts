@@ -420,6 +420,9 @@ export type FeatureInstance = {
 
 type InstanceStatus = "APPLIED" | "REPLACED" | "UPGRADED" | "DUPLICATE";
 
+/** An increase of `stat` (`ability.str`) that can't raise it above `maximumScore`. */
+type CappedModifier = { stat: string; amount: number; maximumScore: number };
+
 export type EvaluatedEffects = {
   instances: { index: number; assetId: string; status: InstanceStatus }[];
   /** Effects of applied instances, in instance order. */
@@ -427,6 +430,8 @@ export type EvaluatedEffects = {
   /** Passive effects whose condition holds, added up. */
   totals: {
     modifiers: Record<string, number>;
+    /** Increases of an ability score that stop at a score; not part of `modifiers`. */
+    cappedModifiers: CappedModifier[];
     baseValues: Record<string, number>;
     grants: { grantType: string; value: string }[];
     advantages: { mode: "ADVANTAGE" | "DISADVANTAGE"; on: string }[];
@@ -535,6 +540,7 @@ export function evaluateFeatureEffects(instances: readonly FeatureInstance[]): E
 
   const totals: EvaluatedEffects["totals"] = {
     modifiers: {},
+    cappedModifiers: [],
     baseValues: {},
     grants: [],
     advantages: [],
@@ -548,7 +554,9 @@ export function evaluateFeatureEffects(instances: readonly FeatureInstance[]): E
 
     const { payload } = effect;
 
-    if (payload.type === "MODIFIER" && payload.amount !== null) {
+    if (payload.type === "MODIFIER" && payload.amount !== null && payload.maximumScore !== undefined) {
+      totals.cappedModifiers.push({ stat: payload.stat, amount: payload.amount, maximumScore: payload.maximumScore });
+    } else if (payload.type === "MODIFIER" && payload.amount !== null) {
       totals.modifiers[payload.stat] = (totals.modifiers[payload.stat] ?? 0) + payload.amount;
     } else if (payload.type === "BASE_VALUE" && payload.value !== null) {
       totals.baseValues[payload.stat] = Math.max(

@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
+import type { ContentLanguage } from "#core/content/language";
 import type { ContentReadPurpose } from "#core/content/access";
 import type { RequestContext } from "#core/http/requestContext";
 import type { AssetRow } from "#src/modules/assets/domain/repository/AssetsRepository";
@@ -11,6 +12,7 @@ import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 type ContentListQuery = {
   limit: number;
   status?: AssetStatus | undefined;
+  language?: ContentLanguage[] | undefined;
 };
 
 /** The catalog may also be narrowed to global or campaign content. */
@@ -71,6 +73,7 @@ export abstract class ContentListing<T extends ContentListTypes> {
       where: access.listWhere(purpose, {
         scope: "scope" in query ? query.scope : undefined,
         status: query.status,
+        language: query.language,
       }),
     });
 

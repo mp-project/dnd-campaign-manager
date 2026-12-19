@@ -34,8 +34,14 @@ import { GetAssetByIdController } from "#src/modules/assets/http/controller/GetA
 import { ListCampaignCatalogController } from "#src/modules/assets/http/controller/ListCampaignCatalogController";
 import { ListCatalogController } from "#src/modules/assets/http/controller/ListCatalogController";
 import { GetAssetLicenseController } from "#src/modules/assets/http/controller/GetAssetLicenseController";
+import { ListContentLanguagesController } from "#src/modules/assets/http/controller/ListContentLanguagesController";
+import { UpdateAssetLanguageController } from "#src/modules/assets/http/controller/UpdateAssetLanguageController";
+import { UpdateAssetTranslationController } from "#src/modules/assets/http/controller/UpdateAssetTranslationController";
 import { UpdateAssetLicenseController } from "#src/modules/assets/http/controller/UpdateAssetLicenseController";
 import { GetAssetLicenseUseCase } from "#src/modules/assets/useCase/GetAssetLicenseUseCase";
+import { ListContentLanguagesUseCase } from "#src/modules/assets/useCase/ListContentLanguagesUseCase";
+import { UpdateAssetLanguageUseCase } from "#src/modules/assets/useCase/UpdateAssetLanguageUseCase";
+import { UpdateAssetTranslationUseCase } from "#src/modules/assets/useCase/UpdateAssetTranslationUseCase";
 import { UpdateAssetLicenseUseCase } from "#src/modules/assets/useCase/UpdateAssetLicenseUseCase";
 import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
@@ -146,6 +152,9 @@ async function registerAssetsModule(
       lookupCampaignAssetsController: new LookupCampaignAssetsController(new LookupCampaignAssetsUseCase(service)),
       getAssetByIdController: new GetAssetByIdController(getAssetByIdUseCase),
       getAssetLicenseController: new GetAssetLicenseController(new GetAssetLicenseUseCase(service)),
+      updateAssetLanguageController: new UpdateAssetLanguageController(new UpdateAssetLanguageUseCase(history, service)),
+      updateAssetTranslationController: new UpdateAssetTranslationController(new UpdateAssetTranslationUseCase(history, service)),
+      listContentLanguagesController: new ListContentLanguagesController(new ListContentLanguagesUseCase(service)),
       updateAssetLicenseController: new UpdateAssetLicenseController(new UpdateAssetLicenseUseCase(history, service)),
       listCampaignCatalogController: new ListCampaignCatalogController(
         listCampaignCatalogUseCase,
@@ -172,6 +181,12 @@ async function registerAssetsModule(
       readableAmong: async (context, assetIds, db) => service.readableAmong(context, [...(await service.findMany(assetIds, db)).values()], db),
       updateLicense: async (scope, params) => {
         await service.updateLicense(scope, params);
+      },
+      updateLanguage: async (scope, params) => {
+        await service.updateLanguage(scope, params);
+      },
+      updateTranslationGroup: async (scope, params) => {
+        await service.updateTranslationGroup(scope, params);
       },
       assertCanWrite: async (context, campaignId, db) => {
         await service.assertCanWrite(context, "EDIT", campaignId, db);

@@ -103,7 +103,9 @@ const choices = computed(() =>
     title: [
       ...(choice.level ? [t("classes.dialog.fromLevel", { level: number(choice.level) })] : []),
       t(`classes.choiceTypes.${choice.choiceType}`),
-      choice.minimumSelections === choice.maximumSelections
+      choice.countTrackKey
+        ? t("classes.dialog.chooseByLevel")
+        : choice.minimumSelections === choice.maximumSelections
         ? t("classes.dialog.choose", { count: number(choice.maximumSelections) })
         : t("classes.dialog.chooseRange", { min: number(choice.minimumSelections), max: number(choice.maximumSelections) }),
     ].join(" · "),

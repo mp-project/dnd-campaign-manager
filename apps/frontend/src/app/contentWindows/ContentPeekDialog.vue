@@ -12,11 +12,12 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import { provideContentChain } from "@/core/content/contentChain";
-import { type ContentView, type PeekEntry, useContentOfAsset } from "@/core/content/contentPeek";
+import { type ContentView, type PeekEntry, switchContentPeek, useContentOfAsset } from "@/core/content/contentPeek";
 import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 const props = defineProps<{ entry: PeekEntry; view: ContentView }>();
@@ -56,11 +57,14 @@ const open = computed({
     :title="title"
     :width="view.width ?? '720px'"
   >
-    <template
-      v-if="canPin"
-      #actions
-    >
+    <template #actions>
+      <LanguageVersionSwitch
+        :campaign-id="entry.campaignId"
+        :asset-id="entry.assetId"
+        :choose="(assetId) => switchContentPeek(entry.key, assetId)"
+      />
       <IconButton
+        v-if="canPin"
         icon="ui-herausloesen"
         :label="pins.isPinned(entry.assetId) ? t('common.pinned.showPinned') : t('common.pinned.pin')"
         data-track="pinned.peek.pin"

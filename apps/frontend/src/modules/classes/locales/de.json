@@ -106,6 +106,7 @@
     "fromLevel": "ab Stufe {level}",
     "choices": "Wahlen",
     "choose": "{count} wählen",
+    "chooseByLevel": "Anzahl laut Stufentabelle",
     "chooseRange": "{min} bis {max} wählen",
     "description": "Beschreibung",
     "noDescription": "Noch keine Beschreibung."
@@ -294,6 +295,9 @@
     "choiceLevelHint": "Leer: beim Start.",
     "choiceAtLevel": "{kind} (Stufe {level})",
     "choiceAtStart": "{kind} (Start)",
+    "countTrack": "Anzahl",
+    "countFixed": "Feste Anzahl",
+    "countTrackHint": "Eine Spalte der Stufentabelle kann sagen, wie viele auf jeder Stufe gewählt werden.",
     "minimum": "Mindestens",
     "maximum": "Höchstens",
     "replacementPolicy": "Austauschen",

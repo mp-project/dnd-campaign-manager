@@ -62,6 +62,8 @@ export function toAssetFullResponse({ asset, rulesetIds }: AssetRecord): Respons
     rulesetIds,
     sourceReference: (asset.sourceReference ?? null) as Record<string, unknown> | null,
     license: asset.license,
+    language: asset.language,
+    translationGroupId: asset.translationGroupId,
     releasedToPlayers: asset.releasedToPlayers,
   };
 }

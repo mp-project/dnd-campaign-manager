@@ -692,4 +692,75 @@ describe("feats", () => {
       expect((await inject(PLAYER, "POST", `${itemUrl(item)}/validate`)).statusCode).toBe(403);
     });
   });
+
+  it("lists and finds content in the asked language and content that names none, and copies keep their language", async () => {
+    const german = await createOk({ name: "Test Wachsam", code: "test-wachsam" });
+    const english = await createOk({ name: "Test Alert", code: "test-alert" });
+    const unstated = await createOk({ name: "Test Neutral", code: "test-neutral" });
+    const languageUrl = (item: FeatBody) => `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/language`;
+    const state = (as: TestActor, item: FeatBody, language: string | null) =>
+      inject(as, "PUT", languageUrl(item), { expectedVersion: item.assetVersion, language });
+
+    expect((await state(PLAYER, german, "de")).statusCode).toBeGreaterThanOrEqual(403);
+    expect((await state(GM, german, "fr")).statusCode).toBe(400);
+    await expectStatus(await state(GM, german, "de"), 200);
+    expect((await state(GM, german, "en")).statusCode).toBe(412);
+    expect(await expectStatus(await state(EDITOR, english, "en"), 200)).toMatchObject({ language: "en", license: null, editable: true });
+
+    const listed = async (query: string) =>
+      (await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", `${catalogUrl()}?search=Test&${query}`), 200)).data.map((item) => item.name).sort();
+    expect(await listed("language=de")).toEqual(["Test Neutral", "Test Wachsam"]);
+    expect(await listed("language=en")).toEqual(["Test Alert", "Test Neutral"]);
+    expect(await listed("language=de,en")).toHaveLength(3);
+    expect(await listed("")).toHaveLength(3);
+
+    const found = await expectStatus<{ items: { id: string }[] }>(
+      await inject(GM, "GET", `/api/v1/campaigns/${ID.campaign}/search?types=FEAT&q=Test&language=de`),
+      200,
+    );
+    expect(found.items.map((item) => item.id).sort()).toEqual([german.assetId, unstated.assetId].sort());
+
+    const copy = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${german.id}/fork`, {}), 201);
+    const [stored] = await db.select({ language: assets.language }).from(assets).where(eq(assets.id, copy.assetId));
+    expect(stored?.language).toBe("de");
+  });
+
+  it("links language versions of the same content, one per language, and shows each reader those they may read", async () => {
+    const german = await createOk({ name: "Test Wachsam", code: "test-wachsam" });
+    const english = await createOk({ name: "Test Alert", code: "test-alert" });
+    const second = await createOk({ name: "Test Wachsam 2", code: "test-wachsam-2" });
+    const url = (item: FeatBody, part: string) => `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/${part}`;
+    type Stated = { assetVersion: number; language: string | null; versions: { assetId: string; name: string; language: string }[] };
+    const read = async (as: TestActor, item: FeatBody) => expectStatus<Stated>(await inject(as, "GET", url(item, "license")), 200);
+    const link = async (as: TestActor, item: FeatBody, other: FeatBody | null) =>
+      inject(as, "PUT", url(item, "translation"), {
+        expectedVersion: (await read(GM, item)).assetVersion,
+        otherAssetId: other?.assetId ?? null,
+      });
+    const languages = async (as: TestActor) =>
+      (await expectStatus<{ languages: string[] }>(await inject(as, "GET", `/api/v1/campaigns/${ID.campaign}/content-languages`), 200)).languages;
+
+    expect(await languages(GM)).toEqual([]);
+    expect((await link(GM, german, english)).statusCode).toBe(409);
+    for (const [item, language] of [[german, "de"], [english, "en"], [second, "de"]] as const) {
+      await expectStatus(await inject(GM, "PUT", url(item, "language"), { expectedVersion: item.assetVersion, language }), 200);
+    }
+    expect(await languages(GM)).toEqual(["de", "en"]);
+    expect(await languages(PLAYER)).toEqual([]);
+
+    expect((await link(PLAYER, german, english)).statusCode).toBeGreaterThanOrEqual(403);
+    expect(await expectStatus<Stated>(await link(EDITOR, german, english), 200)).toMatchObject({
+      versions: [{ assetId: english.assetId, name: "Test Alert", language: "en" }],
+    });
+    expect((await read(GM, english)).versions.map((version) => version.name)).toEqual(["Test Wachsam"]);
+    expect((await link(GM, second, english)).statusCode).toBe(409);
+
+    await db.update(assets).set({ releasedToPlayers: true }).where(eq(assets.id, english.assetId));
+    expect(await languages(PLAYER)).toEqual(["en"]);
+    expect((await read(PLAYER, english)).versions).toEqual([]);
+
+    await expectStatus(await link(GM, german, null), 200);
+    expect((await read(GM, english)).versions).toEqual([]);
+    await expectStatus(await link(GM, second, english), 200);
+  });
 });

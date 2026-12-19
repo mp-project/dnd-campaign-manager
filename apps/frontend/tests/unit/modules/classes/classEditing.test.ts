@@ -57,8 +57,8 @@ function storedClass(): FullClass {
       ],
     }),
     choices: [
-      { key: "subclass", level: 3, grantKey: null, choiceType: "SUBCLASS", minimumSelections: 1, maximumSelections: 1, replacementPolicy: "NONE", optionFilter: { assetTypes: ["SUBCLASS"] }, displayOrder: 0, options: [] },
-      { key: "style", level: 1, grantKey: "rage", choiceType: "FIGHTING_STYLE", minimumSelections: 1, maximumSelections: 1, replacementPolicy: "ON_LEVEL_UP", optionFilter: { assetTypes: ["FEAT"] }, displayOrder: 1, options: [{ code: "defense", label: "Verteidigung", linkedAssetId: null }] },
+      { key: "subclass", level: 3, grantKey: null, choiceType: "SUBCLASS", minimumSelections: 1, maximumSelections: 1, countTrackKey: null, replacementPolicy: "NONE", optionFilter: { assetTypes: ["SUBCLASS"] }, displayOrder: 0, options: [] },
+      { key: "style", level: 1, grantKey: "rage", choiceType: "FIGHTING_STYLE", minimumSelections: 1, maximumSelections: 1, countTrackKey: null, replacementPolicy: "ON_LEVEL_UP", optionFilter: { assetTypes: ["FEAT"] }, displayOrder: 1, options: [{ code: "defense", label: "Verteidigung", linkedAssetId: null }] },
     ],
     spellcasting: {
       castingType: "HALF",

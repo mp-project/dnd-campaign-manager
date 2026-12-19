@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { contentLanguageQueryDto } from "#core/content/language";
 import { booleanQueryDto, enumListQueryDto, paginationDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { ABILITIES, ActorSnapshotSchema, featureKeyDto } from "#src/modules/features/index";
@@ -22,6 +23,7 @@ const levelDto = z.coerce.number().int().min(1).max(FEAT_MAX_CHARACTER_LEVEL);
 const listFilterShape = FeatBaseSchema.pick({ status: true })
   .partial()
   .extend({
+    language: contentLanguageQueryDto,
     /** One or more categories (repeated parameter or comma list): feats of any of them. */
     category: enumListQueryDto(FeatBaseSchema.shape.category).optional(),
     search: z.string().trim().min(1).max(200).optional(),

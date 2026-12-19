@@ -48,6 +48,7 @@ type ResolvedItemEffect = {
 
 type ItemTotals = {
   modifiers: Record<string, number>;
+  cappedModifiers: { stat: string; amount: number; maximumScore: number }[];
   baseValues: Record<string, number>;
   grants: { grantType: string; value: string }[];
   advantages: { mode: "ADVANTAGE" | "DISADVANTAGE"; on: string }[];
@@ -280,7 +281,7 @@ function valuesOf(item: ResolvableItem, input: ItemResolveInput): Record<string,
 
 /** Adds up passive effects that are active and apply: like the totals of features. */
 function addUpEffects(effects: readonly ResolvedItemEffect[]): ItemTotals {
-  const totals: ItemTotals = { modifiers: {}, baseValues: {}, grants: [], advantages: [] };
+  const totals: ItemTotals = { modifiers: {}, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] };
   const grantKeys = new Set<string>();
 
   for (const effect of effects) {
@@ -292,7 +293,9 @@ function addUpEffects(effects: readonly ResolvedItemEffect[]): ItemTotals {
 
     switch (payload.type) {
       case "MODIFIER":
-        if (payload.amount !== null) {
+        if (payload.amount !== null && payload.maximumScore !== undefined) {
+          totals.cappedModifiers.push({ stat: payload.stat, amount: payload.amount, maximumScore: payload.maximumScore });
+        } else if (payload.amount !== null) {
           totals.modifiers[payload.stat] = (totals.modifiers[payload.stat] ?? 0) + payload.amount;
         }
         break;

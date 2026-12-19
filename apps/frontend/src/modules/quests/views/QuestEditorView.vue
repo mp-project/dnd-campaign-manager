@@ -25,6 +25,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
@@ -130,6 +131,15 @@ const ready = computed(() => !campaign.value?.readOnly && (!questId.value || !!q
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="quest"
+      #actions
+    >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="quest.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="questId && loaded.isPending.value"

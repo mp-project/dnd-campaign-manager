@@ -12,6 +12,7 @@ import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { useSpeciesI18n } from "../i18n";
@@ -48,6 +49,10 @@ provideContentChain(() => species.value?.assetId);
       v-if="species"
       #actions
     >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="species.assetId"
+      />
       <PinContentButton
         :asset-id="species.assetId"
         asset-type="SPECIES"

@@ -16,7 +16,7 @@ import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
-import { ADVANTAGE_TARGETS, BASE_VALUE_STATS, CONDITIONS, DAMAGE_TYPES, LANGUAGES, MODIFIER_STATS, MOVEMENT_MODES, SENSES } from "@/core/rules/vocabulary";
+import { ADVANTAGE_TARGETS, BASE_VALUE_STATS, CONDITIONS, DAMAGE_TYPES, isAbilityScore, LANGUAGES, MODIFIER_STATS, MOVEMENT_MODES, SENSES } from "@/core/rules/vocabulary";
 import { freeKey } from "@/core/ui/formRows";
 
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
@@ -351,6 +351,22 @@ function changeGrantType(row: EffectRow, grantType: EffectRow["grantType"]): voi
                 :option-names="vocabulary.names"
                 :invalid="f.invalid"
                 :describedby="f.describedby"
+              />
+            </FormField>
+
+            <FormField
+              v-if="row.type === 'MODIFIER' && isAbilityScore(row.stat)"
+              v-slot="f"
+              :label="t('features.editor.maximumScore')"
+              :hint="t('features.editor.maximumScoreHint')"
+              :error="error(`effects.${index}.maximumScore`)"
+            >
+              <TextInput
+                :id="f.id"
+                v-model="row.maximumScore"
+                inputmode="numeric"
+                :invalid="f.invalid"
+                :aria-describedby="f.describedby"
               />
             </FormField>
 

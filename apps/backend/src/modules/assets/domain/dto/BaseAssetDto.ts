@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContentLanguageSchema } from "#core/content/language";
 import { ContentLicenseSchema } from "#core/content/license";
 import { uuidDto } from "#core/http/dto";
 import {
@@ -34,6 +35,8 @@ export const AssetBaseSchema = z.strictObject({
   rulesetIds: z.array(uuidDto).max(20),
   sourceReference: z.record(z.string(), z.unknown()).nullable(),
   license: ContentLicenseSchema.nullable(),
+  language: ContentLanguageSchema.nullable(),
+  translationGroupId: uuidDto.nullable(),
   /** Players of the campaign may see and use this custom content; only for releasable types. */
   releasedToPlayers: z.boolean(),
 });

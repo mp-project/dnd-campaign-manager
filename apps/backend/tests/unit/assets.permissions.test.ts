@@ -9,6 +9,7 @@ describe("assets permission definitions", () => {
       "assets.read",
       "assets.readCatalog",
       "assets.updateLicense",
+      "assets.updateLanguage",
     ]);
   });
 

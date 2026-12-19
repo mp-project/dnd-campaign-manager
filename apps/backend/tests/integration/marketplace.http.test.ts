@@ -231,6 +231,13 @@ describe("the marketplace", () => {
     const stated = await state(AUTHOR, { code: "SRD_5_1", attribution: null });
     expect(stated.json()).toMatchObject({ license: { code: "SRD_5_1", attribution: null }, assetVersion: version.assetVersion + 1 });
 
+    const spoken = await session.injectAs(AUTHOR, {
+      method: "PUT",
+      url: url.replace(/license$/, "language"),
+      payload: { expectedVersion: version.assetVersion + 1, language: "de" },
+    });
+    expect(spoken.statusCode).toBe(200);
+
     const missing = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: undefined });
     expect(missing.statusCode).toBe(409);
     expect(missing.json()).toMatchObject({ error: { details: { reason: "licenseRequired" } } });
@@ -259,11 +266,11 @@ describe("the marketplace", () => {
       payload: { strategy: "SKIP", actions: {} },
     });
     await runDurableHandlers();
-    const copies = await db.select({ title: assets.title, license: assets.license }).from(assets).where(eq(assets.campaignId, target));
+    const copies = await db.select({ title: assets.title, license: assets.license, language: assets.language }).from(assets).where(eq(assets.campaignId, target));
     expect(copies).toEqual(
       expect.arrayContaining([
-        { title: "Test Hafen", license: { code: "SRD_5_1", attribution: null } },
-        { title: "Test Wirt", license: own },
+        { title: "Test Hafen", license: { code: "SRD_5_1", attribution: null }, language: "de" },
+        { title: "Test Wirt", license: own, language: null },
       ]),
     );
 

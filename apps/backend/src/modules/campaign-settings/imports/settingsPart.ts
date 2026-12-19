@@ -8,7 +8,7 @@ type SectionUseCase = {
 };
 
 /** The settings sections of `settings.json`, each through its own use case (and rules). */
-const SECTIONS = ["tableRules", "playerRights", "units", "reputation", "party", "progression"] as const;
+const SECTIONS = ["tableRules", "playerRights", "units", "contentFilter", "reputation", "party", "progression"] as const;
 
 /**
  * The settings of `settings.json` as part of a whole campaign, before the content they shape (the

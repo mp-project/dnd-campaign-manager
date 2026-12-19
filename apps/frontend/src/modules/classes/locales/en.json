@@ -106,6 +106,7 @@
     "fromLevel": "from level {level}",
     "choices": "Choices",
     "choose": "Choose {count}",
+    "chooseByLevel": "number from the level table",
     "chooseRange": "Choose {min} to {max}",
     "description": "Description",
     "noDescription": "No description yet."
@@ -294,6 +295,9 @@
     "choiceLevelHint": "Empty: at the start.",
     "choiceAtLevel": "{kind} (level {level})",
     "choiceAtStart": "{kind} (start)",
+    "countTrack": "Number",
+    "countFixed": "Fixed number",
+    "countTrackHint": "A column of the level table can say how many are chosen at each level.",
     "minimum": "At least",
     "maximum": "At most",
     "replacementPolicy": "Replace",

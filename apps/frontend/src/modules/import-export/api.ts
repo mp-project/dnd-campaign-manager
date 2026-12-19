@@ -1,4 +1,5 @@
 import { api, type ApiData, unwrap } from "@/core/api/client";
+import type { ContentLanguage } from "@/core/content/language";
 import type { ContentLicense } from "@/core/content/license";
 import { logger } from "@/core/log";
 
@@ -235,7 +236,7 @@ export async function listContentOrigins(campaignId: string, assetIds: string[])
   return (await unwrap(api.POST("/api/v1/campaigns/{campaignId}/content-origins", { params: { path: { campaignId } }, body: { assetIds } }))).data;
 }
 
-/** The licence stated for a piece of content (`null`: none) and whether the reader may state it. */
+/** The licence and language stated for a piece of content (`null`: none) and whether the reader may state them. */
 export type ContentLicenseStatement = ApiData<"getAssetLicense">;
 
 export function readContentLicense(campaignId: string, assetId: string): Promise<ContentLicenseStatement> {
@@ -249,4 +250,22 @@ export function updateContentLicense(
   body: { license: ContentLicense | null; expectedVersion: number },
 ): Promise<ContentLicenseStatement> {
   return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/license", { params: { path: { campaignId, assetId } }, body }));
+}
+
+/** States the language the content is in, `null` takes it back; `expectedVersion` is the asset's. */
+export function updateContentLanguage(
+  campaignId: string,
+  assetId: string,
+  body: { language: ContentLanguage | null; expectedVersion: number },
+): Promise<ContentLicenseStatement> {
+  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/language", { params: { path: { campaignId, assetId } }, body }));
+}
+
+/** Makes content the same content in another language as `otherAssetId`, `null` takes it out again. */
+export function updateContentTranslation(
+  campaignId: string,
+  assetId: string,
+  body: { otherAssetId: string | null; expectedVersion: number },
+): Promise<ContentLicenseStatement> {
+  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/assets/{assetId}/translation", { params: { path: { campaignId, assetId } }, body }));
 }

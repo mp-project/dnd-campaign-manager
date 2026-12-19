@@ -53,7 +53,7 @@ export class ForkBackgroundUseCase extends ContentMutation<BackgroundContent, Fo
       { actorId, campaignId: input.campaignId, source },
       input.command,
     );
-    await this.assetsService.copyLicense(scope, {
+    await this.assetsService.copyLicenseAndLanguage(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,
       toAssetId: copy.asset.id,

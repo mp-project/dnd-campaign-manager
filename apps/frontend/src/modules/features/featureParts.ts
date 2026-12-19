@@ -1,4 +1,4 @@
-import { DIE_FACES } from "@/core/rules/vocabulary";
+import { DIE_FACES, isAbilityScore } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 
 import type { FullFeature } from "./api";
@@ -76,6 +76,8 @@ export type EffectRow = {
   stat: string;
   /** Formula: MODIFIER amount, BASE_VALUE value, RESOURCE amount, MOVEMENT distance, HEAL/DAMAGE flat part. */
   amount: string;
+  /** MODIFIER of an ability score: the score it stops at; empty: no limit. */
+  maximumScore: string;
   mode: "ADVANTAGE" | "DISADVANTAGE";
   grantType: GrantType;
   grantValue: string;
@@ -210,6 +212,7 @@ export function blankEffect(key: string, type: EffectType = "MODIFIER", activati
     type,
     stat: type === "BASE_VALUE" ? "ability.str" : type === "ADVANTAGE" ? "save.all" : "ac",
     amount: type === "MODIFIER" || type === "RESOURCE" ? "1" : "",
+    maximumScore: "",
     mode: "ADVANTAGE",
     grantType: "RESISTANCE",
     grantValue: "",
@@ -243,7 +246,7 @@ function effectRowOf(effect: Effect): EffectRow {
   const payload = effect.payload as Payload;
   switch (payload.type) {
     case "MODIFIER":
-      return { ...row, type: "MODIFIER", stat: payload.stat, amount: printFormula(payload.amount) };
+      return { ...row, type: "MODIFIER", stat: payload.stat, amount: printFormula(payload.amount), maximumScore: payload.maximumScore === undefined ? "" : String(payload.maximumScore) };
     case "BASE_VALUE":
       return { ...row, type: "BASE_VALUE", stat: payload.stat, amount: printFormula(payload.value) };
     case "ADVANTAGE":
@@ -331,7 +334,12 @@ const expression = (formula: string): Expression => (parseFormula(formula) as Ex
 function payloadOf(row: EffectRow): Payload {
   switch (row.type) {
     case "MODIFIER":
-      return { type: "MODIFIER", stat: row.stat, amount: expression(row.amount) };
+      return {
+        type: "MODIFIER",
+        stat: row.stat,
+        amount: expression(row.amount),
+        ...(isAbilityScore(row.stat) && numberOf(row.maximumScore) !== null ? { maximumScore: numberOf(row.maximumScore)! } : {}),
+      };
     case "BASE_VALUE":
       return { type: "BASE_VALUE", stat: row.stat, value: expression(row.amount) };
     case "ADVANTAGE":
@@ -479,6 +487,7 @@ function checkEffect(row: EffectRow, at: string, vocabulary: ReturnType<typeof v
     case "MOVEMENT":
       add(`${at}.amount`, formulaIssue(row.amount, vocabulary.values));
       if (row.type !== "MOVEMENT") required("stat", row.stat);
+      if (row.type === "MODIFIER" && isAbilityScore(row.stat) && row.maximumScore.trim()) add(`${at}.maximumScore`, wholeIn(row.maximumScore, 1, 30));
       return;
     case "ADVANTAGE":
       required("stat", row.stat);

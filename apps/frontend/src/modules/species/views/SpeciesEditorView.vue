@@ -25,6 +25,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import LanguageVersionSwitch from "@/modules/import-export/components/LanguageVersionSwitch.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
@@ -121,6 +122,15 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!speciesId || !!species && (!variantsQuery.isPending.value && !variantsQuery.isError.value))"
     @save="save"
   >
+    <template
+      v-if="species"
+      #actions
+    >
+      <LanguageVersionSwitch
+        :campaign-id="campaignId"
+        :asset-id="species.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <!-- The variants bind groups and grant keys: the form waits for them, so nothing in use can be removed. -->
       <SkeletonSwitch

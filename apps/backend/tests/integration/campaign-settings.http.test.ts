@@ -1,7 +1,7 @@
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { eq } from "drizzle-orm";
 
-import { campaignMemberships, campaignSettings, campaigns, rulesets, users } from "#core/db/schema";
+import { campaignMemberships, campaignSettings, campaigns, rulesets, userSettings, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { givePlan } from "#test/helpers/plans";
 
@@ -96,6 +96,7 @@ describe("campaign settings and archive over HTTP", () => {
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
         playerRights: { shareNotes: true, changeHitPoints: true, manageInventory: true },
         units: { distance: "FEET" },
+        contentFilter: { language: "de" },
         reputation: { enabled: false, sharePercent: 25 },
         party: { size: 4, level: 1 },
         progression: { mode: "XP", rollHitPoints: false },
@@ -172,6 +173,20 @@ describe("campaign settings and archive over HTTP", () => {
     expect((await writeUnits(GM, { expectedVersion: 1 })).statusCode).toBe(400);
     // Another section keeps them.
     expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES" });
+  });
+
+  it("lets only the game master choose the language content lists start with, the owner's until then", async () => {
+    const write = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/content-filter`, payload });
+
+    expect((await read(PLAYER)).json().contentFilter).toEqual({ language: "de" });
+    await db.insert(userSettings).values({ userId: ID.gm, locale: "en-GB", createdBy: ID.gm });
+    expect((await read(PLAYER)).json().contentFilter).toEqual({ language: "en" });
+    expect((await write(GM, { language: "de", expectedVersion: 0 })).json().contentFilter).toEqual({ language: "de" });
+    expect((await read(PLAYER)).json().contentFilter).toEqual({ language: "de" });
+    expect((await write(EDITOR, { language: "en", expectedVersion: 1 })).statusCode).toBe(403);
+    expect((await write(GM, { language: "fr", expectedVersion: 1 })).statusCode).toBe(400);
+    expect((await write(GM, { language: null, expectedVersion: 1 })).json().contentFilter).toEqual({ language: null });
   });
 
   it("lets only the game master name the group encounters are planned for, part by part", async () => {

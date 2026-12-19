@@ -354,6 +354,8 @@
     "chargeCost": "Charges per use",
     "stat": "Value",
     "on": "On",
+    "maximumScore": "Highest score",
+    "maximumScoreHint": "The bonus never raises the ability score above this, for example 20. Empty: no limit.",
     "modifier": "Bonus",
     "modifierHint": "Negative for a penalty.",
     "baseValue": "Becomes",

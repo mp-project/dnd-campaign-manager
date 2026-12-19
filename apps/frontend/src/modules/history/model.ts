@@ -113,7 +113,7 @@ export function shownValue(field: string, value: unknown): ShownValue {
 }
 
 const ACTION_KEYS = [
-  "create", "update", "delete", "archive", "restore", "fork", "updateTags", "updateLicense", "purge",
+  "create", "update", "delete", "archive", "restore", "fork", "updateTags", "updateLicense", "updateLanguage", "updateTranslation", "purge",
   "history_revert", "history_restore", "link_create", "link_update", "link_delete",
   "media_attach", "media_update", "media_detach",
   "reputation_createAccount", "reputation_adjust", "reputation_reverse", "other",

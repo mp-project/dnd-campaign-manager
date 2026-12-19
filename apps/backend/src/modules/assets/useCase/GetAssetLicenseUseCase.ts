@@ -2,7 +2,10 @@ import type { RequestContext } from "#core/http/requestContext";
 import { type ResponseAssetLicenseDto, toAssetLicenseResponse } from "#src/modules/assets/domain/dto/AssetLicenseDto";
 import type { AssetsService } from "#src/modules/assets/service/AssetsService";
 
-/** The licence of content, for everybody who may read it: whoever sees the text sees whom to name. */
+/**
+ * The licence of content, for everybody who may read it: whoever sees the text sees whom to name.
+ * With it the language it is in and its other language versions.
+ */
 export class GetAssetLicenseUseCase {
   constructor(private readonly assetsService: AssetsService) {}
 
@@ -11,6 +14,10 @@ export class GetAssetLicenseUseCase {
 
     const asset = await this.assetsService.requireReadable(access, input.assetId);
 
-    return toAssetLicenseResponse(asset, await this.assetsService.canWriteAsset(context, input));
+    return toAssetLicenseResponse(
+      asset,
+      await this.assetsService.translationsOf(context, asset),
+      await this.assetsService.canWriteAsset(context, input),
+    );
   }
 }

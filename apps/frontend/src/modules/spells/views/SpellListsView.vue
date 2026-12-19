@@ -40,6 +40,8 @@ import { archiveSpellList, restoreSpellList, type SpellListFilter, type SpellLis
 import SpellsTabs from "../components/SpellsTabs.vue";
 import { spellListsQuery } from "../queries";
 import { useImportMenu } from "@/modules/import-export/importEntry";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLanguageFilter } from "@/modules/campaign-settings/contentLanguage";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
@@ -59,20 +61,22 @@ const writable = computed(() => !player.value && !campaign.value?.readOnly);
 const term = ref("");
 const search = useSettledTerm(term);
 const active = ref<Record<string, string[]>>({});
+const languages = useLanguageFilter(campaignId);
 
 const filter = computed<SpellListFilter & { archived?: boolean }>(() => {
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(active.value.status?.includes("archived") ? { archived: true } : {}),
+    ...languages.query.value,
   };
 });
-const lists = useCampaignInfiniteQuery(campaignId, (id) => spellListsQuery(id, filter.value));
+const lists = useCampaignInfiniteQuery(campaignId, (id) => spellListsQuery(id, filter.value), () => languages.ready.value);
 const rows = computed<SpellListListItem[]>(() => lists.data.value?.pages.flatMap((page) => page.data) ?? []);
-const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
+const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0) || languages.narrowed.value);
 
-const filters = computed(() =>
-  player.value ? [] : [{ key: "status", label: t("spells.filter.status"), options: [{ value: "archived", label: t("spells.filter.archived") }] }],
-);
+const filters = computed(() => [
+  ...(player.value ? [] : [{ key: "status", label: t("spells.filter.status"), options: [{ value: "archived", label: t("spells.filter.archived") }] }]),
+]);
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("spells.lists.columns.name"), width: "50%" },
@@ -208,7 +212,11 @@ const importMenu = useImportMenu("spell-lists");
     v-model:active="active"
     :placeholder="t('spells.lists.searchPlaceholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"

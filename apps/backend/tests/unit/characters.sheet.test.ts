@@ -5,7 +5,7 @@ import { preparedByAbility } from "#src/modules/characters/domain/CharacterSpell
 const input = (patch: Partial<SheetInput> = {}): SheetInput => ({
   abilities: { str: 15, dex: 14, con: 13, int: 8, wis: 12, cha: 10 },
   abilityIncreases: {},
-  totals: { modifiers: {}, baseValues: {}, grants: [], advantages: [] },
+  totals: { modifiers: {}, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] },
   proficiencies: [],
   expertise: [],
   classes: [{ hitDie: "D10", level: 3, firstLevelHitPoints: 10, fixedHitPointsPerLevel: 6, hitPointRolls: [] }],
@@ -49,7 +49,7 @@ describe("character sheet", () => {
           { hitDie: "D10", level: 2, firstLevelHitPoints: 10, fixedHitPointsPerLevel: 6, hitPointRolls: [9] },
           { hitDie: "D6", level: 1, firstLevelHitPoints: 6, fixedHitPointsPerLevel: 4, hitPointRolls: [] },
         ],
-        totals: { modifiers: { ac: 1, "hp.max": 3, speed: 10 }, baseValues: { ac: 15 }, grants: [{ grantType: "SENSE", value: "DARKVISION:60" }], advantages: [] },
+        totals: { modifiers: { ac: 1, "hp.max": 3, speed: 10 }, cappedModifiers: [], baseValues: { ac: 15 }, grants: [{ grantType: "SENSE", value: "DARKVISION:60" }], advantages: [] },
         overrides: { initiative: 5 },
       }),
     );
@@ -67,7 +67,7 @@ describe("character sheet", () => {
     const sheet = computeSheet(
       input({
         totals: {
-          modifiers: { "check.dex": 1, "check.wis": 1, "skill.sleight-of-hand": 5 },
+          modifiers: { "check.dex": 1, "check.wis": 1, "skill.sleight-of-hand": 5 }, cappedModifiers: [],
           baseValues: {},
           grants: [],
           advantages: [],
@@ -96,9 +96,23 @@ describe("character sheet", () => {
     ).toBe(21);
   });
 
+  it("stops increases of features at their score and lets higher ones go on from there", () => {
+    const score = (dex: number, cappedModifiers: SheetInput["totals"]["cappedModifiers"]) =>
+      computeSheet(input({ abilities: { ...input().abilities, dex }, totals: { ...input().totals, cappedModifiers } })).abilities.find((row) => row.ability === "dex")?.score;
+
+    expect(score(19, [{ stat: "ability.dex", amount: 2, maximumScore: 20 }])).toBe(20);
+    expect(
+      score(19, [
+        { stat: "ability.dex", amount: 4, maximumScore: 24 },
+        { stat: "ability.dex", amount: 2, maximumScore: 20 },
+        { stat: "ability.str", amount: 2, maximumScore: 20 },
+      ]),
+    ).toBe(24);
+  });
+
   it("adds bonuses by kind of weapon, to the character's spells, and armor class only in worn armor", () => {
     const totals = {
-      modifiers: { attack: 1, "attack.ranged": 2, "damage.melee": 3, "spell.dc": 1, "ac.armored": 1 },
+      modifiers: { attack: 1, "attack.ranged": 2, "damage.melee": 3, "spell.dc": 1, "ac.armored": 1 }, cappedModifiers: [],
       baseValues: {},
       grants: [],
       advantages: [],
@@ -118,7 +132,7 @@ describe("character sheet", () => {
 
   it("counts values for characters without armor and checks without proficiency only there", () => {
     const totals = {
-      modifiers: { "speed.unarmored": 10, "check.unproficient": 1, "check.str.unproficient": 2 },
+      modifiers: { "speed.unarmored": 10, "check.unproficient": 1, "check.str.unproficient": 2 }, cappedModifiers: [],
       baseValues: { "ac.unarmored": 15 },
       grants: [],
       advantages: [],
@@ -145,7 +159,7 @@ describe("character sheet", () => {
     const sheet = computeSheet(
       input({
         classes: [{ hitDie: "D6", level: 2, firstLevelHitPoints: 6, fixedHitPointsPerLevel: 4, hitPointRolls: [12] }],
-        totals: { modifiers: { "hp.max": 1.5, ac: 0.5 }, baseValues: {}, grants: [], advantages: [] },
+        totals: { modifiers: { "hp.max": 1.5, ac: 0.5 }, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] },
       }),
     );
 

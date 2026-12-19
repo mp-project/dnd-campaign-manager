@@ -2,14 +2,15 @@ import { queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
+import type { ContentLanguage } from "@/core/content/language";
 
 import { getFullMonster, getMonster, listMonsters } from "./api";
 
 /** Every monster the viewer reads (one answer, filtered here); `archived` the archived ones. */
-export function monstersQuery(campaignId: string, archived = false) {
+export function monstersQuery(campaignId: string, query: { archived?: boolean; language?: ContentLanguage[] } = {}) {
   return queryOptions({
-    queryKey: campaignKey(campaignId, "monsters", "list", { archived }),
-    queryFn: async () => (await listMonsters(campaignId, archived ? { archived: true } : {})).data,
+    queryKey: campaignKey(campaignId, "monsters", "list", query),
+    queryFn: async () => (await listMonsters(campaignId, { ...(query.archived ? { archived: true } : {}), ...(query.language ? { language: query.language } : {}) })).data,
     ...cachePolicy("content"),
   });
 }

@@ -79,6 +79,8 @@ const props = withDefaults(
 const emit = defineEmits<{ save: [] }>();
 const slots = defineSlots<{
   default(props: { section: string | undefined }): unknown;
+  /** Further buttons of the head; `confirm` runs what would replace the edited content, asking first with unsaved input. */
+  actions?(props: { confirm: (action: () => void) => void }): unknown;
   "footer-extra"?(): unknown;
   /** Own actions instead of discard and save (a drawer that is no form, like the import's steps). */
   footer?(props: { close: () => void }): unknown;
@@ -246,10 +248,14 @@ onBeforeUnmount(() => {
                 class="shrink-0"
               />
             </div>
+            <slot
+              name="actions"
+              :confirm="leaveGuard.confirm"
+            />
             <CloseButton
               :icon-size="26"
               :label="t('common.editor.close')"
-              class="ml-auto shrink-0"
+              class="shrink-0"
               data-track="editor.close"
               :disabled="busy"
               @click="close"

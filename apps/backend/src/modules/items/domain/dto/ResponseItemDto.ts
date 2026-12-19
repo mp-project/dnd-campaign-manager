@@ -269,6 +269,7 @@ export const ResponseItemResolutionSchema = z.strictObject({
   /** Passive effects that are active and apply, added up (modifiers summed, highest base value). */
   totals: z.strictObject({
     modifiers: z.record(z.string(), z.number()),
+    cappedModifiers: z.array(z.strictObject({ stat: z.string(), amount: z.number(), maximumScore: z.number() })),
     baseValues: z.record(z.string(), z.number()),
     grants: z.array(z.strictObject({ grantType: z.string(), value: z.string() })),
     advantages: z.array(z.strictObject({ mode: z.enum(ADVANTAGE_MODES), on: z.string() })),

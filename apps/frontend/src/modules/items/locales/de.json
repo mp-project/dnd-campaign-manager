@@ -354,6 +354,8 @@
     "chargeCost": "Ladungen je Benutzung",
     "stat": "Wert",
     "on": "Bei",
+    "maximumScore": "Höchstwert",
+    "maximumScoreHint": "Über diesen Attributswert hinaus erhöht der Bonus nicht, zum Beispiel 20. Leer: keine Grenze.",
     "modifier": "Bonus",
     "modifierHint": "Negativ für einen Malus.",
     "baseValue": "Wird zu",

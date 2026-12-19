@@ -3,7 +3,7 @@ import type { ContentAccess } from "#src/modules/assets/index";
 import { readBackgroundDefinition, type BackgroundsModuleDependencies } from "#src/modules/backgrounds/index";
 import type { CharacterBuild as CharacterRow, ResolvedCharacter } from "#src/modules/characters/service/CharacterSheetService";
 import { choicesDueAt, type ClassesModuleDependencies } from "#src/modules/classes/index";
-import { readFeatDefinition, type FeatsModuleDependencies } from "#src/modules/feats/index";
+import { type FeatDefinition, type FeatsModuleDependencies, offeredOptions, readFeatDefinition } from "#src/modules/feats/index";
 import type { FeaturesModuleDependencies } from "#src/modules/features/index";
 import type { SpeciesModuleDependencies } from "#src/modules/species/index";
 import type { SubclassesModuleDependencies } from "#src/modules/subclasses/index";
@@ -47,6 +47,8 @@ export type CharacterChoice = {
   /** `ABILITY_INCREASE`: how much is distributed in all and at most on one ability. */
   allocation: { total: number; maximumPerAbility: number } | null;
   selected: string[];
+  /** Keys of the choices beside this one whose options depend on its answer: changing it empties them. */
+  resets: string[];
   /** Fewer answers than the minimum: still to choose. */
   open: boolean;
 };
@@ -60,8 +62,8 @@ type Deps = {
   features: FeaturesModuleDependencies;
 };
 
-type Draft = Omit<CharacterChoice, "id" | "open" | "featureChoice" | "label" | "choiceType" | "level" | "assetTypes" | "featCategories" | "allocation"> &
-  Partial<Pick<CharacterChoice, "featureChoice" | "label" | "choiceType" | "level" | "assetTypes" | "featCategories" | "allocation">>;
+type Draft = Omit<CharacterChoice, "id" | "open" | "featureChoice" | "label" | "choiceType" | "level" | "assetTypes" | "featCategories" | "allocation" | "resets"> &
+  Partial<Pick<CharacterChoice, "featureChoice" | "label" | "choiceType" | "level" | "assetTypes" | "featCategories" | "allocation" | "resets">>;
 
 function choice(draft: Draft): CharacterChoice {
   const featureChoice = draft.featureChoice ?? null;
@@ -74,6 +76,7 @@ function choice(draft: Draft): CharacterChoice {
     assetTypes: [],
     featCategories: [],
     allocation: null,
+    resets: [],
     ...draft,
     id: [...draft.path, ...(featureChoice ? [featureChoice.grantKey, featureChoice.choiceKey] : [])].join("."),
     open: draft.selected.length < draft.minimum,
@@ -82,6 +85,36 @@ function choice(draft: Draft): CharacterChoice {
 
 const answersOf = (rows: readonly { grantKey: string; choiceKey: string; values: readonly string[] }[], grantKey: string, choiceKey: string) =>
   [...(rows.find((row) => row.grantKey === grantKey && row.choiceKey === choiceKey)?.values ?? [])];
+
+/** A feat's choices; one that depends on another appears once that one is answered, with the options its answer offers. */
+function featChoicesOf(
+  definition: FeatDefinition,
+  answers: Readonly<Record<string, readonly string[]>>,
+  featAssetId: string,
+  path: (string | number)[],
+): CharacterChoice[] {
+  const dependentsOf = (key: string): string[] =>
+    definition.choices.filter((entry) => entry.dependsOnChoiceKey === key).flatMap((entry) => [entry.key, ...dependentsOf(entry.key)]);
+
+  return definition.choices
+    .filter((entry) => entry.dependsOnChoiceKey === null || (answers[entry.dependsOnChoiceKey] ?? []).length > 0)
+    .map((entry) =>
+      choice({
+        source: "FEAT",
+        sourceAssetId: featAssetId,
+        kind: "OPTIONS",
+        path: [...path, entry.key],
+        label: entry.label,
+        choiceType: entry.choiceType,
+        minimum: entry.minimumSelections,
+        maximum: entry.maximumSelections,
+        options: offeredOptions(entry, answers).map((option) => ({ value: option.code, label: option.label, assetId: option.linkedAssetId })),
+        assetTypes: [...(entry.optionFilter?.assetTypes ?? [])],
+        selected: [...(answers[entry.key] ?? [])],
+        resets: dependentsOf(entry.key),
+      }),
+    );
+}
 
 /**
  * Every choice a character's build asks, with its options and the answers given, for the wizard
@@ -234,23 +267,7 @@ export class CharacterChoicesService {
       const featRow = featRows.get(feat.featAssetId);
       if (!featRow) continue;
 
-      for (const featChoice of readFeatDefinition(featRow.feat).choices) {
-        choices.push(
-          choice({
-            source: "FEAT",
-            sourceAssetId: feat.featAssetId,
-            kind: "OPTIONS",
-            path: ["background", "featFeatChoices", feat.grantKey, featChoice.key],
-            label: featChoice.label,
-            choiceType: featChoice.choiceType,
-            minimum: featChoice.minimumSelections,
-            maximum: featChoice.maximumSelections,
-            options: featChoice.options.map((option) => ({ value: option.code, label: option.label, assetId: option.linkedAssetId })),
-            assetTypes: [...(featChoice.optionFilter?.assetTypes ?? [])],
-            selected: [...(stored.featFeatChoices[feat.grantKey]?.[featChoice.key] ?? [])],
-          }),
-        );
-      }
+      choices.push(...featChoicesOf(readFeatDefinition(featRow.feat), stored.featFeatChoices[feat.grantKey] ?? {}, feat.featAssetId, ["background", "featFeatChoices", feat.grantKey]));
     }
   }
 
@@ -363,23 +380,7 @@ export class CharacterChoicesService {
       const found = featRows.get(feat.featAssetId);
       if (!found) continue;
 
-      for (const featChoice of readFeatDefinition(found.feat).choices) {
-        choices.push(
-          choice({
-            source: "FEAT",
-            sourceAssetId: found.asset.id,
-            kind: "OPTIONS",
-            path: ["feats", index, "choices", featChoice.key],
-            label: featChoice.label,
-            choiceType: featChoice.choiceType,
-            minimum: featChoice.minimumSelections,
-            maximum: featChoice.maximumSelections,
-            options: featChoice.options.map((option) => ({ value: option.code, label: option.label, assetId: option.linkedAssetId })),
-            assetTypes: [...(featChoice.optionFilter?.assetTypes ?? [])],
-            selected: [...(feat.choices[featChoice.key] ?? [])],
-          }),
-        );
-      }
+      choices.push(...featChoicesOf(readFeatDefinition(found.feat), feat.choices, found.asset.id, ["feats", index, "choices"]));
     }
   }
 

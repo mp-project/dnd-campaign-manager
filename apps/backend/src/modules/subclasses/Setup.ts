@@ -144,7 +144,7 @@ async function registerSubclassesModule(
     });
 
     for (const pair of copied) {
-      await assets.service.copyLicense(scope, { campaignId, ...pair });
+      await assets.service.copyLicenseAndLanguage(scope, { campaignId, ...pair });
       await media.service.copyAssignments(scope, { campaignId, ...pair });
     }
   });

@@ -1,4 +1,5 @@
 import { and, asc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { freeCodePrefix } from "#core/content/freeCode";
 import { escapeLike } from "#core/db/escapeLike";
 
 import { ascendingAfter } from "#core/db/keyset";
@@ -89,6 +90,22 @@ export class FeaturesRepository {
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
+  }
+
+  /** Codes of the campaign's features that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: features.code })
+      .from(features)
+      .where(
+        and(
+          isNull(features.deletedAt),
+          eq(features.campaignId, input.campaignId),
+          or(eq(features.code, input.base), ilike(features.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
   }
 
   private selectWithAsset(db: AppDatabase) {

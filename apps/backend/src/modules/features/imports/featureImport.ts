@@ -37,8 +37,7 @@ export function registerFeatureImport(
       example,
       fields: () => FIELDS,
       ids: { targetAssetId: ["FEATURE"], targetFeatureAssetId: ["FEATURE"], featureAssetId: ["FEATURE"], linkedAssetId: RULE_ASSET_TYPES, assetId: RULE_ASSET_TYPES },
-      // Only written into a new campaign, where the export's codes are free.
-      takenCodes: async () => [],
+      takenCodes: (db, campaignId, base) => service.repository.listCampaignCodesLike(db, { campaignId, base }),
       create: useCases.create,
       find: async (db, assetId) => (await service.repository.findByAssetIds(db, [assetId])).get(assetId),
       update: (writer, found, fields) =>

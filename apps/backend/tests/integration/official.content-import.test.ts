@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { ZipFile } from "yazl";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assetMedia, assets, entityChangeEvents, mediaFiles, rulesets, spellLists, spells, tags, users } from "#core/db/schema";
+import { assetMedia, assets, entityChangeEvents, features, mediaFiles, rulesets, spellLists, spells, tags, users } from "#core/db/schema";
 import type { DatasetImportReport } from "#src/modules/import-export/index";
 import { defaultAppModules } from "#src/modules/index";
 import { type ContentImporter, type ContentImportRequest, createContentImportModule } from "#src/modules/official/contentImport";
@@ -72,8 +72,8 @@ describe("importing content from files as an account", () => {
     await pool.end();
   });
 
-  /** A ZIP in the export format: one spell list and these spells, a picture being a colour. */
-  async function dataset(list: Spell[]): Promise<string> {
+  /** A ZIP in the export format: one spell list and these spells, a picture being a colour, and a feature "Alert". */
+  async function dataset(list: Spell[], featureId?: string): Promise<string> {
     const zip = new ZipFile();
     const colours = [...new Set(list.flatMap((spell) => (spell.picture ? [spell.picture] : [])))];
     const media = colours.map((colour) => {
@@ -82,6 +82,7 @@ describe("importing content from files as an account", () => {
       return { colour, id, file: `media/${id}/picture.png` };
     });
     const files = {
+      features: featureId ? [{ id: featureId, asset: { title: "Alert", status: "ACTIVE" }, code: "alert", featureType: "PASSIVE" }] : [],
       "spell-lists": [{ id: "list-wizard", asset: { title: "Wizard", status: "ACTIVE" }, code: "wizard", spellIds: list.map((spell) => spell.id) }],
       spells: list.map((spell) => ({
         id: spell.id,
@@ -227,6 +228,16 @@ describe("importing content from files as an account", () => {
     expect(namesOf(german.created)).toEqual(["Light"]);
     expect((await active()).filter((asset) => asset.title === "Light")).toHaveLength(2);
     expect(await db.$count(mediaFiles)).toBe(1);
+  });
+
+  it("gives a feature whose code is taken in the workbench the next free one", async () => {
+    const reports: DatasetImportReport[] = [];
+    const files = [await dataset([], "srd-en-alert"), await dataset([], "srd-de-alert")];
+
+    await run([], { files, done: (_file, report) => reports.push(report) });
+
+    expect(reports.map((report) => report.failed)).toEqual([[], []]);
+    expect((await db.select({ code: features.code }).from(features)).map((row) => row.code).sort()).toEqual(["alert", "alert-2"]);
   });
 
   it("refuses official places to everybody but administrators, and unknown accounts", async () => {

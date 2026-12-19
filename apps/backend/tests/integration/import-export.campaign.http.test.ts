@@ -6,6 +6,7 @@ import { strToU8, zipSync } from "fflate";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
   assets,
+  backgrounds,
   campaignExports,
   campaignFlags,
   campaignImports,
@@ -417,7 +418,7 @@ describe("a campaign from an export", () => {
   );
 
   it(
-    "brings a magic weapon along with the base chosen for it",
+    "brings a magic weapon along with the base chosen for it, and a background's items to choose from",
     async () => {
       const post = async (path: string, payload: object) => {
         const response = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/${path}`, payload });
@@ -444,6 +445,13 @@ describe("a campaign from an export", () => {
         baseItem: { category: "WEAPON", itemAssetIds: [sword.assetId] },
       });
 
+      await post("backgrounds", {
+        name: "Test Recruit",
+        abilityRule: { mode: "CHOOSE_2024", allowedAbilities: ["str", "dex", "con"] },
+        equipmentOptions: [
+          { code: "a", name: "Gear", optionType: "EQUIPMENT", entries: [{ key: "weapon", choiceFilter: { categories: [], toolCategories: [], itemAssetIds: [sword.assetId] } }] },
+        ],
+      });
       await post("item-instances", { itemDefinitionAssetId: blade.assetId, baseItemAssetId: sword.assetId });
       const checked = await upload(EDITOR, await exportZip());
       const confirmed = await session.injectAs(EDITOR, {
@@ -462,7 +470,14 @@ describe("a campaign from an export", () => {
       const [definition] = await db.select({ baseItem: items.baseItem }).from(items).where(eq(items.assetId, idOf("Test Weapon +1")));
       const instances = await db.select().from(itemInstances).where(eq(itemInstances.campaignId, campaignId));
 
+      const [recruit] = await db
+        .select({ equipmentOptions: backgrounds.equipmentOptions })
+        .from(backgrounds)
+        .innerJoin(assets, eq(assets.id, backgrounds.assetId))
+        .where(and(eq(assets.campaignId, campaignId), eq(assets.title, "Test Recruit")));
+
       expect(definition?.baseItem).toMatchObject({ itemAssetIds: [idOf("Test Longsword")] });
+      expect(recruit?.equipmentOptions).toMatchObject([{ entries: [{ choiceFilter: { itemAssetIds: [idOf("Test Longsword")] } }] }]);
       expect(instances).toContainEqual(expect.objectContaining({ itemAssetId: idOf("Test Weapon +1"), baseItemAssetId: idOf("Test Longsword") }));
     },
     BUILD_MS,

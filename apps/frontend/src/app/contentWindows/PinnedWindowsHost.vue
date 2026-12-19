@@ -19,6 +19,7 @@ import Icon from "@/components/base/Icon.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { DOCK_WIDTH, EDGE_WIDTH, MAX_PINNED, type PinnedWindow as Pinned, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useToast } from "@/core/ui/toast";
 
 import PinnedSheet from "./PinnedSheet.vue";
@@ -177,13 +178,13 @@ function choose(entry: Pinned): void {
     v-else-if="mobile && shown.length"
     to="body"
   >
-    <Transition name="fade">
+    <MotionPresence effect="backdrop">
       <div
         v-if="fanOpen"
         class="fixed inset-0 z-66 bg-navy-950/45"
         @click="fanOpen = false"
       />
-    </Transition>
+    </MotionPresence>
     <div class="fan fixed right-4 z-67">
       <div class="relative size-14">
         <button
@@ -241,7 +242,7 @@ function choose(entry: Pinned): void {
       </div>
     </div>
 
-    <Transition name="slide-up">
+    <MotionPresence effect="sheet">
       <PinnedSheet
         v-if="sheet"
         :key="sheet.key"
@@ -253,7 +254,7 @@ function choose(entry: Pinned): void {
         :name="kinds.nameOf(sheet)"
         @missing="missing(sheet)"
       />
-    </Transition>
+    </MotionPresence>
   </Teleport>
 </template>
 

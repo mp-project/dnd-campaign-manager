@@ -21,6 +21,7 @@ import { usePinnedContent } from "@/core/content/pinnedContent";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { usePageMotion } from "@/core/motion/usePageMotion";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
@@ -35,6 +36,7 @@ const ruleset = useRuleset(() => campaign.value?.rulesetId);
 
 const scroller = ref<HTMLElement>();
 useScrollToTopOnNewPage(scroller);
+usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchment-frame"));
 </script>
 
 <template>

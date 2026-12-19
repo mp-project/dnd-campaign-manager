@@ -9,6 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { closeValueEditor, type ValueField, valueEditor as editor } from "@/core/ui/valueEditor";
 
@@ -151,14 +152,14 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <Transition name="fade">
+    <MotionPresence effect="backdrop">
       <div
         v-if="editor.open && mobile"
         class="fixed inset-0 z-74 bg-navy-950/50"
         aria-hidden="true"
       />
-    </Transition>
-    <Transition :name="mobile ? 'slide-up' : 'fade'">
+    </MotionPresence>
+    <MotionPresence :effect="mobile ? 'sheet' : 'popover'">
       <form
         v-if="editor.open"
         ref="panel"
@@ -370,6 +371,6 @@ onBeforeUnmount(() => {
           </BaseButton>
         </div>
       </form>
-    </Transition>
+    </MotionPresence>
   </Teleport>
 </template>

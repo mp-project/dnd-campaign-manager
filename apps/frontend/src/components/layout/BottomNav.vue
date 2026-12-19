@@ -5,6 +5,7 @@
  * target (overview) as the wing seal.
  */
 import Icon from "@/components/base/Icon.vue";
+import GlideMarker from "@/core/motion/GlideMarker.vue";
 import type { BottomNavTarget } from "@/core/navigation/navigation";
 
 import WingSeal from "./WingSeal.vue";
@@ -19,9 +20,15 @@ const emit = defineEmits<{ panel: [panel: "content" | "more"] }>();
     :aria-label="label"
   >
     <ul
-      class="grid"
+      class="relative grid"
       :style="{ gridTemplateColumns: `repeat(${targets.length}, minmax(0, 1fr))` }"
     >
+      <GlideMarker
+        tag="li"
+        class="bottom-nav-active"
+        selector=".bottom-nav-active:not(.glide-marker)"
+        :active="active"
+      />
       <li
         v-for="(target, index) in targets"
         :key="target.id"

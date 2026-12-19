@@ -14,7 +14,7 @@
  * An editor that isn't a route (the feature editor, opened over whatever is open) passes
  * `closeWith` and `layer="top"`: closing calls it (asking first with unsaved input), and the drawer
  * lies above dialogs and peeks.
- * It slides in when it opens; closing leaves with the route, without a transition. While it is open,
+ * It slides in when it opens and out when it closes, also when it goes with its route (`farewell`). While it is open,
  * the mobile shell hides its top bar and the bottom bar (`shell.editorOpen`), and with little height
  * (keyboard open) the head goes too, so there is room to write.
  */
@@ -30,6 +30,9 @@ import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue"
 import WingSeal from "@/components/layout/WingSeal.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import { useAppI18n } from "@/core/i18n";
+import GlideMarker from "@/core/motion/GlideMarker.vue";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { announceSaved, flowFor } from "@/core/motion/effects";
 import { EDITOR_FIELD_FOCUS, takeRequestedFieldFocus } from "@/core/ui/editorFocus";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useOverlay } from "@/core/ui/overlayStack";
@@ -92,9 +95,11 @@ const body = ref<HTMLElement>();
 const strip = ref<HTMLElement>();
 let returnFocus: HTMLElement | null = null;
 
-watch(active, async () => {
+watch(active, async (section, before) => {
   if (body.value) body.value.scrollTop = 0;
   await nextTick();
+  const at = (id: string | undefined) => props.sections.findIndex((entry) => entry.id === id);
+  if (body.value && before) flowFor("section")?.section(body.value, at(section) > at(before) ? 1 : -1);
   strip.value?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ inline: "center", block: "nearest" });
 });
 
@@ -129,6 +134,24 @@ useOverlay({
   onOutsideClick: () => {
     if (!props.busy) close();
   },
+});
+
+/** When the last save ended; a drawer closing right then closes because of it. */
+let storedAt = 0;
+const STORED_MS = 400;
+const root = ref<HTMLElement>();
+watch(
+  () => props.busy,
+  (busy) => {
+    announceSaved();
+    if (!busy) storedAt = performance.now();
+  },
+);
+onBeforeUnmount(() => {
+  if (props.busy || (storedAt > 0 && performance.now() - storedAt < STORED_MS)) {
+    announceSaved();
+    root.value?.setAttribute("data-motion-saved", "");
+  }
 });
 
 /** A field the navigation asked to focus (`focusFieldState`), until its `FormField` appears. */
@@ -173,26 +196,24 @@ onBeforeUnmount(() => {
     :to="layer === 'top' ? 'body' : '#overlay-host'"
     defer
   >
-    <div
-      class="inset-0 flex justify-end"
-      :class="layer === 'top' ? 'fixed z-70' : 'absolute z-30'"
+    <MotionPresence
+      effect="drawer"
+      appear
+      farewell
     >
-      <Transition
-        name="fade"
-        appear
+      <div
+        ref="root"
+        class="inset-0 flex justify-end"
+        :class="layer === 'top' ? 'fixed z-70' : 'absolute z-30'"
       >
         <div
           class="absolute inset-0 hidden bg-navy-950/55 md:block"
           aria-hidden="true"
           data-overlay-backdrop
         />
-      </Transition>
-      <Transition
-        name="slide-right"
-        appear
-      >
         <ParchmentFrame
           ref="dialog"
+          data-motion="panel"
           tag="section"
           role="dialog"
           aria-modal="true"
@@ -244,8 +265,13 @@ onBeforeUnmount(() => {
               ref="strip"
               role="tablist"
               :aria-label="t('common.editor.sections')"
-              class="no-scrollbar flex gap-1 overflow-x-auto py-1"
+              class="no-scrollbar relative flex gap-1 overflow-x-auto py-1"
             >
+              <GlideMarker
+                class="rounded-control bg-primary"
+                selector="[aria-selected=&quot;true&quot;]"
+                :active="active"
+              />
               <button
                 v-for="section in sections"
                 :key="section.id"
@@ -254,7 +280,7 @@ onBeforeUnmount(() => {
                 :aria-selected="active === section.id"
                 data-track="editor.section"
                 :data-track-detail="section.id"
-                class="min-h-11 shrink-0 rounded-control px-4 whitespace-nowrap"
+                class="section-entry relative min-h-11 shrink-0 rounded-control px-4 whitespace-nowrap"
                 :class="active === section.id ? 'bg-primary text-parchment-card' : 'text-ink'"
                 @click="active = section.id"
               >
@@ -270,14 +296,23 @@ onBeforeUnmount(() => {
               :aria-label="t('common.editor.sections')"
               class="scroll-thin-light hidden w-[220px] shrink-0 flex-col overflow-y-auto border-r border-line py-4 pl-4 md:flex"
             >
-              <ul class="flex flex-col gap-1 pr-3">
+              <ul
+                class="relative flex flex-col gap-1 pr-3"
+                data-motion="sections"
+              >
+                <GlideMarker
+                  tag="li"
+                  class="rounded-control bg-primary shadow-primary"
+                  selector="[aria-current=&quot;step&quot;]"
+                  :active="active"
+                />
                 <li
                   v-for="section in sections"
                   :key="section.id"
                 >
                   <button
                     type="button"
-                    class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-[0.96875rem] leading-tight"
+                    class="section-entry relative flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 py-1 text-left text-[0.96875rem] leading-tight"
                     :class="active === section.id ? 'bg-primary text-parchment-card shadow-primary' : 'text-ink hover:bg-parchment-sunk'"
                     :aria-current="active === section.id ? 'step' : undefined"
                     data-track="editor.section"
@@ -306,6 +341,7 @@ onBeforeUnmount(() => {
 
             <div
               ref="body"
+              data-motion="body"
               class="scroll-thin-light min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
             >
               <div
@@ -348,6 +384,7 @@ onBeforeUnmount(() => {
                 :icon-size="22"
                 class="min-w-0 flex-1 md:flex-none"
                 data-track="editor.save"
+                data-motion="save"
                 :loading="busy"
                 :disabled="!ready"
                 @click="emit('save')"
@@ -357,8 +394,8 @@ onBeforeUnmount(() => {
             </template>
           </footer>
         </ParchmentFrame>
-      </Transition>
-    </div>
+      </div>
+    </MotionPresence>
     <!-- Inside the drawer's teleport, so it is placed after the drawer and lies above it (also on the `top` layer). -->
     <UnsavedChangesDialog :guard="leaveGuard" />
   </Teleport>

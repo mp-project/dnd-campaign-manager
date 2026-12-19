@@ -9,9 +9,12 @@
  * for the letters waiting after signing in) and goes after a few seconds or on a click.
  */
 import { useInfiniteQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
 import { useAppI18n } from "@/core/i18n";
+
+import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { useFlow } from "@/core/motion/effects";
 
 import type { Letter } from "../api";
 import { takeUnannounced } from "../announced";
@@ -42,6 +45,30 @@ const more = computed(() => {
   return rest > 0 ? `+${rest}` : "";
 });
 const newest = computed(() => sorted.value[0] ?? null);
+
+const flow = useFlow(() => "letter");
+const stack = ref<HTMLElement>();
+const single = ref<HTMLElement | { $el: HTMLElement }>();
+const lettersIn = () => [...(stack.value?.querySelectorAll<HTMLElement>("[data-letter]") ?? [])];
+
+watch(
+  () => shown.value.map((letter) => letter.id),
+  (ids, before = []) => {
+    const engine = flow.value;
+    if (!engine) return;
+    const old = lettersIn();
+    const glide = stack.value ? engine.captureList(stack.value, old) : undefined;
+    void nextTick(() => {
+      const now = lettersIn();
+      const fresh = new Set(ids.filter((id) => !before.includes(id)));
+      glide?.(now.filter((element) => !fresh.has(element.dataset.letter!)));
+      engine.dropLetters(now.filter((element) => fresh.has(element.dataset.letter!)));
+      const newestLetter = single.value && "$el" in single.value ? single.value.$el : single.value;
+      if (newestLetter && ids[0] !== before[0]) engine.dropLetters([newestLetter]);
+    });
+  },
+  { immediate: true },
+);
 
 const NOTE_MS = 3000;
 const note = ref<string | null>(null);
@@ -84,6 +111,7 @@ function label(letter: Letter): string {
 <template>
   <div
     v-if="shown.length"
+    ref="stack"
     class="pointer-events-none absolute top-0.5 right-6 z-25 hidden flex-row-reverse items-center gap-1.5 md:flex"
     :aria-label="t('notifications.stack.label')"
     role="group"
@@ -92,7 +120,9 @@ function label(letter: Letter): string {
       v-for="letter in shown"
       :key="letter.id"
       type="button"
-      class="letter-in group pointer-events-auto relative rounded-control px-0.5 transition-transform hover:translate-y-0.5 hover:scale-110 focus-visible:outline-2 focus-visible:outline-primary"
+      :data-letter="letter.id"
+      :class="!flow && 'letter-in'"
+      class="group pointer-events-auto relative rounded-control px-0.5 transition-transform hover:translate-y-0.5 hover:scale-110 focus-visible:outline-2 focus-visible:outline-primary"
       :aria-label="label(letter)"
       @click="open(letter)"
     >
@@ -112,7 +142,7 @@ function label(letter: Letter): string {
     >
       {{ more }}
     </RouterLink>
-    <Transition name="fade">
+    <MotionPresence effect="note">
       <button
         v-if="note"
         type="button"
@@ -122,13 +152,15 @@ function label(letter: Letter): string {
       >
         {{ note }}
       </button>
-    </Transition>
+    </MotionPresence>
   </div>
 
   <RouterLink
     v-if="newest && loaded.length > 1"
+    ref="single"
+    :class="!flow && 'letter-in'"
     :to="{ name: 'inbox' }"
-    class="letter-in pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
+    class="pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
     :aria-label="t('notifications.stack.mobile', loaded.length, { count: loaded.length })"
   >
     <LetterIcon
@@ -139,8 +171,10 @@ function label(letter: Letter): string {
   </RouterLink>
   <button
     v-else-if="newest"
+    ref="single"
+    :class="!flow && 'letter-in'"
     type="button"
-    class="letter-in pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
+    class="pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
     :aria-label="label(newest)"
     @click="store.show(newest)"
   >

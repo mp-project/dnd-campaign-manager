@@ -5,6 +5,7 @@ import { computed } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
+import { vCountMotion } from "@/core/motion/countMotion";
 import { useFormat } from "@/core/i18n/format";
 
 import { unreadLettersQuery } from "../queries";
@@ -28,6 +29,7 @@ const count = computed(() => unread.data.value?.unread ?? 0);
     />
     <span
       v-if="count"
+      v-count-motion="count"
       class="num absolute top-1 right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold text-parchment-card ring-2 ring-navy-900"
     >{{ count > 99 ? "99+" : number(count) }}</span>
   </RouterLink>

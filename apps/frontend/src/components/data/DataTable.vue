@@ -14,11 +14,14 @@
  * - `selectable` instead: a click on the row emits `select` (a preview beside the table shows it),
  *   `selectedId` marks the chosen row; the row's own link or button opens it for the keyboard.
  */
+import { ref } from "vue";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useListMotion } from "@/core/motion/useListMotion";
+import { useSkeletonMotion } from "@/core/motion/useSkeletonMotion";
 import { useSkeletonPhase } from "@/core/ui/skeleton";
 
 export type TableColumn = { key: string; label: string; sortable?: boolean; class?: string; width?: string };
@@ -50,6 +53,11 @@ defineSlots<
 const { t } = useAppI18n();
 const router = useRouter();
 const phase = useSkeletonPhase(() => !!props.loading);
+const placeholders = ref<HTMLElement>();
+const table = ref<HTMLElement>();
+const records = ref<HTMLElement>();
+useSkeletonMotion(phase, placeholders);
+useListMotion({ containers: [table, records], selector: "[data-motion-rows] > *", rows: () => props.rows });
 
 /** A cell without its own slot shows the row's field of the column's key, if there is one. */
 function valueOf(row: Row, key: string): unknown {
@@ -79,6 +87,7 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
 <template>
   <div
     v-if="phase !== 'content'"
+    ref="placeholders"
     :aria-busy="true"
   >
     <span
@@ -146,7 +155,10 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
       </slot>
     </p>
     <template v-else>
-      <div class="scroll-thin-light relative hidden overflow-x-auto rounded-card border border-line bg-parchment-card/70 md:block">
+      <div
+        ref="table"
+        class="scroll-thin-light relative hidden overflow-x-auto rounded-card border border-line bg-parchment-card/70 md:block"
+      >
         <table class="table">
           <caption
             v-if="caption"
@@ -189,7 +201,7 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody data-motion-rows>
             <tr
               v-for="row in rows"
               :key="row.id"
@@ -222,48 +234,56 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
           </tbody>
         </table>
       </div>
-      <ul class="-mx-4 border-t border-line md:hidden">
-        <li
-          v-for="row in rows"
-          :key="row.id"
-          class="border-b border-line px-4 py-3.5"
-          :class="rowTo && 'cursor-pointer active:bg-parchment-sunk'"
-          @click="open(row, $event)"
+      <div
+        ref="records"
+        class="relative -mx-4 md:hidden"
+      >
+        <ul
+          class="border-t border-line"
+          data-motion-rows
         >
-          <slot
-            name="mobile"
-            :row="row"
-          >
-            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-              <template
-                v-for="column in columns"
-                :key="column.key"
-              >
-                <dt class="meta">
-                  {{ column.label }}
-                </dt>
-                <dd>
-                  <slot
-                    :name="`cell-${column.key}`"
-                    :row="row"
-                  >
-                    {{ valueOf(row, column.key) }}
-                  </slot>
-                </dd>
-              </template>
-            </dl>
-          </slot>
-          <div
-            v-if="$slots.actions"
-            class="mt-2 flex justify-end"
+          <li
+            v-for="row in rows"
+            :key="row.id"
+            class="border-b border-line px-4 py-3.5"
+            :class="rowTo && 'cursor-pointer active:bg-parchment-sunk'"
+            @click="open(row, $event)"
           >
             <slot
-              name="actions"
+              name="mobile"
               :row="row"
-            />
-          </div>
-        </li>
-      </ul>
+            >
+              <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                <template
+                  v-for="column in columns"
+                  :key="column.key"
+                >
+                  <dt class="meta">
+                    {{ column.label }}
+                  </dt>
+                  <dd>
+                    <slot
+                      :name="`cell-${column.key}`"
+                      :row="row"
+                    >
+                      {{ valueOf(row, column.key) }}
+                    </slot>
+                  </dd>
+                </template>
+              </dl>
+            </slot>
+            <div
+              v-if="$slots.actions"
+              class="mt-2 flex justify-end"
+            >
+              <slot
+                name="actions"
+                :row="row"
+              />
+            </div>
+          </li>
+        </ul>
+      </div>
     </template>
   </div>
 </template>

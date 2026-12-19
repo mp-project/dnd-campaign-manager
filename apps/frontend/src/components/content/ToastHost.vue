@@ -2,15 +2,17 @@
 /**
  * Shows the toasts of `useToast` (one instance in `App.vue`): bottom centre, on mobile above the
  * bottom bar. A polite live region reads each one out once; hovering or focusing a toast stops its
- * timer, leaving starts it again. The action runs once and closes the toast.
+ * timer, leaving starts it again. The action runs once and closes the toast. With motion a toast
+ * shows the time it has left, can be swiped away, and the others glide when one comes or goes.
  */
-import { onBeforeUnmount } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import CloseButton from "@/components/base/CloseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import { useAppI18n } from "@/core/i18n";
+import { useFlow } from "@/core/motion/effects";
 import { type Toast, type ToastTone, useToast } from "@/core/ui/toast";
 
 const { t } = useAppI18n();
@@ -42,6 +44,51 @@ function act(toast: Toast): void {
   close(toast.id);
   void toast.action?.run();
 }
+const host = ref<HTMLElement>();
+const held = ref<number | null>(null);
+const flow = useFlow(() => "toast");
+const dragging = useFlow(() => "drag");
+const shown = () => [...(host.value?.querySelectorAll<HTMLElement>(".toast") ?? [])];
+const staying = () => shown().filter((element) => !element.hasAttribute("data-motion-leaving"));
+
+watch(
+  () => toasts.value.length,
+  (count, before) => {
+    if (count <= before || !flow.value) return;
+    if (!host.value) return;
+    const glide = flow.value.captureList(host.value, staying());
+    void nextTick(() => glide(staying().slice(0, -1)));
+  },
+);
+
+function onEnter(element: Element, done: () => void): void {
+  if (flow.value) flow.value.enter("toast", element as HTMLElement, {}, done);
+  else done();
+}
+function onLeave(element: Element, done: () => void): void {
+  const engine = flow.value;
+  if (!engine) return done();
+  engine.leave("toast", element as HTMLElement, {}, () => engine.reflow(staying(), done));
+}
+
+function hold(toast: Toast): void {
+  stop(toast.id);
+  held.value = toast.id;
+}
+function release(toast: Toast): void {
+  held.value = null;
+  start(toast);
+}
+function pull(toast: Toast, event: PointerEvent): void {
+  if ((event.target as HTMLElement).closest("button")) return;
+  dragging.value?.drag(event, {
+    panel: event.currentTarget as HTMLElement,
+    axis: "x",
+    toward: "both",
+    onDismiss: () => close(toast.id),
+  });
+}
+
 /** Starts the timer of a toast once it is shown (the directive below calls it on mount). */
 const vTimed = { mounted: (_el: HTMLElement, binding: { value: Toast }) => start(binding.value) };
 
@@ -51,21 +98,24 @@ onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
 <template>
   <Teleport to="body">
     <div
+      ref="host"
       role="status"
       aria-live="polite"
       data-overlay-keep
       class="pointer-events-none fixed inset-x-0 bottom-20 z-80 flex flex-col items-center gap-2 px-4 md:bottom-6"
     >
-      <TransitionGroup name="fade">
+      <TransitionGroup v-bind="flow ? { css: false, onEnter, onLeave } : { name: 'fade' }">
         <div
           v-for="toast in toasts"
           :key="toast.id"
           v-timed="toast"
-          class="toast pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-card bg-navy-900 py-2 pr-2 pl-4 text-parchment shadow-soft"
-          @mouseenter="stop(toast.id)"
-          @mouseleave="start(toast)"
-          @focusin="stop(toast.id)"
-          @focusout="start(toast)"
+          class="toast pointer-events-auto relative flex w-full max-w-md items-center gap-3 rounded-card bg-navy-900 py-2 pr-2 pl-4 text-parchment shadow-soft"
+          :class="dragging && 'touch-pan-y'"
+          @mouseenter="hold(toast)"
+          @mouseleave="release(toast)"
+          @focusin="hold(toast)"
+          @focusout="release(toast)"
+          @pointerdown="pull(toast, $event)"
         >
           <Icon
             :name="TONE_ICON[toast.tone]"
@@ -89,6 +139,12 @@ onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
             class="shrink-0 text-parchment"
             :label="t('common.actions.close')"
             @click="close(toast.id)"
+          />
+          <span
+            v-if="flow && held !== toast.id"
+            class="toast-life"
+            :style="{ animationDuration: `${toast.duration}ms` }"
+            aria-hidden="true"
           />
         </div>
       </TransitionGroup>

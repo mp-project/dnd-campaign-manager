@@ -19,6 +19,7 @@ import { demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { localizedPath, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { vReveal } from "@/core/motion/reveal";
 import { absoluteUrl } from "@/core/seo/site";
 import { usePageMeta } from "@/core/seo/pageMeta";
@@ -364,7 +365,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                       </span>
                     </button>
                   </h3>
-                  <Transition name="fade">
+                  <MotionPresence effect="group">
                     <div
                       v-show="opened.has(item.id)"
                       :id="`${faqQuestionId(item.id)}-answer`"
@@ -413,7 +414,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                         </div>
                       </div>
                     </div>
-                  </Transition>
+                  </MotionPresence>
                 </li>
               </ul>
             </section>

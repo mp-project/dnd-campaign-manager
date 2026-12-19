@@ -10,6 +10,7 @@ import { computed } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 
 import type { PackageKind, PackagePart, PackagePicture } from "../api";
 import { contentFileIcon } from "../model";
@@ -95,7 +96,7 @@ function fanOf(part: PackagePart): { key: string; url: string | null }[] {
       </li>
     </ul>
 
-    <Transition name="fade">
+    <MotionPresence effect="popover">
       <section
         v-if="openPart"
         class="tile-open"
@@ -128,7 +129,7 @@ function fanOf(part: PackagePart): { key: string; url: string | null }[] {
           :label="partLabel(openPart.file, openPart.count)"
         />
       </section>
-    </Transition>
+    </MotionPresence>
   </div>
 </template>
 

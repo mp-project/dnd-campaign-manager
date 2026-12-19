@@ -811,6 +811,109 @@
 .slide-up-leave-to {
   transform: translateY(100%);
 }
+/* The editor drawer: its backdrop fades, its panel slides; the root's own transition only holds the time. */
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: visibility var(--motion-duration-base);
+}
+.drawer-enter-active [data-overlay-backdrop] {
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.drawer-enter-active [data-motion="panel"] {
+  transition: transform var(--motion-duration-base) var(--motion-ease-out);
+}
+.drawer-enter-from [data-overlay-backdrop] {
+  opacity: 0;
+}
+.drawer-enter-from [data-motion="panel"] {
+  transform: translateX(100%);
+}
+
+/* ---------- Pieces of the flow style (`@/core/motion/effects`) ---------- */
+/* The gliding highlight (`GlideMarker`); entries in its container drop their own. */
+.glide-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.nav-marker {
+  background: linear-gradient(90deg, var(--color-primary) 60%, color-mix(in srgb, var(--color-primary) 55%, transparent));
+}
+.nav-marker::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 4px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-gold-light);
+}
+[data-glide] .nav-item.is-active,
+[data-glide] .bottom-nav-active:not(.glide-marker),
+[data-glide] > li > .section-entry[aria-current],
+[data-glide] > .section-entry[aria-selected="true"],
+[data-glide] .menu-item:hover {
+  background: none;
+  box-shadow: none;
+}
+[data-glide] .nav-item.is-active::before,
+[data-glide] .bottom-nav-active:not(.glide-marker)::before {
+  content: none;
+}
+[data-glide] :is(.nav-item, .section-entry) {
+  transition: color var(--motion-duration-base) var(--motion-ease-standard);
+}
+.nav-chevron {
+  transition: transform var(--motion-duration-slow) var(--motion-ease-spring);
+}
+[data-motion-veiled] > * {
+  opacity: var(--motion-veil) !important;
+}
+/* What has just gone, laid over its old place for its last moment. */
+.motion-ghost {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.motion-shimmer {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-gold-light) 26%, transparent);
+  pointer-events: none;
+}
+.motion-shimmer i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold-light) 75%, transparent), transparent);
+}
+.toast-life {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  background: var(--color-gold-light);
+  opacity: 0.8;
+  transform-origin: 0 50%;
+  animation: toast-life linear forwards;
+}
+@keyframes toast-life {
+  to {
+    transform: scaleX(0);
+  }
+}
+/* A button gives a little under the press. */
+:root:not([data-reduced-motion]) .btn:not([disabled]):active {
+  scale: 0.97;
+}
 
 /*
  * Reduced motion, for every transition and animation at once: the system setting, or

@@ -19,6 +19,8 @@ import ShellParts from "@/components/layout/ShellParts.vue";
 import PinnedWindowsHost from "@/app/contentWindows/PinnedWindowsHost.vue";
 import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { usePageMotion } from "@/core/motion/usePageMotion";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
@@ -38,6 +40,7 @@ const activeBottom = computed(() => {
 
 const scroller = ref<HTMLElement>();
 useScrollToTopOnNewPage(scroller);
+usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchment-frame"));
 </script>
 
 <template>
@@ -73,14 +76,16 @@ useScrollToTopOnNewPage(scroller);
           class="pointer-events-none absolute inset-0 z-45 overflow-hidden *:pointer-events-auto"
         />
       </div>
-      <BottomNav
-        v-if="inCampaign && !shell.editorOpen && nav.campaignBottom.value.length > 0"
-        :targets="nav.campaignBottom.value"
-        :active="activeBottom"
-        :label="t('common.shell.campaignNavigation')"
-        seal-first
-        @panel="(panel) => shell.openMobileNav(panel === 'content' ? 'content' : null)"
-      />
+      <MotionPresence effect="bar">
+        <BottomNav
+          v-if="inCampaign && !shell.editorOpen && nav.campaignBottom.value.length > 0"
+          :targets="nav.campaignBottom.value"
+          :active="activeBottom"
+          :label="t('common.shell.campaignNavigation')"
+          seal-first
+          @panel="(panel) => shell.openMobileNav(panel === 'content' ? 'content' : null)"
+        />
+      </MotionPresence>
     </div>
     <MobileNavPanel />
   </div>

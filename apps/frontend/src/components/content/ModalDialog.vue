@@ -11,6 +11,8 @@
 import { computed, nextTick, ref, watch } from "vue";
 
 import CloseButton from "@/components/base/CloseButton.vue";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { useFlow } from "@/core/motion/effects";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { useVisualViewportHeight } from "@/core/ui/visualViewport";
 
@@ -29,6 +31,15 @@ function close(): void {
 }
 
 useOverlay({ element: () => dialog.value, onEscape: close, open: () => open.value });
+
+const dragging = useFlow(() => "drag");
+/** Phones: the sheet can be pulled down at its head. */
+function pull(event: PointerEvent): void {
+  if (!dragging.value || props.fullOnMobile || !dialog.value || window.innerWidth >= 768) return;
+  if ((event.target as HTMLElement).closest("button, a, input")) return;
+  const backdrop = dialog.value.parentElement?.querySelector<HTMLElement>('[data-motion="backdrop"]') ?? null;
+  dragging.value.drag(event, { panel: dialog.value, axis: "y", toward: 1, backdrop, onDismiss: close });
+}
 
 const viewportHeight = useVisualViewportHeight(() => open.value && props.fullOnMobile);
 const dialogStyle = computed(() => ({
@@ -52,25 +63,48 @@ watch(open, async (isOpen) => {
 
 <template>
   <Teleport to="body">
-    <Transition name="fade">
+    <MotionPresence
+      effect="dialog"
+      appear="flow"
+      farewell
+    >
       <div
         v-if="open"
-        class="fixed inset-0 z-70 flex justify-center bg-navy-950/60 p-0 md:items-center md:p-6"
+        class="fixed inset-0 z-70 flex justify-center p-0 md:items-center md:p-6"
         :class="fullOnMobile ? 'items-start' : 'items-end'"
         @click.self="close"
       >
         <div
+          class="pointer-events-none absolute inset-0 bg-navy-950/60"
+          data-motion="backdrop"
+          aria-hidden="true"
+        />
+        <div
           ref="dialog"
+          data-motion="panel"
+          :data-motion-full="fullOnMobile || undefined"
           role="dialog"
           aria-modal="true"
           :aria-label="title"
           :aria-busy="busy || undefined"
           tabindex="-1"
-          class="parchment on-parchment frame-double w-full overflow-y-auto p-5 md:max-h-[92dvh] md:rounded-card md:p-6"
+          class="parchment on-parchment frame-double relative w-full overflow-y-auto p-5 md:max-h-[92dvh] md:rounded-card md:p-6"
           :class="fullOnMobile ? 'h-(--modal-height) md:h-auto' : 'max-h-[92dvh] rounded-t-card'"
           :style="dialogStyle"
         >
-          <div class="mb-4 flex items-start gap-3">
+          <div
+            v-if="dragging && !fullOnMobile"
+            class="-mx-5 -mt-5 flex touch-none justify-center pt-3 pb-2 md:hidden"
+            aria-hidden="true"
+            @pointerdown="pull"
+          >
+            <span class="h-1.5 w-11 rounded-full bg-line-strong/60" />
+          </div>
+          <div
+            class="mb-4 flex items-start gap-3"
+            :class="dragging && !fullOnMobile && 'max-md:touch-none'"
+            @pointerdown="pull"
+          >
             <h2 class="section-title flex-1 text-[1.5rem]!">{{ title }}</h2>
             <!-- Further buttons of the head, before closing (e.g. pinning a peek). -->
             <slot name="actions" />
@@ -89,6 +123,6 @@ watch(open, async (isOpen) => {
           </div>
         </div>
       </div>
-    </Transition>
+    </MotionPresence>
   </Teleport>
 </template>

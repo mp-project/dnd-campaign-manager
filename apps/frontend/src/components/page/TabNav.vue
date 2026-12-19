@@ -16,6 +16,8 @@ import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import { useAppI18n } from "@/core/i18n";
+import GlideMarker from "@/core/motion/GlideMarker.vue";
+import { flowFor } from "@/core/motion/effects";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { type UnsavedMark, useUnsavedMarks } from "@/core/ui/unsavedMarks";
 
@@ -78,6 +80,19 @@ async function revealActive(): Promise<void> {
   else if (tabBox.left < listBox.left) list.scrollLeft -= listBox.left - tabBox.left + margin;
 }
 watch(activeId, () => void revealActive());
+
+const root = ref<HTMLElement>();
+watch(
+  activeId,
+  (id, before) => {
+    const at = (wanted: string | undefined) => props.tabs.findIndex((tab) => tab.id === wanted);
+    if (!root.value || at(id) < 0 || at(before) < 0) return;
+    const panels: Element[] = [];
+    for (let next = root.value.nextElementSibling; next; next = next.nextElementSibling) panels.push(next);
+    flowFor("tab")?.tab(panels, at(id) > at(before) ? 1 : -1);
+  },
+  { flush: "post" },
+);
 onMounted(() => {
   void revealActive();
   // The web font widens the tabs once it has loaded: measure again then.
@@ -149,13 +164,21 @@ function setSign(id: string, element: unknown): void {
 </script>
 
 <template>
-  <div class="mb-5 min-w-0 border-b border-gold/60 md:mb-6">
+  <div
+    ref="root"
+    class="mb-5 min-w-0 border-b border-gold/60 md:mb-6"
+  >
     <div
       ref="strip"
       role="tablist"
       :aria-label="label"
-      class="no-scrollbar -mt-2.5 flex gap-3 overflow-x-auto pt-2.5 pr-2.5 pb-2 [contain:inline-size] md:pb-3"
+      class="no-scrollbar relative -mt-2.5 flex gap-3 overflow-x-auto pt-2.5 pr-2.5 pb-2 [contain:inline-size] md:pb-3"
     >
+      <GlideMarker
+        class="rounded-control bg-primary shadow-primary"
+        selector=".tab.is-active"
+        :active="activeId"
+      />
       <span
         v-for="tab in tabs"
         :key="tab.id"
@@ -266,6 +289,14 @@ function setSign(id: string, element: unknown): void {
   color: var(--color-parchment-card);
   border-color: var(--color-primary);
   box-shadow: var(--shadow-primary);
+}
+[data-glide] .tab {
+  transition: color var(--motion-duration-base) var(--motion-ease-standard);
+}
+[data-glide] .tab.is-active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 /* The sign sits on the tab's top right corner; its 24 px get a 44 px touch area. */
 .tab-sign {

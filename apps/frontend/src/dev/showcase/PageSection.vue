@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
+import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import BackLink from "@/components/page/BackLink.vue";

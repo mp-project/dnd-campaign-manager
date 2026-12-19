@@ -7,18 +7,24 @@
  * is hard to wrap, `<SkeletonSwitch v-if="pending" loading>` with only `#skeleton` works too (without
  * the minimum time).
  */
+import { ref } from "vue";
+
 import { useAppI18n } from "@/core/i18n";
+import { useSkeletonMotion } from "@/core/motion/useSkeletonMotion";
 import { useSkeletonPhase } from "@/core/ui/skeleton";
 
 const props = defineProps<{ loading: boolean; label?: string }>();
 defineSlots<{ default?(): unknown; skeleton(): unknown }>();
 const { t } = useAppI18n();
 const phase = useSkeletonPhase(() => props.loading);
+const area = ref<HTMLElement>();
+useSkeletonMotion(phase, area);
 </script>
 
 <template>
   <div
     v-if="phase !== 'content'"
+    ref="area"
     :aria-busy="true"
   >
     <span

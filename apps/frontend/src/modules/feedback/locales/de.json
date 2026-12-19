@@ -1,0 +1,43 @@
+{
+  "button": "Fehler melden oder Feedback geben",
+  "title": "Schreib uns",
+  "kind": "Worum geht es?",
+  "kinds": {
+    "BUG": {
+      "label": "Fehler melden",
+      "question": "Was ist passiert?",
+      "hint": "Was wolltest du tun, und was ist stattdessen passiert?"
+    },
+    "FEEDBACK": {
+      "label": "Feedback",
+      "question": "Was möchtest du uns sagen?",
+      "hint": "Was gefällt dir, was fehlt dir, was könnte besser sein?"
+    },
+    "SUPPORT": {
+      "label": "Hilfe",
+      "question": "Wobei brauchst du Hilfe?",
+      "hint": "Wir antworten dir mit einem Brief in deinem Postfach."
+    }
+  },
+  "message": {
+    "tooShort": "Schreib bitte mindestens {min} Zeichen.",
+    "tooLong": "Höchstens {max} Zeichen."
+  },
+  "screenshot": {
+    "label": "Bildschirmfoto mitschicken",
+    "description": "Ein Bild dieser Seite. Einzelne Bilder oder Effekte können darauf fehlen.",
+    "alt": "Bildschirmfoto der Seite, so wie es gesendet wird",
+    "redactHint": "Ziehe über eine Stelle, um sie zu schwärzen.",
+    "undo": "Letzte Schwärzung zurücknehmen",
+    "failed": "Das Bildschirmfoto hat nicht geklappt. Du kannst die Meldung ohne Bild senden."
+  },
+  "log": {
+    "label": "Technisches Protokoll mitschicken",
+    "description": "Die letzten Meldungen der Browserkonsole. Sie helfen uns, den Fehler zu finden.",
+    "show": "Protokoll ansehen (kein Eintrag) | Protokoll ansehen ({count} Eintrag) | Protokoll ansehen ({count} Einträge)"
+  },
+  "privacy": "Mit der Meldung senden wir auch die Adresse der Seite, deinen Browser und die App-Version. Nur das Questaria-Team kann sie lesen. Bild und Protokoll löschen wir nach 90 Tagen, die Meldung nach einem Jahr.",
+  "send": "Absenden",
+  "sent": "Danke! Deine Meldung ist angekommen.",
+  "sentWithoutPicture": "Deine Meldung ist angekommen, aber das Bildschirmfoto ließ sich nicht senden."
+}

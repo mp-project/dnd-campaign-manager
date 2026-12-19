@@ -31,6 +31,7 @@ const sections: LegalSection[] = [
   { id: "account", title: "legal.privacy.account.title", body: "legal.privacy.account.body" },
   { id: "oauth", title: "legal.privacy.oauth.title", body: "legal.privacy.oauth.body" },
   { id: "push", title: "legal.privacy.push.title", body: "legal.privacy.push.body" },
+  { id: "feedback", title: "legal.privacy.feedback.title", body: "legal.privacy.feedback.body" },
   { id: "googleTagManager", title: "legal.privacy.googleTagManager.title", body: "legal.privacy.googleTagManager.body", chapter: "legal.privacy.chapters.analytics" },
   { id: "googleAnalytics", title: "legal.privacy.googleAnalytics.title", body: "legal.privacy.googleAnalytics.body" },
   { id: "faro", title: "legal.privacy.faro.title", body: "legal.privacy.faro.body" },

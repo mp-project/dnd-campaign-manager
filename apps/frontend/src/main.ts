@@ -24,6 +24,7 @@ import { forgetRecentMentions } from "./core/content/recentMentions";
 import { startConsent } from "./core/consent/consent";
 import { createAppI18n, devLocaleOverride, initialLocale, setLocale } from "./core/i18n";
 import { createAppQueryClient } from "./core/api/queryClient";
+import { forgetRecentLog, installRecentLog, noteRecent } from "./core/log/recentLog";
 import { installErrorHandlers } from "./core/log/errorHandlers";
 import { installMotion } from "./core/motion/effects";
 import { installReducedMotion } from "./core/motion/reducedMotion";
@@ -40,11 +41,14 @@ import { installPostHog } from "./core/telemetry/posthog";
 import { installSentry } from "./core/telemetry/sentry";
 import { forgetSupportEdits } from "./core/campaign/supportEdit";
 
+installRecentLog();
+
 const app = createApp(App);
 const queryClient = createAppQueryClient();
 const i18n = createAppI18n();
 
 installErrorHandlers(app, router);
+router.afterEach((to) => noteRecent("info", "Seite", to.matched.at(-1)?.path ?? to.path));
 installSentry(queryClient);
 installReducedMotion();
 onSessionExpired(() => handleSessionExpired(router, queryClient));
@@ -60,6 +64,7 @@ onClerkSessionChange((sessionId) => {
     handleSessionExpired(router, queryClient);
   }
   forgetRecentMentions();
+  forgetRecentLog();
 });
 
 installGuards(router, queryClient);

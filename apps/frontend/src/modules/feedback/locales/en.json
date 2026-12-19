@@ -1,0 +1,43 @@
+{
+  "button": "Report a problem or give feedback",
+  "title": "Write to us",
+  "kind": "What is it about?",
+  "kinds": {
+    "BUG": {
+      "label": "Report a bug",
+      "question": "What happened?",
+      "hint": "What did you want to do, and what happened instead?"
+    },
+    "FEEDBACK": {
+      "label": "Feedback",
+      "question": "What would you like to tell us?",
+      "hint": "What do you like, what is missing, what could be better?"
+    },
+    "SUPPORT": {
+      "label": "Help",
+      "question": "What do you need help with?",
+      "hint": "We answer with a letter in your inbox."
+    }
+  },
+  "message": {
+    "tooShort": "Please write at least {min} characters.",
+    "tooLong": "At most {max} characters."
+  },
+  "screenshot": {
+    "label": "Send a screenshot",
+    "description": "A picture of this page. Some pictures or effects may be missing from it.",
+    "alt": "Screenshot of the page as it will be sent",
+    "redactHint": "Drag over an area to black it out.",
+    "undo": "Undo the last blackout",
+    "failed": "The screenshot didn't work. You can send the report without a picture."
+  },
+  "log": {
+    "label": "Send the technical log",
+    "description": "The latest messages of the browser console. They help us find the problem.",
+    "show": "View log (no entries) | View log ({count} entry) | View log ({count} entries)"
+  },
+  "privacy": "With the report we also send the page's address, your browser and the app version. Only the Questaria team can read it. We delete picture and log after 90 days, the report after a year.",
+  "send": "Send",
+  "sent": "Thank you! Your report has arrived.",
+  "sentWithoutPicture": "Your report has arrived, but the screenshot could not be sent."
+}

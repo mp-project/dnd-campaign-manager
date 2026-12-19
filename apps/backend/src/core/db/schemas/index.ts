@@ -278,3 +278,8 @@ export {
   marketplaceReports,
   marketplaceVersionStatusEnum,
 } from "../../../modules/marketplace/domain/entities/MarketplaceTables.js";
+export {
+  feedbackKindEnum,
+  feedbackReports,
+  feedbackStatusEnum,
+} from "../../../modules/feedback/domain/entities/FeedbackReportsTable.js";

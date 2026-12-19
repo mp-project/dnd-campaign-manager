@@ -21,6 +21,7 @@ export type MessageSchema = {
   "factions": typeof import("../../../modules/factions/locales/de.json");
   "feats": typeof import("../../../modules/feats/locales/de.json");
   "features": typeof import("../../../modules/features/locales/de.json");
+  "feedback": typeof import("../../../modules/feedback/locales/de.json");
   "glossary": typeof import("../../../locales/de/glossary.json");
   "history": typeof import("../../../modules/history/locales/de.json");
   "import-export": typeof import("../../../modules/import-export/locales/de.json");

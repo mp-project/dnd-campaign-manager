@@ -57,6 +57,15 @@ archiviert, gelöscht) liest sie aus `notifications`. Einen ungelesenen Brief ni
 einmalige Anmeldelinks erzeugt `identityPort.createSignInToken` (Clerk-Anmeldetoken), die Anmeldeseite der App
 nimmt sie als `/login?__clerk_ticket=…` an.
 
+## Meldungen aus der App
+
+`feedback_reports` (Modul `feedback`) hält Fehlermeldungen, Feedback und Hilfeanfragen angemeldeter Konten. Diese
+App legt sie an (dazu das Bildschirmfoto im Speicher unter `feedback/…`) und räumt sie auf: Bild und Protokoll nach
+90 Tagen, die Meldung nach einem Jahr. Danach schreibt nur die Admin-Website, direkt und in einer Transaktion mit
+`notifyAdminChange({ resource: "feedback", reportId })`: `status`, mit `DONE` auch `resolved_at` und `resolved_by`.
+Antworten sind Team-Nachrichten (oben). Eine neue Meldung kündigt derselbe Kanal an, dazu eine kurze Mail ohne
+Bild und Protokoll an `CONTACT_EMAIL_TO`.
+
 ## Konten und Abos
 
 Der Kern baut alle Module, also laufen auch ihre In-Prozess-Handler im Prozess der Admin-Website: Eine Aktion

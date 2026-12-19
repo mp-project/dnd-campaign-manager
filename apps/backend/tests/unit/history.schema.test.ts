@@ -44,6 +44,7 @@ const UNTRACKED_TABLES: Record<string, string> = {
   content_installs: "Which packages a campaign took over and in which version; bookkeeping of imports and updates",
   marketplace_packages: "Marketplace listings; the versions are the record, decisions are logged",
   marketplace_package_versions: "Frozen package versions and their reviews; logged, never undone",
+  feedback_reports: "Reports to the team; written once, then worked on only in the admin website",
   marketplace_reports: "Reports for the reviewers; written once, then marked as looked at",
   marketplace_adoptions: "Who adopted a package, for its counter; written once",
   session_responses: "Each participant's own answer, no content; a reset or leaving the session deletes it",

@@ -5,6 +5,7 @@ import { networkError, toApiError } from "@/core/api/errors";
 import { sessionToken } from "@/core/auth/clerk";
 import { chosenContentLanguage } from "@/core/content/languageChoice";
 import { supportEditHeaders } from "@/core/campaign/supportEdit";
+import { noteRecent } from "@/core/log/recentLog";
 import { trackApiAction } from "@/core/telemetry/analytics";
 import type { operations, paths } from "@/core/api/generated/schema";
 
@@ -84,10 +85,13 @@ export function createApiClient(options: {
         .clone()
         .json()
         .catch(() => null);
-      trackApiAction(request.method, schemaPath, toApiError(response, body).code);
+      const error = toApiError(response, body);
+      trackApiAction(request.method, schemaPath, error.code);
+      noteRecent(response.status >= 500 ? "error" : "warn", request.method, schemaPath, response.status, error.code, error.requestId ?? "");
     },
     onError({ request, schemaPath }) {
       trackApiAction(request.method, schemaPath, "NETWORK_ERROR");
+      noteRecent("error", request.method, schemaPath, "NETWORK_ERROR");
     },
   });
   return client;

@@ -26,6 +26,11 @@ export type AdminChange =
       accountIds: string[];
       /** Campaigns an administrator changed through the support view (their leaders' activity). */
       campaignIds: string[];
+    }
+  | {
+      /** A report of an account to the team came in or got its screenshot, or the team worked on it. */
+      resource: "feedback";
+      reportId: string;
     };
 
 const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
@@ -50,12 +55,15 @@ export async function notifyAccountActivity(
 function parseAdminChange(payload: string | undefined): AdminChange | null {
   if (!payload) return null;
   try {
-    const value = JSON.parse(payload) as { resource?: unknown; packageId?: unknown; accountIds?: unknown; campaignIds?: unknown };
+    const value = JSON.parse(payload) as { resource?: unknown; packageId?: unknown; accountIds?: unknown; campaignIds?: unknown; reportId?: unknown };
     if (value.resource === "marketplace") {
       return { resource: "marketplace", packageId: typeof value.packageId === "string" ? value.packageId : null };
     }
     if (value.resource === "account") {
       return { resource: "account", accountIds: ids(value.accountIds), campaignIds: ids(value.campaignIds) };
+    }
+    if (value.resource === "feedback" && typeof value.reportId === "string") {
+      return { resource: "feedback", reportId: value.reportId };
     }
     return null;
   } catch (error) {

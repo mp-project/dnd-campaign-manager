@@ -182,6 +182,10 @@
       radial-gradient(ellipse at 80% 90%, var(--parchment-shade), transparent 55%),
       var(--parchment-noise);
   }
+  /* The copy of the page a report's picture is drawn from: html2canvas greys gradients to transparent. */
+  [data-picture] .parchment {
+    background-image: none;
+  }
 
   /* Fine golden double frame (work surface, editor) */
   .frame-double {

@@ -9,6 +9,7 @@ import { campaignSettingsModule } from "@/modules/campaign-settings";
 import { charactersModule } from "@/modules/characters";
 import { campaignsModule } from "@/modules/campaigns";
 import { contactModule } from "@/modules/contact";
+import { feedbackModule } from "@/modules/feedback";
 import { audioModule } from "@/modules/audio";
 import { campaignStateModule } from "@/modules/campaign-state";
 import { contentSharesModule } from "@/modules/content-shares";
@@ -42,7 +43,7 @@ import { spellsModule } from "@/modules/spells";
 import { usersModule } from "@/modules/users";
 
 /** Every frontend module of the app; router and navigation are built from this list. */
-export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, contentSharesModule, notesModule, locationsModule, npcsModule, factionsModule, monstersModule, storylinesModule, campaignStateModule, audioModule, questsModule, encountersModule, reputationModule, charactersModule, sessionsModule, chronicleModule, rulesetModule, itemsModule, spellsModule, classesModule, speciesModule, backgroundsModule, featsModule, featuresModule, usersModule, subscriptionsModule, notificationsModule, importExportModule, marketplaceModule, officialModule, searchModule];
+export const frontendModules: readonly FrontendModule[] = [landingModule, authModule, legalModule, contactModule, campaignsModule, campaignMembershipsModule, campaignInvitationsModule, campaignSettingsModule, assetLinksModule, contentSharesModule, notesModule, locationsModule, npcsModule, factionsModule, monstersModule, storylinesModule, campaignStateModule, audioModule, questsModule, encountersModule, reputationModule, charactersModule, sessionsModule, chronicleModule, rulesetModule, itemsModule, spellsModule, classesModule, speciesModule, backgroundsModule, featsModule, featuresModule, usersModule, subscriptionsModule, feedbackModule, notificationsModule, importExportModule, marketplaceModule, officialModule, searchModule];
 
 export function navItemsOf(modules: readonly FrontendModule[]): NavItem[] {
   return modules.flatMap((module) => module.nav ?? []);

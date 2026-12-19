@@ -197,6 +197,16 @@ const campaign = {
   }),
 };
 
+/** A report of an account to the team (bug, feedback, help); `log`: the browser's log came along. */
+const feedback = {
+  submitted: defineLogEvent({
+    type: "feedback.submitted",
+    category: "change",
+    subject: "feedback",
+    schema: z.object({ id, kind: z.string(), log: z.boolean() }),
+  }),
+};
+
 const campaignInvitation = {
   created: defineLogEvent({
     type: "campaignInvitation.created",
@@ -609,6 +619,7 @@ export const LOG_EVENTS = {
   contentShare,
   contentUpdate,
   error,
+  feedback,
   job,
   letter,
   marketplace,

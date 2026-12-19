@@ -27,6 +27,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
 import type { StorylineSection } from "../api";
 import type { ConditionNames } from "../conditions";
@@ -192,67 +193,74 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
         v-else
         class="grid gap-6"
       >
-        <div class="grid gap-3">
-          <p class="eyebrow flex items-center gap-1.5 text-gold">
-            <Icon
-              name="nav-storylines"
-              :size="16"
-            />
-            {{ t("storylines.dialog.sceneTitle") }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <Badge
-              :tone="sectionLookOf(section).tone"
-              :icon="sectionLookOf(section).icon"
-            >
-              {{ kindLabel }}
-            </Badge>
-            <StatusBadge
-              v-if="section.status !== 'ACTIVE'"
-              :status="section.status"
-            />
-          </div>
-          <dl class="grid gap-x-6 gap-y-1 @md:grid-cols-[auto_1fr]">
-            <dt class="text-[0.875rem] text-ink-2">
-              {{ t("storylines.dialog.storyline") }}
-            </dt>
-            <dd class="mb-1 @md:mb-0">
-              <ReferenceName
-                :name="section.storyline.name"
-                :open="openerOf(section.storyline.assetId, 'STORYLINE')"
+        <div class="flex flex-col gap-4 @md:flex-row @md:items-start">
+          <AssetPicture
+            :campaign-id="campaignId"
+            :asset-id="section.assetId"
+            large
+          />
+          <div class="min-w-0 flex-1 grid gap-3">
+            <p class="eyebrow flex items-center gap-1.5 text-gold">
+              <Icon
+                name="nav-storylines"
+                :size="16"
               />
-            </dd>
-            <template v-if="act">
+              {{ t("storylines.dialog.sceneTitle") }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <Badge
+                :tone="sectionLookOf(section).tone"
+                :icon="sectionLookOf(section).icon"
+              >
+                {{ kindLabel }}
+              </Badge>
+              <StatusBadge
+                v-if="section.status !== 'ACTIVE'"
+                :status="section.status"
+              />
+            </div>
+            <dl class="grid gap-x-6 gap-y-1 @md:grid-cols-[auto_1fr]">
               <dt class="text-[0.875rem] text-ink-2">
-                {{ t("storylines.dialog.act") }}
-              </dt>
-              <dd class="mb-1 @md:mb-0">
-                {{ act.title }}
-              </dd>
-            </template>
-            <template v-if="place">
-              <dt class="text-[0.875rem] text-ink-2">
-                {{ t("storylines.dialog.location") }}
-              </dt>
-              <dd class="mb-1 @md:mb-0">
-                <ReferenceName
-                  :name="place.name"
-                  :open="openRef(place.assetId)"
-                />
-              </dd>
-            </template>
-            <template v-if="next">
-              <dt class="text-[0.875rem] text-ink-2">
-                {{ t("storylines.dialog.nextStoryline") }}
+                {{ t("storylines.dialog.storyline") }}
               </dt>
               <dd class="mb-1 @md:mb-0">
                 <ReferenceName
-                  :name="next.name"
-                  :open="openRef(next.assetId)"
+                  :name="section.storyline.name"
+                  :open="openerOf(section.storyline.assetId, 'STORYLINE')"
                 />
               </dd>
-            </template>
-          </dl>
+              <template v-if="act">
+                <dt class="text-[0.875rem] text-ink-2">
+                  {{ t("storylines.dialog.act") }}
+                </dt>
+                <dd class="mb-1 @md:mb-0">
+                  {{ act.title }}
+                </dd>
+              </template>
+              <template v-if="place">
+                <dt class="text-[0.875rem] text-ink-2">
+                  {{ t("storylines.dialog.location") }}
+                </dt>
+                <dd class="mb-1 @md:mb-0">
+                  <ReferenceName
+                    :name="place.name"
+                    :open="openRef(place.assetId)"
+                  />
+                </dd>
+              </template>
+              <template v-if="next">
+                <dt class="text-[0.875rem] text-ink-2">
+                  {{ t("storylines.dialog.nextStoryline") }}
+                </dt>
+                <dd class="mb-1 @md:mb-0">
+                  <ReferenceName
+                    :name="next.name"
+                    :open="openRef(next.assetId)"
+                  />
+                </dd>
+              </template>
+            </dl>
+          </div>
         </div>
         <ContentMusic
           :campaign-id="campaignId"

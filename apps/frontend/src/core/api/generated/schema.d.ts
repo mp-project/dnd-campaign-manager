@@ -22429,6 +22429,11 @@ export interface operations {
                                     altText?: string;
                                 };
                             };
+                            crop: {
+                                x: number;
+                                y: number;
+                                width: number;
+                            } | null;
                             /** @enum {string} */
                             visibility: "GM_ONLY" | "WITH_ASSET";
                             isPrimary: boolean;
@@ -22460,6 +22465,11 @@ export interface operations {
                             title: string | null;
                             caption: string | null;
                             altText: string | null;
+                            crop: {
+                                x: number;
+                                y: number;
+                                width: number;
+                            } | null;
                             isPrimary: boolean;
                             displayOrder: number;
                             /** @enum {string} */
@@ -22557,6 +22567,12 @@ export interface operations {
                             altText?: string;
                         };
                     };
+                    /** @default null */
+                    crop?: {
+                        x: number;
+                        y: number;
+                        width: number;
+                    } | null;
                     /**
                      * @default GM_ONLY
                      * @enum {string}
@@ -22610,6 +22626,11 @@ export interface operations {
                                 altText?: string;
                             };
                         };
+                        crop: {
+                            x: number;
+                            y: number;
+                            width: number;
+                        } | null;
                         /** @enum {string} */
                         visibility: "GM_ONLY" | "WITH_ASSET";
                         isPrimary: boolean;
@@ -22765,6 +22786,11 @@ export interface operations {
                             /** Format: uuid */
                             mediaId: string;
                             altText: string | null;
+                            crop: {
+                                x: number;
+                                y: number;
+                                width: number;
+                            } | null;
                         }[];
                     };
                 };
@@ -22933,6 +22959,11 @@ export interface operations {
                             altText?: string;
                         };
                     };
+                    crop?: {
+                        x: number;
+                        y: number;
+                        width: number;
+                    } | null;
                     /** @enum {string} */
                     visibility?: "GM_ONLY" | "WITH_ASSET";
                     isPrimary?: boolean;
@@ -22982,6 +23013,11 @@ export interface operations {
                                 altText?: string;
                             };
                         };
+                        crop: {
+                            x: number;
+                            y: number;
+                            width: number;
+                        } | null;
                         /** @enum {string} */
                         visibility: "GM_ONLY" | "WITH_ASSET";
                         isPrimary: boolean;

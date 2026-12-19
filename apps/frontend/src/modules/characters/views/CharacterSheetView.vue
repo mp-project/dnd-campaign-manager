@@ -185,7 +185,7 @@ function editName(anchor: HTMLElement): void {
         <button
           v-if="editable"
           type="button"
-          class="shrink-0 cursor-pointer rounded-full hover:ring-2 hover:ring-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          class="shrink-0 cursor-pointer rounded-control hover:ring-2 hover:ring-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           :aria-label="t('characters.portrait.change')"
           :title="t('characters.portrait.change')"
           @click="portraitOpen = true"

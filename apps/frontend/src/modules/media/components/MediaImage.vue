@@ -5,6 +5,7 @@
  * shows that. It fills the box its class gives it: a calm placeholder while loading, an hourglass
  * while the file is still being checked or its smaller copies made (the link is a 404 then; the
  * realtime message `media` reloads it once ready), an image symbol when the file can't be shown.
+ * With `crop` it shows only that part, for which its box has to be square.
  * An image that fails to load gets one more try. Full views that know the file's state (`status`)
  * ask for no link while it is being scanned and show a blocked file as such.
  */
@@ -15,7 +16,8 @@ import Icon from "@/components/base/Icon.vue";
 import { isApiError } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
 
-import type { MediaVariant } from "../api";
+import type { MediaVariant, PictureCrop } from "../api";
+import { cropStyle } from "../crop";
 import { type MediaFileStatus, scanStateOf } from "../fileScan";
 import { mediaLinkQuery } from "../queries";
 
@@ -26,12 +28,14 @@ const props = withDefaults(
     /** Required; "" marks a purely decorative image. */
     alt: string;
     variant?: MediaVariant;
-    /** `contain` for cut-out pictures (items), `cover` fills the box. */
+    /** `contain` shows the whole picture, `cover` fills the box. */
     fit?: "cover" | "contain";
     /** The file's state where the answer names it (editors); without it the link decides. */
     status?: MediaFileStatus | undefined;
+    /** The part to show; null or missing: as `fit` says. */
+    crop?: PictureCrop | null | undefined;
   }>(),
-  { variant: undefined, fit: "cover", status: undefined },
+  { variant: undefined, fit: "cover", status: undefined, crop: undefined },
 );
 
 const emit = defineEmits<{
@@ -40,9 +44,11 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useAppI18n();
+/** A small part of a thumbnail would be blurred. */
+const variant = computed(() => (props.variant === "thumbnail" && props.crop && props.crop.width < 0.5 ? "display" : props.variant));
 const scan = computed(() => scanStateOf(props.status));
 const link = useQuery(
-  computed(() => ({ ...mediaLinkQuery(props.campaignId, props.mediaId, props.variant), enabled: scan.value === null })),
+  computed(() => ({ ...mediaLinkQuery(props.campaignId, props.mediaId, variant.value), enabled: scan.value === null })),
 );
 const url = computed(() => (scan.value === null ? (link.data.value?.url ?? null) : null));
 /** No content yet: a file being scanned, or a picture whose copies for players aren't made yet. */
@@ -56,7 +62,7 @@ const broken = ref(false);
 const attempt = ref(0);
 
 watch(
-  () => [props.campaignId, props.mediaId, props.variant],
+  () => [props.campaignId, props.mediaId, variant.value],
   () => {
     retried.value = false;
     broken.value = false;
@@ -101,8 +107,8 @@ async function onLoadError() {
       :key="attempt"
       :src="url"
       :alt="alt"
-      class="size-full"
-      :class="fit === 'contain' ? 'object-contain p-1' : 'object-cover'"
+      :class="crop ? 'h-auto max-w-none origin-top-left' : ['size-full', fit === 'contain' ? 'object-contain' : 'object-cover']"
+      :style="crop ? cropStyle(crop) : undefined"
       loading="lazy"
       decoding="async"
       @load="onLoad"

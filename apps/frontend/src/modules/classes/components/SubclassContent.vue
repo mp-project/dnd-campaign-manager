@@ -9,7 +9,6 @@ import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
-import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -25,7 +24,7 @@ import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { useClassFormat } from "../format";
@@ -138,23 +137,17 @@ const choices = computed(() =>
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[7rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-28 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-klassen"
-              :size="48"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-klassen"
+            :icon-size="48"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-28 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <p class="meta">
               {{ t("classes.subclasses.of", { name: nameOf(item.classAssetId), level: number(item.selectionLevel) }) }}

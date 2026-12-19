@@ -23,8 +23,9 @@ import { useAppI18n } from "@/core/i18n";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { StorylineSectionSummary } from "../api";
-import { actGroupsOf, sectionLookOf, sideNoteKeys, STATE_LOOK, STRUCTURE_LOOK, waysOutOf } from "../model";
+import { actGroupsOf, sectionLookOf, sideNoteKeys, waysOutOf } from "../model";
 import { storylineQuery } from "../queries";
+import StorylineBadges from "./StorylineBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -92,18 +93,7 @@ const openerOf = (assetId: string, assetType: string) => {
             {{ t("storylines.dialog.title") }}
           </p>
           <div class="flex flex-wrap gap-2">
-            <Badge
-              :tone="STRUCTURE_LOOK[storyline.structure].tone"
-              :icon="STRUCTURE_LOOK[storyline.structure].icon"
-            >
-              {{ t(`storylines.structures.${storyline.structure}`) }}
-            </Badge>
-            <Badge
-              :tone="STATE_LOOK[storyline.state].tone"
-              :icon="STATE_LOOK[storyline.state].icon"
-            >
-              {{ t(`storylines.states.${storyline.state}`) }}
-            </Badge>
+            <StorylineBadges :entry="storyline" />
             <StatusBadge
               v-if="storyline.status !== 'ACTIVE'"
               :status="storyline.status"

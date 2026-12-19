@@ -33,7 +33,9 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import MonsterBadges from "../components/MonsterBadges.vue";
 import type { FullMonster } from "../api";
 import MonsterFields from "../components/MonsterFields.vue";
 import MonsterLootField from "../components/MonsterLootField.vue";
@@ -128,6 +130,7 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
     :view-to="overview"
     :sections="sections"
     :status="monster?.status"
+    :summary="monster?.summary"
     icon="nav-monster"
     :save-label="t('monsters.editor.save')"
     :close-to="back"
@@ -136,6 +139,22 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="monster && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="monster.assetId"
+        icon="nav-monster"
+      />
+    </template>
+    <template
+      v-if="monster"
+      #facts
+    >
+      <MonsterBadges :entry="monster" />
+    </template>
     <template
       v-if="monster"
       #actions

@@ -15,7 +15,6 @@ import { useRoute, useRouter } from "vue-router";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
-import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
@@ -37,7 +36,7 @@ import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -299,23 +298,14 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            icon="nav-klassen"
+            :icon-size="24"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-klassen"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
               :to="entryRoute(row)"
@@ -389,23 +379,14 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            icon="nav-klassen"
+            :icon-size="28"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-klassen"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
               :to="entryRoute(row)"

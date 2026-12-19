@@ -22,14 +22,15 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { metresOfFeet, useDistance } from "@/modules/campaign-settings/distance";
 
 import { useItemFormat } from "../format";
-import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORY_LOOK, ITEM_RARITY_TONE } from "../model";
+import { ITEM_CATEGORY_LOOK } from "../model";
 import { itemQuery } from "../queries";
 import ItemWorkings from "./ItemWorkings.vue";
+import ItemBadges from "./ItemBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -204,23 +205,17 @@ const facts = computed<Row[]>(() => {
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[13rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-48 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              :name="ITEM_CATEGORY_LOOK[item.category].icon"
-              :size="56"
-              class="text-gold"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            :icon="ITEM_CATEGORY_LOOK[item.category].icon"
+            :icon-size="56"
+            icon-class="text-gold"
+            class="mx-auto aspect-square w-48 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <p class="eyebrow flex items-center gap-1.5 text-gold">
               <Icon
@@ -233,25 +228,7 @@ const facts = computed<Row[]>(() => {
               v-if="item.rarity || item.attunementMode !== 'NONE' || item.isMagical || (item.view === 'FULL' && item.status !== 'ACTIVE')"
               class="flex flex-wrap gap-2"
             >
-              <Badge
-                v-if="item.rarity"
-                :tone="ITEM_RARITY_TONE[item.rarity]"
-              >
-                {{ t(`items.rarities.${item.rarity}`) }}
-              </Badge>
-              <Badge
-                v-if="item.attunementMode === ATTUNEMENT_REQUIRED"
-                tone="outline"
-                icon="ui-sparkle"
-              >
-                {{ t(ATTUNEMENT_LABEL) }}
-              </Badge>
-              <Badge
-                v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"
-                tone="violet"
-              >
-                {{ t("items.dialog.magical") }}
-              </Badge>
+              <ItemBadges :entry="item" />
               <StatusBadge
                 v-if="item.view === 'FULL' && item.status !== 'ACTIVE'"
                 :status="item.status"

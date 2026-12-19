@@ -1353,12 +1353,12 @@ describe("media", () => {
       expect(forGm.json().data).toHaveLength(2);
       expect(forGm.json().data).toEqual(
         expect.arrayContaining([
-          { assetId: ID.shared, mediaId: gmOnly.id, altText: null },
-          { assetId: ID.hidden, mediaId: onHidden.id, altText: "Versteckt" },
+          { assetId: ID.shared, mediaId: gmOnly.id, crop: null, altText: null },
+          { assetId: ID.hidden, mediaId: onHidden.id, crop: null, altText: "Versteckt" },
         ]),
       );
       expect((await covers(PLAYER)).json().data).toEqual([
-        { assetId: ID.shared, mediaId: forPlayers.id, altText: "Ein Schwert" },
+        { assetId: ID.shared, mediaId: forPlayers.id, crop: null, altText: "Ein Schwert" },
       ]);
       expect((await covers(PLAYER, [])).statusCode).toBe(400);
     });
@@ -1555,6 +1555,36 @@ describe("media", () => {
       expect(await ordered()).toEqual([b.id, a.id]);
       expect((await patch(ID.shared, late.id, { displayOrder: 0, expectedVersion: 1 })).statusCode).toBe(200);
       expect(await ordered()).toEqual([a.id, b.id]);
+    });
+
+    it("keeps the part of a picture to show, in the covers too, and refuses one outside of it", async () => {
+      const image = await uploadOk(png());
+      const assignment = await attachOk(ID.shared, {
+        mediaId: image.id,
+        role: "COVER",
+        isPrimary: true,
+        visibility: "WITH_ASSET",
+        altText: "Hafen",
+      });
+      const crop = { x: 0.25, y: 0.1, width: 0.5 };
+      const covers = async (who: TestActor) =>
+        (
+          (
+            await session.injectAs(who, {
+              method: "POST",
+              url: `/api/v1/campaigns/${ID.campaign}/assets/covers`,
+              payload: { assetIds: [ID.shared] },
+            })
+          ).json() as { data: { crop: unknown }[] }
+        ).data;
+
+      expect((await covers(GM))[0]).toMatchObject({ mediaId: image.id, crop: null });
+      expect((await patch(ID.shared, assignment.id, { crop: { ...crop, x: 0.6 }, expectedVersion: 1 })).statusCode).toBe(400);
+      expect((await patch(ID.shared, assignment.id, { crop, expectedVersion: 1 })).statusCode).toBe(200);
+      expect((await covers(GM))[0]).toMatchObject({ crop });
+      expect((await covers(PLAYER))[0]).toMatchObject({ crop });
+      expect((await patch(ID.shared, assignment.id, { crop: null, expectedVersion: 2 })).statusCode).toBe(200);
+      expect((await covers(GM))[0]).toMatchObject({ crop: null });
     });
 
     it("detects a stale version and only finds the assignment through its asset", async () => {

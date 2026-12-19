@@ -58,8 +58,10 @@ const sheet = computed(() =>
       <template #skeleton>
         <div class="flex items-center gap-4">
           <Skeleton
-            shape="circle"
-            size="6rem"
+            shape="block"
+            width="10rem"
+            height="10rem"
+            class="shrink-0"
           />
           <Skeleton
             shape="text"
@@ -82,7 +84,8 @@ const sheet = computed(() =>
             :campaign-id="campaignId"
             :name="character.name"
             :cover="portraitOf(character.assetId)"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="character.name"
           />

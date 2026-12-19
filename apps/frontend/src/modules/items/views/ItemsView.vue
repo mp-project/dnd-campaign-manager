@@ -13,7 +13,6 @@ import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
@@ -29,7 +28,7 @@ import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
@@ -318,24 +317,14 @@ const importMenu = useImportMenu("items");
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            fit="contain"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            :icon="ITEM_CATEGORY_LOOK[row.category].icon"
+            :icon-size="24"
+            icon-class="text-gold"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-gold"
-          >
-            <Icon
-              :name="ITEM_CATEGORY_LOOK[row.category].icon"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
               :to="entryRoute(row)"
@@ -436,24 +425,14 @@ const importMenu = useImportMenu("items");
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            fit="contain"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            :icon="ITEM_CATEGORY_LOOK[row.category].icon"
+            :icon-size="28"
+            icon-class="text-gold"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-gold"
-          >
-            <Icon
-              :name="ITEM_CATEGORY_LOOK[row.category].icon"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
               :to="entryRoute(row)"

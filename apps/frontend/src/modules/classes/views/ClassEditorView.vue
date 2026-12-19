@@ -27,7 +27,10 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import Badge from "@/components/base/Badge.vue";
 
+import { useClassFormat } from "../format";
 import type { FullClass } from "../api";
 import { type ClassErrorField, type ClassSection, FIELD_SECTIONS, useClassEditing } from "../classEditing";
 import ClassChoicesSection from "../components/ClassChoicesSection.vue";
@@ -39,6 +42,7 @@ import ClassProficienciesSection from "../components/ClassProficienciesSection.v
 import ClassSpellcastingSection from "../components/ClassSpellcastingSection.vue";
 import ClassTableSection from "../components/ClassTableSection.vue";
 import { editableClassQuery } from "../queries";
+import { CASTING_TONE } from "../model";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -97,6 +101,7 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useClassFormat();
 </script>
 
 <template>
@@ -107,6 +112,7 @@ async function save(): Promise<void> {
     :view-to="overview"
     :sections="sections"
     :status="item?.status"
+    :summary="item?.summary"
     icon="nav-klassen"
     :save-label="t('classes.editor.save')"
     :close-to="list"
@@ -115,6 +121,29 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!classId || !!item)"
     @save="save"
   >
+    <template
+      v-if="item && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+        icon="nav-klassen"
+      />
+    </template>
+    <template
+      v-if="item"
+      #facts
+    >
+      <span class="text-[0.9375rem] text-ink-2">{{ `${t("classes.dialog.hitDie")} ${format.hitDie(item.hitDie)} · ${format.primaryAbilities(item.primaryAbilities)}` }}</span>
+      <Badge
+        v-if="item.spellcasting && item.spellcasting.castingType !== 'NONE'"
+        :tone="CASTING_TONE[item.spellcasting.castingType]"
+        icon="ui-sparkle"
+      >
+        {{ format.casting(item.spellcasting.castingType) }}
+      </Badge>
+    </template>
     <template
       v-if="item"
       #actions

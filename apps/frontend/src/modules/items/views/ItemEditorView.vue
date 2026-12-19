@@ -26,12 +26,15 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import ItemBadges from "../components/ItemBadges.vue";
 import type { FullItem } from "../api";
 import ItemEffectsSection from "../components/ItemEffectsSection.vue";
 import ItemFields from "../components/ItemFields.vue";
 import { FIELD_SECTIONS, type ItemErrorField, useItemEditing } from "../itemEditing";
 import { editableItemQuery } from "../queries";
+import { ITEM_CATEGORY_LOOK } from "../model";
 
 type Section = "basics" | "picture" | "properties" | "effects" | "text" | "links" | "history";
 
@@ -95,6 +98,7 @@ async function save(): Promise<void> {
     :view-to="overview"
     :sections="sections"
     :status="item?.status"
+    :summary="item?.summary"
     icon="nav-gegenstaende"
     :save-label="t('items.editor.save')"
     :close-to="list"
@@ -103,6 +107,23 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!itemId || !!item)"
     @save="save"
   >
+    <template
+      v-if="item && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+        :icon="ITEM_CATEGORY_LOOK[item.category].icon"
+      />
+    </template>
+    <template
+      v-if="item"
+      #facts
+    >
+      <span class="eyebrow text-gold">{{ t(`items.categories.${item.category}`) }}</span>
+      <ItemBadges :entry="item" />
+    </template>
     <template
       v-if="item"
       #actions

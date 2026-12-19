@@ -28,7 +28,10 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import Badge from "@/components/base/Badge.vue";
 
+import { useClassFormat } from "../format";
 import type { FullSubclass } from "../api";
 import ClassChoicesSection from "../components/ClassChoicesSection.vue";
 import ClassFeaturesSection from "../components/ClassFeaturesSection.vue";
@@ -132,6 +135,7 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useClassFormat();
 </script>
 
 <template>
@@ -143,6 +147,7 @@ async function save(): Promise<void> {
     :title="subclassId ? (item?.name ?? t('classes.subclasses.editor.titleEdit')) : t('classes.subclasses.editor.titleNew', { name: base?.name ?? '' })"
     :sections="sections"
     :status="item?.status"
+    :summary="item?.summary"
     icon="nav-klassen"
     :save-label="t('classes.subclasses.editor.save')"
     :close-to="list"
@@ -151,6 +156,29 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && !loading && !failed"
     @save="save"
   >
+    <template
+      v-if="item && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+        icon="nav-klassen"
+      />
+    </template>
+    <template
+      v-if="item"
+      #facts
+    >
+      <span class="text-[0.9375rem] text-ink-2">{{ t("classes.subclasses.of", { name: base?.name ?? "", level: item.selectionLevel }) }}</span>
+      <Badge
+        v-if="item.spellcasting"
+        tone="blue"
+        icon="ui-sparkle"
+      >
+        {{ format.casting(item.spellcasting.castingType) }}
+      </Badge>
+    </template>
     <template
       v-if="item"
       #actions

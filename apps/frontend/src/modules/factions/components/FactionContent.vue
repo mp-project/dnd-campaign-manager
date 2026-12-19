@@ -27,9 +27,10 @@ import { assetCoversQuery } from "@/modules/media/queries";
 import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 
-import { FACTION_STATE_TONE, FACTION_TYPE_TONE, orderRelationships, relationshipKey } from "../model";
+import { orderRelationships, relationshipKey } from "../model";
 import { factionQuery } from "../queries";
 import FactionEmblem from "./FactionEmblem.vue";
+import FactionBadges from "./FactionBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -85,8 +86,10 @@ const relationships = computed(() =>
         <div class="grid content-start gap-3">
           <div class="flex items-center gap-4">
             <Skeleton
-              shape="circle"
-              size="7rem"
+              shape="block"
+              width="10rem"
+              height="10rem"
+              class="shrink-0"
             />
             <Skeleton
               shape="text"
@@ -113,7 +116,8 @@ const relationships = computed(() =>
           <FactionEmblem
             :campaign-id="campaignId"
             :cover="cover"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover?.altText ?? ''"
           />
@@ -133,21 +137,11 @@ const relationships = computed(() =>
               {{ faction.view === "FULL" ? t("factions.dialog.epithet", { epithet: faction.epithet }) : faction.epithet }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="FACTION_TYPE_TONE[faction.type]">
-                {{ t(`factions.types.${faction.type}`) }}
-              </Badge>
-              <template v-if="faction.view === 'FULL'">
-                <Badge
-                  v-if="faction.state !== 'ACTIVE'"
-                  :tone="FACTION_STATE_TONE[faction.state]"
-                >
-                  {{ t(`factions.states.${faction.state}`) }}
-                </Badge>
-                <StatusBadge
-                  v-if="faction.status !== 'ACTIVE'"
-                  :status="faction.status"
-                />
-              </template>
+              <FactionBadges :entry="faction" />
+              <StatusBadge
+                v-if="faction.view === 'FULL' && faction.status !== 'ACTIVE'"
+                :status="faction.status"
+              />
             </div>
             <dl
               v-if="faction.seat || leaders.length || (faction.view === 'FULL' && faction.approxMembers !== null)"

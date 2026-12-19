@@ -62,6 +62,7 @@ export function createTrackedAssetMedia(deps: TrackedAssetMediaDeps) {
       caption: field.value(),
       altText: field.value(),
       translations: field.value({ addedLater: true }),
+      crop: field.value({ addedLater: true }),
       visibility: field.value(),
       isPrimary: field.value(),
       displayOrder: field.position(),

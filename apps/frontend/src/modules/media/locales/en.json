@@ -1,4 +1,17 @@
 {
+  "picture": "Picture",
+  "whole": "View the whole picture",
+  "wholeNamed": "View the whole picture: {name}",
+  "crop": {
+    "choose": "Choose section",
+    "title": "Choose the section to show",
+    "hint": "Move the frame to the part that appears in lists, in the overview and in the head of the editor. The whole picture stays stored.",
+    "frame": "Section, movable with the arrow keys",
+    "zoom": "Zoom",
+    "preview": "Preview",
+    "whole": "Show the whole picture",
+    "save": "Save section"
+  },
   "cover": {
     "present": "The cover picture appears in lists and in the view.",
     "none": "No cover picture yet. It appears in lists and in the view.",

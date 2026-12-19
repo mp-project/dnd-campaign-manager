@@ -37,7 +37,9 @@ import MembershipsField from "@/modules/factions/components/MembershipsField.vue
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import NpcBadges from "../components/NpcBadges.vue";
 import type { FullNpc } from "../api";
 import NpcFields from "../components/NpcFields.vue";
 import NpcRelationshipsField from "../components/NpcRelationshipsField.vue";
@@ -167,6 +169,7 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
     :view-to="overview"
     :sections="sections"
     :status="npc?.status"
+    :summary="npc?.summary"
     icon="nav-personen"
     :save-label="t('npcs.editor.save')"
     :close-to="back"
@@ -175,6 +178,22 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="npc && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="npc.assetId"
+        icon="nav-personen"
+      />
+    </template>
+    <template
+      v-if="npc"
+      #facts
+    >
+      <NpcBadges :entry="npc" />
+    </template>
     <template
       v-if="npc"
       #actions

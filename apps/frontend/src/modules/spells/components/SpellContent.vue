@@ -10,7 +10,6 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
-import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -21,7 +20,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { useDistance } from "@/modules/campaign-settings/distance";
 
@@ -29,6 +28,7 @@ import { useSpellFormat } from "../format";
 import { SPELL_SCHOOL_ICON } from "../model";
 import { spellListsOfSpellQuery, spellQuery } from "../queries";
 import SpellWorkings from "./SpellWorkings.vue";
+import SpellBadges from "./SpellBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -144,49 +144,30 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[10rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-40 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              :name="SPELL_SCHOOL_ICON[spell.school]"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            :icon="SPELL_SCHOOL_ICON[spell.school]"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-40 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <p class="eyebrow flex items-center gap-1.5 text-gold">
               <Icon
                 :name="SPELL_SCHOOL_ICON[spell.school]"
                 :size="16"
               />
-              {{ spell.level === 0 ? t("spells.dialog.cantripOf", { school: t(`spells.schools.${spell.school}`) }) : t("spells.dialog.levelOf", { level: spell.level, school: t(`spells.schools.${spell.school}`) }) }}
+              {{ format.kind(spell) }}
             </p>
             <div
               v-if="spell.isRitual || spell.requiresConcentration || (spell.view === 'FULL' && spell.status !== 'ACTIVE')"
               class="flex flex-wrap gap-2"
             >
-              <Badge
-                v-if="spell.isRitual"
-                tone="outline"
-                icon="orig-buch"
-              >
-                {{ t("spells.ritual") }}
-              </Badge>
-              <Badge
-                v-if="spell.requiresConcentration"
-                tone="outline"
-                icon="ui-target"
-              >
-                {{ t("spells.concentration") }}
-              </Badge>
+              <SpellBadges :entry="spell" />
               <StatusBadge
                 v-if="spell.view === 'FULL' && spell.status !== 'ACTIVE'"
                 :status="spell.status"

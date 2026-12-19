@@ -32,7 +32,9 @@ import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import FeatBadges from "../components/FeatBadges.vue";
 import type { FullFeat } from "../api";
 import FeatChoicesSection from "../components/FeatChoicesSection.vue";
 import FeatFields from "../components/FeatFields.vue";
@@ -102,6 +104,7 @@ async function save(): Promise<void> {
     :view-to="overview"
     :sections="sections"
     :status="feat?.status"
+    :summary="feat?.summary"
     icon="nav-talente"
     :save-label="t('feats.editor.save')"
     :close-to="list"
@@ -110,6 +113,22 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!featId || !!feat)"
     @save="save"
   >
+    <template
+      v-if="feat && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="feat.assetId"
+        icon="nav-talente"
+      />
+    </template>
+    <template
+      v-if="feat"
+      #facts
+    >
+      <FeatBadges :entry="feat" />
+    </template>
     <template
       v-if="feat"
       #actions

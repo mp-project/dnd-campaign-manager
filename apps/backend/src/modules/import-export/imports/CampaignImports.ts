@@ -23,6 +23,8 @@ export type ImportMediaAssignment = {
   altText: string | null;
   language?: ContentLanguage | null;
   translations?: Record<string, unknown>;
+  /** The part of the picture to show; missing in files written before it existed. */
+  crop?: { x: number; y: number; width: number } | null;
   visibility: string;
   isPrimary: boolean;
   displayOrder: number;

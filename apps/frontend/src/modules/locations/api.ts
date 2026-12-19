@@ -2,7 +2,7 @@ import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type LocationListItem = ApiData<"listLocations">["data"][number];
-type Location = ApiData<"getLocation">;
+export type Location = ApiData<"getLocation">;
 export type FullLocation = Extract<Location, { view: "FULL" }>;
 export type LocationConnection = FullLocation["connections"][number];
 export type LocationType = LocationListItem["type"];

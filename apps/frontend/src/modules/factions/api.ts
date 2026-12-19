@@ -2,7 +2,7 @@ import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type FactionListItem = ApiData<"listFactions">["data"][number];
-type Faction = ApiData<"getFaction">;
+export type Faction = ApiData<"getFaction">;
 export type FactionType = FactionListItem["type"];
 export type FactionState = Extract<FactionListItem, { view: "FULL" }>["state"];
 export type FullFaction = Extract<Faction, { view: "FULL" }>;

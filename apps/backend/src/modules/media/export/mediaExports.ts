@@ -108,6 +108,7 @@ export function registerMediaExports(importExport: ImportExportModuleDependencie
             altText: row.altText,
             language: row.language,
             translations: row.translations,
+            crop: row.crop,
             visibility: row.visibility,
             isPrimary: row.isPrimary,
             displayOrder: row.displayOrder,

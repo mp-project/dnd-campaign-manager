@@ -21,6 +21,7 @@ import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentReferences, warningOf } from "@/core/content/references";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
 import { listSpeciesCatalog, type SpeciesVariant } from "../api";
 import { useSpeciesFormat } from "../format";
@@ -101,6 +102,11 @@ const loading = computed(
         v-if="variant && species.data.value"
         class="grid gap-5"
       >
+        <AssetPicture
+          :campaign-id="campaignId"
+          :asset-id="variant.assetId"
+          large
+        />
         <p class="meta">
           {{ t("species.variants.of", { species: species.data.value.name, group: group?.name ?? variant.variantGroupCode }) }}
         </p>

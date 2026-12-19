@@ -49,6 +49,20 @@ export const MediaUploadBaseSchema = MediaFileBaseSchema.pick({
   uploadedParts: z.array(z.number().int().positive()),
 });
 
+/** The least share of the width a crop keeps; smaller ones would only show pixels. */
+const CROP_MIN_WIDTH = 0.05;
+/** Rounding of the client. */
+const CROP_TOLERANCE = 1e-6;
+
+/** The square part of a picture to show; that it ends within the height is up to the client, which knows the proportions. */
+export const PictureCropSchema = z
+  .strictObject({
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    width: z.number().min(CROP_MIN_WIDTH).max(1),
+  })
+  .refine((crop) => crop.x + crop.width <= 1 + CROP_TOLERANCE, { path: ["width"], message: "The crop must lie within the picture" });
+
 /** All fields of an assignment; request and response DTOs derive from it via `pick`. */
 const AssetMediaTranslationsSchema = z.partialRecord(
   ContentLanguageSchema,
@@ -72,6 +86,8 @@ export const AssetMediaBaseSchema = z.strictObject({
   language: ContentLanguageSchema.nullable(),
   /** Its texts in other languages, for a file every language shares. */
   translations: AssetMediaTranslationsSchema,
+  /** The part of the picture to show; `null` for all of it. */
+  crop: PictureCropSchema.nullable(),
   visibility: z.enum(ASSET_MEDIA_VISIBILITIES),
   isPrimary: z.boolean(),
   displayOrder: z.number().int().min(0).max(1_000_000),

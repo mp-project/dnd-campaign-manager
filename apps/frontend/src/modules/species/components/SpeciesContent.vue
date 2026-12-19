@@ -35,7 +35,7 @@ import { useToast } from "@/core/ui/toast";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useContentReferences, warningOf } from "@/core/content/references";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
@@ -225,23 +225,17 @@ const sections = computed(() => {
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-spezies"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-spezies"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-36 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <StatusBadge
               v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"

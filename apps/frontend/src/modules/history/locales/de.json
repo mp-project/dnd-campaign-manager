@@ -168,6 +168,7 @@
     "translationGroupId": "Andere Sprachfassung",
     "license": "Lizenz",
     "translations": "Texte in anderen Sprachen",
+    "crop": "Bildausschnitt",
     "texts": "Texte"
   },
   "section": "Verlauf",

@@ -33,7 +33,9 @@ import { useReputationSection } from "@/modules/reputation/subject";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import FactionBadges from "../components/FactionBadges.vue";
 import type { FullFaction } from "../api";
 import FactionFields from "../components/FactionFields.vue";
 import FactionRelationshipsField from "../components/FactionRelationshipsField.vue";
@@ -149,6 +151,7 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
     :view-to="overview"
     :sections="sections"
     :status="faction?.status"
+    :summary="faction?.summary"
     icon="nav-fraktionen"
     :save-label="t('factions.editor.save')"
     :close-to="back"
@@ -157,6 +160,22 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="faction && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="faction.assetId"
+        icon="orig-fraktion"
+      />
+    </template>
+    <template
+      v-if="faction"
+      #facts
+    >
+      <FactionBadges :entry="faction" />
+    </template>
     <template
       v-if="faction"
       #actions

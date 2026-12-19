@@ -1,4 +1,17 @@
 {
+  "picture": "Bild",
+  "whole": "Ganzes Bild ansehen",
+  "wholeNamed": "Ganzes Bild ansehen: {name}",
+  "crop": {
+    "choose": "Ausschnitt wählen",
+    "title": "Bildausschnitt wählen",
+    "hint": "Verschiebe den Rahmen auf den Teil, der in Listen, in der Übersicht und im Kopf des Editors erscheint. Das ganze Bild bleibt gespeichert.",
+    "frame": "Ausschnitt, mit den Pfeiltasten verschiebbar",
+    "zoom": "Vergrößerung",
+    "preview": "Vorschau",
+    "whole": "Ganzes Bild zeigen",
+    "save": "Ausschnitt speichern"
+  },
   "cover": {
     "present": "Das Titelbild erscheint in Listen und in der Ansicht.",
     "none": "Noch kein Titelbild. Es erscheint in Listen und in der Ansicht.",

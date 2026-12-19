@@ -31,9 +31,10 @@ import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
-import { NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
+import { orderRelationships, relationshipKey, speciesNameOf } from "../model";
 import { npcQuery } from "../queries";
 import NpcPortrait from "./NpcPortrait.vue";
+import NpcBadges from "./NpcBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -98,8 +99,10 @@ const relationships = computed(() =>
         <div class="grid content-start gap-3">
           <div class="flex items-center gap-4">
             <Skeleton
-              shape="circle"
-              size="7rem"
+              shape="block"
+              width="10rem"
+              height="10rem"
+              class="shrink-0"
             />
             <Skeleton
               shape="text"
@@ -128,7 +131,8 @@ const relationships = computed(() =>
             :name="npc.name"
             :role="npc.role"
             :cover="cover"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover?.altText ?? ''"
           />
@@ -148,27 +152,11 @@ const relationships = computed(() =>
               {{ npc.view === "FULL" ? t("npcs.dialog.epithet", { epithet: npc.epithet }) : npc.epithet }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="NPC_ROLE_LOOK[npc.role].tone">
-                {{ t(`npcs.roles.${npc.role}`) }}
-              </Badge>
-              <template v-if="npc.view === 'FULL'">
-                <Badge
-                  :tone="NPC_ATTITUDE_LOOK[npc.attitude].tone"
-                  :icon="NPC_ATTITUDE_LOOK[npc.attitude].icon"
-                >
-                  {{ t(`npcs.attitudes.${npc.attitude}`) }}
-                </Badge>
-                <Badge
-                  v-if="npc.lifeStatus !== 'ALIVE'"
-                  :tone="NPC_LIFE_STATUS_TONE[npc.lifeStatus]"
-                >
-                  {{ t(`npcs.lifeStatuses.${npc.lifeStatus}`) }}
-                </Badge>
-                <StatusBadge
-                  v-if="npc.status !== 'ACTIVE'"
-                  :status="npc.status"
-                />
-              </template>
+              <NpcBadges :entry="npc" />
+              <StatusBadge
+                v-if="npc.view === 'FULL' && npc.status !== 'ACTIVE'"
+                :status="npc.status"
+              />
             </div>
             <dl
               v-if="facts.length"

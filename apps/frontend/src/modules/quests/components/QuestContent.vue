@@ -32,10 +32,11 @@ import { assetCoversQuery } from "@/modules/media/queries";
 
 import { type FullQuest, type QuestItemRole, updateQuest, getFullQuest } from "../api";
 import { useQuestFormat } from "../format";
-import { QUEST_ITEM_ROLES, QUEST_STATE_LOOK, QUEST_TYPE_TONE, refOf } from "../model";
+import { QUEST_ITEM_ROLES, refOf } from "../model";
 import { questQuery } from "../queries";
 import QuestImage from "./QuestImage.vue";
 import QuestStateBar from "./QuestStateBar.vue";
+import QuestBadges from "./QuestBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -153,7 +154,8 @@ function toggleGoal(key: string): void {
             v-if="cover"
             :campaign-id="campaignId"
             :cover="cover"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover.altText ?? ''"
           />
@@ -166,22 +168,7 @@ function toggleGoal(key: string): void {
               {{ t("quests.dialog.title") }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="QUEST_TYPE_TONE[quest.type]">
-                {{ t(`quests.types.${quest.type}`) }}
-              </Badge>
-              <Badge
-                :tone="QUEST_STATE_LOOK[quest.state].tone"
-                :icon="QUEST_STATE_LOOK[quest.state].icon"
-              >
-                {{ t(`quests.states.${quest.state}`) }}
-              </Badge>
-              <Badge
-                v-if="quest.repeatable"
-                tone="outline"
-                icon="ui-refresh"
-              >
-                {{ t("quests.dialog.repeatable") }} · {{ questFormat.run(quest) }}
-              </Badge>
+              <QuestBadges :entry="quest" />
               <StatusBadge
                 v-if="quest.view === 'FULL' && quest.status !== 'ACTIVE'"
                 :status="quest.status"

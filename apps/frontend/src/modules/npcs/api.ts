@@ -2,7 +2,7 @@ import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type NpcListItem = ApiData<"listNpcs">["data"][number];
-type Npc = ApiData<"getNpc">;
+export type Npc = ApiData<"getNpc">;
 export type FullNpc = Extract<Npc, { view: "FULL" }>;
 export type NpcRole = NpcListItem["role"];
 export type NpcAttitude = Extract<NpcListItem, { view: "FULL" }>["attitude"];

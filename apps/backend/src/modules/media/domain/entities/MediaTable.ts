@@ -171,6 +171,12 @@ export const mediaVariants = pgTable(
 type AssetMediaTranslations = Partial<Record<ContentLanguage, { title?: string; caption?: string; altText?: string }>>;
 
 /**
+ * The square part of a picture shown in place of the whole: its left and top edge and its side as
+ * shares of the picture's width (`x`, `width`) and height (`y`).
+ */
+type PictureCrop = { x: number; y: number; width: number };
+
+/**
  * A file on an asset. The composite foreign key keeps the asset in the campaign, so global assets
  * have no assignments; the file may be global, so its campaign is checked by the service.
  */
@@ -193,6 +199,8 @@ export const assetMedia = pgTable(
     language: varchar("language", { length: 8 }).$type<ContentLanguage>(),
     /** Its texts in other languages, for a file every language shares. */
     translations: jsonb("translations").$type<AssetMediaTranslations>().notNull().default(sql`'{}'::jsonb`),
+    /** The part of the picture to show; null for all of it. */
+    crop: jsonb("crop").$type<PictureCrop>(),
     visibility: assetMediaVisibilityEnum("visibility").notNull().default("GM_ONLY"),
     isPrimary: boolean("is_primary").notNull().default(false),
     displayOrder: integer("display_order").notNull().default(0),

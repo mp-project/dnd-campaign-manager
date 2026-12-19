@@ -15,6 +15,7 @@ describe("media DTOs", () => {
       role: "COVER",
       language: null,
       translations: {},
+      crop: null,
       visibility: "GM_ONLY",
       isPrimary: false,
       displayOrder: 0,

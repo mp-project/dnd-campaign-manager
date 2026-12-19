@@ -12,7 +12,6 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
-import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -34,12 +33,13 @@ import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { EncounterSide } from "../api";
 import { useEncounterFormat } from "../format";
-import { ENCOUNTER_RATING_TONE, ENCOUNTER_SIDES, ENCOUNTER_TYPE_LOOK, refOf, stateLookOf } from "../model";
+import { ENCOUNTER_SIDES, refOf } from "../model";
 import { encounterQuery } from "../queries";
 import BattlemapView from "./BattlemapView.vue";
 import EncounterDifficultyMeter from "./EncounterDifficultyMeter.vue";
 import EncounterImage from "./EncounterImage.vue";
 import EncounterStateBar from "./EncounterStateBar.vue";
+import EncounterBadges from "./EncounterBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -162,7 +162,8 @@ const hasReward = computed(() => {
             :campaign-id="campaignId"
             :cover="cover"
             :type="encounter.type"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover.altText ?? ''"
           />
@@ -175,24 +176,7 @@ const hasReward = computed(() => {
               {{ t("encounters.dialog.title") }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge
-                :tone="ENCOUNTER_TYPE_LOOK[encounter.type].tone"
-                :icon="ENCOUNTER_TYPE_LOOK[encounter.type].icon"
-              >
-                {{ t(`encounters.types.${encounter.type}`) }}
-              </Badge>
-              <Badge
-                :tone="stateLookOf(encounter).tone"
-                :icon="stateLookOf(encounter).icon"
-              >
-                {{ encounterFormat.state(encounter) }}
-              </Badge>
-              <Badge
-                v-if="full && full.difficulty.difficulty"
-                :tone="ENCOUNTER_RATING_TONE[full.difficulty.difficulty]"
-              >
-                {{ encounterFormat.difficulty(full.difficulty.method, full.difficulty.difficulty) }}
-              </Badge>
+              <EncounterBadges :entry="encounter" />
               <StatusBadge
                 v-if="full && full.status !== 'ACTIVE'"
                 :status="full.status"

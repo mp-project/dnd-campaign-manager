@@ -134,7 +134,7 @@ function coverOf(section: StorylineSectionSummary): SceneNodeData["cover"] {
   const id = campaignId.value;
   for (const page of coverPages.value) {
     const cover = page.data?.get(section.assetId);
-    if (cover && id) return { campaignId: id, mediaId: cover.mediaId, alt: cover.altText ?? "" };
+    if (cover && id) return { campaignId: id, mediaId: cover.mediaId, crop: cover.crop, alt: cover.altText ?? "" };
   }
   return null;
 }

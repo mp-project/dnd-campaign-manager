@@ -30,6 +30,8 @@ import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
 import { AMBIENCE_MAX } from "@/modules/audio/musicFields";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import Badge from "@/components/base/Badge.vue";
 
 import type { Storyline, StorylineSection } from "../api";
 import SectionFields from "../components/SectionFields.vue";
@@ -40,6 +42,7 @@ import SectionVariantsField from "../components/SectionVariantsField.vue";
 import { storylineQuery, editableStorylineSectionQuery } from "../queries";
 import { canvasPageOf, storylinesRoutes } from "../routes";
 import { blankSectionForm, sectionSectionOf, useSectionEditing, waysFrom } from "../sectionEditing";
+import { sectionLookOf } from "../model";
 
 type Section = "basics" | "outcomes" | "effects" | "steps" | "texts" | "variants" | "music" | "links" | "history";
 
@@ -159,6 +162,28 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="section && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="section.assetId"
+        :icon="sectionLookOf(section).icon"
+      />
+    </template>
+    <template
+      v-if="section"
+      #facts
+    >
+      <Badge
+        :tone="sectionLookOf(section).tone"
+        :icon="sectionLookOf(section).icon"
+      >
+        {{ section.kind === "END" && section.endKind ? t(`storylines.endKinds.${section.endKind}`) : t(`storylines.kinds.${section.kind}`) }}
+      </Badge>
+      <span class="text-[0.9375rem] text-ink-2">{{ section.storyline.name }}</span>
+    </template>
     <template #default="{ section: open }">
       <SkeletonSwitch
         v-if="pending"

@@ -10,7 +10,6 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
-import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -32,9 +31,10 @@ import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounte
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { useMonsterFormat } from "../format";
-import { CREATURE_TYPE_TONE, MONSTER_KNOWLEDGE_TONE, REVEALED_SECTIONS } from "../model";
+import { REVEALED_SECTIONS } from "../model";
 import { monsterQuery } from "../queries";
 import MonsterImage from "./MonsterImage.vue";
+import MonsterBadges from "./MonsterBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -108,8 +108,10 @@ const hiddenSections = computed(() => {
         <div class="grid content-start gap-3">
           <div class="flex items-center gap-4">
             <Skeleton
-              shape="circle"
-              size="7rem"
+              shape="block"
+              width="10rem"
+              height="10rem"
+              class="shrink-0"
             />
             <Skeleton
               shape="text"
@@ -136,7 +138,8 @@ const hiddenSections = computed(() => {
           <MonsterImage
             :campaign-id="campaignId"
             :cover="cover"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover?.altText ?? ''"
           />
@@ -155,27 +158,11 @@ const hiddenSections = computed(() => {
               {{ monster.view === "FULL" ? t("monsters.dialog.epithet", { epithet: monster.epithet }) : monster.epithet }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="CREATURE_TYPE_TONE[creature.creatureType] ?? 'neutral'">
-                {{ rules.creatureType(creature.creatureType) }}
-              </Badge>
-              <Badge
-                v-if="monster.challengeRating !== null"
-                tone="burgundy"
-              >
-                {{ t("monsters.dialog.challengeBadge", { rating: monster.challengeRating }) }}
-              </Badge>
-              <template v-if="monster.view === 'FULL'">
-                <Badge
-                  :tone="MONSTER_KNOWLEDGE_TONE[monster.knowledge]"
-                  icon="ui-eye"
-                >
-                  {{ t("monsters.dialog.knowledgeBadge", { level: t(`monsters.knowledge.${monster.knowledge}`) }) }}
-                </Badge>
-                <StatusBadge
-                  v-if="monster.status !== 'ACTIVE'"
-                  :status="monster.status"
-                />
-              </template>
+              <MonsterBadges :entry="monster" />
+              <StatusBadge
+                v-if="monster.view === 'FULL' && monster.status !== 'ACTIVE'"
+                :status="monster.status"
+              />
             </div>
             <!-- The full view's stat block starts with this line itself. -->
             <p

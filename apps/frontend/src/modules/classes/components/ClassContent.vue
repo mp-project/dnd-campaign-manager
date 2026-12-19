@@ -18,7 +18,6 @@ import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -42,7 +41,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useToast } from "@/core/ui/toast";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import { archiveSubclass, purgeSubclass, restoreSubclass, type SubclassListItem } from "../api";
@@ -283,23 +282,17 @@ const multiclass = computed(() => {
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-klassen"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-klassen"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-36 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap gap-2">
               <Badge

@@ -1,0 +1,1 @@
+ALTER TABLE "asset_media" ADD COLUMN "crop" jsonb;

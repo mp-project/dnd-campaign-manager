@@ -2,7 +2,7 @@ import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type EncounterListItem = ApiData<"listEncounters">["data"][number];
-type Encounter = ApiData<"getEncounter">;
+export type Encounter = ApiData<"getEncounter">;
 export type FullEncounter = Extract<Encounter, { view: "FULL" }>;
 export type EncounterType = EncounterListItem["type"];
 export type EncounterState = EncounterListItem["state"];

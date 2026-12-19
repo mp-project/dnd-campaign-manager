@@ -22,7 +22,7 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { contentGone, useContentOfAsset } from "@/core/content/contentPeek";
 import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 
 import type { Discovery } from "../discoveries";
@@ -65,18 +65,15 @@ const atlas = computed(() =>
     class="card flex flex-col gap-4 p-5"
     :aria-label="t('content-shares.discoveries.preview')"
   >
-    <div
+    <ContentPicture
       v-if="cover"
-      class="overflow-hidden rounded-control border border-line bg-parchment-sunk"
-    >
-      <MediaImage
-        :campaign-id="campaignId"
-        :media-id="cover.mediaId"
-        :alt="cover.altText ?? ''"
-        variant="display"
-        class="aspect-video w-full"
-      />
-    </div>
+      :campaign-id="campaignId"
+      :cover="cover"
+      :alt="cover.altText ?? ''"
+      variant="display"
+      zoomable
+      class="aspect-square max-h-72 max-w-full self-center"
+    />
     <div class="flex items-start gap-3">
       <Icon
         :name="kind?.icon ?? 'nav-entdeckungen'"

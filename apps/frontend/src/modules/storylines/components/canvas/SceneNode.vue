@@ -15,6 +15,7 @@ import { computed } from "vue";
 import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import { useAppI18n } from "@/core/i18n";
+import type { PictureCrop } from "@/modules/media/api";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 
 import type { StorylineSectionSummary } from "../../api";
@@ -44,7 +45,7 @@ export type SceneNodeData = {
   /** The route every way into it belongs to, if they share one. */
   route: { name: string; color: string } | null;
   /** Its cover picture, if it has one. */
-  cover: { campaignId: string; mediaId: string; alt: string } | null;
+  cover: { campaignId: string; mediaId: string; crop: PictureCrop | null; alt: string } | null;
 };
 
 const props = defineProps<{ data: SceneNodeData; selected?: boolean }>();
@@ -121,8 +122,10 @@ const footer = computed(() => {
           :campaign-id="data.cover.campaignId"
           :media-id="data.cover.mediaId"
           :alt="data.cover.alt"
+          :crop="data.cover.crop"
           variant="thumbnail"
-          class="size-full"
+          fit="contain"
+          :class="data.cover.crop ? 'mx-auto aspect-square h-full' : 'size-full'"
         />
         <Icon
           v-else

@@ -61,6 +61,19 @@ describe("MediaImage", () => {
     document.body.innerHTML = "";
   });
 
+  it("shows only the chosen part, from the larger picture where the thumbnail would blur", async () => {
+    server.links.set(ID(1), "https://storage.example/1?sig=a");
+    const { wrapper } = await mountWithApp(MediaImage, {
+      props: { campaignId: CAMPAIGN_ID, mediaId: ID(1), alt: "", variant: "thumbnail", crop: { x: 0.25, y: 0.5, width: 0.25 } },
+    });
+    await settle();
+
+    expect(wrapper.get("img").attributes("style")).toContain("width: 400%");
+    expect(wrapper.get("img").attributes("style")).toContain("translate(-25%, -50%)");
+    expect(JSON.stringify(server.calls)).toContain("display");
+    expect(JSON.stringify(server.calls)).not.toContain("thumbnail");
+  });
+
   it("asks for the signed link and shows it", async () => {
     server.links.set(ID(1), "https://storage.example/1?sig=a");
     const { wrapper } = await mountWithApp(MediaImage, {

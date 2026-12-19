@@ -28,11 +28,14 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
+import Badge from "@/components/base/Badge.vue";
 
 import type { FullSession } from "../api";
 import SessionFields from "../components/SessionFields.vue";
 import { editableSessionQuery } from "../queries";
 import { sectionOf, useSessionEditing } from "../sessionEditing";
+import { STATE_LOOK } from "../model";
+import { useSessionFormat } from "../format";
 
 type Section = "basics" | "participants" | "texts" | "preparation" | "played" | "links" | "history";
 
@@ -88,6 +91,7 @@ async function save(): Promise<void> {
 }
 
 const ready = computed(() => !campaign.value?.readOnly && (!sessionId.value || (!!session.value && session.value.state !== "CANCELLED")));
+const format = useSessionFormat();
 </script>
 
 <template>
@@ -97,6 +101,7 @@ const ready = computed(() => !campaign.value?.readOnly && (!sessionId.value || (
     :title="sessionId ? (session?.name ?? t('sessions.editor.titleEdit')) : t('sessions.editor.titleNew')"
     :view-to="overview"
     :sections="sections"
+    :summary="session?.summary"
     icon="nav-sessions"
     :save-label="sessionId ? t('sessions.editor.save') : t('sessions.editor.saveNew')"
     :close-to="back"
@@ -105,6 +110,18 @@ const ready = computed(() => !campaign.value?.readOnly && (!sessionId.value || (
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="session"
+      #facts
+    >
+      <Badge
+        :tone="STATE_LOOK[session.state].tone"
+        :icon="STATE_LOOK[session.state].icon"
+      >
+        {{ t(`sessions.states.${session.state}`) }}
+      </Badge>
+      <span class="text-[0.9375rem] text-ink-2">{{ format.when(session) }}</span>
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="sessionId && loaded.isPending.value"

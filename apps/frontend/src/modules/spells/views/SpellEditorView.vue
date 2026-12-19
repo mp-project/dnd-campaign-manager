@@ -26,7 +26,10 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import { useSpellFormat } from "../format";
+import SpellBadges from "../components/SpellBadges.vue";
 import type { FullSpell } from "../api";
 import SpellChoicesSection from "../components/SpellChoicesSection.vue";
 import SpellComponentsSection from "../components/SpellComponentsSection.vue";
@@ -37,6 +40,7 @@ import SpellScalingSection from "../components/SpellScalingSection.vue";
 import SpellTargetsSection from "../components/SpellTargetsSection.vue";
 import { editableSpellQuery } from "../queries";
 import { FIELD_SECTIONS, type SpellErrorField, type SpellSection, useSpellEditing } from "../spellEditing";
+import { SPELL_SCHOOL_ICON } from "../model";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -94,6 +98,7 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useSpellFormat();
 </script>
 
 <template>
@@ -104,6 +109,7 @@ async function save(): Promise<void> {
     :view-to="overview"
     :sections="sections"
     :status="spell?.status"
+    :summary="spell?.summary"
     icon="nav-zauber"
     :save-label="t('spells.editor.save')"
     :close-to="list"
@@ -112,6 +118,23 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!spellId || !!spell)"
     @save="save"
   >
+    <template
+      v-if="spell && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="spell.assetId"
+        :icon="SPELL_SCHOOL_ICON[spell.school]"
+      />
+    </template>
+    <template
+      v-if="spell"
+      #facts
+    >
+      <span class="eyebrow text-gold">{{ format.kind(spell) }}</span>
+      <SpellBadges :entry="spell" />
+    </template>
     <template
       v-if="spell"
       #actions

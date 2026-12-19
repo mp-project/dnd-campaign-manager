@@ -30,7 +30,9 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import QuestBadges from "../components/QuestBadges.vue";
 import type { FullQuest } from "../api";
 import QuestFields from "../components/QuestFields.vue";
 import QuestGoalsField from "../components/QuestGoalsField.vue";
@@ -128,6 +130,7 @@ const ready = computed(() => !campaign.value?.readOnly && (!questId.value || !!q
     :view-to="overview"
     :sections="sections"
     :status="quest?.status"
+    :summary="quest?.summary"
     icon="nav-quests"
     :save-label="t('quests.editor.save')"
     :close-to="back"
@@ -136,6 +139,22 @@ const ready = computed(() => !campaign.value?.readOnly && (!questId.value || !!q
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="quest && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="quest.assetId"
+        icon="nav-quests"
+      />
+    </template>
+    <template
+      v-if="quest"
+      #facts
+    >
+      <QuestBadges :entry="quest" />
+    </template>
     <template
       v-if="quest"
       #actions

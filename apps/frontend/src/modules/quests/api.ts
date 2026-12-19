@@ -2,7 +2,7 @@ import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type QuestListItem = ApiData<"listQuests">["data"][number];
-type Quest = ApiData<"getQuest">;
+export type Quest = ApiData<"getQuest">;
 export type FullQuest = Extract<Quest, { view: "FULL" }>;
 export type QuestType = QuestListItem["type"];
 export type QuestState = QuestListItem["state"];

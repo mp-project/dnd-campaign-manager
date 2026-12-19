@@ -31,6 +31,8 @@ import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import Badge from "@/components/base/Badge.vue";
 
 import type { FullBackground } from "../api";
 import { type BackgroundErrorField, type BackgroundSection, FIELD_SECTIONS, remarksOf, useBackgroundEditing } from "../backgroundEditing";
@@ -124,6 +126,7 @@ async function save(): Promise<void> {
     :view-to="overview"
     :sections="sections"
     :status="background?.status"
+    :summary="background?.summary"
     icon="nav-hintergruende"
     :save-label="t('backgrounds.editor.save')"
     :close-to="list"
@@ -132,6 +135,27 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!backgroundId || !!background)"
     @save="save"
   >
+    <template
+      v-if="background && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="background.assetId"
+        icon="nav-hintergruende"
+      />
+    </template>
+    <template
+      v-if="background"
+      #facts
+    >
+      <Badge
+        v-if="background.customizationMode === 'RULESET_CUSTOMIZABLE'"
+        tone="sand"
+      >
+        {{ t("backgrounds.customizable") }}
+      </Badge>
+    </template>
     <template
       v-if="background"
       #actions

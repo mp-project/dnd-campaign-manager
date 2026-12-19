@@ -31,7 +31,9 @@ import { useHistorySection } from "@/modules/history/section";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import { useSpeciesFormat } from "../format";
 import type { FullSpecies } from "../api";
 import SpeciesAgeSection from "../components/SpeciesAgeSection.vue";
 import SpeciesFields from "../components/SpeciesFields.vue";
@@ -109,6 +111,7 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useSpeciesFormat();
 </script>
 
 <template>
@@ -119,6 +122,7 @@ async function save(): Promise<void> {
     :view-to="overview"
     :sections="sections"
     :status="species?.status"
+    :summary="species?.summary"
     icon="nav-spezies"
     :save-label="t('species.editor.save')"
     :close-to="list"
@@ -127,6 +131,22 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!speciesId || !!species && (!variantsQuery.isPending.value && !variantsQuery.isError.value))"
     @save="save"
   >
+    <template
+      v-if="species && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="species.assetId"
+        icon="nav-spezies"
+      />
+    </template>
+    <template
+      v-if="species"
+      #facts
+    >
+      <span class="text-[0.9375rem] text-ink-2">{{ [format.creatureType(species.creatureType), format.sizes(species.sizeOptions), format.speed(species.movementModes)].filter(Boolean).join(" · ") }}</span>
+    </template>
     <template
       v-if="species"
       #actions

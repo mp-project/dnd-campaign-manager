@@ -878,7 +878,7 @@ export class CampaignImportRunner {
     const same = (one: ImportMediaAssignment, other: ImportMediaAssignment) =>
       (["mediaId", "role", "title", "caption", "altText", "language", "visibility", "isPrimary", "displayOrder"] as const).every(
         (name) => (one[name] ?? null) === (other[name] ?? null),
-      ) && isDeepStrictEqual(one.translations ?? {}, other.translations ?? {});
+      ) && isDeepStrictEqual(one.translations ?? {}, other.translations ?? {}) && isDeepStrictEqual(one.crop ?? null, other.crop ?? null);
 
     return {
       media: wanted.filter((assignment) => !current.some((existing) => same(existing, assignment))),

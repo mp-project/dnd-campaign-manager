@@ -27,6 +27,8 @@ export function listMediaLinks(campaignId: string, mediaIds: string[], variant?:
   );
 }
 
+/** The square part of a picture that is shown: left, top and side as shares of it. */
+export type PictureCrop = { x: number; y: number; width: number };
 export type AssetCover = ApiData<"listAssetCovers">["data"][number];
 export type AssetMedia = ApiData<"listAssetMedia">["data"][number];
 export type MediaFile = ApiData<"completeMediaUpload">;

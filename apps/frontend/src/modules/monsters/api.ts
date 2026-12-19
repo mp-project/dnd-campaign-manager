@@ -2,7 +2,7 @@ import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type MonsterListItem = ApiData<"listMonsters">["data"][number];
-type Monster = ApiData<"getMonster">;
+export type Monster = ApiData<"getMonster">;
 export type FullMonster = Extract<Monster, { view: "FULL" }>;
 export type MonsterHabitat = FullMonster["habitats"][number];
 export type MonsterKnowledge = FullMonster["knowledge"];

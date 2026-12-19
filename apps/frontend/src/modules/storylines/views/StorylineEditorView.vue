@@ -26,6 +26,7 @@ import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
 
+import StorylineBadges from "../components/StorylineBadges.vue";
 import type { Storyline } from "../api";
 import StorylineActsField from "../components/StorylineActsField.vue";
 import StorylineConnectionsField from "../components/StorylineConnectionsField.vue";
@@ -98,6 +99,7 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && (!s
     :title="storylineId ? (storyline?.name ?? t('storylines.editor.titleEdit')) : t('storylines.editor.titleNew')"
     :sections="sections"
     :status="storyline?.status"
+    :summary="storyline?.summary"
     icon="nav-storylines"
     :save-label="t('storylines.editor.save')"
     :close-to="back"
@@ -106,6 +108,12 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && (!s
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="storyline"
+      #facts
+    >
+      <StorylineBadges :entry="storyline" />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="storylineId && loaded.isPending.value"

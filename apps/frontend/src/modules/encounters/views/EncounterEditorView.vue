@@ -33,7 +33,9 @@ import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
 import { ENCOUNTER_SOUNDS_MAX } from "@/modules/audio/musicFields";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import EncounterBadges from "../components/EncounterBadges.vue";
 import type { FullEncounter } from "../api";
 import BattlemapPlanner from "../components/BattlemapPlanner.vue";
 import EncounterCourseField from "../components/EncounterCourseField.vue";
@@ -43,6 +45,7 @@ import EncounterPersonsField from "../components/EncounterPersonsField.vue";
 import EncounterRewardsField from "../components/EncounterRewardsField.vue";
 import { sectionOf, useEncounterEditing } from "../encounterEditing";
 import { editableEncounterQuery } from "../queries";
+import { ENCOUNTER_TYPE_LOOK } from "../model";
 
 type Section =
   | "basics"
@@ -146,6 +149,7 @@ const ready = computed(() => !campaign.value?.readOnly && (!encounterId.value ||
     :view-to="overview"
     :sections="sections"
     :status="encounter?.status"
+    :summary="encounter?.summary"
     icon="nav-encounter"
     :save-label="t('encounters.editor.save')"
     :close-to="back"
@@ -154,6 +158,22 @@ const ready = computed(() => !campaign.value?.readOnly && (!encounterId.value ||
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="encounter && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="encounter.assetId"
+        :icon="ENCOUNTER_TYPE_LOOK[encounter.type].icon"
+      />
+    </template>
+    <template
+      v-if="encounter"
+      #facts
+    >
+      <EncounterBadges :entry="encounter" />
+    </template>
     <template
       v-if="encounter"
       #actions

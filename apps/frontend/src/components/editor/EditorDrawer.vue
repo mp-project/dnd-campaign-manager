@@ -50,6 +50,8 @@ const active = defineModel<string>();
 const props = withDefaults(
   defineProps<{
     title: string;
+    /** The content's short description, one line below its name. */
+    summary?: string | null | undefined;
     sections: EditorSection[];
     status?: string;
     icon?: IconName;
@@ -100,6 +102,10 @@ const slots = defineSlots<{
   default(props: { section: string | undefined }): unknown;
   /** Further buttons of the head; `confirm` runs what would replace the edited content, asking first with unsaved input. */
   actions?(props: { confirm: (action: () => void) => void }): unknown;
+  /** The content's picture in the head, in place of the icon. */
+  picture?(): unknown;
+  /** What matters most about the content, below its name. */
+  facts?(): unknown;
   "footer-extra"?(): unknown;
   /** Own actions instead of discard and save (a drawer that is no form, like the import's steps). */
   footer?(props: { close: () => void }): unknown;
@@ -320,8 +326,12 @@ onBeforeUnmount(() => {
               tone="parchment"
               class="hidden md:block"
             />
+            <slot
+              v-if="slots.picture"
+              name="picture"
+            />
             <Icon
-              v-if="icon"
+              v-else-if="icon"
               :name="icon"
               :size="window ? 32 : 24"
               class="shrink-0 text-brand"
@@ -340,6 +350,20 @@ onBeforeUnmount(() => {
                 :status="status"
                 class="shrink-0"
               />
+              <!-- What the content is, so one sees at once what is being edited. -->
+              <div
+                v-if="slots.facts"
+                class="hidden w-full flex-wrap items-center gap-x-3 gap-y-1.5 md:flex [@media(max-height:500px)]:hidden"
+              >
+                <slot name="facts" />
+              </div>
+              <p
+                v-if="summary"
+                class="hidden w-full truncate font-heading text-ink-2 italic md:block [@media(max-height:620px)]:hidden"
+                :title="summary"
+              >
+                {{ summary }}
+              </p>
             </div>
             <slot
               name="actions"

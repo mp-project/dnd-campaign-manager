@@ -107,6 +107,7 @@ const ResponseAssetMediaPlayerSchema = AssetMediaBaseSchema.pick({
   title: true,
   caption: true,
   altText: true,
+  crop: true,
   isPrimary: true,
   displayOrder: true,
 }).extend({
@@ -248,6 +249,7 @@ export function toAssetMediaFullResponse(
     altText: assignment.altText,
     language: assignment.language,
     translations: assignment.translations,
+    crop: assignment.crop,
     visibility: assignment.visibility,
     isPrimary: assignment.isPrimary,
     displayOrder: assignment.displayOrder,
@@ -278,6 +280,7 @@ export function toAssetMediaPlayerResponse(
     title: assignment.title,
     caption: assignment.caption,
     altText: assignment.altText,
+    crop: assignment.crop,
     isPrimary: assignment.isPrimary,
     displayOrder: assignment.displayOrder,
     media: {

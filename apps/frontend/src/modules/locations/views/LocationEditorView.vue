@@ -32,12 +32,14 @@ import SubjectReputation from "@/modules/reputation/components/SubjectReputation
 import { useReputationSection } from "@/modules/reputation/subject";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import LocationBadges from "../components/LocationBadges.vue";
 import type { FullLocation, LocationType } from "../api";
 import LocationFields from "../components/LocationFields.vue";
 import LocationWaysField from "../components/LocationWaysField.vue";
 import { LOCATION_FIELD_SECTIONS, type LocationErrorField, type LocationForm, useLocationEditing } from "../locationEditing";
-import { fitsIn, LOCATION_TYPE_LEVELS, LOCATION_TYPES } from "../model";
+import { fitsIn, LOCATION_TYPE_LEVELS, LOCATION_TYPES, LOCATION_TYPE_LOOK } from "../model";
 import { editableLocationQuery, locationsQuery } from "../queries";
 
 type Section = "basics" | "visibility" | "access" | "texts" | "ways" | "music" | "picture" | "links" | "history";
@@ -144,6 +146,7 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
     :view-to="overview"
     :sections="sections"
     :status="place?.status"
+    :summary="place?.summary"
     icon="nav-orte"
     :save-label="t('locations.editor.save')"
     :close-to="back"
@@ -152,6 +155,23 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="place && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="place.assetId"
+        :icon="LOCATION_TYPE_LOOK[place.type].icon"
+      />
+    </template>
+    <template
+      v-if="place"
+      #facts
+    >
+      <span class="eyebrow text-gold">{{ t(`locations.types.${place.type}`) }}</span>
+      <LocationBadges :entry="place" />
+    </template>
     <template
       v-if="place"
       #actions

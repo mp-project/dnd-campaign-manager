@@ -23,11 +23,12 @@ import { campaignKey } from "@/core/api/queryClient";
 import type { ContentLanguage } from "@/core/content/language";
 import { useAppI18n } from "@/core/i18n";
 
-import { type AssetMedia, attachMedia, detachMedia, type PictureRole, updateAssetMedia } from "../api";
+import { type AssetMedia, attachMedia, detachMedia, type PictureRole, type PictureCrop, updateAssetMedia } from "../api";
 import { scanStateOf } from "../fileScan";
 import { assetMediaQuery } from "../queries";
 import { uploadMediaFile } from "../upload";
 import MediaImage from "./MediaImage.vue";
+import PictureCropDialog from "./PictureCropDialog.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -51,6 +52,8 @@ const ACCEPTED = "image/png,image/jpeg,image/webp,image/gif";
 
 const { t } = useAppI18n();
 const queryClient = useQueryClient();
+/** Choosing the part of the cover that is shown. */
+const cropping = ref(false);
 const media = useQuery(computed(() => assetMediaQuery(props.campaignId, props.assetId)));
 
 type FullAssignment = Extract<AssetMedia, { view: "FULL" }>;
@@ -71,7 +74,7 @@ const storedAlt = computed(() =>
 );
 
 const input = ref<HTMLInputElement | null>(null);
-const busy = ref<"upload" | "remove" | "alt" | "visibility" | null>(null);
+const busy = ref<"upload" | "remove" | "alt" | "visibility" | "crop" | null>(null);
 const progress = ref(0);
 const failure = ref("");
 const altText = ref("");
@@ -154,6 +157,13 @@ function saveAlt(): Promise<void> {
   );
 }
 
+async function saveCrop(crop: PictureCrop | null): Promise<void> {
+  const current = own.value;
+  if (!current) return;
+  await run("crop", () => updateAssetMedia(props.campaignId, props.assetId, current.id, { crop, expectedVersion: current.version }));
+  cropping.value = false;
+}
+
 function setVisible(visible: boolean): Promise<void> {
   const current = cover.value;
   if (!current) return Promise.resolve();
@@ -178,6 +188,7 @@ function setVisible(visible: boolean): Promise<void> {
           :alt="storedAlt || (cover.altText ?? '')"
           :status="cover.media.status"
           variant="display"
+          :crop="role === 'COVER' ? cover.crop : null"
           :fit="fit ?? 'contain'"
           class="size-full"
         />
@@ -206,6 +217,14 @@ function setVisible(visible: boolean): Promise<void> {
             @click="input?.click()"
           >
             {{ busy === "upload" && progress > 0 ? t("media.cover.uploading", { progress }) : inherited && language ? t("media.cover.uploadOwn") : cover ? t(`${text}.replace`) : t(`${text}.upload`) }}
+          </BaseButton>
+          <BaseButton
+            v-if="own && role === 'COVER' && !scan"
+            icon="aktion-bearbeiten"
+            :disabled="busy !== null"
+            @click="cropping = true"
+          >
+            {{ t("media.crop.choose") }}
           </BaseButton>
           <BaseButton
             v-if="own"
@@ -256,6 +275,16 @@ function setVisible(visible: boolean): Promise<void> {
         @update:model-value="setVisible"
       />
     </template>
+    <PictureCropDialog
+      v-if="own && role === 'COVER'"
+      :key="own.mediaId"
+      v-model="cropping"
+      :campaign-id="campaignId"
+      :media-id="own.mediaId"
+      :crop="own.crop"
+      :busy="busy === 'crop'"
+      @save="saveCrop"
+    />
     <InfoNote
       v-if="failure"
       tone="danger"

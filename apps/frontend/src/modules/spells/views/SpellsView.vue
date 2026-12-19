@@ -144,10 +144,8 @@ const filters = computed(() => [
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("spells.columns.name"), width: "26%" },
-  { key: "level", label: t("spells.columns.level"), class: "text-center" },
   { key: "school", label: t("spells.columns.school") },
-  { key: "castingTime", label: t("spells.columns.castingTime") },
-  { key: "range", label: t("spells.columns.range") },
+  { key: "castingTime", label: t("spells.columns.timeAndRange") },
   { key: "duration", label: t("spells.columns.duration") },
   // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
   { key: "lists", label: t("spells.columns.lists"), class: "hidden 2xl:table-cell" },
@@ -369,15 +367,6 @@ const importMenu = useImportMenu("spells");
           </div>
         </div>
       </template>
-      <template #cell-level="{ row }">
-        <Badge
-          tone="blue"
-          class="num min-w-9 justify-center"
-          :title="format.level(row.level)"
-        >
-          {{ format.levelShort(row.level) }}
-        </Badge>
-      </template>
       <template #cell-school="{ row }">
         <span class="flex items-center gap-1.5 whitespace-nowrap">
           <Icon
@@ -387,6 +376,7 @@ const importMenu = useImportMenu("spells");
           />
           {{ t(`spells.schools.${row.school}`) }}
         </span>
+        <span class="meta num block whitespace-nowrap">{{ format.level(row.level) }}</span>
       </template>
       <template #cell-castingTime="{ row }">
         <span class="whitespace-nowrap">{{ format.castingTime(row) }}</span>
@@ -398,9 +388,7 @@ const importMenu = useImportMenu("spells");
         >
           {{ t("spells.ritualShort") }}
         </Badge>
-      </template>
-      <template #cell-range="{ row }">
-        <span class="whitespace-nowrap">{{ format.range(row) }}</span>
+        <span class="meta block whitespace-nowrap">{{ format.range(row) }}</span>
       </template>
       <template #cell-duration="{ row }">
         <span class="whitespace-nowrap">{{ format.duration(row) }}</span>
@@ -531,11 +519,6 @@ const importMenu = useImportMenu("spells");
               />
             </div>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('spells.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

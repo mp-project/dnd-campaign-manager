@@ -328,11 +328,6 @@ const importMenu = useImportMenu("spell-lists");
               class="mt-2"
             />
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('spells.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

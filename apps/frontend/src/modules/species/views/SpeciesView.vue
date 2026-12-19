@@ -417,11 +417,6 @@ const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("al
               class="mt-1"
             />
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('species.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

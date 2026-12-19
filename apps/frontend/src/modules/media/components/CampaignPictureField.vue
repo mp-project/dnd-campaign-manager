@@ -79,7 +79,7 @@ function remove(): Promise<void> {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+    <div class="flex flex-wrap items-start gap-4">
       <div class="relative h-32 w-full shrink-0 overflow-hidden rounded-[6px] border border-gold-soft sm:w-56">
         <CampaignPicture
           :campaign-id="campaignId"
@@ -95,7 +95,7 @@ function remove(): Promise<void> {
           />{{ t("media.campaignPicture.preparing") }}
         </p>
       </div>
-      <div class="flex flex-col gap-2">
+      <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
         <p class="text-ink-2">
           {{ t("media.campaignPicture.hint") }}
         </p>

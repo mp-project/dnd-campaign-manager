@@ -441,11 +441,6 @@ const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as co
               {{ format.primaryAbilities(row.primaryAbilities) }}
             </p>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('classes.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

@@ -446,11 +446,6 @@ const importMenu = useImportMenu("backgrounds");
               {{ skillsOf(row) }}
             </p>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('backgrounds.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

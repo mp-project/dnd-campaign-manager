@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Switch (role=switch), 44 px touch target. `switchLeft` puts the switch before the label;
+ * Switch (role=switch), 44 px touch target. Knob and track are both in rem, so they grow together
+ * with the text size. `switchLeft` puts the switch before the label;
  * `ariaLabel` replaces the label for screen readers (e.g. in tables).
  */
 const model = defineModel<boolean>({ default: false });
@@ -30,8 +31,8 @@ defineProps<{ label?: string; description?: string; disabled?: boolean; switchLe
       @click="model = !model"
     >
       <span
-        class="absolute top-0.5 size-[22px] rounded-full bg-parchment-card shadow-soft transition-all"
-        :class="model ? 'left-[22px]' : 'left-0.5'"
+        class="absolute inset-y-0 my-auto size-5 rounded-full transition-all"
+        :class="model ? 'left-[calc(100%-1.4375rem)] bg-parchment-card shadow-soft' : 'left-[0.1875rem] bg-ink-3'"
       />
     </button>
   </label>

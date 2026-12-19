@@ -209,18 +209,18 @@ const confirmPurge = ref(false);
       @submit.prevent="save"
     >
       <section
-        class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+        class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
         :aria-label="t('campaign-settings.general.title')"
       >
-        <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-          <h2 class="section-title hidden text-brand md:block">
+        <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+          <h2 class="section-title hidden text-brand lg:block">
             {{ t("campaign-settings.general.title") }}
           </h2>
           <p class="text-ink-2">
             {{ t("campaign-settings.general.intro") }}
           </p>
         </div>
-        <div class="flex flex-col gap-4 pt-4 md:pt-0 md:pl-6">
+        <div class="flex flex-col gap-4 pt-4 lg:pt-0 lg:pl-6">
           <FormField
             v-slot="field"
             :label="t('campaign-settings.general.name')"
@@ -311,15 +311,15 @@ const confirmPurge = ref(false);
     <section
       v-if="campaign && can('media.campaignPicture')"
       id="bild"
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('media.campaignPicture.title')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
         <h2 class="section-title text-brand">
           {{ t("media.campaignPicture.title") }}
         </h2>
       </div>
-      <div class="pt-4 md:pt-0 md:pl-6">
+      <div class="pt-4 lg:pt-0 lg:pl-6">
         <CampaignPictureField
           :campaign-id="campaign.id"
           :disabled="readOnly"
@@ -333,15 +333,15 @@ const confirmPurge = ref(false);
 
     <section
       v-if="!archived"
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('campaign-settings.archive.title')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
         <h2 class="section-title text-brand">
           {{ t("campaign-settings.archive.title") }}
         </h2>
       </div>
-      <div class="flex flex-col items-start gap-3 pt-4 md:pt-0 md:pl-6">
+      <div class="flex flex-col items-start gap-3 pt-4 lg:pt-0 lg:pl-6">
         <p class="text-ink-2">
           {{ t("campaign-settings.archive.intro") }}
         </p>
@@ -356,15 +356,15 @@ const confirmPurge = ref(false);
 
     <section
       v-if="can('campaigns.purge')"
-      class="card border-danger p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card border-danger p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('campaign-settings.danger.title')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
         <h2 class="section-title text-danger">
           {{ t("campaign-settings.danger.title") }}
         </h2>
       </div>
-      <div class="flex flex-col items-start gap-3 pt-4 md:pt-0 md:pl-6">
+      <div class="flex flex-col items-start gap-3 pt-4 lg:pt-0 lg:pl-6">
         <p class="text-ink-2">
           {{ t("campaign-settings.danger.intro") }}
         </p>

@@ -255,7 +255,8 @@ const hiddenSections = computed(() => {
             <StatTile
               v-if="playerBlock.speeds"
               :label="t('actors.statBlock.speed')"
-              :value="playerBlock.speeds.length ? statFormat.speeds(playerBlock.speeds) : '–'"
+              :value="statFormat.speedFigure(playerBlock.speeds).value"
+              :hint="statFormat.speedFigure(playerBlock.speeds).hint"
             />
           </div>
           <dl

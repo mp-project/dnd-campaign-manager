@@ -262,10 +262,10 @@ onBeforeUnmount(() => {
             />
           </header>
 
-          <!-- Section tabs (mobile) -->
+          <!-- Section tabs (phones and tablets: the fields need the room) -->
           <div
             v-if="sections.length > 1"
-            class="mx-4 shrink-0 border-b border-line md:hidden"
+            class="mx-4 shrink-0 border-b border-line md:mx-6 lg:hidden"
           >
             <div
               ref="strip"
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
             <nav
               v-if="sections.length > 1"
               :aria-label="t('common.editor.sections')"
-              class="scroll-thin-light hidden w-[220px] shrink-0 flex-col overflow-y-auto border-r border-line py-4 pl-4 md:flex"
+              class="scroll-thin-light hidden w-[220px] shrink-0 flex-col overflow-y-auto border-r border-line py-4 pl-4 lg:flex"
             >
               <ul
                 class="relative flex flex-col gap-1 pr-3"
@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
                       :name="section.icon ?? 'ui-file'"
                       :size="22"
                       class="shrink-0"
-                    /><span class="min-w-0 break-words">{{ section.label }}</span>
+                    /><span class="min-w-0 break-words hyphens-auto">{{ section.label }}</span>
                   </button>
                 </li>
               </ul>
@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
             >
               <div
                 v-if="current && sections.length > 1"
-                class="mb-4 hidden md:block"
+                class="mb-4 hidden lg:block"
               >
                 <h3 class="section-title text-[1.625rem]!">
                   {{ current.label }}

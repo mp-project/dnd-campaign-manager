@@ -493,11 +493,6 @@ const importMenu = useImportMenu("items");
               />
             </div>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('items.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

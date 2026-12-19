@@ -194,7 +194,7 @@ function toggleAbility(ability: (typeof ABILITIES)[number], on: boolean): void {
         :error="errors.primaryAbilities"
       >
         <div class="flex flex-col gap-3">
-          <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
             <CheckBox
               v-for="ability in ABILITIES"
               :key="ability"

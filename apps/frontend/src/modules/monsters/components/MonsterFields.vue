@@ -156,7 +156,7 @@ const seen = computed(() => {
         <legend class="text-sm font-semibold text-ink">
           {{ t("monsters.editor.habitats") }}
         </legend>
-        <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
           <CheckBox
             v-for="habitat in MONSTER_HABITATS"
             :key="habitat"
@@ -198,7 +198,7 @@ const seen = computed(() => {
         <p class="meta">
           {{ form.knowledge === "FULL" ? t("monsters.editor.revealedHint") : t("monsters.editor.revealedOnlyFull") }}
         </p>
-        <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
           <CheckBox
             v-for="section in REVEALED_SECTIONS"
             :key="section"

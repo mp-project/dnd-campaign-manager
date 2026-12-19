@@ -48,7 +48,6 @@
   "statBlock": {
     "armorClass": "Armor class",
     "hitPoints": "Hit points",
-    "hitPointsWithFormula": "{value} ({formula})",
     "dieLetter": "d",
     "speed": "Speed",
     "initiative": "Initiative",
@@ -103,7 +102,7 @@
     },
     "skillProficiency": "Proficiency in {skill}",
     "skillBonus": "Own bonus for {skill}",
-    "ownBonus": "Own",
+    "ownBonus": "Bonus",
     "passivePerception": "Passive Perception: {value}",
     "speedsHint": "Leave empty if the creature doesn't move that way.",
     "hover": "Hovers",

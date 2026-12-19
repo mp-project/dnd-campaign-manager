@@ -25,13 +25,13 @@
   },
   "columns": {
     "name": "Name",
-    "level": "Grad",
-    "school": "Schule",
+    "school": "Schule · Grad",
     "castingTime": "Zeitaufwand",
     "range": "Reichweite",
     "duration": "Wirkungsdauer",
     "lists": "Zauberlisten",
-    "visibility": "Sichtbarkeit"
+    "visibility": "Sichtbarkeit",
+    "timeAndRange": "Zeit · Reichweite"
   },
   "count": "Ein Zauber | {count} Zauber",
   "shown": "{count} Zauber angezeigt | {count} Zauber angezeigt",

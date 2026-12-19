@@ -47,11 +47,12 @@ const campaignItems = computed<DropdownItem[]>(() => [
         :items="campaignItems"
         align="left"
         dark
+        class="min-w-0"
       >
         <template #trigger="{ toggle, open }">
           <button
             type="button"
-            class="shell-chip min-w-60"
+            class="shell-chip w-60 max-w-full"
             :aria-expanded="open"
             :aria-label="`${campaign.name} – ${t('common.shell.switchCampaign')}`"
             @click="toggle"
@@ -78,7 +79,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
       />{{ t("common.shell.libraryHint") }}</span>
       <span
         v-else-if="ruleset.data.value && campaign.kind !== 'LIBRARY'"
-        class="shell-chip"
+        class="shell-chip hidden! lg:inline-flex!"
         :title="t('common.shell.ruleset')"
       ><Icon
         name="orig-wuerfel"
@@ -93,7 +94,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
       />
       <span
         v-if="campaign.role && campaign.kind !== 'LIBRARY'"
-        class="shell-chip"
+        class="shell-chip hidden! xl:inline-flex!"
         :title="t('common.shell.role')"
       ><Icon
         name="orig-krone"
@@ -131,7 +132,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
       class="text-gold-light"
     />{{ t("common.nav.account") }}</span>
 
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ml-auto flex shrink-0 items-center gap-2">
       <ConnectionStatus />
       <ShellParts place="header" />
       <UserMenu :switch-to="nav.viewSwitch.value" />

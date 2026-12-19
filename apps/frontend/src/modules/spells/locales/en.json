@@ -25,13 +25,13 @@
   },
   "columns": {
     "name": "Name",
-    "level": "Level",
-    "school": "School",
+    "school": "School · Level",
     "castingTime": "Casting time",
     "range": "Range",
     "duration": "Duration",
     "lists": "Spell lists",
-    "visibility": "Visibility"
+    "visibility": "Visibility",
+    "timeAndRange": "Time · Range"
   },
   "count": "One spell | {count} spells",
   "shown": "{count} spell shown | {count} spells shown",

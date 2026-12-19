@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-/** Segmented choice (radio group), e.g. comfortable/compact or by email/by link; `disabled` shows it read-only. */
+/** Segmented choice (radio group), e.g. comfortable/compact or by email/by link; `disabled` shows it read-only; options without room beside each other go to the next line. */
 import Icon from "./Icon.vue";
 import type { IconName } from "./iconNames";
 
@@ -12,7 +12,7 @@ defineProps<{ options: Array<{ value: T; label: string; icon?: IconName }>; labe
     role="radiogroup"
     :aria-label="label"
     :aria-disabled="disabled || undefined"
-    class="grid auto-cols-fr grid-flow-col overflow-hidden rounded-control border border-line bg-parchment-card"
+    class="flex flex-wrap gap-px overflow-hidden rounded-control border border-line bg-line"
   >
     <button
       v-for="option in options"
@@ -22,9 +22,9 @@ defineProps<{ options: Array<{ value: T; label: string; icon?: IconName }>; labe
       :data-track-detail="String(option.value)"
       :aria-checked="model === option.value"
       :disabled="disabled"
-      class="min-h-11 px-4 text-[1rem] whitespace-nowrap transition-colors disabled:cursor-not-allowed"
+      class="min-h-11 flex-auto px-3 text-[1rem] transition-colors disabled:cursor-not-allowed"
       :class="[
-        model === option.value ? 'bg-primary text-parchment-card' : 'text-ink-2',
+        model === option.value ? 'bg-primary text-parchment-card' : 'bg-parchment-card text-ink-2',
         model !== option.value && !disabled && 'hover:bg-parchment-sunk',
         disabled && 'opacity-60',
       ]"

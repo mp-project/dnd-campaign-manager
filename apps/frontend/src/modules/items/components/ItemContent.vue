@@ -130,6 +130,9 @@ const baseText = computed(() => {
   return limits.length ? limits.join(", ") : t(base.category === "WEAPON" ? "items.dialog.anyWeapon" : "items.dialog.anyArmor");
 });
 
+/** Texts of several lines stand below their label over the whole width; short values beside it. */
+const isLong = (row: Row) => row.value.length > 30;
+
 /** Everything else worth knowing, as a short list of facts. */
 const facts = computed<Row[]>(() => {
   const it = item.value;
@@ -327,12 +330,16 @@ const facts = computed<Row[]>(() => {
             <div
               v-for="row in facts"
               :key="row.label"
-              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+              class="border-b border-line py-1.5"
+              :class="isLong(row) ? 'col-span-full' : 'flex items-baseline justify-between gap-4'"
             >
               <dt class="text-ink-2">
                 {{ row.label }}
               </dt>
-              <dd class="num text-right font-semibold">
+              <dd
+                class="num"
+                :class="!isLong(row) && 'text-right font-semibold'"
+              >
                 {{ row.value }}
               </dd>
             </div>

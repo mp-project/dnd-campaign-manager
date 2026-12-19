@@ -102,6 +102,9 @@ const facts = computed<Row[]>(() => {
   return rows;
 });
 
+/** Texts of several lines stand below their label, left-aligned; short values beside it. */
+const isLong = (row: Row) => row.value.length > 40;
+
 const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
 </script>
 
@@ -245,13 +248,14 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
             <div
               v-for="(row, index) in facts"
               :key="index"
-              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+              class="border-b border-line py-1.5"
+              :class="!isLong(row) && 'flex items-baseline justify-between gap-4'"
             >
               <dt class="shrink-0 text-ink-2">
                 {{ row.label }}
               </dt>
-              <dd class="text-right">
-                <span class="font-semibold">{{ row.value }}</span>
+              <dd :class="!isLong(row) && 'text-right'">
+                <span :class="!isLong(row) && 'font-semibold'">{{ row.value }}</span>
                 <span
                   v-if="row.hint"
                   class="meta block"

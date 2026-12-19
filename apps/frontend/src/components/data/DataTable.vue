@@ -5,8 +5,11 @@
  * - `columns`: key, label, `sortable`, cell `class`, `width`. Sorting happens on the server: a
  *   sortable header switches `v-model:sort` ({ key, direction }), the page loads the rows again.
  * - Slots: `cell-<key>` ({ row }) for a desktop cell, `mobile` ({ row }) for a mobile record
- *   (without it, label and value of every column), `actions` ({ row }) at the end of a row,
+ *   (without it, label and value of every column), `actions` ({ row }) at the end of a row
+ *   and at the top right of a mobile record (never repeated in `mobile`),
  *   `empty` when there are no rows.
+ * - Where the table is wider than its room (tablets, a large text size) the mobile records show
+ *   instead, so no column is cut off; a `selectable` table stays one and scrolls.
  * - `loading`: the rows are on their way; after a moment `skeletonRows` placeholder rows in the
  *   table's shape (same rule as `SkeletonSwitch`), the header stays.
  * - `rowTo(row)` makes the row clickable as a shortcut; keep a real link in the row (e.g. the
@@ -14,7 +17,7 @@
  * - `selectable` instead: a click on the row emits `select` (a preview beside the table shows it),
  *   `selectedId` marks the chosen row; the row's own link or button opens it for the keyboard.
  */
-import { ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
@@ -57,6 +60,41 @@ const placeholders = ref<HTMLElement>();
 const table = ref<HTMLElement>();
 const records = ref<HTMLElement>();
 useSkeletonMotion(phase, placeholders);
+
+const frame = ref<HTMLElement>();
+const tight = ref(false);
+let fittedTo = "";
+
+/** The room and the text size the table was measured in. */
+const roomNow = () => `${frame.value?.clientWidth} ${getComputedStyle(document.documentElement).fontSize}`;
+
+/** Shows the records where the table is wider than its room; another room or text size measures again. */
+function fit(): void {
+  if (tight.value) {
+    if (roomNow() !== fittedTo) void remeasure();
+    return;
+  }
+  const box = table.value;
+  if (props.selectable || !box || box.scrollWidth <= box.clientWidth + 1) return;
+  fittedTo = roomNow();
+  tight.value = true;
+}
+
+/** Shows the table again and measures it, before anything is painted. */
+async function remeasure(): Promise<void> {
+  tight.value = false;
+  await nextTick();
+  fit();
+}
+
+const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+watch(frame, (element, before) => {
+  if (before) observer?.unobserve(before);
+  if (element) observer?.observe(element);
+}, { flush: "post" });
+watch([() => props.rows, () => props.columns], () => void remeasure(), { flush: "post" });
+onMounted(fit);
+onBeforeUnmount(() => observer?.disconnect());
 useListMotion({ containers: [table, records], selector: "[data-motion-rows] > *", rows: () => props.rows });
 
 /** A cell without its own slot shows the row's field of the column's key, if there is one. */
@@ -145,7 +183,10 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
       </ul>
     </template>
   </div>
-  <div v-else>
+  <div
+    v-else
+    ref="frame"
+  >
     <p
       v-if="rows.length === 0"
       class="rounded-card border border-line bg-parchment-card/70 px-4 py-6 text-center text-ink-2"
@@ -157,7 +198,8 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
     <template v-else>
       <div
         ref="table"
-        class="scroll-thin-light relative hidden overflow-x-auto rounded-card border border-line bg-parchment-card/70 md:block"
+        class="scroll-thin-light relative hidden overflow-x-auto rounded-card border border-line bg-parchment-card/70"
+        :class="!tight && 'md:block'"
       >
         <table class="table">
           <caption
@@ -236,7 +278,8 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
       </div>
       <div
         ref="records"
-        class="relative -mx-4 md:hidden"
+        class="relative -mx-4"
+        :class="!tight && 'md:hidden'"
       >
         <ul
           class="border-t border-line"
@@ -249,37 +292,41 @@ function ariaSort(column: TableColumn): "ascending" | "descending" | "none" | un
             :class="rowTo && 'cursor-pointer active:bg-parchment-sunk'"
             @click="open(row, $event)"
           >
-            <slot
-              name="mobile"
-              :row="row"
-            >
-              <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                <template
-                  v-for="column in columns"
-                  :key="column.key"
+            <div class="flex items-start gap-2">
+              <div class="min-w-0 flex-1">
+                <slot
+                  name="mobile"
+                  :row="row"
                 >
-                  <dt class="meta">
-                    {{ column.label }}
-                  </dt>
-                  <dd>
-                    <slot
-                      :name="`cell-${column.key}`"
-                      :row="row"
+                  <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                    <template
+                      v-for="column in columns"
+                      :key="column.key"
                     >
-                      {{ valueOf(row, column.key) }}
-                    </slot>
-                  </dd>
-                </template>
-              </dl>
-            </slot>
-            <div
-              v-if="$slots.actions"
-              class="mt-2 flex justify-end"
-            >
-              <slot
-                name="actions"
-                :row="row"
-              />
+                      <dt class="meta">
+                        {{ column.label }}
+                      </dt>
+                      <dd>
+                        <slot
+                          :name="`cell-${column.key}`"
+                          :row="row"
+                        >
+                          {{ valueOf(row, column.key) }}
+                        </slot>
+                      </dd>
+                    </template>
+                  </dl>
+                </slot>
+              </div>
+              <div
+                v-if="$slots.actions"
+                class="-mt-2 -mr-2 shrink-0"
+              >
+                <slot
+                  name="actions"
+                  :row="row"
+                />
+              </div>
             </div>
           </li>
         </ul>

@@ -642,6 +642,23 @@
     background: var(--color-parchment-sunk);
     padding: 0 0.25em;
   }
+  :is(.safe-html, .rich-text) table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    text-align: left;
+    overflow-wrap: normal;
+  }
+  :is(.safe-html, .rich-text) :is(th, td) {
+    border: 1px solid var(--color-line);
+    padding: 0.3em 0.7em;
+    vertical-align: top;
+  }
+  :is(.safe-html, .rich-text) th {
+    background: var(--color-parchment-sunk);
+    font-weight: 600;
+  }
   .rich-text.ProseMirror {
     min-height: 10rem;
     outline: none;

@@ -10,7 +10,10 @@
  * Links: the link tool turns the selected words into a link (or inserts text with one), so the long
  * address doesn't stand in the text; on a link it changes or removes the address. Only addresses
  * the server renders as links are accepted (`normalizeLinkAddress`).
+ *
+ * Tables have no tool of their own, but those of a text (imported rules) stay and can be edited.
  */
+import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import { Placeholder } from "@tiptap/extensions";
 import StarterKit from "@tiptap/starter-kit";
@@ -68,6 +71,7 @@ const editor = useEditor({
       horizontalRule: false,
     }),
     Placeholder.configure({ placeholder: () => props.placeholder }),
+    TableKit.configure({ table: { resizable: false } }),
     Markdown,
     contentMention(() => props.mentions),
   ],

@@ -147,6 +147,24 @@ describe("rich text editor", () => {
     wrapper.unmount();
   });
 
+  it("keeps the tables of a text when something else in it changes", async () => {
+    const table = "| d8 | Creature |\n| --- | --- |\n| 1 | Weasel |\n| 2 | **Badger** |";
+    const { wrapper } = await mountWithApp(RichTextEditor, { props: { modelValue: `Intro\n\n${table}\n\nEnd` } });
+    await flushPromises();
+    expect(wrapper.findAll("td")).toHaveLength(4);
+
+    (wrapper.vm as unknown as { editor: Editor }).editor.commands.insertContentAt(1, "New ");
+    const written = String(wrapper.emitted("update:modelValue")?.at(-1)?.[0]);
+    await wrapper.setProps({ modelValue: "" });
+    await wrapper.setProps({ modelValue: written });
+    (wrapper.vm as unknown as { editor: Editor }).editor.commands.insertContentAt(1, "Very ");
+    const again = String(wrapper.emitted("update:modelValue")?.at(-1)?.[0]);
+    wrapper.unmount();
+
+    expect(written.replace(/ +/g, " ").replace(/-{3,}/g, "---").replace(/\n{3,}/g, "\n\n")).toBe(`New Intro\n\n${table}\n\nEnd`);
+    expect(again).toBe(`Very ${written}`);
+  });
+
   it("opens the picker at @ and inserts the picked mention as Markdown", async () => {
     const section = ref("all");
     const term = ref("");

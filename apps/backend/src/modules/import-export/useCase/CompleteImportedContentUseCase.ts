@@ -18,6 +18,8 @@ type CompleteImportedContentInput = {
   license?: ContentLicense | null;
   /** Files already stored for the import, with how the entry showed them. */
   media: readonly ImportMediaAssignment[];
+  /** Assignments the file no longer shows, ended before the new ones are made. */
+  endedMediaIds?: readonly string[];
 };
 
 /**
@@ -50,6 +52,9 @@ export class CompleteImportedContentUseCase extends MutationUseCase<CompleteImpo
     }
     if (input.license !== undefined) {
       await content.updateLicense(scope, { campaignId: input.campaignId, assetId: input.assetId, license: input.license });
+    }
+    for (const assignmentId of input.endedMediaIds ?? []) {
+      await media.detach(scope, { campaignId: input.campaignId, assetId: input.assetId, assignmentId });
     }
     for (const assignment of input.media) {
       if (!(await media.attach(scope, { campaignId: input.campaignId, assetId: input.assetId, assignment }))) refused += 1;

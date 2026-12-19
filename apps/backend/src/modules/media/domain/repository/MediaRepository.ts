@@ -91,6 +91,31 @@ export class MediaRepository {
       .orderBy(asc(mediaFiles.createdAt), asc(mediaFiles.id));
   }
 
+  /** The campaign's oldest file holding these bytes that content may show (delivered or still scanned). */
+  async findCampaignFileByHash(
+    db: AppDatabase,
+    by: { campaignId: string; sha256: string; mimeType: string },
+  ): Promise<MediaFileRow | null> {
+    const [row] = await db
+      .select()
+      .from(mediaFiles)
+      .where(
+        and(
+          eq(mediaFiles.campaignId, by.campaignId),
+          eq(mediaFiles.scope, "CAMPAIGN"),
+          eq(mediaFiles.sha256, by.sha256),
+          eq(mediaFiles.mimeType, by.mimeType),
+          inArray(mediaFiles.status, ["READY", "PENDING"]),
+          isNull(mediaFiles.deletedAt),
+          isNull(mediaFiles.objectDeletedAt),
+        ),
+      )
+      .orderBy(asc(mediaFiles.createdAt), asc(mediaFiles.id))
+      .limit(1);
+
+    return row ?? null;
+  }
+
   async listFilesByIds(db: AppDatabase, mediaIds: string[]): Promise<MediaFileRow[]> {
     if (mediaIds.length === 0) {
       return [];

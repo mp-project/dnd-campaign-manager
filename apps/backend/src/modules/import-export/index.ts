@@ -30,3 +30,4 @@ export {
   toCampaignImportResponse,
 } from "#src/modules/import-export/domain/dto/ResponseCampaignImportDto";
 export type { PackageContents, PackageSelection } from "#src/modules/import-export/service/PackageSnapshots";
+export type { DatasetImportReport } from "#src/modules/import-export/service/DatasetImportService";

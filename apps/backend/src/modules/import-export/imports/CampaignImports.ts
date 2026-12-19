@@ -135,7 +135,7 @@ export type SystemReference = {
   title?: string;
 };
 
-type ImportedAsset = { id: string; campaignId: string | null; assetType: string; title: string; scope: string };
+type ImportedAsset = { id: string; campaignId: string | null; assetType: string; title: string; scope: string; status: string };
 
 /**
  * What an import needs of the modules above it (which depend on import-export, so they hand it
@@ -181,6 +181,12 @@ type ImportParts = {
         open: () => Promise<Readable>;
       };
     }): Promise<string>;
+    /** The campaign's stored file holding these bytes, if it has one. */
+    findStored(params: { campaignId: string; sha256: string; mimeType: string }): Promise<string | null>;
+    /** The pictures and files assigned to content. */
+    assignmentsOf(db: AppDatabase, assetId: string): Promise<(ImportMediaAssignment & { id: string })[]>;
+    /** Ends an assignment of content; the file stays. */
+    detach(scope: ActionScope, params: { campaignId: string; assetId: string; assignmentId: string }): Promise<void>;
     /** The shared (global) files among these ids, which content refers to as they are. */
     sharedAmong(mediaIds: readonly string[]): Promise<Set<string>>;
     /**

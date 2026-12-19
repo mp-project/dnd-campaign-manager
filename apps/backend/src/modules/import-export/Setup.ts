@@ -74,6 +74,7 @@ import { ListContentUpdatesController } from "#src/modules/import-export/http/co
 import { StartContentUpdateController } from "#src/modules/import-export/http/controller/StartContentUpdateController";
 import { StartOfficialContentController } from "#src/modules/import-export/http/controller/StartOfficialContentController";
 import { registerContentUpdatesRoutes } from "#src/modules/import-export/http/routes/v1/ContentUpdatesRoutes";
+import { DatasetImportService } from "#src/modules/import-export/service/DatasetImportService";
 import { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
 import { ListContentOriginsUseCase } from "#src/modules/import-export/useCase/ListContentOriginsUseCase";
 import { ListContentUpdatesUseCase } from "#src/modules/import-export/useCase/ListContentUpdatesUseCase";
@@ -173,6 +174,8 @@ export type ImportExportModuleDependencies = {
      */
     ownRuleContent(db: AppDatabase, input: { campaignId: string; actorId: string; kind: "CONTENT" | "CAMPAIGN"; assetIds: readonly string[] }): Promise<string[]>;
   };
+  /** Datasets kept in step with files on this machine (`src/jobs/importContent.ts`). */
+  datasets: { import: DatasetImportService["import"] };
   /**
    * Updates of what campaigns took over: the marketplace tells how its versions are found and
    * announces an approved one (in the approving action); the official module releases official versions.
@@ -270,6 +273,30 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     isDataFile,
     (db, rulesetId) => officialData(db, rulesetId, null, campaigns, imports, builder),
   );
+  const runner = new CampaignImportRunner(
+    container.db,
+    imports,
+    importsRepository,
+    new CompleteImportedContentUseCase(container.requirePort("history"), imports),
+  );
+  const libraryRulesets = async (db: AppDatabase, campaignId: string, ruleset: { code: string } | null) => {
+    const target = await campaigns.service.findExportedCampaign(db, campaignId);
+
+    if (target?.kind !== "LIBRARY") return undefined;
+    const named = ruleset ? await rulesets.service.listSummaries(db, { code: ruleset.code }) : [];
+
+    return [named[0]?.id ?? target.rulesetId];
+  };
+  const datasets = new DatasetImportService(
+    container.db,
+    runner,
+    importsRepository,
+    new ContentUpdatesRepository(),
+    container.requirePort("history"),
+    imports,
+    libraryRulesets,
+    isDataFile,
+  );
   const importsService = new CampaignImportsService(
     container.db,
     container.transactionManager,
@@ -280,22 +307,10 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     campaigns.service,
     users.service,
     imports,
-    new CampaignImportRunner(
-      container.db,
-      imports,
-      importsRepository,
-      new CompleteImportedContentUseCase(container.requirePort("history"), imports),
-    ),
+    runner,
     campaigns,
     isDataFile,
-    async (db, campaignId, ruleset) => {
-      const target = await campaigns.service.findExportedCampaign(db, campaignId);
-
-      if (target?.kind !== "LIBRARY") return undefined;
-      const named = ruleset ? await rulesets.service.listSummaries(db, { code: ruleset.code }) : [];
-
-      return [named[0]?.id ?? target.rulesetId];
-    },
+    libraryRulesets,
     {
       archive: async (db, rulesetId, campaignId) =>
         officialPackage((await officialData(db, rulesetId, campaignId, campaigns, imports, builder)).data),
@@ -360,6 +375,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
         return included.filter((entry) => ruleTypes.has(entry.assetType)).map((entry) => entry.assetId);
       },
     },
+    datasets: { import: (input) => datasets.import(input) },
     updates: {
       registerPackageSource: (source) => updates.registerPackageSource(source),
       announce: (tx, input) => updates.announce(tx, input),

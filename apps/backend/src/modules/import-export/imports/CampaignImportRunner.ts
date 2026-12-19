@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import type { Readable } from "node:stream";
+
 import { ZodError } from "zod";
 
 import { type ContentLicense, ContentLicenseSchema } from "#core/content/license";
@@ -16,16 +19,17 @@ import type {
   ImportResultEntry,
 } from "#src/modules/import-export/domain/CampaignImport";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
-import type {
-  CampaignPartDefinition,
-  CampaignPartRefs,
-  CampaignImports,
-  ImportMediaAssignment,
-  ImportRecord,
-  ImportRefs,
-  ImportTypeDefinition,
-  ImportWriter,
-  SystemReference,
+import {
+  type CampaignPartDefinition,
+  type CampaignPartRefs,
+  type CampaignImports,
+  type ImportMediaAssignment,
+  type ImportRecord,
+  type ImportRefs,
+  type ImportTypeDefinition,
+  type ImportWriter,
+  type SystemReference,
+  textOf,
 } from "#src/modules/import-export/imports/CampaignImports";
 import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
 import { ImportFileError, isExportId, referenceKey } from "#src/modules/import-export/imports/ImportArchive";
@@ -83,6 +87,12 @@ type CampaignRun = {
   pendingFiles: Set<string>;
   rows: Map<string, string>;
   built: Map<string, { assetId: string; rowId: string | null; assetType: string }>;
+  /**
+   * A dataset kept in step with its files: content is known by its origin alone (never by name, so
+   * two languages may share names), content that is there already is named right away, and
+   * overwriting brings its tags and pictures along too.
+   */
+  dataset?: boolean | undefined;
 };
 
 /**
@@ -181,11 +191,16 @@ export class CampaignImportRunner {
    * The check of every kind a file holds, for one import into an existing campaign: entries of
    * every kind count as brought along, so they may name each other across kinds.
    */
-  async checkMixed(params: { campaignId: string; archive: ImportArchive; files?: ReadonlySet<string> | undefined }): Promise<ImportPreview> {
+  async checkMixed(params: {
+    campaignId: string;
+    archive: ImportArchive;
+    files?: ReadonlySet<string> | undefined;
+    dataset?: boolean;
+  }): Promise<ImportPreview> {
     const steps = this.mixedSteps(params.archive, params.files).filter((step) => step.definition);
 
     if (steps.length === 0) throw new ImportFileError("empty", "The file holds no content an import can bring");
-    const run = this.everyEntryPlaced(params.archive, steps);
+    const run: CampaignRun = { ...this.everyEntryPlaced(params.archive, steps), dataset: params.dataset };
     const preview: ImportPreview = { entries: [], mediaFiles: 0, mediaBytes: 0 };
 
     for (const step of steps) {
@@ -208,6 +223,7 @@ export class CampaignImportRunner {
     writer: ImportWriter;
     progress: ImportProgress;
     files?: ReadonlySet<string> | undefined;
+    dataset?: boolean;
   }): Promise<ImportResult> {
     const previewOf = new Map(params.preview.entries.map((entry) => [entry.key, entry]));
     const built = await this.build({
@@ -218,6 +234,7 @@ export class CampaignImportRunner {
       actionOf: (entry) => actionOf(previewOf.get(entry.key), params.options),
       previewOf: (entry) => previewOf.get(entry.key),
       storedMedia: new Map(),
+      dataset: params.dataset,
     });
 
     return { entries: built.results, mediaFiles: built.mediaStored };
@@ -399,9 +416,15 @@ export class CampaignImportRunner {
     actionOf(entry: Entry): ImportEntryAction;
     previewOf(entry: Entry): ImportPreviewEntry | undefined;
     storedMedia: Map<string, string>;
+    dataset?: boolean | undefined;
   }) {
     const { archive, writer, steps, storedMedia } = params;
-    const run: CampaignRun = { pendingFiles: new Set(steps.map((step) => step.file)), rows: new Map(), built: new Map() };
+    const run: CampaignRun = {
+      pendingFiles: new Set(steps.map((step) => step.file)),
+      rows: new Map(),
+      built: new Map(),
+      dataset: params.dataset,
+    };
     /** Asset ids of the export → assets built here (or the campaign's copy of global content it names). */
     const assets = await this.copiesOf(writer.db, writer.campaignId, archive.systemReferences);
     /** Asset ids of the export this run created content for (not matched, skipped or overwritten). */
@@ -730,7 +753,9 @@ export class CampaignImportRunner {
             await definition.update(writer, match.assetId, command);
             const license = licenseOf(record);
 
-            if (license !== undefined) {
+            if (prepared.run?.dataset) {
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, match.assetId, how.storedMedia, issues);
+            } else if (license !== undefined) {
               await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId: match.assetId, tagNames: [], license, media: [] });
             }
             result.outcome = "UPDATED";
@@ -789,6 +814,10 @@ export class CampaignImportRunner {
       }
       let mediaId = stored.get(file.mediaId);
 
+      if (!mediaId && prepared.run?.dataset) {
+        mediaId = (await this.media.findStored({ campaignId: writer.campaignId, sha256: await sha256Of(file), mimeType: file.mimeType })) ?? undefined;
+        if (mediaId) stored.set(file.mediaId, mediaId);
+      }
       if (!mediaId) {
         mediaId = await this.media.store({
           campaignId: writer.campaignId,
@@ -799,20 +828,56 @@ export class CampaignImportRunner {
         count += 1;
       }
 
-      media.push({ ...file.assignment, mediaId });
+      media.push({
+        ...file.assignment,
+        ...(prepared.run?.dataset
+          ? {
+              title: file.assignment.title ?? textOf(file.record.title) ?? null,
+              altText: file.assignment.altText ?? textOf(file.record.altText) ?? null,
+            }
+          : {}),
+        mediaId,
+      });
     }
     const license = licenseOf(entry.record);
 
     if (license === undefined && (entry.record.asset as { license?: unknown } | undefined)?.license !== undefined) {
       issues.push({ path: "asset.license", code: "INVALID" });
     }
-    if (tagNames.length > 0 || media.length > 0 || license) {
+    if (prepared.run?.dataset) {
+      const whole = Array.isArray(entry.record.media) && media.length === entry.record.media.length;
+      const changed = await this.changedMedia(writer.db, assetId, media);
+      const refused = await this.complete.execute(writer.context, {
+        campaignId: writer.campaignId,
+        assetId,
+        tagNames,
+        ...(license === undefined ? {} : { license }),
+        media: changed.media,
+        endedMediaIds: whole ? changed.endedMediaIds : [],
+      });
+
+      if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
+    } else if (tagNames.length > 0 || media.length > 0 || license) {
       const refused = await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId, tagNames, ...(license ? { license } : {}), media });
 
       if (refused > 0) issues.push({ path: "media", code: "MEDIA_MISSING" });
     }
 
     return count;
+  }
+
+  /** What makes the content's pictures those of the file: assignments to add and those to end. */
+  private async changedMedia(db: AppDatabase, assetId: string, wanted: readonly ImportMediaAssignment[]) {
+    const current = await this.media.assignmentsOf(db, assetId);
+    const same = (one: ImportMediaAssignment, other: ImportMediaAssignment) =>
+      (["mediaId", "role", "title", "caption", "altText", "visibility", "isPrimary", "displayOrder"] as const).every(
+        (name) => (one[name] ?? null) === (other[name] ?? null),
+      );
+
+    return {
+      media: wanted.filter((assignment) => !current.some((existing) => same(existing, assignment))),
+      endedMediaIds: current.filter((existing) => !wanted.some((assignment) => same(existing, assignment))).map((existing) => existing.id),
+    };
   }
 
   /** The entry's pictures whose files the ZIP holds (the others noted as missing). */
@@ -862,7 +927,7 @@ export class CampaignImportRunner {
         const file = prepared.index.get(assetId)?.file;
 
         // Content of a kind written later in this campaign: this entry is written again then.
-        if (file && prepared.run.pendingFiles.has(file)) return "pending";
+        if (file && prepared.run.pendingFiles.has(file) && !(prepared.run.dataset && prepared.matches.has(assetId))) return "pending";
         const built = prepared.run.built.get(assetId);
 
         if (built) return built;
@@ -1050,7 +1115,7 @@ export class CampaignImportRunner {
         // A record the module can't read at all is reported by the check, with the real refs.
       }
     }
-    prepared.matches = await this.match(campaignId, [...named], index, keys, definition.assetType, archive.systemReferences);
+    prepared.matches = await this.match(campaignId, [...named], index, keys, definition.assetType, archive.systemReferences, !run?.dataset);
 
     return prepared;
   }
@@ -1087,6 +1152,7 @@ export class CampaignImportRunner {
     keys: Set<string>,
     entryType: string,
     systemReferences: readonly SystemReference[],
+    byNameToo: boolean,
   ): Promise<Map<string, Match>> {
     const matches = new Map<string, Match>();
     const typeOf = (id: string) => (keys.has(id) ? entryType : index.get(id)?.assetType ?? null);
@@ -1140,6 +1206,7 @@ export class CampaignImportRunner {
       }
     }
 
+    if (!byNameToo) return matches;
     const byName = ids.filter((id) => !matches.has(id) && typeOf(id) && index.get(id)?.name);
     const types = [...new Set(byName.map((id) => typeOf(id) as string))];
     const named = await this.assets.listByNames(this.db, campaignId, types, byName.map((id) => index.get(id)?.name as string));
@@ -1165,10 +1232,17 @@ function licenseOf(record: ImportRecord): ContentLicense | null | undefined {
   return stated === undefined ? undefined : ContentLicenseSchema.nullable().safeParse(stated).data;
 }
 
+async function sha256Of(file: { open: () => Promise<Readable> }): Promise<string> {
+  const hash = createHash("sha256");
+
+  for await (const chunk of await file.open()) hash.update(chunk as Buffer);
+  return hash.digest("hex");
+}
+
 /** A media file of the export as the media module stores it. */
 function mediaFileOf(
   record: ImportRecord,
-  file: { mimeType: string; sizeBytes: number; open: () => Promise<import("node:stream").Readable>; path?: string; file?: unknown },
+  file: { mimeType: string; sizeBytes: number; open: () => Promise<Readable>; path?: string; file?: unknown },
 ) {
   const path = typeof file.path === "string" ? file.path : typeof record.file === "string" ? record.file : "file";
 

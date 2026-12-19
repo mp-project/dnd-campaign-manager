@@ -39,6 +39,18 @@ import { SetUpWorkbenchUseCase } from "#src/modules/official/useCase/SetUpWorkbe
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
 
+/** The service behind the official content, from what the modules below provide. */
+export function createOfficialService(container: AppContainer): OfficialService {
+  return new OfficialService(
+    container.db,
+    container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES),
+    container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES),
+    container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES),
+    container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES).updates,
+    container.dependencies.require<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES),
+  );
+}
+
 /**
  * The official content, kept by administrators in the app: one workbench per ruleset (a campaign
  * of the system account that the app never lists) and the official versions built from it, official
@@ -48,14 +60,7 @@ import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/mo
 async function registerOfficialModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("official", officialPermissionDefinitions);
 
-  const service = new OfficialService(
-    container.db,
-    container.dependencies.require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES),
-    container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES),
-    container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES),
-    container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES).updates,
-    container.dependencies.require<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES),
-  );
+  const service = createOfficialService(container);
 
   app.register(async (officialApp) => {
     registerOfficialRoutes(officialApp, {

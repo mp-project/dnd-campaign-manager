@@ -66,6 +66,7 @@ npm run storage:check --workspace @dnd/backend      # write/read/delete an objec
 npm run redis:check --workspace @dnd/backend        # write/read/delete and pub/sub with current REDIS_URL
 npm run mail:check --workspace @dnd/backend -- <to> # send a test mail
 npm run content:reindex --workspace @dnd/backend    # rebuild asset_references by hand (repair, `--force` of the reindex job)
+npm run content:import --workspace @dnd/backend -- --user <address> --workbench DND_5E_2014 [--check] [--overwrite] <file…>   # import files in the export format and update them on later runs; also --official-library, --library, --campaign <id>
 ```
 
 ## Environment

@@ -1,4 +1,4 @@
-import { createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -112,24 +112,7 @@ export async function openImportArchive(
   mimeType: string,
   isDataFile: (name: string) => boolean,
 ): Promise<ImportArchive> {
-  if (mimeType === "application/json") {
-    const budget = new DataBudget();
-    const text = await readText(await storage.getStream(key), budget);
-
-    const value = assertFormat(parseJson(text, budget));
-    const files = dataFilesOfJson(value, isDataFile);
-
-    keyHandWrittenEntries(files);
-
-    return {
-      files,
-      campaign: campaignOf(value),
-      systemReferences: systemReferencesOf(value),
-      media: () => null,
-      mediaPaths: () => [],
-      close: async () => {},
-    };
-  }
+  if (mimeType === "application/json") return readJsonArchive(await storage.getStream(key), isDataFile);
 
   const directory = await mkdtemp(join(tmpdir(), "questaria-import-"));
 
@@ -138,19 +121,47 @@ export async function openImportArchive(
 
     await pipeline(await storage.getStream(key), createWriteStream(path));
 
-    const zip = await openZip(path);
-
-    try {
-      return await readZip(zip, isDataFile, async () => {
-        zip.close();
-        await rm(directory, { recursive: true, force: true });
-      });
-    } catch (error) {
-      zip.close();
-      throw error;
-    }
+    return await openZipArchive(path, isDataFile, () => rm(directory, { recursive: true, force: true }));
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+/** Opens an import file lying on this machine (`.json`, else a ZIP), read where it is. */
+export function openLocalImportArchive(path: string, isDataFile: (name: string) => boolean): Promise<ImportArchive> {
+  return path.toLowerCase().endsWith(".json")
+    ? readJsonArchive(createReadStream(path), isDataFile)
+    : openZipArchive(path, isDataFile, async () => {});
+}
+
+async function readJsonArchive(stream: Readable, isDataFile: (name: string) => boolean): Promise<ImportArchive> {
+  const budget = new DataBudget();
+  const value = assertFormat(parseJson(await readText(stream, budget), budget));
+  const files = dataFilesOfJson(value, isDataFile);
+
+  keyHandWrittenEntries(files);
+
+  return {
+    files,
+    campaign: campaignOf(value),
+    systemReferences: systemReferencesOf(value),
+    media: () => null,
+    mediaPaths: () => [],
+    close: async () => {},
+  };
+}
+
+async function openZipArchive(path: string, isDataFile: (name: string) => boolean, release: () => Promise<void>): Promise<ImportArchive> {
+  const zip = await openZip(path);
+
+  try {
+    return await readZip(zip, isDataFile, async () => {
+      zip.close();
+      await release();
+    });
+  } catch (error) {
+    zip.close();
     throw error;
   }
 }

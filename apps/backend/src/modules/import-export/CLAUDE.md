@@ -121,6 +121,14 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
 - **The import guide** (`imports/importGuide.ts`): per kind the JSON Schema of a record from its create schema (asset fields as `id`/`asset`/`tags`, ids `x-reference`), the fields naming other entries (found by running the example through `toCommand`) and the example.
   - `npm run api:types` writes it to the frontend's `src/core/api/generated/importGuide.json` (`npm run import-guide:export` in the backend), so a changed create schema or example makes CI's generated-file check fail until regenerated.
 
+## Datasets (`content:import`)
+
+- `src/jobs/importContent.ts` (wiring `official/contentImport.ts`) imports files lying on the machine, again and again, as a named account and without an import row: `DatasetImportService` through `ImportExportModuleDependencies.datasets`. Places: a ruleset's workbench and the official library (administrators, set up when missing), the account's library, a campaign.
+- Every kind of a marketplace package (`PACKAGE_CONTENT_FILES`, so classes, species and features too), no links between content.
+- Run option `dataset` of the runner: entries are known by origin only, never by name (a file per language may share names; **its ids must differ**); overwriting brings tags (added, never taken away), licence and pictures along; a file the campaign holds already (sha256) is assigned instead of stored again.
+- After a run `asset_origins.synced_seq` is the history's newest entry. Content with a later one (`CHANGED`), archived or deleted content and copies without `synced_seq` (`UNKNOWN`: an import in the app, a killed run) stay and are reported; `--overwrite` writes over all but archived ones. A run with an unchanged file writes nothing.
+- Content a newer file no longer holds stays.
+
 ## Updates
 
 - Tables `official_releases`, `content_installs`; columns `asset_origins.install_id`/`synced_seq`.

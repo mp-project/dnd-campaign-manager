@@ -4,7 +4,7 @@ Fastify 5 + Zod (`fastify-type-provider-zod`) + Drizzle ORM on PostgreSQL. Repo-
 
 ## Database
 
-Commands (`db:generate`, `db:migrate`, `db:seed`, the compose test services, `storage:check`, `redis:check`, `mail:check`, `content:reindex`): root `CLAUDE.md`.
+Commands (`db:generate`, `db:migrate`, `db:seed`, the compose test services, `storage:check`, `redis:check`, `mail:check`, `content:reindex`, `content:import`): root `CLAUDE.md`.
 
 - Schema entrypoint `apps/backend/src/core/db/schema.ts` re-exports `src/core/db/schemas/index.ts`. **Every module's table file must be exported from `schemas/index.ts`**, or drizzle-kit won't see it.
 - Migrations: `apps/backend/drizzle/migrations` (SQL + `meta/` snapshots). Generated SQL has needed hand fixes (enum replacement with dependent indexes/defaults, parenthesized defaults); review it and keep schema, SQL and snapshot consistent.

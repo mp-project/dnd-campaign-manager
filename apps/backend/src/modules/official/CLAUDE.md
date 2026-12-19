@@ -9,6 +9,8 @@ The official content in the app (`src/modules/official`): no table, administrato
 - Every administrator keeps the official rule content and monsters there with the app's editors (administrators pass a campaign's rights).
 - Workbenches stay out of campaign lists and the ruleset's campaign count, take no invitations (409 `workbench`) and send no letters when purged; they keep rule content and monsters, the base package.
 
+- Filled from files with `npm run content:import` (`contentImport.ts`; see `import-export`).
+
 ## Official library
 
 - `GET`/`POST /official/library` (201 new, 200 existing, 409 `noRuleset`): the system account's library, where administrators keep edition-free official content (story content of every kind; rule content naming its rulesets) and publish it as official packages.

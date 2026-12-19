@@ -227,6 +227,10 @@ async function registerMediaModule(
     media: {
       assertRoomFor: (params) => mediaImports.assertRoomFor(params),
       store: (params) => mediaImports.store(params),
+      findStored: (params) => mediaImports.findStored(params),
+      assignmentsOf: async (db, assetId) =>
+        (await repository.listAssignmentsOfAsset(db, assetId)).map(({ assignment }) => assignment),
+      detach: (scope, params) => service.detach(scope, params),
       sharedAmong: (mediaIds) => mediaImports.sharedAmong(mediaIds),
       freezeShared: async (params) =>
         new Map([...(await mediaImports.freezeShared(params))].map(([id, file]) => [id, sharedFileRecord(file)])),

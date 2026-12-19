@@ -171,6 +171,11 @@ export class MediaImportService {
     }
   }
 
+  /** The campaign's stored file holding these bytes (the oldest), if it has one. */
+  async findStored(params: { campaignId: string; sha256: string; mimeType: string }): Promise<string | null> {
+    return (await this.repository.findCampaignFileByHash(this.db, params))?.id ?? null;
+  }
+
   /** The shared (global) files among these ids: content of any campaign refers to them as they are. */
   async sharedAmong(mediaIds: readonly string[]): Promise<Set<string>> {
     return new Set((await this.repository.listSharedFiles(this.db, { ids: mediaIds })).map((file) => file.id));

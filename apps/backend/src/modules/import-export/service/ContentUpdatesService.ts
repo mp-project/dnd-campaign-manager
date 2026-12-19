@@ -794,7 +794,7 @@ function recordsOf(
 }
 
 /** Where a record came from first (its origin when imported before), as copies note it. */
-function originOf(key: string, record: ImportRecord): string {
+export function originOf(key: string, record: ImportRecord): string {
   return typeof record.origin === "string" ? record.origin : key;
 }
 

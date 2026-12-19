@@ -74,7 +74,8 @@ function wholeTotals(totals: SheetInput["totals"]): SheetInput["totals"] {
  *
  * - Ability score: base + increases + `ability.<x>` modifiers, at least a `BASE_VALUE` for it.
  * - Saving throw: modifier + proficiency bonus if proficient + `save.<x>` and `save.all`.
- * - Skill: modifier + proficiency bonus (twice with expertise).
+ * - Skill: modifier + proficiency bonus (twice with expertise) + `check.<ability>` and `skill.<x>`;
+ *   initiative is a dexterity check.
  * - Hit points: the starting class's first-level value, then per further level a roll or the fixed
  *   value, each with the constitution modifier (at least 1 per level), plus `hp.max`.
  * - Armor class: the best of a `BASE_VALUE` `ac`, worn armor and 10 + dexterity modifier, plus a
@@ -114,7 +115,11 @@ export function computeSheet(input: SheetInput) {
   const skills = SKILLS.map((skill: Skill) => {
     const ability = SKILL_ABILITIES[skill] as Ability;
     const proficiency = expertise.has(skill) ? "EXPERTISE" : has("SKILL", skill) ? "PROFICIENT" : "NONE";
-    const computed = modifier[ability] + (proficiency === "EXPERTISE" ? 2 * pb : proficiency === "PROFICIENT" ? pb : 0);
+    const computed =
+      modifier[ability] +
+      (proficiency === "EXPERTISE" ? 2 * pb : proficiency === "PROFICIENT" ? pb : 0) +
+      (modifiers[`check.${ability}`] ?? 0) +
+      (modifiers[`skill.${skill}`] ?? 0);
 
     return { skill, ability, proficiency, ...valueOf(computed, overrides.skills?.[skill]) };
   });
@@ -173,7 +178,7 @@ export function computeSheet(input: SheetInput) {
     savingThrows,
     skills,
     passivePerception: valueOf(10 + (perception?.value ?? modifier.wis), overrides.passivePerception),
-    initiative: valueOf(modifier.dex + (modifiers.initiative ?? 0), overrides.initiative),
+    initiative: valueOf(modifier.dex + (modifiers["check.dex"] ?? 0) + (modifiers.initiative ?? 0), overrides.initiative),
     armorClass: valueOf(armorClass, overrides.armorClass),
     hitPoints: {
       max: valueOf(Math.max(level > 0 ? 1 : 0, hitPointsComputed), overrides.maxHitPoints),

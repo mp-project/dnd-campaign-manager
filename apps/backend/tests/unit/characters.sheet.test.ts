@@ -61,6 +61,25 @@ describe("character sheet", () => {
     expect(sheet.senses).toEqual([{ sense: "DARKVISION", range: 60 }]);
   });
 
+  it("adds bonuses on ability checks and single skills to skills, passive perception and initiative", () => {
+    const sheet = computeSheet(
+      input({
+        totals: {
+          modifiers: { "check.dex": 1, "check.wis": 1, "skill.sleight-of-hand": 5 },
+          baseValues: {},
+          grants: [],
+          advantages: [],
+        },
+      }),
+    );
+
+    expect(sheet.skills.find((row) => row.skill === "sleight-of-hand")).toMatchObject({ value: 8 });
+    expect(sheet.skills.find((row) => row.skill === "stealth")).toMatchObject({ value: 3 });
+    expect(sheet.skills.find((row) => row.skill === "athletics")).toMatchObject({ value: 2 });
+    expect(sheet.passivePerception.value).toBe(12);
+    expect(sheet.initiative.value).toBe(3);
+  });
+
   it("rounds effect amounts down and caps rolls at the class's die", () => {
     const sheet = computeSheet(
       input({

@@ -225,6 +225,7 @@ async function registerMediaModule(
   registerMediaExports(importExport);
   importExport.imports.provide({
     media: {
+      assignmentSchema: AttachMediaSchema,
       assertRoomFor: (params) => mediaImports.assertRoomFor(params),
       store: (params) => mediaImports.store(params),
       findStored: (params) => mediaImports.findStored(params),

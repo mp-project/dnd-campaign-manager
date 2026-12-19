@@ -1,12 +1,31 @@
 import { eq, inArray } from "drizzle-orm";
+import { ZipFile } from "yazl";
+import { z } from "zod";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { backgrounds, encounters, eventOutbox, items, locations, monsters, npcs, quests, spells } from "#core/db/schema";
+import {
+  assetMedia,
+  backgrounds,
+  characters,
+  encounters,
+  eventOutbox,
+  items,
+  locations,
+  mediaFiles,
+  monsters,
+  npcs,
+  quests,
+  spells,
+  storylines,
+  storylineSectionPositions,
+  storylineSections,
+} from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { InMemoryStorage } from "#core/storage/inMemoryStorage";
 import { appContainerOf } from "#src/app";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
+import { EXAMPLE_CAMPAIGN } from "#src/modules/import-export/imports/exampleCampaign";
 import { importGuideOf } from "#src/modules/import-export/imports/importGuide";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS as ID, seedFullCampaign } from "#test/helpers/fullCampaign";
@@ -30,6 +49,33 @@ type ImportAnswer = {
   preview: { entries: { key: string; file?: string; name: string; status: string; issues: Issue[]; invalid: boolean }[] } | null;
   result: { entries: { file?: string; name: string; outcome: string; assetId: string | null; issues: Issue[]; error: unknown }[] } | null;
 };
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+/** A second of silence. */
+const WAV = Buffer.concat([
+  Buffer.from("RIFF"), uint32(36 + 8000), Buffer.from("WAVEfmt "), uint32(16), Buffer.from([1, 0, 1, 0]),
+  uint32(8000), uint32(8000), Buffer.from([1, 0, 8, 0]), Buffer.from("data"), uint32(8000), Buffer.alloc(8000, 128),
+]);
+
+function uint32(value: number): Buffer {
+  const bytes = Buffer.alloc(4);
+
+  bytes.writeUInt32LE(value);
+  return bytes;
+}
+
+async function zipOf(json: Record<string, unknown>, files: Record<string, Buffer>): Promise<Buffer> {
+  const zip = new ZipFile();
+
+  for (const [path, value] of Object.entries(json)) zip.addBuffer(Buffer.from(JSON.stringify(value)), path);
+  for (const [path, bytes] of Object.entries(files)) zip.addBuffer(bytes, path);
+  zip.end();
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
 
 describe("import guide and imports of several kinds", () => {
   const pool = createPgPool(TEST_DB_URL);
@@ -62,13 +108,14 @@ describe("import guide and imports of several kinds", () => {
     return response.json<ImportAnswer>();
   }
 
-  /** Announces, sends and completes a JSON file; answers the checked import. */
+  /** Announces, sends and completes a JSON file (a buffer: a ZIP file); answers the checked import. */
   async function upload(value: unknown, contentType: string): Promise<ImportAnswer> {
-    const file = Buffer.from(JSON.stringify(value));
+    const zipped = Buffer.isBuffer(value);
+    const file = zipped ? value : Buffer.from(JSON.stringify(value));
     const created = await session.injectAs(FOREIGN_GM, {
       method: "POST",
       url: importsUrl,
-      payload: { contentType, fileName: "abenteuer.json", mimeType: "application/json", sizeBytes: file.length },
+      payload: { contentType, fileName: zipped ? "abenteuer.zip" : "abenteuer.json", mimeType: zipped ? "application/zip" : "application/json", sizeBytes: file.length },
     });
 
     expect(created.statusCode).toBe(201);
@@ -217,6 +264,10 @@ describe("import guide and imports of several kinds", () => {
     }
     expect(kind("locations")?.schema).toMatchObject({ required: expect.arrayContaining(["id", "asset", "type"]) });
     expect(kind("locations")?.schema.properties).not.toHaveProperty("name");
+    expect(kind("locations")?.schema).toMatchObject({
+      properties: { media: { items: { properties: { role: { enum: expect.arrayContaining(["COVER", "MAP"]) } }, required: ["mediaId", "role"] } } },
+    });
+    expect(guide.media.schema).toMatchObject({ required: ["id", "file", "mimeType"] });
     expect(kind("quests")?.references).toEqual(
       expect.arrayContaining([
         { path: "giverAssetId", names: "ASSET", types: ["NPC", "FACTION"] },
@@ -225,6 +276,116 @@ describe("import guide and imports of several kinds", () => {
     );
     expect(kind("locations")?.references).toEqual(expect.arrayContaining([{ path: "parentId", names: "ROW", types: ["LOCATION"] }]));
   });
+
+  it("imports a hand-written ZIP file with a picture, as the guide describes it", async () => {
+    const { imports } = appContainerOf(session.app).dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+    const { format, formatVersion, media } = importGuideOf(imports);
+    const file = await zipOf(
+      {
+        "manifest.json": { format, formatVersion },
+        [`data/${media.dataFile}.json`]: [media.example.file],
+        "data/locations.json": [
+          { id: "ort-a", asset: { title: "Ort mit Bild" }, type: "CITY", media: [{ ...media.example.assignment, crop: { x: 0, y: 0, width: 0.5 } }] },
+          { id: "ort-b", asset: { title: "Ort ohne Datei" }, type: "CITY", media: [{ ...media.example.assignment, mediaId: "fehlt" }] },
+        ],
+      },
+      { [media.example.file.file as string]: PNG },
+    );
+    const checked = await upload(file, "locations");
+
+    expect(checked.preview?.entries).toEqual([
+      expect.objectContaining({ name: "Ort mit Bild", issues: [], mediaFiles: 1 }),
+      expect.objectContaining({ name: "Ort ohne Datei", issues: [{ path: "media", code: "MEDIA_MISSING" }], mediaFiles: 0 }),
+    ]);
+    const done = await confirm(checked.id, "SKIP");
+
+    expect(done.status).toBe("DONE");
+    const assetId = done.result?.entries.find((entry) => entry.name === "Ort mit Bild")?.assetId ?? "";
+    const [row] = await db
+      .select()
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(eq(assetMedia.assetId, assetId));
+
+    expect(row?.asset_media).toMatchObject({ role: "COVER", visibility: "WITH_ASSET", altText: "Beispielbild", crop: { x: 0, y: 0, width: 0.5 } });
+    expect(row?.media_files).toMatchObject({ originalName: "bild-1.png", mimeType: "image/png" });
+  });
+
+  it("describes every file of a whole campaign, with an example that fits each schema", () => {
+    const { imports } = appContainerOf(session.app).dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+    const guide = importGuideOf(imports);
+    const described = [...guide.kinds, ...guide.campaign.files];
+    const readable = [...imports.types(), ...imports.campaignParts()].map((definition) => definition.file);
+
+    expect(described.map((file) => file.contentType).sort()).toEqual([...readable].sort());
+    expect([...guide.campaign.order].sort()).toEqual([...readable].sort());
+    for (const { contentType, schema } of described) {
+      const result = z.array(z.fromJSONSchema(schema as never)).min(1).safeParse(guide.campaign.example.files[contentType]);
+
+      expect({ contentType, issues: result.success ? [] : result.error.issues }).toEqual({ contentType, issues: [] });
+    }
+    const references = (file: string) => guide.campaign.files.find((candidate) => candidate.contentType === file)?.references;
+
+    expect(references("storyline-sections")).toEqual(expect.arrayContaining([{ path: "storylineId", names: "ROW", types: [], file: "storylines" }]));
+    expect(references("storylines")).toEqual(
+      expect.arrayContaining([{ path: "connections[].fromSectionId", names: "ROW", types: [], file: "storyline-sections" }]),
+    );
+  });
+
+  it(
+    "imports the example campaign whole: every record of every file is written, with nothing missing",
+    async () => {
+      const { imports } = appContainerOf(session.app).dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+      const { manifest, files } = importGuideOf(imports).campaign.example;
+      const file = await zipOf(
+        { "manifest.json": manifest, ...Object.fromEntries(Object.entries(files).map(([name, records]) => [`data/${name}.json`, records])) },
+        { "media/bild-1.png": PNG, "media/klang-1.wav": WAV },
+      );
+      const url = "/api/v1/me/campaign-imports";
+      const owner: TestActor = { actorId: ID.editor, systemRole: "USER" };
+      const created = await session.injectAs(owner, { method: "POST", url, payload: { fileName: "beispiel.zip", mimeType: "application/zip", sizeBytes: file.length } });
+      const { id } = created.json<ImportAnswer>();
+
+      await session.injectAs(owner, { method: "PUT", url: `${url}/${id}/parts/1`, headers: { "content-type": "application/octet-stream" }, payload: file });
+      await session.injectAs(owner, { method: "POST", url: `${url}/${id}/complete` });
+      await runDurableHandlers();
+      const confirmed = await session.injectAs(owner, { method: "POST", url: `${url}/${id}/confirm`, payload: { name: "Test Beispiel", rulesetId: ID.ruleset } });
+
+      expect(confirmed.statusCode).toBe(202);
+      const { campaignId } = confirmed.json<{ campaignId: string }>();
+
+      await runDurableHandlers();
+      const done = (await session.injectAs(owner, { method: "GET", url: `${url}/${id}` })).json<{
+        status: string;
+        result: { entries: unknown[]; files: { file: string; written: number; skipped: number; failed: number }[]; mediaFiles: number };
+      }>();
+
+      expect({ status: done.status, entries: done.result.entries, mediaFiles: done.result.mediaFiles }).toEqual({ status: "DONE", entries: [], mediaFiles: 2 });
+      const written = Object.entries(EXAMPLE_CAMPAIGN.files)
+        .filter(([name]) => name !== "media-files")
+        .map(([name, records]) => ({ file: name, written: records.length, skipped: 0, failed: 0 }));
+
+      expect([...done.result.files].sort((one, other) => one.file.localeCompare(other.file))).toEqual(
+        written.sort((one, other) => one.file.localeCompare(other.file)),
+      );
+
+      const scenes = await db.select().from(storylineSections).where(eq(storylineSections.campaignId, campaignId));
+      const storyline = (await db.select().from(storylines).where(eq(storylines.campaignId, campaignId))).find((row) => row.structure === "BRANCHING");
+      const sceneIds = new Set(scenes.map((scene) => scene.id));
+      const ways = storyline?.connections as { fromSectionId: string; toSectionId: string }[];
+
+      expect(ways).toHaveLength(4);
+      expect(ways.every((way) => sceneIds.has(way.fromSectionId) && sceneIds.has(way.toSectionId))).toBe(true);
+      const places = await db.select().from(storylineSectionPositions).where(eq(storylineSectionPositions.campaignId, campaignId));
+
+      expect(places).toHaveLength(8);
+      expect(places.find((place) => place.view === "BOARD" && place.sectionId === scenes.find((scene) => scene.kind === "SIDE")?.id)).toMatchObject({ x: 780, y: 588 });
+      const [character] = await db.select().from(characters).where(eq(characters.campaignId, campaignId));
+
+      expect(character).toMatchObject({ experience: 150, species: { variantAssetIds: [expect.any(String)] }, classes: [expect.objectContaining({ level: 1 })] });
+    },
+    WHOLE_IMPORT_MS * 2,
+  );
 
   it("refuses a file whose entries share an id", async () => {
     const records = [

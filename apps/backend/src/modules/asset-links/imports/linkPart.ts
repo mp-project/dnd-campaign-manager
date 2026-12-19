@@ -1,3 +1,5 @@
+import { CreateAssetLinkSchema } from "#src/modules/asset-links/domain/dto/CreateAssetLinkDto";
+import { AssetLinkBaseSchema } from "#src/modules/asset-links/domain/dto/BaseAssetLinkDto";
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import type { CreateAssetLinkUseCase } from "#src/modules/asset-links/useCase/CreateAssetLinkUseCase";
@@ -11,6 +13,8 @@ export function registerLinkPart(importExport: ImportExportModuleDependencies, c
   importExport.imports.registerCampaignPart({
     module: "asset-links",
     file: "asset-links",
+    schema: CreateAssetLinkSchema.extend({ sourceAssetId: AssetLinkBaseSchema.shape.sourceAssetId }),
+    references: [{ path: "sourceAssetId", names: "ASSET", types: [] }, { path: "targetAssetId", names: "ASSET", types: [] }],
     async write(writer, records, refs) {
       let written = 0;
       let failed = 0;

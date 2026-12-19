@@ -31,6 +31,7 @@ import { confirmOwnCampaignImport, deleteOwnCampaignImport, uploadOwnCampaignImp
 import { useImportErrorText } from "../errors";
 import { EXPORT_AREAS, areaCount, campaignImportStage, rememberPendingImport, rulesetFor } from "../model";
 import { ownCampaignImportQuery, ownCampaignImportsQuery } from "../queries";
+import ImportFormatInfo from "./ImportFormatInfo.vue";
 
 const open = defineModel<boolean>({ default: false });
 /** An import of the account to go on with (checked, or still being checked). */
@@ -185,6 +186,9 @@ async function submit(): Promise<void> {
     :close-label="t('common.actions.close')"
     :busy="busy"
   >
+    <template #actions>
+      <ImportFormatInfo scope="campaign" />
+    </template>
     <SkeletonSwitch :loading="!!importId && row.isPending.value">
       <template #skeleton>
         <div class="flex flex-col gap-3">

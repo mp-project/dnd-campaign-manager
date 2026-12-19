@@ -21,7 +21,9 @@ import { usePageMeta } from "@/core/seo/pageMeta";
 import { absoluteUrl } from "@/core/seo/site";
 import { useToast } from "@/core/ui/toast";
 
+import ImportCampaignGuide from "../components/ImportCampaignGuide.vue";
 import ImportFieldList from "../components/ImportFieldList.vue";
+import ImportMediaGuide from "../components/ImportMediaGuide.vue";
 import { downloadJson, type ImportGuide, importFile, importInstruction } from "../guide";
 import { importKindKey, importKindOf } from "../model";
 
@@ -57,6 +59,8 @@ const STEPS = ["one", "two", "three"] as const;
 
 const chapters = computed<MenuChapter[]>(() => [
   { section: "import-ki", icon: "ui-sparkle", label: "import-export.guide.page.aiTitle", hint: "import-export.guide.page.aiHint" },
+  { section: "import-bilder", icon: "ui-image", label: "import-export.formatInfo.mediaTitle", hint: "import-export.guide.page.mediaHint" },
+  { section: "import-kampagne", icon: "nav-abenteuer", label: "import-export.formatInfo.campaignTitle", hint: "import-export.guide.page.campaignHint" },
   ...guide.kinds.map((kind) => ({
     section: kindId(kind.contentType),
     icon: importKindOf(kind.contentType)?.icon ?? "aktion-import",
@@ -204,6 +208,26 @@ async function copyInstruction(): Promise<void> {
               id="import-ki-text"
               class="mt-2 max-h-120 overflow-auto rounded-card border border-line bg-parchment-sunk p-3 text-[0.8125rem] whitespace-pre-wrap"
             >{{ instruction }}</pre>
+          </article>
+
+          <article
+            id="import-bilder"
+            class="card scroll-mt-24 px-5 py-5 md:px-7 md:py-6"
+          >
+            <h2 class="section-title mb-2">
+              {{ t("import-export.formatInfo.mediaTitle") }}
+            </h2>
+            <ImportMediaGuide :guide="guide" />
+          </article>
+
+          <article
+            id="import-kampagne"
+            class="card scroll-mt-24 px-5 py-5 md:px-7 md:py-6"
+          >
+            <h2 class="section-title mb-2">
+              {{ t("import-export.formatInfo.campaignTitle") }}
+            </h2>
+            <ImportCampaignGuide :guide="guide" />
           </article>
 
           <h2 class="section-title -mb-4">

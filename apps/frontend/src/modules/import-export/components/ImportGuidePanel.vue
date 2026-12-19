@@ -21,6 +21,7 @@ import { useToast } from "@/core/ui/toast";
 import { downloadJson, type GuideKind, type ImportGuide, importFile, importInstruction, loadImportGuide } from "../guide";
 import { importKindKey } from "../model";
 import ImportFieldList from "./ImportFieldList.vue";
+import ImportFormatInfo from "./ImportFormatInfo.vue";
 
 /** `content`: an import of several kinds. */
 const props = defineProps<{ contentType: string }>();
@@ -83,9 +84,12 @@ async function copyInstruction(): Promise<void> {
 
 <template>
   <section class="rounded-card border border-line bg-parchment-card p-3">
-    <h3 class="section-title">
-      {{ t("import-export.guide.title") }}
-    </h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="section-title">
+        {{ t("import-export.guide.title") }}
+      </h3>
+      <ImportFormatInfo :scope="contentType" />
+    </div>
     <p class="meta mt-1">
       {{ t("import-export.guide.intro") }}
     </p>

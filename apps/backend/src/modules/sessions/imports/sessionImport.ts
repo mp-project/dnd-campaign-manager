@@ -1,3 +1,6 @@
+import { z } from "zod";
+
+import { SessionBaseSchema } from "#src/modules/sessions/domain/dto/BaseSessionDto";
 import { warnFallback } from "#core/log/warnFallback";
 import {
   assetFieldsOf,
@@ -31,6 +34,16 @@ export function registerSessionImport(
     assetType: "SESSION",
     schema: CreateSessionSchema,
     campaignOnly: true,
+    recordSchema: z
+      .strictObject({
+        ...CreateSessionSchema.shape,
+        state: SessionBaseSchema.shape.state.optional(),
+        playedMinutes: SessionBaseSchema.shape.playedMinutes.optional(),
+        recap: SessionBaseSchema.shape.recap.optional(),
+        protocol: SessionBaseSchema.shape.protocol.optional(),
+        protocolShared: SessionBaseSchema.shape.protocolShared.optional(),
+      })
+      .omit({ participantIds: true }),
     toCommand: (record, refs) => {
       const { name, summary } = assetFieldsOf(record);
 

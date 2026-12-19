@@ -8,7 +8,7 @@ import type { MessageKey } from "@/core/i18n/keys";
 
 type JsonSchema = Record<string, unknown>;
 
-export type GuideReference = { path: string; names: "ASSET" | "ROW"; types: string[] };
+export type GuideReference = { path: string; names: "ASSET" | "ROW"; types: string[]; file?: string };
 
 export type GuideKind = {
   contentType: string;
@@ -18,14 +18,29 @@ export type GuideKind = {
   example: Record<string, unknown>[];
 };
 
+/** A data file only a whole campaign brings: content, or rows joining content (`assetType` null). */
+export type GuideCampaignFile = Omit<GuideKind, "assetType"> & { assetType: string | null };
+
 export type ImportGuide = {
   format: string;
   formatVersion: number;
   kinds: GuideKind[];
+  /** Pictures and files, which only a ZIP file brings: the data file describing them and how an entry names one. */
+  media: {
+    dataFile: string;
+    schema: JsonSchema;
+    example: { file: Record<string, unknown>; assignment: Record<string, unknown> };
+  };
   example: { format: string; formatVersion: number; files: Record<string, Record<string, unknown>[]> };
+  /** A whole campaign: the files beyond the kinds, the order all are written in, and a complete example. */
+  campaign: {
+    order: string[];
+    files: GuideCampaignFile[];
+    example: { manifest: Record<string, unknown>; files: Record<string, Record<string, unknown>[]> };
+  };
 };
 
-/** The guide, loaded once when it is first needed (a chunk of its own, ~30 kB compressed). */
+/** The guide, loaded once when it is first needed (a chunk of its own, ~90 kB compressed). */
 let loading: Promise<ImportGuide> | null = null;
 
 export function loadImportGuide(): Promise<ImportGuide> {
@@ -170,6 +185,7 @@ export function importInstruction(params: {
     t("import-export.guide.ai.rules.text", { language: params.language }),
     t("import-export.guide.ai.rules.units"),
     params.edition ? t("import-export.guide.ai.rules.edition", { edition: params.edition }) : t("import-export.guide.ai.rules.editionAsk"),
+    t("import-export.guide.ai.rules.media"),
     t("import-export.guide.ai.rules.unknown"),
     t("import-export.guide.ai.rules.balance"),
   ];
@@ -189,7 +205,7 @@ export function importInstruction(params: {
       `## ${params.kindName(kind.contentType)} (\`files.${kind.contentType}\`)`,
       references.length > 0 ? `${t("import-export.guide.ai.references")}\n${references.join("\n")}` : t("import-export.guide.ai.noReferences"),
       t("import-export.guide.ai.schema"),
-      fence(kind.schema),
+      fence(withoutMedia(kind.schema)),
       t("import-export.guide.ai.example"),
       fence(kind.example),
     );
@@ -197,6 +213,28 @@ export function importInstruction(params: {
   parts.push(`## ${t("import-export.guide.ai.materialTitle")}`, t("import-export.guide.ai.material"));
 
   return `${parts.join("\n\n")}\n`;
+}
+
+/** A record's schema without its pictures: the instruction asks for a JSON file, which can't hold any. */
+function withoutMedia(schema: JsonSchema): JsonSchema {
+  for (const key of ["oneOf", "anyOf"] as const) {
+    if (Array.isArray(schema[key])) return { ...schema, [key]: (schema[key] as JsonSchema[]).map(withoutMedia) };
+  }
+  const properties = Object.fromEntries(Object.entries((schema.properties ?? {}) as JsonSchema).filter(([name]) => name !== "media"));
+
+  return { ...schema, properties };
+}
+
+/** The same for a file of a whole campaign, where every kind has its own data file. */
+export function campaignReferenceText(guide: ImportGuide, reference: GuideReference, t: Translate): string {
+  if (reference.names === "ROW" && !reference.file) return t("import-export.guide.ai.referenceRow");
+  const files = reference.file
+    ? [reference.file]
+    : [...guide.kinds, ...guide.campaign.files].filter((kind) => kind.assetType && reference.types.includes(kind.assetType)).map((kind) => kind.contentType);
+
+  return files.length > 0
+    ? t("import-export.guide.ai.referenceAsset", { files: files.map((file) => `\`data/${file}.json\``).join(", ") })
+    : t("import-export.guide.ai.referenceAny");
 }
 
 /** Where the entry a field names stands: an entry of the same kind, of other files, or only existing content. */

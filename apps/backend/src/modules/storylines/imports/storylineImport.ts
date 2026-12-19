@@ -205,6 +205,7 @@ export function registerStorylineImport(
     assetType: "STORYLINE_SECTION",
     schema: SectionImportSchema,
     campaignOnly: true,
+    recordSchema: z.strictObject({ ...CreateStorylineSectionSchema.shape, storylineId: z.uuid() }),
     example: { asset: { title: "Ankunft im Hafen", status: "ACTIVE" }, tags: [], storylineId: "00000000-0000-4000-8000-000000000000", kind: "START" },
     toCommand: (record: ImportRecord, refs: ImportRefs) => {
       const section: SectionRef = (path, rowId) => refs.row(path, rowId);

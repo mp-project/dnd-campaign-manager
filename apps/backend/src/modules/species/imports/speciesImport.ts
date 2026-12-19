@@ -103,6 +103,7 @@ export function registerSpeciesImport(
     schema: VariantImportSchema,
     example: variantExample,
     campaignOnly: true,
+    recordSchema: z.strictObject({ ...CreateSpeciesVariantSchema.shape, speciesId: z.uuid() }),
     toCommand: (record, refs) => {
       const inFile = refs.related("species", (candidate) => candidate.id === record.speciesId);
 

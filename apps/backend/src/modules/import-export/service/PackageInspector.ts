@@ -137,6 +137,7 @@ export class PackageInspector {
         name(path, rowAssets.get(`${other}:${String(rowId)}`));
         return null;
       },
+      names: isExportId,
       related: (other, match) => {
         const found = find(other, match);
 

@@ -1,3 +1,6 @@
+import { z } from "zod";
+
+import { CampaignSettingsBaseSchema } from "#src/modules/campaign-settings/domain/dto/BaseCampaignSettingsDto";
 import type { RequestContext } from "#core/http/requestContext";
 import { warnFallback } from "#core/log/warnFallback";
 import type { ResponseCampaignSettingsDto } from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
@@ -10,6 +13,17 @@ type SectionUseCase = {
 /** The settings sections of `settings.json`, each through its own use case (and rules). */
 const SECTIONS = ["tableRules", "playerRights", "units", "contentFilter", "reputation", "party", "progression"] as const;
 
+/** The one record of the file: each section optional, and each setting within it. */
+const SettingsRecordSchema = z.strictObject({
+  tableRules: CampaignSettingsBaseSchema.shape.tableRules.partial().optional(),
+  playerRights: CampaignSettingsBaseSchema.shape.playerRights.partial().optional(),
+  units: CampaignSettingsBaseSchema.shape.units.partial().optional(),
+  contentFilter: CampaignSettingsBaseSchema.shape.contentFilter.partial().optional(),
+  reputation: CampaignSettingsBaseSchema.shape.reputation.partial().optional(),
+  party: CampaignSettingsBaseSchema.shape.party.partial().optional(),
+  progression: CampaignSettingsBaseSchema.shape.progression.partial().optional(),
+});
+
 /**
  * The settings of `settings.json` as part of a whole campaign, before the content they shape (the
  * reputation that must be switched on, the units). A section its rules refuse keeps the defaults.
@@ -21,6 +35,8 @@ export function registerSettingsPart(
   importExport.imports.registerCampaignPart({
     module: "campaign-settings",
     file: "settings",
+    schema: SettingsRecordSchema,
+    references: [],
     async write(writer, records) {
       const record = records[0];
       if (!record) return { written: 0, failed: 0 };

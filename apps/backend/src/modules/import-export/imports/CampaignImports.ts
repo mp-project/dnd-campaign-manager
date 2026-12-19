@@ -12,7 +12,6 @@ import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import type { ImportIssue } from "#src/modules/import-export/domain/CampaignImport";
 import { grantedContentOf } from "#core/rules/contracts";
-import { isExportId } from "#src/modules/import-export/imports/ImportArchive";
 
 /** A picture or file assigned to an entry in the file (`media` part of the export). */
 export type ImportMediaAssignment = {
@@ -71,6 +70,8 @@ export type ImportRefs = {
    * campaign is built, else null (and noted at `path`).
    */
   rowIn(file: string, path: string, rowId: unknown): string | null;
+  /** Whether a value is an id: an export's, or the one a hand-written entry of the file has. */
+  names(value: unknown): value is string;
   /** A record of another data file of the import that belongs to this one (a stat block). */
   related(file: string, match: (record: ImportRecord) => boolean): ImportRecord | undefined;
 };
@@ -101,7 +102,12 @@ export type ImportTypeDefinition<Command = unknown> = {
   example: ImportRecord;
   /** Only part of a whole campaign (needs other kinds of the same export): no import of its own. */
   campaignOnly?: boolean;
+  /** The record's own fields where they differ from the create command's, for the import guide. */
+  recordSchema?: z.ZodType;
 };
+
+/** A field naming content of these types (none: of any), or a row of a data file by its `id`. */
+type ImportReference = { path: string; names: "ASSET"; types: readonly string[] } | { path: string; names: "ROW"; file: string };
 
 /** How a part of a whole campaign names what was built before it. */
 export type CampaignPartRefs = {
@@ -127,6 +133,10 @@ export type CampaignPartRefs = {
 export type CampaignPartDefinition = {
   module: string;
   file: string;
+  /** What a record holds, for the import guide; `write` judges the records itself. */
+  schema: z.ZodType;
+  /** The fields naming content (its asset) or a row of another data file, for the import guide. */
+  references: readonly ImportReference[];
   /** Writes the records; a record that can't be written is counted, not thrown. */
   write(writer: ImportWriter, records: readonly ImportRecord[], refs: CampaignPartRefs): Promise<{ written: number; failed: number }>;
 };
@@ -176,6 +186,8 @@ type ImportParts = {
     assignByNames(scope: ActionScope, params: { campaignId: string; assetId: string; names: readonly string[] }): Promise<void>;
   };
   media: {
+    /** What `attach` takes of an assignment; the import guide describes it from here. */
+    assignmentSchema: z.ZodType;
     /** 413 when files of these sizes don't fit the campaign's or its owner's space. */
     assertRoomFor(params: { campaignId: string; viewer: Pick<RequestContext, "actorId" | "systemRole">; totalBytes: number }): Promise<void>;
     /** Stores a file of the import as a media file of the campaign; answers its id. */
@@ -362,7 +374,7 @@ const DROP = Symbol("drop");
 
 /**
  * The fixed value of a parameter binding (feats, classes, species): any value, an asset id when the
- * parameter names content. Only a value shaped like an export's id is taken as one.
+ * parameter names content. Only an export's id or that of an entry of the file is taken as one.
  */
 const STATIC_BINDING_KEY = "staticValue";
 
@@ -392,7 +404,7 @@ function remapIds(refs: ImportRefs, path: string, value: unknown, ids: Readonly<
   for (const [key, item] of Object.entries(value)) {
     const types = granted && key === "value" ? granted.assetTypes : ids[key];
 
-    if (key === STATIC_BINDING_KEY && isExportId(item)) {
+    if (key === STATIC_BINDING_KEY && refs.names(item)) {
       // A feature's parameter bound to fixed content (`ASSET_REF`): the content it names moves too.
       const found = refs.asset(at(key), item, RULE_ASSET_TYPES);
 

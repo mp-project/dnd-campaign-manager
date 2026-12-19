@@ -1,7 +1,22 @@
+import { z } from "zod";
+
 import { CHRONICLE_ENTRY_KINDS, CHRONICLE_ENTRY_VISIBILITIES } from "#core/chronicle/fact";
 import { warnFallback } from "#core/log/warnFallback";
 import type { ChronicleEntriesRepository } from "#src/modules/chronicle/domain/repository/ChronicleEntriesRepository";
 import { type CampaignPartRefs, type ImportExportModuleDependencies, isExportId } from "#src/modules/import-export/index";
+
+const ChronicleEntryRecordSchema = z.strictObject({
+  sessionId: z.uuid().nullable().optional(),
+  kind: z.enum(CHRONICLE_ENTRY_KINDS),
+  occurredAt: z.iso.datetime(),
+  text: z.string().min(1).nullable().optional().describe("What happened; a hand-written entry has a text and no `code`"),
+  code: z.string().nullable().optional().describe("Written by the app for events it noted itself, with `params`"),
+  params: z.record(z.string(), z.unknown()).optional(),
+  subjectAssetId: z.uuid().nullable().optional(),
+  visibility: z.enum(CHRONICLE_ENTRY_VISIBILITIES).optional(),
+  openThread: z.boolean().optional().describe("An open question the group hasn't answered yet"),
+  resolvedAt: z.iso.datetime().nullable().optional(),
+});
 
 /**
  * The chronicle of `chronicle-entries.json` as part of a whole campaign: every entry as it was, in
@@ -13,6 +28,8 @@ export function registerChroniclePart(importExport: ImportExportModuleDependenci
   importExport.imports.registerCampaignPart({
     module: "chronicle",
     file: "chronicle-entries",
+    schema: ChronicleEntryRecordSchema,
+    references: [{ path: "sessionId", names: "ROW", file: "sessions" }, { path: "subjectAssetId", names: "ASSET", types: [] }],
     async write(writer, records, refs) {
       let written = 0;
       let failed = 0;

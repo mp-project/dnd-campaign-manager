@@ -52,5 +52,6 @@ export function registerNoteImport(
       rowIdsOf: (db, assetIds) => service.repository.findIdsByAssetIds(db, assetIds),
     }),
     campaignOnly: true,
+    recordSchema: CreateNoteSchema.omit({ visibleTo: true, tagIds: true, relatedLinks: true }),
   });
 }

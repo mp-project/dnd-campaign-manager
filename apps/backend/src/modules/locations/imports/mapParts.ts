@@ -1,3 +1,4 @@
+import { LocationMarkerBaseSchema, LocationPositionBaseSchema } from "#src/modules/locations/domain/dto/BaseLocationMapDto";
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import type { CreateLocationMarkerUseCase } from "#src/modules/locations/useCase/CreateLocationMarkerUseCase";
@@ -17,6 +18,8 @@ export function registerMapParts(
   importExport.imports.registerCampaignPart({
     module: "locations",
     file: "location-positions",
+    schema: LocationPositionBaseSchema.pick({ locationId: true, view: true, x: true, y: true }),
+    references: [{ path: "locationId", names: "ROW", file: "locations" }],
     async write(writer, records, refs) {
       const byView = new Map<string, { locationId: string; position: { x: number; y: number }; expectedVersion: null }[]>();
       let failed = 0;
@@ -55,6 +58,8 @@ export function registerMapParts(
   importExport.imports.registerCampaignPart({
     module: "locations",
     file: "location-markers",
+    schema: LocationMarkerBaseSchema.pick({ locationId: true, number: true, label: true, x: true, y: true }).extend({ targetAssetId: LocationMarkerBaseSchema.shape.targetAssetId.optional(), gmNote: LocationMarkerBaseSchema.shape.gmNote.optional(), showLabel: LocationMarkerBaseSchema.shape.showLabel.optional(), visibility: LocationMarkerBaseSchema.shape.visibility.optional() }),
+    references: [{ path: "locationId", names: "ROW", file: "locations" }, { path: "targetAssetId", names: "ASSET", types: [] }],
     async write(writer, records, refs) {
       let written = 0;
       let failed = 0;

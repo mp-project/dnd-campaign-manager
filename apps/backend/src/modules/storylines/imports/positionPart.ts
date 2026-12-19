@@ -1,3 +1,6 @@
+import { z } from "zod";
+
+import { SaveStorylinePositionsSchema, StorylinePositionSchema } from "#src/modules/storylines/domain/dto/SaveStorylinePositionsDto";
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { STORYLINE_POSITIONS_MAX } from "#src/modules/storylines/domain/entities/StorylinesTable";
@@ -11,6 +14,12 @@ export function registerStorylinePositionPart(importExport: ImportExportModuleDe
   importExport.imports.registerCampaignPart({
     module: "storylines",
     file: "storyline-section-positions",
+    schema: StorylinePositionSchema.extend({
+      view: SaveStorylinePositionsSchema.shape.view.describe("`BOARD`: the whole storyline; `FOCUS`: one act"),
+      x: z.number().describe("Left edge of the card in pixels at 100 %; a card is 280 wide"),
+      y: z.number().describe("Upper edge of the card in pixels at 100 %; a card is 240 high"),
+    }),
+    references: [{ path: "sectionId", names: "ROW", file: "storyline-sections" }],
     async write(writer, records, refs) {
       const groups = new Map<string, { storylineId: string; view: string; positions: { sectionId: string; x: number; y: number }[] }>();
       let failed = 0;

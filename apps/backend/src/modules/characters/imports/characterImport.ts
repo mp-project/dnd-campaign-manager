@@ -1,4 +1,7 @@
+import { z } from "zod";
+
 import type { AppDatabase } from "#core/db/pool";
+import { CharacterBaseSchema } from "#src/modules/characters/domain/dto/BaseCharacterDto";
 import { warnFallback } from "#core/log/warnFallback";
 import { type CreateCharacterDto, CreateCharacterSchema } from "#src/modules/characters/domain/dto/CreateCharacterDto";
 import type { CharactersService } from "#src/modules/characters/service/CharactersService";
@@ -9,7 +12,6 @@ import {
   assetFieldsOf,
   type ImportExportModuleDependencies,
   type ImportRefs,
-  isExportId,
   listOf,
   RULE_ASSET_TYPES,
 } from "#src/modules/import-export/index";
@@ -48,6 +50,13 @@ export function registerCharacterImport(
     assetType: "PLAYER_CHARACTER",
     schema: CreateCharacterSchema,
     campaignOnly: true,
+    recordSchema: z
+      .strictObject({
+        ...CreateCharacterSchema.shape,
+        experience: CharacterBaseSchema.shape.experience.optional(),
+        milestoneLevel: CharacterBaseSchema.shape.milestoneLevel.optional(),
+      })
+      .omit({ playerId: true, startingEquipment: true }),
     toCommand: (record, refs) => ({
       ...assetFieldsOf(record),
       abilities: record.abilities,
@@ -120,12 +129,27 @@ function buildOf(record: Record<string, unknown>, refs: ImportRefs) {
   };
 }
 
-/** Every export id in the value moved to content here: left out of lists, null elsewhere when missing. */
-function remapped(refs: ImportRefs, path: string, value: unknown): unknown {
-  if (isExportId(value)) return refs.asset(path, value, RULE_ASSET_TYPES);
+/** What the build's own fields name; answers may name any rule content. */
+const BUILD_TYPES: Readonly<Record<string, readonly string[]>> = {
+  speciesAssetId: ["SPECIES"],
+  variantAssetIds: ["SPECIES_VARIANT"],
+  backgroundAssetId: ["BACKGROUND"],
+  classAssetId: ["CLASS"],
+  subclassAssetId: ["SUBCLASS"],
+  featAssetId: ["FEAT"],
+  cantrips: ["SPELL"],
+  spells: ["SPELL"],
+};
+
+/** Keys of answers and grants, never ids of content. */
+const KEY_FIELDS = new Set(["key", "grantKey", "choiceKey"]);
+
+/** Every id in the value moved to content here: left out of lists, null elsewhere when missing. */
+function remapped(refs: ImportRefs, path: string, value: unknown, types: readonly string[] = RULE_ASSET_TYPES): unknown {
+  if (refs.names(value)) return refs.asset(path, value, types);
   if (Array.isArray(value)) {
     return value.flatMap((item, index) => {
-      const moved = remapped(refs, `${path}.${index}`, item);
+      const moved = remapped(refs, `${path}.${index}`, item, types);
 
       return moved === null && item !== null ? [] : [moved];
     });
@@ -133,7 +157,7 @@ function remapped(refs: ImportRefs, path: string, value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value;
 
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, key === "key" ? item : remapped(refs, `${path}.${key}`, item)]),
+    Object.entries(value).map(([key, item]) => [key, KEY_FIELDS.has(key) ? item : remapped(refs, `${path}.${key}`, item, BUILD_TYPES[key])]),
   );
 }
 

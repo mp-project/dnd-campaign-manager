@@ -30,6 +30,7 @@ import { InMemoryStorage } from "#core/storage/inMemoryStorage";
 import { appContainerOf } from "#src/app";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  isExportId,
   type ImportExportModuleDependencies,
 } from "#src/modules/import-export/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
@@ -495,6 +496,7 @@ describe("campaign imports", () => {
       assets: (_path: string, ids: unknown) => (Array.isArray(ids) ? (ids as string[]) : []),
       row: (_path: string, id: unknown) => (typeof id === "string" ? id : null),
       rowIn: (_file: string, _path: string, id: unknown) => (typeof id === "string" ? id : null),
+      names: isExportId,
       related: () => undefined,
     };
 

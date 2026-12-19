@@ -1,3 +1,6 @@
+import { z } from "zod";
+
+import { CreateCampaignFlagSchema } from "#src/modules/campaign-state/domain/dto/CreateCampaignFlagDto";
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import type { CreateCampaignFlagUseCase } from "#src/modules/campaign-state/useCase/CreateCampaignFlagUseCase";
@@ -10,6 +13,8 @@ export function registerFlagPart(importExport: ImportExportModuleDependencies, c
   importExport.imports.registerCampaignPart({
     module: "campaign-state",
     file: "flags",
+    schema: CreateCampaignFlagSchema.extend({ id: z.string() }),
+    references: [],
     async write(writer, records, refs) {
       let written = 0;
       let failed = 0;

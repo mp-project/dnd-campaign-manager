@@ -1,8 +1,25 @@
+import { z } from "zod";
+
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies, ImportRecord } from "#src/modules/import-export/index";
-import { REPUTATION_SOURCES } from "#src/modules/reputation/domain/entities/ReputationTable";
+import { REPUTATION_NOTE_MAX_LENGTH, REPUTATION_SOURCES } from "#src/modules/reputation/domain/entities/ReputationTable";
 import type { TakenOverEntry } from "#src/modules/reputation/service/ReputationService";
 import type { TakeOverReputationUseCase } from "#src/modules/reputation/useCase/TakeOverReputationUseCase";
+
+/** A change of an account; the points after each change are taken as written, never added up. */
+const ReputationEntryRecordSchema = z.strictObject({
+  id: z.string(),
+  accountId: z.uuid(),
+  sequence: z.number().int().describe("The order of the changes"),
+  delta: z.number().int(),
+  pointsAfter: z.number().int().min(-100).max(100).describe("The account's points after this change"),
+  source: z.enum(REPUTATION_SOURCES),
+  note: z.string().max(REPUTATION_NOTE_MAX_LENGTH).nullable().optional(),
+  reversesEntryId: z.uuid().nullable().optional().describe("The `id` of the change this one takes back"),
+  causedByEntryId: z.uuid().nullable().optional().describe("The `id` of the change this one was passed on from (`SHARE`)"),
+  sourceAssetId: z.uuid().nullable().optional(),
+  sourceKey: z.string().nullable().optional(),
+});
 
 /**
  * The group's reputation as part of a whole campaign: every account of `reputation-accounts.json`
@@ -13,6 +30,8 @@ export function registerReputationParts(importExport: ImportExportModuleDependen
   importExport.imports.registerCampaignPart({
     module: "reputation",
     file: "reputation-accounts",
+    schema: z.strictObject({ id: z.string(), subjectAssetId: z.uuid() }),
+    references: [{ path: "subjectAssetId", names: "ASSET", types: ["FACTION", "NPC", "LOCATION"] }],
     async write(writer, records, refs) {
       let written = 0;
       let failed = 0;
@@ -38,6 +57,8 @@ export function registerReputationParts(importExport: ImportExportModuleDependen
   importExport.imports.registerCampaignPart({
     module: "reputation",
     file: "reputation-entries",
+    schema: ReputationEntryRecordSchema,
+    references: [{ path: "accountId", names: "ROW", file: "reputation-accounts" }, { path: "reversesEntryId", names: "ROW", file: "reputation-entries" }, { path: "causedByEntryId", names: "ROW", file: "reputation-entries" }, { path: "sourceAssetId", names: "ASSET", types: ["QUEST", "ENCOUNTER"] }],
     async write(writer, records, refs) {
       const entries = [...records].sort(bySequence).flatMap((record): TakenOverEntry[] => {
         const accountId = refs.row("reputation-accounts", record.accountId);

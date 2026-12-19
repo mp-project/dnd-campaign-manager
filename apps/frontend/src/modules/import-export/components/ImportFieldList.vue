@@ -10,13 +10,15 @@ import { computed } from "vue";
 import Badge from "@/components/base/Badge.vue";
 import { useAppI18n } from "@/core/i18n";
 
-import { type GuideKind, guideFields, type ImportGuide, referenceText } from "../guide";
+import { campaignReferenceText, type GuideCampaignFile, type GuideKind, guideFields, type GuideReference, type ImportGuide, referenceText } from "../guide";
 
-const props = defineProps<{ guide: ImportGuide; kind: GuideKind; kindName: string }>();
+/** `campaign`: told as a data file of a whole campaign, where every kind has its own file. */
+const props = defineProps<{ guide: ImportGuide; kind: GuideKind | GuideCampaignFile; kindName: string; campaign?: boolean }>();
 
 // i18n-dynamic: import-export.guide.types.*
 const { t } = useAppI18n();
 const fields = computed(() => guideFields(props.kind.schema));
+const namedText = (reference: GuideReference) => (props.campaign ? campaignReferenceText : referenceText)(props.guide, reference, t).replaceAll("`", "");
 
 /** A field's type in words: `Text`, `Liste`, `id` …, several joined. */
 function typeText(type: string): string {
@@ -49,7 +51,7 @@ function typeText(type: string): string {
         >
           <dt><code class="font-semibold break-all text-heading">{{ reference.path }}</code></dt>
           <dd class="mb-1 text-ink-2 md:mb-0">
-            {{ referenceText(guide, reference, t).replaceAll("`", "") }}
+            {{ namedText(reference) }}
           </dd>
         </template>
       </dl>

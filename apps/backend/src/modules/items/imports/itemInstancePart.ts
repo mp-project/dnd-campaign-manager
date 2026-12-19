@@ -1,9 +1,25 @@
+import { z } from "zod";
+
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
-import { ITEM_CONDITIONS, ITEM_OWNER_TYPES } from "#src/modules/items/domain/entities/ItemsTable";
+import { ITEM_CONDITIONS, ITEM_MAX_CHARGES, ITEM_MAX_QUANTITY, ITEM_NAME_MAX_LENGTH, ITEM_OWNER_TYPES } from "#src/modules/items/domain/entities/ItemsTable";
 import type { AttuneItemInstanceUseCase } from "#src/modules/items/useCase/AttuneItemInstanceUseCase";
 import type { CreateItemInstanceUseCase } from "#src/modules/items/useCase/CreateItemInstanceUseCase";
 import type { EquipItemInstanceUseCase } from "#src/modules/items/useCase/EquipItemInstanceUseCase";
+
+const ItemInstanceRecordSchema = z.strictObject({
+  itemAssetId: z.uuid(),
+  baseItemAssetId: z.uuid().nullable().optional().describe("The weapon or armour a magic item is made of"),
+  quantity: z.number().int().min(1).max(ITEM_MAX_QUANTITY).optional(),
+  customName: z.string().max(ITEM_NAME_MAX_LENGTH).nullable().optional(),
+  ownerType: z.enum(ITEM_OWNER_TYPES).optional().describe("`ACTOR`: a character or person holds it; `UNASSIGNED`: nobody"),
+  ownerAssetId: z.uuid().nullable().optional(),
+  condition: z.enum(ITEM_CONDITIONS).optional(),
+  currentCharges: z.number().int().min(0).max(ITEM_MAX_CHARGES).nullable().optional(),
+  equipped: z.boolean().optional(),
+  attuned: z.boolean().optional(),
+  notes: z.string().nullable().optional(),
+});
 
 /**
  * Instances of `item-instances.json` as part of a whole campaign: each through the instance
@@ -17,6 +33,8 @@ export function registerItemInstancePart(
   importExport.imports.registerCampaignPart({
     module: "items",
     file: "item-instances",
+    schema: ItemInstanceRecordSchema,
+    references: [{ path: "itemAssetId", names: "ASSET", types: ["ITEM"] }, { path: "baseItemAssetId", names: "ASSET", types: ["ITEM"] }, { path: "ownerAssetId", names: "ASSET", types: ["PLAYER_CHARACTER", "LOCATION", "QUEST"] }],
     async write(writer, records, refs) {
       let written = 0;
       let failed = 0;

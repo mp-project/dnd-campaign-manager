@@ -42,6 +42,8 @@ describe("import guide", () => {
     expect(text).toContain('"format": "questaria.campaign-export"');
     expect(text).toContain('import-export.guide.ai.rules.edition {"edition":2024}');
     expect(text).toContain("import-export.guide.ai.rules.referencesSeveral");
+    expect(text).toContain("import-export.guide.ai.rules.media");
+    expect(text).not.toContain("mediaId");
     for (const candidate of guide.kinds) expect(text).toContain(`(\`files.${candidate.contentType}\`)`);
     expect(importInstruction({ guide, kinds: [kind("npcs")], kindName: (type) => type, edition: null, language: "English", t: t as never })).toContain(
       "import-export.guide.ai.rules.editionAsk",

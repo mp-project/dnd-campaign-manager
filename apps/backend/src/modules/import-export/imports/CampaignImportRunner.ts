@@ -102,7 +102,7 @@ type CampaignRun = {
  * The order in which a whole campaign is built: what content names comes before it where it can
  * (references to later kinds are written again at the end). Kinds not listed follow at the end.
  */
-const CAMPAIGN_ORDER = [
+export const CAMPAIGN_ORDER = [
   "settings",
   "features",
   "spell-lists",
@@ -442,13 +442,13 @@ export class CampaignImportRunner {
     let mediaStored = 0;
 
     const partRefs: CampaignPartRefs = {
-      asset: (assetId) => (typeof assetId === "string" ? (assets.get(assetId) ?? null) : null),
+      asset: (assetId) => (typeof assetId === "string" ? (assets.get(referenceKey(assetId)) ?? null) : null),
       row: (file, rowId) => (typeof rowId === "string" ? (run.rows.get(`${file}:${rowId}`) ?? null) : null),
       record: (file, rowId) => (archive.files.get(file) ?? []).find((record) => record.id === rowId),
       remember: (file, rowId, newRowId) => {
         if (typeof rowId === "string") run.rows.set(`${file}:${rowId}`, newRowId);
       },
-      created: (assetId) => typeof assetId === "string" && created.has(assetId),
+      created: (assetId) => typeof assetId === "string" && created.has(referenceKey(assetId)),
     };
 
     /** Entries refused for want of content of a kind written later, with their result and file summary. */
@@ -990,6 +990,7 @@ export class CampaignImportRunner {
 
         return missing(path);
       },
+      names: (value): value is string => isExportId(value) || (typeof value === "string" && prepared.index.has(referenceKey(value))),
       related: (file, match) => (prepared.files.get(file) ?? []).find(match),
       // Mentions of content name it where it is now; what didn't come along becomes its plain name.
       // People are the same accounts everywhere, so their mentions stay.
@@ -1112,6 +1113,7 @@ export class CampaignImportRunner {
           if (assetId) spy.asset("", assetId, []);
           return null;
         },
+        names: (value): value is string => isExportId(value) || (typeof value === "string" && index.has(referenceKey(value))),
         related: (file, match) => (archive.files.get(file) ?? []).find(match),
       };
 

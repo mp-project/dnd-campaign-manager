@@ -69,6 +69,8 @@ export function registerSpeciesImport(
       takenCodes: (db, campaignId, base) => service.repository.listCampaignCodesLike(db, { campaignId, base }),
       create: useCases.create,
       find: async (db, assetId) => (await service.repository.findByAssetIds(db, [assetId])).get(assetId),
+      rowIdsOf: async (db, assetIds) =>
+        new Map([...(await service.repository.findByAssetIds(db, assetIds))].map(([assetId, found]) => [assetId, found.species.id])),
       update: (writer, found, fields) =>
         useCases.update.execute(writer.context, {
           campaignId: writer.campaignId,

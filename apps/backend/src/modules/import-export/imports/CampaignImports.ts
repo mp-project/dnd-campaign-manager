@@ -424,6 +424,7 @@ export function ruleImportType<Command extends { status?: unknown; code?: unknow
   create: { execute(context: RequestContext, input: { campaignId: string; command: Command }): Promise<{ assetId: string; id: string }> };
   find(db: AppDatabase, assetId: string): Promise<Found | undefined>;
   update(writer: ImportWriter, found: Found, fields: Omit<Command, "status" | "code">): Promise<unknown>;
+  rowIdsOf?(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>>;
 }): ImportTypeDefinition<Command> {
   const { fields, ids, takenCodes, create, update, ...rest } = definition;
   const type = contentImportType<Command, Found>({

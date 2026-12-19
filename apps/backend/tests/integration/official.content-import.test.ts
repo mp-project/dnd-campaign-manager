@@ -72,8 +72,8 @@ describe("importing content from files as an account", () => {
     await pool.end();
   });
 
-  /** A ZIP in the export format: one spell list and these spells, a picture being a colour, and a feature "Alert". */
-  async function dataset(list: Spell[], featureId?: string): Promise<string> {
+  /** A ZIP in the export format: one spell list and these spells, a picture being a colour, a feature "Alert" and `more` kinds. */
+  async function dataset(list: Spell[], featureId?: string, more: Record<string, unknown[]> = {}): Promise<string> {
     const zip = new ZipFile();
     const colours = [...new Set(list.flatMap((spell) => (spell.picture ? [spell.picture] : [])))];
     const media = colours.map((colour) => {
@@ -106,6 +106,7 @@ describe("importing content from files as an account", () => {
           .map(({ id }) => ({ mediaId: id, role: "COVER", isPrimary: true, visibility: "WITH_ASSET", altText: spell.name, title: null, caption: null, displayOrder: 0 })),
       })),
       "media-files": media.map(({ id, file }) => ({ id, scope: "CAMPAIGN", file, originalName: "picture.png", mimeType: "image/png", sizeBytes: 1, title: null, altText: null })),
+      ...more,
     };
 
     zip.addBuffer(Buffer.from(JSON.stringify({ format: "questaria.campaign-export", formatVersion: 1, files: {}, mediaFiles: media.length, systemReferences: [] })), "manifest.json");
@@ -238,6 +239,49 @@ describe("importing content from files as an account", () => {
 
     expect(reports.map((report) => report.failed)).toEqual([[], []]);
     expect((await db.select({ code: features.code }).from(features)).map((row) => row.code).sort()).toEqual(["alert", "alert-2"]);
+  });
+
+  it("finds the species and class of variants and subclasses again on a second run", async () => {
+    const asset = (title: string) => ({ title, summary: "Test", status: "ACTIVE" });
+    const more = {
+      species: [
+        {
+          id: "srd-species-elf",
+          asset: asset("Elf"),
+          code: "elf",
+          creatureType: "HUMANOID",
+          lifespanMode: "RULESET_DEFAULT",
+          sizeOptions: [{ size: "MEDIUM", isDefault: true }],
+          movementModes: [{ mode: "WALK", distanceFeet: 30, isBase: true }],
+          variantGroups: [{ code: "lineage", name: "Lineage", minimumSelections: 1, maximumSelections: 1, required: true, displayOrder: 0 }],
+        },
+      ],
+      "species-variants": [{ id: "srd-variant-drow", asset: asset("Drow"), code: "drow", speciesId: "srd-species-elf", variantGroupCode: "lineage" }],
+      classes: [
+        {
+          id: "srd-class-guard",
+          asset: asset("Guard"),
+          code: "guard",
+          hitDie: "D10",
+          firstLevelHitPoints: 10,
+          fixedHitPointsPerLevel: 6,
+          subclassSelectionLevel: 3,
+          primaryAbilities: { combinationMode: "ALL", abilities: ["con"] },
+          choices: [{ key: "subclass", level: 3, choiceType: "SUBCLASS", minimumSelections: 1, maximumSelections: 1, optionFilter: { assetTypes: ["SUBCLASS"] }, displayOrder: 0 }],
+        },
+      ],
+      subclasses: [{ id: "srd-subclass-warden", asset: asset("Warden"), code: "warden", classId: "srd-class-guard" }],
+    };
+    const files = [await dataset([], undefined, more)];
+    const reports: DatasetImportReport[] = [];
+    const again = () => run([], { files, done: (_file, report) => reports.push(report) });
+
+    await again();
+    await again();
+
+    expect(reports.map((report) => report.failed)).toEqual([[], []]);
+    expect(namesOf(reports[0]?.created ?? [])).toEqual(["Drow", "Elf", "Guard", "Warden", "Wizard"]);
+    expect(reports[1]).toMatchObject({ created: [], updated: [], kept: [] });
   });
 
   it("refuses official places to everybody but administrators, and unknown accounts", async () => {

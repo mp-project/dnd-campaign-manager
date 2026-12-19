@@ -10,6 +10,7 @@ import {
 import {
   ABILITIES,
   buildVocabulary,
+  choiceVariable,
   type DefinitionIssue,
   parameterVariable,
   resourceVariable,
@@ -267,6 +268,10 @@ export function resolveFeatureGraph(
       choice.options.map((option) => [option.code, option]),
     );
     const selections: ResolvedSelection[] = [];
+
+    for (const option of choice.options) {
+      setValue(choiceVariable(choice.key, option.code), selected.includes(option.code) ? 1 : 0);
+    }
 
     for (const entry of selected) {
       const option = options.get(entry);

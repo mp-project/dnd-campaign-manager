@@ -24,8 +24,9 @@ const { t } = useAppI18n();
 const error = (path: string) => props.partErrors[path] ?? "";
 // i18n-dynamic: features.editor.recoveries.*
 const recoveryOptions = computed(() => RECOVERIES.map((value) => ({ value, label: t(`features.editor.recoveries.${value}`) })));
+const vocabulary = computed(() => vocabularyOf(form.value));
 /** A maximum can't count resources. */
-const variables = computed(() => [...vocabularyOf(form.value).base]);
+const variables = computed(() => [...vocabulary.value.base]);
 
 const rename = keyRenamer<ResourceRow>(
   () => form.value.resources,
@@ -101,6 +102,7 @@ const rename = keyRenamer<ResourceRow>(
               :id="f.id"
               v-model="row.maximum"
               :variables="variables"
+              :option-names="vocabulary.names"
               :invalid="f.invalid"
               :describedby="f.describedby"
             />

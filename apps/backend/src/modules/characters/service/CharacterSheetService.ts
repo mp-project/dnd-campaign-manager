@@ -75,6 +75,9 @@ type SheetFeature = {
   resolved: ResponseResolvedFeatureDto | null;
 };
 
+/** A spell a feat or feature gives, with what the character has it from. */
+type GivenSpell = { spellAssetId: string; source: Exclude<SheetFeatureSource, "ITEM">; sourceAssetId: string };
+
 /** Something on the sheet to look at: an open choice or a stored answer that no longer fits. Never refuses a read. */
 type SheetIssue = { path: (string | number)[]; code: string; message: string };
 
@@ -85,7 +88,7 @@ export type ResolvedCharacter = {
   features: SheetFeature[];
   /** The casting of each casting class at its level, with its spell save DC and attack bonus. */
   spellcasting: (ClassCasting & { spellListId: string | null; saveDc: number | null; attackBonus: number | null })[];
-  /** Cantrips, known and spellbook spells of the classes, and spells subclasses and feats give. */
+  /** Cantrips, known and spellbook spells of the classes, and spells subclasses, feats and features give. */
   spells: CharacterSpell[];
   /** Spell slots per spell level and pact slots, from the castings and the ruleset. */
   spellSlots: SpellSlotLimits;
@@ -480,6 +483,8 @@ export class CharacterSheetService {
       instances.splice(0, instances.length, ...instances.filter((instance) => !replacing.has(instance.found.asset.id)));
     }
 
+    const featureSpells = await this.contentOfFeatures(instances, features, proficiencies, db);
+
     // The sheet without items first: its ability scores and proficiencies are what the items are
     // calculated with. Then the items' effects and granted features count, worn armor sets the
     // armor class, and the sheet is computed again.
@@ -527,7 +532,7 @@ export class CharacterSheetService {
       }
     }
 
-    const spellPart = await this.resolveSpells(castingInputs, featSpells, sheet, { access, db, strict: strict.has("classes") });
+    const spellPart = await this.resolveSpells(castingInputs, [...featSpells.map((entry) => ({ ...entry, source: "FEAT" as const })), ...featureSpells], sheet, { access, db, strict: strict.has("classes") });
     issues.push(...spellPart.issues);
 
     return {
@@ -548,6 +553,42 @@ export class CharacterSheetService {
       carrying: values.carrying,
       issues,
     };
+  }
+
+  /**
+   * What the applied features of the build give beyond effects: skills, languages and items the
+   * character is proficient with join `proficiencies`; the spells are returned, each with the
+   * source that grants its feature.
+   */
+  private async contentOfFeatures(
+    instances: readonly FeatureInstance[],
+    features: readonly SheetFeature[],
+    proficiencies: SheetProficiency[],
+    db: AppDatabase,
+  ): Promise<GivenSpell[]> {
+    const given = await this.deps.features.service.contentGivenBy(instances, db);
+    const items = await this.deps.items.service.findByAssetIds(db, [...new Set([...given.values()].flatMap((entry) => entry.itemAssetIds))]);
+    const spells: GivenSpell[] = [];
+
+    for (const [featureAssetId, entry] of given) {
+      const granting = features.find((feature) => feature.featureAssetId === featureAssetId && feature.status !== "REPLACED");
+      const proficient = (proficiencyType: SheetProficiency["proficiencyType"], code: string | null, assetId: string | null) =>
+        proficiencies.push({ proficiencyType, code, assetId, source: granting?.sourceAssetId ?? featureAssetId });
+
+      entry.skills.forEach((code) => proficient("SKILL", code, null));
+      entry.languages.forEach((code) => proficient("LANGUAGE", code, null));
+      entry.itemAssetIds.forEach((assetId) => {
+        const category = items.get(assetId)?.item.category;
+        if (category) proficient(category === "WEAPON" ? "WEAPON" : category === "ARMOR" || category === "SHIELD" ? "ARMOR" : "TOOL", null, assetId);
+      });
+
+      if (granting && granting.source !== "ITEM") {
+        const { source, sourceAssetId } = granting;
+        spells.push(...entry.spellAssetIds.map((spellAssetId) => ({ spellAssetId, source, sourceAssetId })));
+      }
+    }
+
+    return spells.filter((spell, index) => spells.findIndex((other) => other.spellAssetId === spell.spellAssetId) === index);
   }
 
   /**
@@ -637,20 +678,20 @@ export class CharacterSheetService {
 
   /**
    * The spells of the build: each casting class's cantrips and known or spellbook spells checked
-   * against its list and table (`checkClassSpells`), spells subclasses give, spells feats let the
-   * character choose; with each casting's save DC and attack bonus from the computed sheet. A
+   * against its list and table (`checkClassSpells`), spells subclasses give, spells feats and
+   * features give or let the character choose; with each casting's save DC and attack bonus from the computed sheet. A
    * strict write refuses what it adds that doesn't fit; the rest are issues.
    */
   private async resolveSpells(
     inputs: readonly ClassCastingInput[],
-    featSpells: readonly { spellAssetId: string; sourceAssetId: string }[],
+    givenSpells: readonly GivenSpell[],
     sheet: ComputedSheet,
     run: { access: ContentAccess; db: AppDatabase; strict: boolean },
   ): Promise<{ spellcasting: ResolvedCharacter["spellcasting"]; spells: CharacterSpell[]; issues: SheetIssue[] }> {
     const ids = [
       ...new Set([
         ...inputs.flatMap((input) => [...input.cantrips, ...input.spells, ...input.grants.map((grant) => grant.spellAssetId)]),
-        ...featSpells.map((entry) => entry.spellAssetId),
+        ...givenSpells.map((entry) => entry.spellAssetId),
       ]),
     ];
     const found = ids.length > 0 ? await this.deps.spells.service.findByAssetIds(run.db, ids) : new Map();
@@ -705,7 +746,7 @@ export class CharacterSheetService {
       }
     }
 
-    for (const entry of featSpells) {
+    for (const entry of givenSpells) {
       const fact = facts.get(entry.spellAssetId);
       if (!fact) continue;
       spells.push({
@@ -717,7 +758,7 @@ export class CharacterSheetService {
         concentration: fact.concentration,
         ritual: fact.ritual,
         origin: "GRANTED",
-        source: "FEAT",
+        source: entry.source,
         sourceAssetId: entry.sourceAssetId,
         classKey: null,
       });

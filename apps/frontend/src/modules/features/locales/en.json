@@ -115,7 +115,8 @@
     "variables": {
       "param": "Parameter “{key}”",
       "scale": "Table “{key}”",
-      "resource": "Maximum of “{key}”"
+      "resource": "Maximum of “{key}”",
+      "choice": "Answer “{key}” (1 or 0)"
     },
     "valueType": "Kind of value",
     "valueTypes": {

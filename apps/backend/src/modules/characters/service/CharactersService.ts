@@ -153,8 +153,9 @@ export class CharactersService {
     const own = this.repository.authoredAssetIdsQuery(input.campaignId, input.actorId);
     const used = this.assets.campaignAssetsReferencedBy(own, { campaignId: input.campaignId });
     const granted = this.assets.campaignAssetsReferencedBy(used, { campaignId: input.campaignId, types: ["FEATURE", "SPELL"] });
+    const given = this.assets.campaignAssetsReferencedBy(granted, { campaignId: input.campaignId, types: ["SPELL", "ITEM"] });
     const items = this.inventory.identifiedHeldItemIds({ campaignId: input.campaignId, owners: own, viewerId: input.actorId });
-    return sql`(${used}) union (${granted}) union (${items})`;
+    return sql`(${used}) union (${granted}) union (${given}) union (${items})`;
   }
 
   /** The player writes their character; an unassigned one is written by whoever created it. */

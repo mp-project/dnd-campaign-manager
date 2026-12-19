@@ -1,6 +1,7 @@
 import type { PredicateExpression, ValueExpression } from "#core/rules/contracts";
-import { listPayloadDiceRefs, listPayloadExpressions } from "#core/rules/contracts";
+import { grantedContentOf, listPayloadDiceRefs, listPayloadExpressions } from "#core/rules/contracts";
 import { assertExpressionLimits, collectVariableKeys } from "#core/rules/evaluator";
+import { UUID_PATTERN } from "#core/uuid";
 import type {
   FeatureGraph,
   ParameterValueType,
@@ -81,6 +82,8 @@ const NUMERIC_SCALING_TYPES: readonly ScalingValueType[] = ["INTEGER", "DECIMAL"
 export const parameterVariable = (key: string) => `param.${key}`;
 export const scalingVariable = (key: string) => `scale.${key}`;
 export const resourceVariable = (key: string) => `resource.${key}.max`;
+/** 1 when the option was chosen, else 0; so an effect can depend on the answer. */
+export const choiceVariable = (key: string, code: string) => `choice.${key}.${code}`;
 
 /** Variables and dice an expression of this feature may use. */
 type FeatureVocabulary = {
@@ -91,7 +94,7 @@ type FeatureVocabulary = {
   diceKeys: Set<string>;
 };
 
-export function buildVocabulary(graph: Pick<FeatureGraph, "parameters" | "scalingTracks" | "resources">): FeatureVocabulary {
+export function buildVocabulary(graph: Pick<FeatureGraph, "parameters" | "choices" | "scalingTracks" | "resources">): FeatureVocabulary {
   const baseValueKeys = new Set(CONTEXT_VALUE_KEYS);
   const diceKeys = new Set<string>();
 
@@ -108,6 +111,12 @@ export function buildVocabulary(graph: Pick<FeatureGraph, "parameters" | "scalin
       baseValueKeys.add(scalingVariable(track.key));
     } else if (track.valueType === "DIE") {
       diceKeys.add(scalingVariable(track.key));
+    }
+  }
+
+  for (const choice of graph.choices) {
+    for (const option of choice.options) {
+      baseValueKeys.add(choiceVariable(choice.key, option.code));
     }
   }
 
@@ -219,6 +228,12 @@ export function validateFeatureDefinition(graph: FeatureGraph): DefinitionIssue[
       checkValue([...path, "payload"], expression, vocabulary.valueKeys);
     }
 
+    const granted = grantedContentOf(effect.payload);
+
+    if (granted && !UUID_PATTERN.test(granted.assetId)) {
+      issues.push({ path: [...path, "payload", "value"], message: "This grant names content by its asset id" });
+    }
+
     for (const ref of listPayloadDiceRefs(effect.payload)) {
       if (!vocabulary.diceKeys.has(ref)) {
         issues.push({ path: [...path, "payload", "dice", "ref"], message: `Unknown dice '${ref}'` });
@@ -255,11 +270,13 @@ function checkExpression(
 type AssetReference = {
   assetId: string;
   path: (string | number)[];
-  kind: "SUPERSEDES" | "CHOICE_OPTION" | "PARAMETER_DEFAULT";
+  kind: "SUPERSEDES" | "CHOICE_OPTION" | "PARAMETER_DEFAULT" | "GRANT";
+  /** The types the place allows; any without it. */
+  assetTypes?: readonly string[];
 };
 
 export function collectAssetReferences(
-  graph: Pick<FeatureGraph, "supersedes" | "choices" | "parameters">,
+  graph: Pick<FeatureGraph, "supersedes" | "choices" | "parameters" | "effects">,
 ): AssetReference[] {
   const references: AssetReference[] = [];
 
@@ -287,6 +304,18 @@ export function collectAssetReferences(
         assetId: parameter.defaultValue,
         path: ["parameters", index, "defaultValue"],
         kind: "PARAMETER_DEFAULT",
+      });
+    }
+  });
+  graph.effects.forEach((effect, index) => {
+    const granted = grantedContentOf(effect.payload);
+
+    if (granted && UUID_PATTERN.test(granted.assetId)) {
+      references.push({
+        assetId: granted.assetId,
+        path: ["effects", index, "payload", "value"],
+        kind: "GRANT",
+        assetTypes: granted.assetTypes,
       });
     }
   });

@@ -40,7 +40,8 @@ const durationOptions = computed(() => [
 ]);
 const costOptions = computed(() => COST_TYPES.map((value) => ({ value, label: t(`features.editor.costTypes.${value}`) })));
 const resourceOptions = computed(() => form.value.resources.map((resource) => ({ value: resource.key, label: resource.name.trim() || resource.key })));
-const variables = computed(() => [...vocabularyOf(form.value).values]);
+const vocabulary = computed(() => vocabularyOf(form.value));
+const variables = computed(() => [...vocabulary.value.values]);
 
 function changeCostType(cost: CostRow, type: CostRow["costType"]): void {
   cost.costType = type;
@@ -121,6 +122,7 @@ function remove(index: number): void {
               :id="f.id"
               v-model="row.durationAmount"
               :variables="variables"
+              :option-names="vocabulary.names"
               :invalid="f.invalid"
               :describedby="f.describedby"
             />
@@ -183,6 +185,7 @@ function remove(index: number): void {
                 :id="f.id"
                 v-model="cost.amount"
                 :variables="variables"
+                :option-names="vocabulary.names"
                 :invalid="f.invalid"
                 :describedby="f.describedby"
               />

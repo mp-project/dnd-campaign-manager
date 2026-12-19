@@ -165,7 +165,7 @@ const CharacterComputedSchema = z.strictObject({
       attackBonus: z.number().int().nullable(),
     }),
   ),
-  /** The character's spells: chosen cantrips, known or spellbook spells, and those subclasses and feats give. */
+  /** The character's spells: chosen cantrips, known or spellbook spells, and those subclasses, feats and features give. */
   spells: z.array(
     z.strictObject({
       spellAssetId: uuidDto,
@@ -176,7 +176,7 @@ const CharacterComputedSchema = z.strictObject({
       concentration: z.boolean(),
       ritual: z.boolean(),
       origin: z.enum(SPELL_ORIGINS),
-      source: z.enum(["CLASS", "SUBCLASS", "FEAT"]),
+      source: z.enum(["CLASS", "SUBCLASS", "FEAT", "SPECIES", "BACKGROUND"]),
       sourceAssetId: uuidDto,
       classKey: z.string().nullable(),
     }),

@@ -8,6 +8,7 @@ import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/
 import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import { grantedContentOf } from "#core/rules/contracts";
 import { UUID_PATTERN } from "#core/uuid";
 import { warnFallback } from "#core/log/warnFallback";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
@@ -25,6 +26,7 @@ import {
 import type { CreateFeatureDto } from "#src/modules/features/domain/dto/CreateFeatureDto";
 import type { FeatureGraph } from "#src/modules/features/domain/dto/FeatureDefinitionDto";
 import type { UpdateFeatureDto } from "#src/modules/features/domain/dto/UpdateFeatureDto";
+import { type FeatureAnswers, featureAnswersOf } from "#src/modules/features/domain/FeatureAnswers";
 import {
   collectAssetReferences,
   type DefinitionIssue,
@@ -632,6 +634,11 @@ export class FeaturesService {
         }
       }
 
+      if (reference.assetTypes && !reference.assetTypes.includes(target.assetType)) {
+        issues.push({ path: reference.path, message: "The asset has the wrong type for this grant" });
+        continue;
+      }
+
       if (target.status === "ARCHIVED") {
         issues.push({ path: reference.path, message: "The asset is archived" });
         continue;
@@ -787,6 +794,41 @@ export class FeaturesService {
         resolved,
       })),
     );
+  }
+
+  /**
+   * What applied features give a character beyond their totals, per feature asset: the spells and
+   * item proficiencies their passive effects grant, and what the answers to their choices give
+   * (`featureAnswersOf`).
+   */
+  async contentGivenBy(instances: readonly FeatureInstance[], db: AppDatabase): Promise<Map<string, FeatureAnswers>> {
+    const selected = instances.flatMap(({ resolved }) =>
+      resolved.choices.flatMap((choice) => choice.selections.flatMap((selection) => (selection.assetId ? [selection.assetId] : []))),
+    );
+    const assets = await this.assets.findMany([...new Set(selected)], db);
+    const evaluated = this.evaluateEffects(instances);
+    const given = new Map<string, FeatureAnswers>();
+
+    for (const [index, { found, resolved }] of instances.entries()) {
+      if (evaluated.instances[index]?.status === "REPLACED") continue;
+      const answers = featureAnswersOf(parseFeatureGraph(found.feature).choices, resolved, (assetId) => assets.get(assetId)?.assetType);
+      const entry = given.get(found.asset.id) ?? { skills: [], languages: [], spellAssetIds: [], itemAssetIds: [] };
+
+      entry.skills.push(...answers.skills);
+      entry.languages.push(...answers.languages);
+      entry.spellAssetIds.push(...answers.spellAssetIds);
+      entry.itemAssetIds.push(...answers.itemAssetIds);
+
+      for (const effect of evaluated.effects.filter((candidate) => candidate.index === index)) {
+        const granted = effect.activationKey === null && effect.applies === "TRUE" ? grantedContentOf(effect.payload) : null;
+
+        if (granted) (granted.assetTypes.includes("SPELL") ? entry.spellAssetIds : entry.itemAssetIds).push(granted.assetId);
+      }
+
+      given.set(found.asset.id, entry);
+    }
+
+    return given;
   }
 
   private async checkAssetSelections(

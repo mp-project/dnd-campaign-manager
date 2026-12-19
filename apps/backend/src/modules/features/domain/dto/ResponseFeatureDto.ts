@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { baseEntityResponseDto, jsonValueDto, standardListResponseDto, uuidDto } from "#core/http/dto";
 import { campaignFactValues } from "#core/rules/campaignFacts";
-import { ADVANTAGE_MODES, DIE_FACES } from "#core/rules/contracts";
+import { ADVANTAGE_MODES, DIE_FACES, grantedContentOf } from "#core/rules/contracts";
 import { createStandardListResponse, encodePaginationCursor } from "#core/http/listResponse";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { FeatureBaseSchema } from "#src/modules/features/domain/dto/BaseFeatureDto";
@@ -309,8 +309,8 @@ export function toFeatureFullResponse({ feature, asset, rulesetIds }: FeatureRec
 }
 
 /**
- * `isVisible` tells whether the player may see a referenced asset. Hidden supersede targets and
- * choice options are left out; defaults keep their place without the hidden asset.
+ * `isVisible` tells whether the player may see a referenced asset. Hidden supersede targets,
+ * choice options and granted content are left out; defaults keep their place without the hidden asset.
  */
 export function toFeaturePlayerResponse(
   { feature, asset }: FeatureWithAsset,
@@ -345,6 +345,10 @@ export function toFeaturePlayerResponse(
           (option) => !option.linkedAssetId || isVisible(option.linkedAssetId),
         ),
       })),
+      effects: graph.effects.filter((effect) => {
+        const granted = grantedContentOf(effect.payload);
+        return granted === null || isVisible(granted.assetId);
+      }),
       supersedes: graph.supersedes.filter((item) => isVisible(item.targetAssetId)),
     }),
   };

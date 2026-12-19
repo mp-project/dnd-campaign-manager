@@ -9,6 +9,7 @@ import { NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
 import type { ImportIssue } from "#src/modules/import-export/domain/CampaignImport";
+import { grantedContentOf } from "#core/rules/contracts";
 import { isExportId } from "#src/modules/import-export/imports/ImportArchive";
 
 /** A picture or file assigned to an entry in the file (`media` part of the export). */
@@ -361,7 +362,7 @@ const RULE_CODE_MAX_LENGTH = 100;
 /**
  * A value of a rule definition with every id under one of the `ids` keys remapped: a list of ids
  * keeps the ones found, a single id that isn't found takes the list entry holding it along (a grant,
- * an option, a condition), or becomes null outside a list.
+ * an option, a condition, an effect granting content), or becomes null outside a list.
  */
 function remapIds(refs: ImportRefs, path: string, value: unknown, ids: Readonly<Record<string, readonly string[]>>): unknown {
   const at = (key: string | number) => (path ? `${path}.${key}` : String(key));
@@ -376,8 +377,10 @@ function remapIds(refs: ImportRefs, path: string, value: unknown, ids: Readonly<
   if (typeof value !== "object" || value === null) return value;
   const result: Record<string, unknown> = {};
 
+  const granted = grantedContentOf(value as { type: string });
+
   for (const [key, item] of Object.entries(value)) {
-    const types = ids[key];
+    const types = granted && key === "value" ? granted.assetTypes : ids[key];
 
     if (key === STATIC_BINDING_KEY && isExportId(item)) {
       // A feature's parameter bound to fixed content (`ASSET_REF`): the content it names moves too.
@@ -395,6 +398,7 @@ function remapIds(refs: ImportRefs, path: string, value: unknown, ids: Readonly<
     } else {
       const remapped = remapIds(refs, at(key), item, ids);
 
+      if (remapped === DROP && key === "payload") return DROP;
       result[key] = remapped === DROP ? null : remapped;
     }
   }

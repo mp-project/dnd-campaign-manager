@@ -427,3 +427,34 @@ describe("feature resolution cache", () => {
     expect(cache.size).toBe(1);
   });
 });
+
+describe("answers as variables", () => {
+  it("counts a chosen option as 1 and every other as 0", () => {
+    const raise = (ability: string, displayOrder: number) => ({
+      key: ability,
+      payload: { type: "MODIFIER", stat: `ability.${ability}`, amount: variable(`choice.pick.${ability}`) },
+      displayOrder,
+    });
+    const definition = graph({
+      choices: [
+        {
+          key: "pick",
+          choiceType: "ABILITY",
+          minimumSelections: 1,
+          maximumSelections: 1,
+          displayOrder: 0,
+          options: [
+            { code: "str", label: "Strength" },
+            { code: "dex", label: "Dexterity" },
+          ],
+        },
+      ],
+      effects: [raise("str", 0), raise("dex", 1)],
+    });
+    const amounts = (choices: Record<string, string[]>) =>
+      resolveFeatureGraph(definition, { choices, openChoices: true }, {}).effects.map((effect) => (effect.payload as { amount: number }).amount);
+
+    expect(amounts({ pick: ["dex"] })).toEqual([0, 1]);
+    expect(amounts({})).toEqual([0, 0]);
+  });
+});

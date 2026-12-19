@@ -83,6 +83,7 @@ function wholeTotals(totals: SheetInput["totals"]): SheetInput["totals"] {
  *   value, each with the constitution modifier (at least 1 per level), plus `hp.max`.
  * - Armor class: the best of a `BASE_VALUE` `ac`, worn armor and 10 + dexterity modifier, plus a
  *   shield's bonus and `ac`; `ac.armored` only counts in worn armor.
+ * - Senses: each once, with its longest range.
  */
 export function computeSheet(input: SheetInput) {
   const { overrides } = input;
@@ -172,16 +173,21 @@ export function computeSheet(input: SheetInput) {
     (input.armor?.shieldBonus ?? 0) +
     (modifiers.ac ?? 0) +
     (worn === null ? 0 : (modifiers["ac.armored"] ?? 0));
-  const senses = totals.grants
-    .filter((grant) => grant.grantType === "SENSE")
-    .map((grant) => {
-      const [sense, range] = grant.value.split(":");
-      return { sense: sense ?? grant.value, range: Number(range ?? 0) };
-    });
+  const ranges = new Map<string, number>();
+  for (const grant of totals.grants) {
+    if (grant.grantType !== "SENSE") continue;
+    const [sense = grant.value, range = 0] = grant.value.split(":");
+    ranges.set(sense, Math.max(ranges.get(sense) ?? 0, Number(range)));
+  }
+  const senses = [...ranges].map(([sense, range]) => ({ sense, range }));
   const grantsOf = (type: string) => [...new Set(totals.grants.filter((grant) => grant.grantType === type).map((grant) => grant.value))];
   const proficienciesOf = (type: SheetProficiency["proficiencyType"]) =>
-    input.proficiencies
-      .filter((entry) => entry.proficiencyType === type)
+    [
+      ...input.proficiencies.filter((entry) => entry.proficiencyType === type),
+      ...grantsOf("PROFICIENCY")
+        .filter((value) => value.startsWith(`${type.toLowerCase()}.`))
+        .map((value) => ({ code: value.slice(type.length + 1), assetId: null })),
+    ]
       .filter((entry, index, all) => all.findIndex((other) => other.code === entry.code && other.assetId === entry.assetId) === index)
       .map(({ code, assetId }) => ({ code, assetId }));
 

@@ -512,6 +512,8 @@
       "SENSE": "Sinn",
       "LANGUAGE": "Sprache",
       "PROFICIENCY": "Übung",
+      "ITEM_PROFICIENCY": "Übung mit Gegenstand",
+      "SPELL": "Zauber",
       "CONDITION": "Zustand"
     },
     "advantageModes": {

@@ -148,6 +148,24 @@ export type EffectPayload =
       message: string;
     };
 
+/**
+ * Grants whose value is the asset id of content instead of a code, with the types it may have: a
+ * spell the character knows or always has prepared, an item (weapon, armor, tool) it is proficient
+ * with.
+ */
+const CONTENT_GRANT_TYPES: Readonly<Record<string, readonly AssetGrantTarget[]>> = {
+  SPELL: ["SPELL"],
+  ITEM_PROFICIENCY: ["ITEM"],
+};
+type AssetGrantTarget = "SPELL" | "ITEM";
+
+/** The content a payload grants, or null for every other payload. */
+export function grantedContentOf(payload: { type: string; grantType?: unknown; value?: unknown }): { assetId: string; assetTypes: readonly AssetGrantTarget[] } | null {
+  const assetTypes = payload.type === "GRANT" && typeof payload.grantType === "string" ? CONTENT_GRANT_TYPES[payload.grantType] : undefined;
+
+  return assetTypes && typeof payload.value === "string" ? { assetId: payload.value, assetTypes } : null;
+}
+
 export type EffectPayloadType = EffectPayload["type"];
 
 export const EFFECT_PAYLOAD_TYPES = [

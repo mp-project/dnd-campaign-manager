@@ -12,6 +12,8 @@ const GRANT_KINDS = [
   "SENSE",
   "LANGUAGE",
   "PROFICIENCY",
+  "ITEM_PROFICIENCY",
+  "SPELL",
 ] as const;
 
 const PLAIN_STATS: Record<string, string> = {

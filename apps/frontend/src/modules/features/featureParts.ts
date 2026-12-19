@@ -32,7 +32,9 @@ export const DURATION_UNITS = ["INSTANT", "ROUND", "MINUTE", "HOUR", "DAY", "UNT
 export const COUNTED_DURATIONS: ReadonlySet<string> = new Set(["ROUND", "MINUTE", "HOUR", "DAY"]);
 export const SUPERSEDE_MODES = ["UPGRADE", "REPLACE"] as const;
 export const EFFECT_TYPES = ["MODIFIER", "BASE_VALUE", "ADVANTAGE", "GRANT", "RESOURCE", "HEAL", "DAMAGE", "MOVEMENT", "INFORMATION"] as const;
-export const GRANT_TYPES = ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY", "SENSE", "LANGUAGE", "PROFICIENCY"] as const;
+export const GRANT_TYPES = ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY", "SENSE", "LANGUAGE", "PROFICIENCY", "ITEM_PROFICIENCY", "SPELL"] as const;
+/** Grants whose value is content instead of a code, with the kind it is chosen from. */
+export const CONTENT_GRANTS: Readonly<Partial<Record<(typeof GRANT_TYPES)[number], "SPELL" | "ITEM">>> = { SPELL: "SPELL", ITEM_PROFICIENCY: "ITEM" };
 export const DISTANCE_UNITS = ["ft", "m"] as const;
 
 const PART_MAX = 50;
@@ -418,8 +420,11 @@ export function graphOf(parts: FeatureParts): Graph {
 const NUMERIC_PARAMETERS: ReadonlySet<ParameterType> = new Set(["INTEGER", "DECIMAL", "BOOLEAN", "DISTANCE"]);
 const NUMERIC_TRACKS: ReadonlySet<TrackType> = new Set(["INTEGER", "DECIMAL", "DISTANCE"]);
 
-/** What formulas of these parts may use, as the API allows it (`buildVocabulary`). */
-export function vocabularyOf(parts: Pick<FeatureParts, "parameters" | "tracks" | "resources">) {
+/**
+ * What formulas of these parts may use, as the API allows it (`buildVocabulary`); `names` holds the
+ * options' labels for the variables of choices (`choice.<key>.<option>`: 1 when chosen, else 0).
+ */
+export function vocabularyOf(parts: Pick<FeatureParts, "parameters" | "choices" | "tracks" | "resources">) {
   const base = new Set(CONTEXT_VARIABLES);
   const dice = new Set<string>();
   for (const parameter of parts.parameters) {
@@ -430,9 +435,16 @@ export function vocabularyOf(parts: Pick<FeatureParts, "parameters" | "tracks" |
     if (NUMERIC_TRACKS.has(track.valueType)) base.add(`scale.${track.key}`);
     else if (track.valueType === "DIE") dice.add(`scale.${track.key}`);
   }
+  const names = new Map<string, string>();
+  for (const choice of parts.choices) {
+    for (const option of choice.options) {
+      base.add(`choice.${choice.key}.${option.code}`);
+      names.set(`choice.${choice.key}.${option.code}`, option.label.trim() || option.code);
+    }
+  }
   const values = new Set(base);
   for (const resource of parts.resources) values.add(`resource.${resource.key}.max`);
-  return { base, values, dice };
+  return { base, values, dice, names };
 }
 
 /* ---------- checks ---------- */

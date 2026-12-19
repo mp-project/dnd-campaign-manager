@@ -512,6 +512,8 @@
       "SENSE": "Sense",
       "LANGUAGE": "Language",
       "PROFICIENCY": "Proficiency",
+      "ITEM_PROFICIENCY": "Proficiency with an item",
+      "SPELL": "Spell",
       "CONDITION": "Condition"
     },
     "advantageModes": {

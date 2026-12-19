@@ -12,10 +12,10 @@ import { useAppI18n } from "@/core/i18n";
 import { useVariableLabels } from "../variables";
 
 const model = defineModel<string>({ required: true });
-const props = defineProps<{ id: string; variables: readonly string[]; invalid?: boolean; describedby?: string; placeholder?: string }>();
+const props = defineProps<{ id: string; variables: readonly string[]; invalid?: boolean; describedby?: string; placeholder?: string; optionNames?: ReadonlyMap<string, string> }>();
 
 const { t } = useAppI18n();
-const labelOf = useVariableLabels();
+const labelOf = useVariableLabels(() => props.optionNames);
 
 function insert(key: string): void {
   const current = model.value.trim();

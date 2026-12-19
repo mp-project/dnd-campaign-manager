@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FullFeature } from "@/modules/features/api";
 import { blankFeatureForm, checkFeature, featureChangesOf, formOf } from "@/modules/features/featureEditing";
-import { blankEffect, blankResource, graphOf, keyRenamer, partsOf, renameVariable } from "@/modules/features/featureParts";
+import { blankEffect, blankResource, graphOf, keyRenamer, partsOf, renameVariable, vocabularyOf } from "@/modules/features/featureParts";
 
 const c = (value: number) => ({ type: "CONST" as const, value });
 
@@ -120,6 +120,14 @@ describe("feature editor form", () => {
     rename(rows[1]!, "");
     rename(rows[1]!, "x");
     expect(formulas).toEqual(["param.uses + 1", "param.x * 2"]);
+  });
+
+  it("names the options of choices as values of formulas", () => {
+    const form = blankFeatureForm();
+    form.choices.push({ key: "pick", choiceType: "ABILITY", minimum: "1", maximum: "1", filterTypes: [], options: [{ code: "str", label: "Stärke", linkedAssetId: null, value: null }] });
+    const vocabulary = vocabularyOf(form);
+    expect(vocabulary.values.has("choice.pick.str")).toBe(true);
+    expect(vocabulary.names.get("choice.pick.str")).toBe("Stärke");
   });
 
   it("starts empty before the feature has loaded", () => {

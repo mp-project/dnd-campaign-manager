@@ -25,7 +25,7 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
 - Reading:
   - owner, GM/editors, admins get `view: "FULL"` with `computed` and `choices`
   - other players get `view: "GROUP"` (name, summary, player, species, classes with level, `named`)
-- The character's player reads what it uses (visibility provider `ownCharacters`, `CharactersService.assignedContentIds`): its sources, the `FEATURE`/`SPELL` targets of their references, and items it holds identified for the player via `ItemInstancesService.identifiedHeldItemIds` (unidentified ones stay unknown). So an unreleased class the game master assigned names itself and opens for its player, in `READ` and `CATALOG` alike.
+- The character's player reads what it uses (visibility provider `ownCharacters`, `CharactersService.assignedContentIds`): its sources, the `FEATURE`/`SPELL` targets of their references, the spells and items its features give or offer, and items it holds identified for the player via `ItemInstancesService.identifiedHeldItemIds` (unidentified ones stay unknown). So an unreleased class the game master assigned names itself and opens for its player, in `READ` and `CATALOG` alike.
 - History: the owning player reads it and undoes their own changes (`ownedByPlayer`, `gmNotes` hidden); restoring a version is the GM's.
 
 ## Sheet and choices
@@ -36,7 +36,7 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
   - replacements (`REPLACE` grants) of any source (class, subclass, background, feat) take their target's place wherever it comes from, only once the replacement resolves (else the target stays)
   - feat answers (`featAnswersOf`): ability increases up to their highest score, proficiencies, spells
   - bonuses on attacks and damage (`attack`, `attack.melee`, `attack.ranged`, same for `damage`) go into `attacks`, `spell.dc`/`spell.attack` into the castings, `ac.armored` counts in worn armor only
-  - then the pure `computeSheet`: proficiency bonus from the ruleset's level progression, saving throws, skills (expertise from grants), hit points (first level max, then fixed), hit dice, armor class 10 + DEX, initiative, passive perception, speed, size, creature type, features, spellcasting, `issues`; each value `{ value, computed, overridden }`
+  - then the pure `computeSheet`: proficiency bonus from the ruleset's level progression, saving throws, skills (expertise from grants), hit points (first level max, then fixed), hit dice, armor class 10 + DEX, initiative, passive perception, speed, senses (each once, the longest range), size, creature type, features, spellcasting, `issues`; each value `{ value, computed, overridden }`
 - `choices` (`CharacterChoicesService`): every choice of the build, also those inside granted features, with `kind`, `path` into the build where its answer goes, options, `minimum`/`maximum`, `allocation` for ability increases, `selected`, `open`.
 - The sheet also carries `spellSlots` (`domain/SpellSlots.ts`: one casting takes its class table, several add their multiclass shares to a caster level looked up in the ruleset's slot progression, pact magic apart) and the ruleset's `editionYear`.
 - `POST …/characters/preview` (`characters.create`, `READS_ONLY`) computes a build without storing it and answers `named`, `computed`, `choices`. Sources are checked like a write naming them anew; `characterId` previews a change of a character the actor sees whole, else 404.
@@ -68,6 +68,7 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
 - Checked against the class's spell list (subclass `ADDED_TO_LIST` grants count as listed), its counts and the highest castable level (`domain/CharacterSpells.ts`); strict only for what a write names anew. Issue codes: `NO_SPELLCASTING`, `TOO_MANY_CANTRIPS`, `TOO_MANY_SPELLS`, `SPELL_LEVEL`, `SPELL_NOT_ON_LIST`, `SOURCE_MISSING`.
 - Reported as `SPELL` references (`CONTENT_REFERENCE_INDEX_VERSION` 4).
 - Subclass `ALWAYS_PREPARED` grants (`SubclassesService.selectionPartOf` gives `spellGrants`) and feat `SPELL` choices are `GRANTED`: always prepared, outside the class limits.
+- Spells features give (`FeaturesService.contentGivenBy`) are `GRANTED` with the feature's origin as source (`SPECIES`, `BACKGROUND`, `CLASS`, …) and no `classKey`; they carry no save DC or attack bonus of their own. The same call adds skills, languages and item proficiencies of features; features of held items don't count there.
 - `computed.spellcasting` names per casting class `spellListId`, `maxSpellLevel`, counts, `saveDc`, `attackBonus`; `computed.spells` every spell with `origin` (`CANTRIP`/`KNOWN`/`SPELLBOOK`/`GRANTED`).
 - Prepared spells and concentration are live state:
   - `PREPARE_SPELL` (`classKey`): 409 `notPreparing` for known casters, `cantrip`, `notInSpellbook`, `preparedLimit`, `notOnList` through `SpellsService.checkSpellAccess` for whole-list casters

@@ -325,6 +325,25 @@ describe("feature definitions", () => {
     ]);
   });
 
+  it("takes content grants by asset id and answers of choices as variables", () => {
+    const withEffects = (value: string, variable: string) =>
+      parse({
+        choices: [{ key: "pick", choiceType: "ABILITY", minimumSelections: 1, maximumSelections: 1, displayOrder: 0, options: [{ code: "str", label: "Strength" }] }],
+        effects: [
+          { key: "spell", payload: { type: "GRANT", grantType: "SPELL", value }, displayOrder: 0 },
+          { key: "raise", payload: { type: "MODIFIER", stat: "ability.str", amount: { type: "VAR", key: variable } }, displayOrder: 1 },
+        ],
+      });
+    const valid = withEffects(OTHER, "choice.pick.str");
+
+    expect(valid.success).toBe(true);
+    expect(collectAssetReferences(valid.data!)).toEqual([
+      { assetId: OTHER, kind: "GRANT", path: ["effects", 0, "payload", "value"], assetTypes: ["SPELL"] },
+    ]);
+    expect(withEffects("light", "choice.pick.str").success).toBe(false);
+    expect(withEffects(OTHER, "choice.pick.dex").success).toBe(false);
+  });
+
   it("reports nothing for valid graphs", () => {
     expect(validateFeatureDefinition(parse(rage).data!)).toEqual([]);
   });

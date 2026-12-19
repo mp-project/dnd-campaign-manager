@@ -552,6 +552,93 @@ describe("characters", () => {
       expect(character.computed?.sheet.armorClass.value).toBe(13);
     });
 
+    it("gives the spells, items, skills and languages of a species' features, readable for its player though unreleased", async () => {
+      const post = async (path: string, payload: Record<string, unknown>) => {
+        const response = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/${path}`, payload });
+        expect({ status: response.statusCode, body: response.statusCode === 201 ? null : response.json() }).toEqual({ status: 201, body: null });
+        return response.json() as { id: string; assetId: string };
+      };
+      const spellOf = (name: string, level: number) =>
+        post("spells", { name, level, school: "EVOCATION", castingTimeType: "ACTION", rangeType: "SELF", durationType: "INSTANTANEOUS", componentVerbal: true, description: "A test spell." });
+      const granted = (key: string, grantType: string, value: string, displayOrder: number) => ({ key, payload: { type: "GRANT", grantType, value }, displayOrder });
+      const choiceOf = (key: string, choiceType: string, codes: string[], displayOrder: number) => ({
+        key,
+        choiceType,
+        minimumSelections: 1,
+        maximumSelections: 1,
+        displayOrder,
+        options: codes.map((code) => ({ code, label: code })),
+      });
+      const spark = await spellOf("Test spark", 0);
+      const ward = await spellOf("Test ward", 1);
+      const axe = await post("items", { name: "Test axe", category: "WEAPON", weaponCategory: "MARTIAL", weaponCombatType: "MELEE", damageDiceCount: 1, damageDiceFaces: 8, damageType: "SLASHING" });
+      const gifts = await post("features", {
+        name: "Test gifts",
+        featureType: "PASSIVE",
+        choices: [choiceOf("skill", "PROFICIENCY", ["animal_handling", "survival"], 0), choiceOf("tongue", "LANGUAGE", ["elvish", "orc"], 1)],
+        effects: [granted("spark", "SPELL", spark.assetId, 0), granted("axe", "ITEM_PROFICIENCY", axe.assetId, 1), granted("sight", "SENSE", "DARKVISION:60", 2)],
+      });
+      const later = await post("features", { name: "Test legacy", featureType: "PASSIVE", effects: [granted("ward", "SPELL", ward.assetId, 0), granted("sight", "SENSE", "DARKVISION:120", 1)] });
+      const species = await post("species", {
+        name: "Test folk",
+        creatureType: "HUMANOID",
+        lifespanMode: "RULESET_DEFAULT",
+        sizeOptions: [{ size: "MEDIUM", isDefault: true }],
+        movementModes: [{ mode: "WALK", distanceFeet: 30, isBase: true }],
+        featureGrants: [
+          { key: "gifts", featureAssetId: gifts.assetId },
+          { key: "legacy", featureAssetId: later.assetId, minimumCharacterLevel: 3 },
+        ],
+      });
+      const klass = await createClass(true);
+      const body = (level: number) => ({
+        name: "Mira",
+        playerId: ID.player,
+        classes: [fighter(klass.assetId, level)],
+        species: {
+          speciesAssetId: species.assetId,
+          variantAssetIds: [],
+          choices: [
+            { grantKey: "gifts", choiceKey: "skill", values: ["animal_handling"] },
+            { grantKey: "gifts", choiceKey: "tongue", values: ["elvish"] },
+          ],
+        },
+      });
+      type Given = {
+        computed: {
+          spells: { spellAssetId: string; origin: string; source: string; sourceAssetId: string; classKey: string | null }[];
+          sheet: {
+            skills: { skill: string; proficiency: string }[];
+            senses: { sense: string; range: number }[];
+            proficiencies: { weapons: { assetId: string | null }[]; languages: string[] };
+          };
+        };
+      };
+      const low = (await createOk(body(1), GM)) as unknown as Given;
+      const high = (await createOk(body(3), GM)) as unknown as Given;
+
+      expect(low.computed.spells).toEqual([
+        expect.objectContaining({ spellAssetId: spark.assetId, origin: "GRANTED", source: "SPECIES", sourceAssetId: species.assetId, classKey: null }),
+      ]);
+      expect(low.computed.sheet.senses).toEqual([{ sense: "DARKVISION", range: 60 }]);
+      expect(high.computed.spells.map((spell) => spell.spellAssetId).sort()).toEqual([spark.assetId, ward.assetId].sort());
+      expect(high.computed.sheet.senses).toEqual([{ sense: "DARKVISION", range: 120 }]);
+      expect(high.computed.sheet.skills.find((row) => row.skill === "animal-handling")?.proficiency).toBe("PROFICIENT");
+      expect(high.computed.sheet.proficiencies.weapons).toEqual([expect.objectContaining({ assetId: axe.assetId })]);
+      expect(high.computed.sheet.proficiencies.languages).toEqual(["elvish"]);
+
+      const read = (as: TestActor) => session.injectAs(as, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/spells/${ward.id}` });
+      expect((await read(PLAYER)).statusCode).toBe(200);
+      expect((await read(OTHER_PLAYER)).statusCode).toBe(404);
+
+      const wrong = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${ID.campaign}/features`,
+        payload: { name: "Test wrong", featureType: "PASSIVE", effects: [granted("spark", "SPELL", axe.assetId, 0)] },
+      });
+      expect(wrong.statusCode).toBe(409);
+    });
+
     it("keeps a class's feature when the class's own replacement of it can't apply", async () => {
       const feature = async (name: string, amount: number) => {
         const response = await session.injectAs(GM, {

@@ -52,7 +52,7 @@ export type CharacterSpell = {
   concentration: boolean;
   ritual: boolean;
   origin: (typeof SPELL_ORIGINS)[number];
-  source: "CLASS" | "SUBCLASS" | "FEAT";
+  source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
   sourceAssetId: string;
   classKey: string | null;
 };

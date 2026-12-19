@@ -368,6 +368,7 @@ describe("a campaign from an export", () => {
             options: [{ code: "one", label: "One", linkedAssetId: spellAssetId }],
           },
         ],
+        effects: [{ key: "known", payload: { type: "GRANT", grantType: "SPELL", value: spellAssetId }, displayOrder: 0 }],
       };
       const spell = { ...exampleOf("spells"), assetId: spellAssetId };
       const zip = Buffer.from(
@@ -410,9 +411,10 @@ describe("a campaign from an export", () => {
         .select({ id: assets.id })
         .from(assets)
         .where(and(eq(assets.campaignId, campaignId), eq(assets.assetType, "SPELL")));
-      const [builtFeature] = await db.select({ choices: features.choices }).from(features).where(eq(features.campaignId, campaignId));
+      const [builtFeature] = await db.select({ choices: features.choices, effects: features.effects }).from(features).where(eq(features.campaignId, campaignId));
 
       expect(JSON.stringify(builtFeature?.choices)).toContain(builtSpell?.id ?? "no spell");
+      expect(JSON.stringify(builtFeature?.effects)).toContain(builtSpell?.id ?? "no spell");
     },
     BUILD_MS,
   );

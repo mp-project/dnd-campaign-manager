@@ -184,6 +184,7 @@ async function save(): Promise<void> {
         <FeatureEffectsSection
           v-else-if="shown === 'effects'"
           v-model:form="editing.form"
+          :campaign-id="props.campaignId"
           :part-errors="editing.partErrors"
         />
         <FeatureSupersedesSection

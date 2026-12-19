@@ -26,3 +26,4 @@ Features (`FEATURE`) have no page. The module holds what content granting featur
   - Verknüpfungen.
 - `featureParts.ts` + `featureEditing.ts`: one flat form, the rule parts sent together, checks mirror the DTO and `validateFeatureDefinition`.
 - Amounts are formulas typed as text (`formula.ts`): numbers, variables, `+ - * /`, `min`/`max`/`floor`/`ceil`, printed back the same; unknown variables refused at the field; renaming a key carries formulas along.
+- Grants of `CONTENT_GRANTS` (a spell, proficiency with an item) are picked by search (`ContentReferenceInput`) instead of typed; options of choices are offered as variables `choice.<key>.<code>` by their label.

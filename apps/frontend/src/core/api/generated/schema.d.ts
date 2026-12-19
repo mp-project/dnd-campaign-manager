@@ -91490,7 +91490,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -92245,7 +92245,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -93315,7 +93315,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -94395,7 +94395,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -95237,7 +95237,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -96023,7 +96023,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -96816,7 +96816,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -97752,7 +97752,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;
@@ -98545,7 +98545,7 @@ export interface operations {
                                 /** @enum {string} */
                                 origin: "CANTRIP" | "KNOWN" | "SPELLBOOK" | "GRANTED";
                                 /** @enum {string} */
-                                source: "CLASS" | "SUBCLASS" | "FEAT";
+                                source: "CLASS" | "SUBCLASS" | "FEAT" | "SPECIES" | "BACKGROUND";
                                 /** Format: uuid */
                                 sourceAssetId: string;
                                 classKey: string | null;

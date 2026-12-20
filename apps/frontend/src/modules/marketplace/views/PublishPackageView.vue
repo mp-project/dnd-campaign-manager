@@ -32,7 +32,7 @@ import PublishDetailsStep from "../components/PublishDetailsStep.vue";
 import PublishReviewStep from "../components/PublishReviewStep.vue";
 import { usePublishErrorText } from "../errors";
 import { PACKAGE_LANGUAGES } from "../model";
-import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary, PUBLISH_STEPS, type PublishErrors, type PublishStep } from "../publishing";
+import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary, PUBLISH_STEPS, type PublishErrors, type PublishStep, textsOfCampaign } from "../publishing";
 import { ownPackagesQuery } from "../queries";
 
 // i18n-dynamic: marketplace.publish.problems.*, marketplace.publish.steps.*
@@ -91,6 +91,23 @@ const refused = ref<string[]>([]);
 const body = ref<HTMLElement>();
 const sent = ref(false);
 const unsaved = computed(() => started.value && !sent.value && JSON.stringify(form.value) !== initial.value);
+
+/** What the campaign filled in; a text the author changed is no longer replaced. */
+let filledIn = { title: "", summary: "" };
+watch(
+  () => sourceCampaign.data.value,
+  (campaign) => {
+    if (!campaign || basisId.value) return;
+    const untouched = !unsaved.value;
+    const texts = textsOfCampaign(campaign);
+
+    if (form.value.title === filledIn.title) form.value.title = texts.title;
+    if (form.value.summary === filledIn.summary) form.value.summary = texts.summary;
+    filledIn = texts;
+    if (untouched) initial.value = JSON.stringify(form.value);
+  },
+  { immediate: true },
+);
 
 function clearErrors(): void {
   for (const key of Object.keys(errors)) delete errors[key as keyof PublishErrors];

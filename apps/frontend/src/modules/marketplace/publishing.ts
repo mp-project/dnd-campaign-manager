@@ -1,4 +1,5 @@
 import { type LicenseCode, needsAttribution } from "@/core/content/license";
+import type { Campaign } from "@/core/campaign/campaign";
 import type { SearchAssetType } from "@/core/search/useSearch";
 
 import type { OwnPackage, PackageKind, PackageLanguage, SubmitPackageBody } from "./api";
@@ -89,6 +90,30 @@ export function blankForm(language: PackageLanguage): PublishForm {
   };
 }
 
+const TITLE_MAX = 120;
+const SUMMARY_MAX = 200;
+
+/** Cut at a word so it fits, with an ellipsis. */
+function shortened(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+
+  return `${cut.slice(0, space > 0 ? space : max - 1).replace(/[\s.,;:–-]+$/, "")}…`;
+}
+
+/**
+ * Title and short description a new package takes from its campaign: the name and the description
+ * as plain text, cut to the limits. Libraries and workbenches have no texts of their own.
+ */
+export function textsOfCampaign(campaign: Pick<Campaign, "kind" | "name" | "descriptionHtml">): Pick<PublishForm, "title" | "summary"> {
+  if (campaign.kind === "LIBRARY" || campaign.kind === "WORKBENCH") return { title: "", summary: "" };
+  const blocks = new DOMParser().parseFromString(campaign.descriptionHtml ?? "", "text/html").body.children;
+  const description = [...blocks].map((block) => block.textContent ?? "").join(" ").replace(/\s+/g, " ").trim();
+
+  return { title: shortened(campaign.name, TITLE_MAX), summary: shortened(description, SUMMARY_MAX) };
+}
+
 /** A new package published from an entry of the library: its newest version's content and texts, as version 1.0. */
 export function formFromLibrary(entry: OwnPackage): PublishForm {
   return { ...formForNewVersion(entry), label: "1.0", changelog: "", cover: "none" };
@@ -149,9 +174,9 @@ export function checkStep(step: PublishStep, form: PublishForm, newVersion: bool
     const tags = tagsOf(form.tags);
 
     if (!title) problems.title = "titleMissing";
-    else if (title.length > 120) problems.title = "titleTooLong";
+    else if (title.length > TITLE_MAX) problems.title = "titleTooLong";
     if (!summary) problems.summary = "summaryMissing";
-    else if (summary.length > 200) problems.summary = "summaryTooLong";
+    else if (summary.length > SUMMARY_MAX) problems.summary = "summaryTooLong";
     if (form.description.length > 20000) problems.description = "descriptionTooLong";
     if (tags.length > 10) problems.tags = "tagsTooMany";
     else if (tags.some((tag) => tag.length > 40)) problems.tags = "tagTooLong";

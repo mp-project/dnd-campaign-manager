@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OwnPackage } from "@/modules/marketplace/api";
-import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary } from "@/modules/marketplace/publishing";
+import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary, textsOfCampaign } from "@/modules/marketplace/publishing";
 
 function ownPackage(labels: string[], cover = true): OwnPackage {
   return {
@@ -73,5 +73,17 @@ describe("publishing form", () => {
     expect(bodyOf({ ...form, license: "CC_BY_4_0", attribution: " Lea " }, null)).toMatchObject({ license: { code: "CC_BY_4_0", attribution: "Lea" } });
     expect(bodyOf({ ...form, license: "QUESTARIA" }, null)).toMatchObject({ license: { code: "QUESTARIA", attribution: null } });
     expect(bodyOf(form, null, true)).not.toHaveProperty("license");
+  });
+
+  it("takes title and short description from the campaign, as plain text within the limits", () => {
+    const campaign = { kind: "CAMPAIGN" as const, name: "Salzmark", descriptionHtml: "<p>Ein <strong>Hafen</strong>.</p><p>Nebel &amp; Salz.</p>" };
+
+    expect(textsOfCampaign(campaign)).toEqual({ title: "Salzmark", summary: "Ein Hafen. Nebel & Salz." });
+    expect(textsOfCampaign({ ...campaign, descriptionHtml: null })).toEqual({ title: "Salzmark", summary: "" });
+    expect(textsOfCampaign({ ...campaign, kind: "LIBRARY" })).toEqual({ title: "", summary: "" });
+
+    const { summary } = textsOfCampaign({ ...campaign, descriptionHtml: `<p>${"Nebel ".repeat(60)}</p>` });
+    expect(summary.length).toBeLessThanOrEqual(200);
+    expect(summary).toMatch(/Nebel…$/);
   });
 });

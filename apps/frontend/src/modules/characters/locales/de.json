@@ -307,8 +307,7 @@
     "hitPoints": "Trefferpunkte",
     "editHitPoints": "Trefferpunkte setzen",
     "current": "Aktuell",
-    "temp": "Temporär",
-    "tempShort": "+{temp} temp.",
+    "temp": "Temporäre Trefferpunkte",
     "amount": "Menge",
     "damage": "Schaden",
     "heal": "Heilen",
@@ -376,7 +375,8 @@
     "groupRestIntro": "Alle aktiven Charaktere der Kampagne rasten. Trefferwürfel gibt jeder Spieler auf seinem Bogen aus.",
     "groupRestDone": "{count} Charakter hat gerastet. | {count} Charaktere haben gerastet.",
     "groupRestSkipped": "Nicht gerastet (tot oder archiviert): {names}.",
-    "restKind": "Art der Rast"
+    "restKind": "Art der Rast",
+    "amountMissing": "Gib zuerst eine Menge ein."
   },
   "spells": {
     "count": "{count} gewählt",

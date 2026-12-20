@@ -307,8 +307,7 @@
     "hitPoints": "Hit points",
     "editHitPoints": "Set hit points",
     "current": "Current",
-    "temp": "Temporary",
-    "tempShort": "+{temp} temp.",
+    "temp": "Temporary hit points",
     "amount": "Amount",
     "damage": "Damage",
     "heal": "Heal",
@@ -376,7 +375,8 @@
     "groupRestIntro": "Every active character of the campaign rests. Each player spends hit dice on their own sheet.",
     "groupRestDone": "{count} character rested. | {count} characters rested.",
     "groupRestSkipped": "Did not rest (dead or archived): {names}.",
-    "restKind": "Kind of rest"
+    "restKind": "Kind of rest",
+    "amountMissing": "Enter an amount first."
   },
   "spells": {
     "count": "{count} chosen",

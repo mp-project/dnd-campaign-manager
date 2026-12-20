@@ -6,12 +6,13 @@
  * in their toast. Who may not change it reads the same values. The slot
  * stands between hit points and conditions (the combat values).
  */
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
+import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import HpBar from "@/components/data/HpBar.vue";
@@ -57,6 +58,19 @@ async function run(command: StateCommand): Promise<CharacterState | null> {
   }
 }
 
+const form = ref<HTMLFormElement>();
+/** A button was pressed without an amount; stays until one is typed. */
+const amountMissing = ref(false);
+watch(amountValue, (value) => {
+  if (value !== null) amountMissing.value = false;
+});
+/** The typed amount; without one the field says so and takes the focus. */
+function requireAmount(): number | null {
+  amountMissing.value = amountValue.value === null;
+  if (amountMissing.value) form.value?.querySelector("input")?.focus();
+  return amountValue.value;
+}
+
 /** Sends what the typed amount does to hit points; the toast says what it did and takes it back. */
 async function applyAmount(command: StateCommand, messageOf: (answer: StateAnswer) => string): Promise<void> {
   const before = state.value;
@@ -85,7 +99,7 @@ async function applyAmount(command: StateCommand, messageOf: (answer: StateAnswe
 }
 
 async function hit(action: "DAMAGE" | "HEAL"): Promise<void> {
-  const value = amountValue.value;
+  const value = requireAmount();
   if (value === null) return;
   await applyAmount({ action, amount: value }, ({ state: after, hitPointChange }) => {
     const { current, max } = after.hitPoints;
@@ -99,7 +113,7 @@ async function hit(action: "DAMAGE" | "HEAL"): Promise<void> {
 
 /** Temporary hit points don't add up: the higher value counts. A lower one is set at the number itself. */
 async function grantTemp(): Promise<void> {
-  const value = amountValue.value;
+  const value = requireAmount();
   if (value === null) return;
   const { temp } = state.value.hitPoints;
   if (value <= temp) {
@@ -170,10 +184,6 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
           >
             <span class="text-[1.5rem] font-semibold tabular-nums">{{ state.hitPoints.current }}</span>
             <span class="text-ink-2"> / {{ state.hitPoints.max }}</span>
-            <span
-              v-if="state.hitPoints.temp"
-              class="ml-2 text-info"
-            >{{ t("characters.state.tempShort", { temp: state.hitPoints.temp }) }}</span>
           </EditableValue>
           <span
             v-else
@@ -181,10 +191,6 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
           >
             <span class="text-[1.5rem] font-semibold">{{ state.hitPoints.current }}</span>
             <span class="text-ink-2"> / {{ state.hitPoints.max }}</span>
-            <span
-              v-if="state.hitPoints.temp"
-              class="ml-2 text-info"
-            >{{ t("characters.state.tempShort", { temp: state.hitPoints.temp }) }}</span>
           </span>
         </div>
         <HpBar
@@ -193,9 +199,21 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
           :temp="state.hitPoints.temp"
           :height="12"
         />
+        <p class="flex items-center justify-between gap-3 text-[0.9375rem]">
+          <span class="flex items-center gap-1.5 text-ink-2"><Icon
+            name="ui-shield"
+            :size="16"
+            class="text-info"
+          />{{ t("characters.state.temp") }}</span>
+          <b
+            class="num"
+            :class="state.hitPoints.temp ? 'text-info' : 'text-ink-2'"
+          >{{ state.hitPoints.temp }}</b>
+        </p>
         <form
           v-if="canChange && !deathSaves.dead"
-          class="mt-1 grid grid-cols-2 items-center gap-2 @lg:flex"
+          ref="form"
+          class="mt-1 grid grid-cols-2 items-center gap-2 @lg:flex [&_.btn]:min-h-[2.875rem]"
           novalidate
           @submit.prevent="hit('DAMAGE')"
         >
@@ -206,20 +224,22 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             class="min-w-16 flex-1 @lg:max-w-40"
             :aria-label="t('characters.state.amount')"
             :placeholder="t('characters.state.amount')"
+            :invalid="amountMissing"
+            :aria-describedby="amountMissing ? 'hit-amount-missing' : undefined"
           />
           <BaseButton
             type="submit"
             size="sm"
             variant="danger"
             icon="ui-minus"
-            :disabled="amountValue === null || busy"
+            :disabled="busy"
           >
             {{ t("characters.state.damage") }}
           </BaseButton>
           <BaseButton
             size="sm"
             icon="ui-plus"
-            :disabled="amountValue === null || busy"
+            :disabled="busy"
             @click="hit('HEAL')"
           >
             {{ t("characters.state.heal") }}
@@ -227,12 +247,20 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
           <BaseButton
             size="sm"
             icon="ui-shield"
-            :disabled="amountValue === null || busy"
+            :disabled="busy"
             @click="grantTemp"
           >
             {{ t("characters.state.addTemp") }}
           </BaseButton>
         </form>
+        <p
+          v-if="amountMissing"
+          id="hit-amount-missing"
+          class="text-[0.875rem] text-danger"
+          role="alert"
+        >
+          {{ t("characters.state.amountMissing") }}
+        </p>
       </div>
 
       <div

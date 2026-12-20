@@ -25,8 +25,7 @@ type EntitlementDefinition = {
   bounded?: true;
 };
 
-// The virus scanner checks streams up to ~110 MB, so no plan allows larger files yet; once large
-// files can be scanned: audio 250 MiB (Plus, Pro), video 500 MiB (Plus) and 2 GiB (Pro).
+/** The virus scanner checks streams up to ~110 MB, so no plan allows larger files. */
 const LARGEST_SCANNED_FILE = 100 * MIB;
 
 export const ENTITLEMENTS = {
@@ -34,18 +33,18 @@ export const ENTITLEMENTS = {
    * Campaigns the account owns that aren't archived. Restoring one needs a free place; after a
    * downgrade the surplus ones are read-only (the owner picks which stay writable).
    */
-  "campaigns.active": { unit: "count", values: { FREE: 1, PLUS: 3, PRO: 6 } },
+  "campaigns.active": { unit: "count", values: { FREE: 3, PLUS: 6, PRO: 12 } },
   /** Largest single file per media category. */
-  "media.fileBytes.image": { unit: "bytes", values: { FREE: 50 * MIB, PLUS: 100 * MIB, PRO: 100 * MIB }, bounded: true },
-  "media.fileBytes.document": { unit: "bytes", values: { FREE: 50 * MIB, PLUS: 100 * MIB, PRO: 100 * MIB }, bounded: true },
+  "media.fileBytes.image": { unit: "bytes", values: { FREE: 10 * MIB, PLUS: 20 * MIB, PRO: 50 * MIB }, bounded: true },
+  "media.fileBytes.document": { unit: "bytes", values: { FREE: 10 * MIB, PLUS: 20 * MIB, PRO: 50 * MIB }, bounded: true },
   "media.fileBytes.audio": {
     unit: "bytes",
-    values: { FREE: 100 * MIB, PLUS: LARGEST_SCANNED_FILE, PRO: LARGEST_SCANNED_FILE },
+    values: { FREE: 20 * MIB, PLUS: 50 * MIB, PRO: LARGEST_SCANNED_FILE },
     bounded: true,
   },
   "media.fileBytes.video": {
     unit: "bytes",
-    values: { FREE: 100 * MIB, PLUS: LARGEST_SCANNED_FILE, PRO: LARGEST_SCANNED_FILE },
+    values: { FREE: 20 * MIB, PLUS: 50 * MIB, PRO: LARGEST_SCANNED_FILE },
     bounded: true,
   },
   "media.fileBytes.text": { unit: "bytes", values: { FREE: 5 * MIB, PLUS: 10 * MIB, PRO: 10 * MIB }, bounded: true },

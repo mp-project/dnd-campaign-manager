@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { campaignInvitations, rulesets, subscriptions, users } from "#core/db/schema";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import type { Plan } from "#core/entitlements/index";
+import { ENTITLEMENTS, type Plan } from "#core/entitlements/index";
 import type { RealtimeBroker } from "#core/realtime/index";
 import type { InvalidateMessage } from "#core/realtime/messages";
 import { appContainerOf } from "#src/app";
@@ -13,6 +13,7 @@ import {
   type SubscriptionsModuleDependencies,
 } from "#src/modules/subscriptions/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { fillCampaignsButOne } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -29,6 +30,8 @@ const OTHER: TestActor = { actorId: ID.other, systemRole: "USER" };
 
 type CampaignBody = { id: string; version: number; readOnly: string | null };
 type Writable = { limit: number; campaigns: Array<{ campaignId: string; kept: boolean; readOnly: boolean }> };
+
+const LIMIT = ENTITLEMENTS["campaigns.active"].values.FREE;
 
 describe("campaign limits of the plan over HTTP", () => {
   const pool = createPgPool(TEST_DB_URL);
@@ -91,6 +94,9 @@ describe("campaign limits of the plan over HTTP", () => {
     error: { code: "CONFLICT", details: { reason: "campaignReadOnly", readOnly } },
   });
 
+  /** Campaigns the game master has already: one place is left on Free. */
+  let fillers: string[] = [];
+
   beforeAll(async () => {
     await app.ready();
   });
@@ -111,6 +117,7 @@ describe("campaign limits of the plan over HTTP", () => {
       { id: ID.gm, email: "gm@example.test", displayName: "Mira", userTag: "mira#000101", status: "ACTIVE" },
       { id: ID.other, email: "other@example.test", displayName: "Tom", userTag: "tom#000102", status: "ACTIVE" },
     ]);
+    fillers = await fillCampaignsButOne(db, ID.gm, ID.ruleset);
   });
 
   afterAll(async () => {
@@ -118,12 +125,12 @@ describe("campaign limits of the plan over HTTP", () => {
     await pool.end();
   });
 
-  it("allows one active campaign on Free, counts archived ones out and needs a place to restore one", async () => {
+  it("allows as many active campaigns as Free has, counts archived ones out and needs a place to restore one", async () => {
     const first = await createOk("First");
     const refused = await create("Second");
 
     expect(refused.statusCode).toBe(409);
-    expect(refused.json()).toMatchObject({ error: { details: { reason: "campaignLimit", limit: 1 } } });
+    expect(refused.json()).toMatchObject({ error: { details: { reason: "campaignLimit", limit: LIMIT } } });
 
     expect((await archive(first.id)).statusCode).toBe(204);
     await createOk("Second");
@@ -131,13 +138,13 @@ describe("campaign limits of the plan over HTTP", () => {
     const restoring = await restore(first.id);
 
     expect(restoring.statusCode).toBe(409);
-    expect(restoring.json()).toMatchObject({ error: { details: { reason: "campaignLimit", limit: 1 } } });
+    expect(restoring.json()).toMatchObject({ error: { details: { reason: "campaignLimit", limit: LIMIT } } });
 
     const usage = (await injectAs(GM, { method: "GET", url: "/api/v1/me/subscription" })).json() as {
       entitlements: Array<{ key: string; value: number; used: number | null }>;
     };
 
-    expect(usage.entitlements.find((entry) => entry.key === "campaigns.active")).toMatchObject({ value: 1, used: 1 });
+    expect(usage.entitlements.find((entry) => entry.key === "campaigns.active")).toMatchObject({ value: LIMIT, used: LIMIT });
   });
 
   it("makes campaigns beyond a smaller plan read-only, the oldest staying writable until the owner chooses", async () => {
@@ -152,6 +159,7 @@ describe("campaign limits of the plan over HTTP", () => {
     expect((await get(b.id)).readOnly).toBe("PLAN_LIMIT");
     const listed = (await injectAs(GM, { method: "GET", url: "/api/v1/campaigns" })).json().data as CampaignBody[];
     expect(Object.fromEntries(listed.map((campaign) => [campaign.id, campaign.readOnly]))).toEqual({
+      ...Object.fromEntries(fillers.map((id) => [id, null])),
       [a.id]: null,
       [b.id]: "PLAN_LIMIT",
       [c.id]: "PLAN_LIMIT",
@@ -174,8 +182,9 @@ describe("campaign limits of the plan over HTTP", () => {
     expect((await writeNote(a.id)).statusCode).toBe(201);
 
     expect(await writable()).toEqual({
-      limit: 1,
+      limit: LIMIT,
       campaigns: [
+        ...fillers.map((campaignId) => expect.objectContaining({ campaignId, kept: false, readOnly: false })),
         { campaignId: a.id, name: "Alpha", kept: false, readOnly: false },
         { campaignId: b.id, name: "Beta", kept: false, readOnly: true },
         { campaignId: c.id, name: "Gamma", kept: false, readOnly: true },
@@ -190,7 +199,7 @@ describe("campaign limits of the plan over HTTP", () => {
     expect((await rename(c.id, "Gamma II")).statusCode).toBe(200);
     expect((await rename(a.id, "Alpha II")).statusCode).toBe(409);
 
-    expect((await choose([a.id, b.id])).json()).toMatchObject({ error: { details: { reason: "tooMany", limit: 1 } } });
+    expect((await choose([...fillers, a.id, b.id])).json()).toMatchObject({ error: { details: { reason: "tooMany", limit: LIMIT } } });
     const foreign = await createOk("Not mine", OTHER);
     expect((await choose([foreign.id])).statusCode).toBe(404);
 

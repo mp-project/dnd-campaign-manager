@@ -535,19 +535,19 @@ describe("media", () => {
       });
 
     it("allows files up to the default limit of their type, before any byte is sent", async () => {
-      expect((await announce(image(50 * MIB))).statusCode).toBe(201);
+      expect((await announce(image(10 * MIB))).statusCode).toBe(201);
 
-      const tooLarge = await announce(image(50 * MIB + 1));
+      const tooLarge = await announce(image(10 * MIB + 1));
 
       expect(tooLarge.statusCode).toBe(413);
       expect(tooLarge.json().error).toMatchObject({
         code: "MAX_UPLOAD_SIZE_EXCEEDED",
-        details: { category: "image", maxBytes: 50 * MIB },
+        details: { category: "image", maxBytes: 10 * MIB },
       });
       expect(storage.countOpenUploads()).toBe(1);
 
       expect((await announce({ originalName: "a.txt", mimeType: "text/plain", sizeBytes: 5 * MIB + 1 })).statusCode).toBe(413);
-      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 100 * MIB })).statusCode).toBe(201);
+      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 20 * MIB })).statusCode).toBe(201);
     });
 
     it("counts the total per campaign", async () => {
@@ -637,20 +637,20 @@ describe("media", () => {
       await storeFile(ID.campaign, 5 * GIB);
       await db.update(mediaFiles).set({ deletedAt: new Date() }).where(eq(mediaFiles.campaignId, ID.campaign));
 
-      const running = (await announce(image(50 * MIB))).json() as { id: string };
+      const running = (await announce(image(10 * MIB))).json() as { id: string };
 
       await db
         .update(mediaUploads)
         .set({ expiresAt: new Date(Date.now() - 1000), sizeBytes: 5 * GIB })
         .where(eq(mediaUploads.id, running.id));
 
-      expect((await announce(image(50 * MIB))).statusCode).toBe(201);
+      expect((await announce(image(10 * MIB))).statusCode).toBe(201);
     });
 
     it("lets only concurrent uploads through that fit together", async () => {
-      await storeFile(ID.campaign, 5 * GIB - 50 * MIB);
+      await storeFile(ID.campaign, 5 * GIB - 10 * MIB);
 
-      const responses = await Promise.all([announce(image(30 * MIB)), announce(image(30 * MIB))]);
+      const responses = await Promise.all([announce(image(6 * MIB)), announce(image(6 * MIB))]);
 
       expect(responses.map((response) => response.statusCode).sort()).toEqual([201, 413]);
       expect(storage.countOpenUploads()).toBe(1);
@@ -659,10 +659,9 @@ describe("media", () => {
     it("takes the limits of the owner's plan, whoever uploads", async () => {
       await givePlan(db, ID.gm, "PLUS");
 
-      expect((await announce(image(100 * MIB), EDITOR)).statusCode).toBe(201);
-      expect((await announce(image(100 * MIB + 1), EDITOR)).statusCode).toBe(413);
-      // Large media files stay at what the virus scanner can check, in every plan.
-      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 100 * MIB + 1 })).statusCode).toBe(413);
+      expect((await announce(image(20 * MIB), EDITOR)).statusCode).toBe(201);
+      expect((await announce(image(20 * MIB + 1), EDITOR)).statusCode).toBe(413);
+      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 50 * MIB + 1 })).statusCode).toBe(413);
 
       await storeFile(ID.campaign, 6 * GIB);
 
@@ -680,7 +679,7 @@ describe("media", () => {
       const foreign = await session.injectAs(FOREIGN_GM, {
         method: "POST",
         url: `${mediaUrl(ID.foreignCampaign)}/uploads`,
-        payload: image(60 * MIB),
+        payload: image(20 * MIB),
       });
 
       expect(foreign.statusCode).toBe(413);
@@ -744,11 +743,11 @@ describe("media", () => {
       expect(announced.statusCode).toBe(201);
       expect(announced.json().storageUsage).toBeNull();
 
-      const tooLarge = await announce(image(50 * MIB + 1), EDITOR);
+      const tooLarge = await announce(image(10 * MIB + 1), EDITOR);
 
       expect(tooLarge.statusCode).toBe(413);
       expect(tooLarge.json().error.code).toBe("MAX_UPLOAD_SIZE_EXCEEDED");
-      expect(tooLarge.body).not.toContain(String(50 * MIB));
+      expect(tooLarge.body).not.toContain(String(10 * MIB));
       expect(tooLarge.json().error.details).toBeNull();
 
       await storeFile(ID.campaign, 5 * GIB);

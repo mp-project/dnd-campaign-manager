@@ -12,6 +12,7 @@ import {
 } from "#src/modules/notifications/events/AdminMessageEvents";
 import { NOTIFICATIONS_MODULE_DEPENDENCIES, type NotificationsModuleDependencies } from "#src/modules/notifications/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { fillCampaignsButOne } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -153,6 +154,7 @@ describe("letters over HTTP", () => {
   });
 
   it("closes the invitations of a campaign the plan makes read-only, once the owner keeps another", async () => {
+    await fillCampaignsButOne(db, ID.gm, ID.ruleset);
     await db.insert(campaigns).values({
       id: ID.otherCampaign,
       ownerUserId: ID.gm,
@@ -167,7 +169,7 @@ describe("letters over HTTP", () => {
     await runDurableHandlers();
     expect(await lettersOf(PLAYER)).toHaveLength(1);
 
-    // Free keeps one campaign writable: the owner keeps the other one.
+    // One campaign more than Free keeps writable: the owner keeps the other one.
     const kept = await injectAs(GM, { method: "PUT", url: "/api/v1/me/writable-campaigns", payload: { campaignIds: [ID.otherCampaign] } });
     expect(kept.statusCode).toBe(200);
 

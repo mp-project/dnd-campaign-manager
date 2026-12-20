@@ -3,6 +3,7 @@ import { rulesets, users } from "#core/db/schema";
 import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp } from "#test/helpers/buildTestApp";
 import { captureLogs } from "#test/helpers/logCapture";
+import { fillCampaignsButOne } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -161,6 +162,7 @@ describe("log lines of committed actions", () => {
   });
 
   it("writes no line for a rejected request", async () => {
+    await fillCampaignsButOne(db, OWNER.actorId, RULESET_ID);
     expect((await createCampaign("doppelt")).statusCode).toBe(201);
     const before = events().length;
 

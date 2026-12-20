@@ -30,6 +30,7 @@ import { InMemoryStorage } from "#core/storage/inMemoryStorage";
 import { appContainerOf } from "#src/app";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { fillCampaignsButOne } from "#test/helpers/plans";
 import { FULL_CAMPAIGN_IDS as ID, seedFullCampaign } from "#test/helpers/fullCampaign";
 
 const TEST_DB_URL =
@@ -486,6 +487,7 @@ describe("a campaign from an export", () => {
   );
 
   it("refuses a campaign beyond the plan and leaves nothing behind", async () => {
+    await fillCampaignsButOne(db, GM.actorId, ID.ruleset);
     const checked = await upload(GM, await exportZip());
     const before = await db.select({ id: campaigns.id }).from(campaigns);
     const refused = await session.injectAs(GM, {

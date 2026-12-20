@@ -53,6 +53,7 @@ import BuildAbilities from "../components/BuildAbilities.vue";
 import BuildChoices from "../components/BuildChoices.vue";
 import BuildClasses from "../components/BuildClasses.vue";
 import BuildFeats from "../components/BuildFeats.vue";
+import RandomCharacterDialog from "../components/wizard/RandomCharacterDialog.vue";
 import OptionPicker from "../components/wizard/OptionPicker.vue";
 import WizardCharacter from "../components/wizard/WizardCharacter.vue";
 import WizardProgress from "../components/wizard/WizardProgress.vue";
@@ -61,10 +62,11 @@ import WizardEquipment from "../components/WizardEquipment.vue";
 import WizardSavingThrows from "../components/WizardSavingThrows.vue";
 import WizardSpells from "../components/WizardSpells.vue";
 import { startingBackgroundQuery, startingClassQuery } from "../queries";
+import { generateCharacter, type RandomWishes } from "../random/generator";
 import { listRouteName, sheetRoute } from "../routes";
 import { backgroundEquipment, classEquipment, type StartingChoice, startingEquipmentBody } from "../startingEquipment";
 import { useBuildOptions } from "../wizardOptions";
-import { choiceAnchor, FEATS_FROM_LEVEL, isWizardStep, type Missing, stepOfChoice, stepStates, type WizardStep } from "../wizardSteps";
+import { choiceAnchor, FEATS_FROM_LEVEL, isWizardStep, type Missing, stepOfChoice, stepStates, WIZARD_STEPS, type WizardStep } from "../wizardSteps";
 
 const { t } = useAppI18n();
 const { term: glossary } = useGlossary();
@@ -324,7 +326,49 @@ async function startAnew(): Promise<void> {
   if (me.data.value && campaignId.value) dropDraft(me.data.value.id, campaignId.value);
   load({ ...blankState(), equipment: noEquipment(), name: "", summary: "", playerId: "", visited: ["species"] });
   resuming.value = false;
+  rolled.value = null;
   await go("species", true);
+}
+
+// At random --------------------------------------------------------------------------------------
+const canRoll = computed(() => offered.species.options.value.length > 0 && offered.classes.options.value.length > 0);
+const randomOpen = ref(false);
+const rolling = ref(false);
+const rollFailure = ref("");
+/** The last roll and what it gave, to tell whether something was changed since. */
+const rolled = ref<{ wishes: RandomWishes; state: string } | null>(null);
+const stateNow = () => JSON.stringify([builder.build, builder.method, equipment.value, name.value, summary.value]);
+
+function openRandom(): void {
+  rollFailure.value = "";
+  randomOpen.value = true;
+}
+async function roll(wishes: RandomWishes): Promise<void> {
+  if (rolling.value || !campaignId.value) return;
+  rolling.value = true;
+  rollFailure.value = "";
+  try {
+    const result = await generateCharacter(queryClient, campaignId.value, wishes);
+    if (!result) {
+      rollFailure.value = t("characters.random.nothing");
+      return;
+    }
+    load({ ...result, summary: "", playerId: playerId.value, visited: [...WIZARD_STEPS] });
+    await builder.settle();
+    rolled.value = { wishes, state: stateNow() };
+    randomOpen.value = false;
+    await go("summary");
+  } catch (error) {
+    rollFailure.value = errorText(error);
+    randomOpen.value = true;
+  } finally {
+    rolling.value = false;
+  }
+}
+/** Rolls with the same wishes; what was changed by hand since goes only after asking. */
+function rollAgain(): void {
+  if (rolled.value && rolled.value.state === stateNow()) void roll(rolled.value.wishes);
+  else openRandom();
 }
 
 // Who it is, in words ----------------------------------------------------------------------------
@@ -420,6 +464,15 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
         #actions
       >
         <BaseButton
+          v-if="canRoll && !begun"
+          variant="ghost"
+          icon="aktion-wuerfeln"
+          :disabled="busy"
+          @click="openRandom"
+        >
+          {{ t("characters.random.button") }}
+        </BaseButton>
+        <BaseButton
           v-if="begun"
           variant="ghost"
           icon="ui-refresh"
@@ -436,6 +489,13 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
         v-if="!resuming"
         #mobile-actions
       >
+        <IconButton
+          v-if="canRoll && !begun"
+          icon="aktion-wuerfeln"
+          :label="t('characters.random.button')"
+          :disabled="busy"
+          @click="openRandom"
+        />
         <IconButton
           v-if="begun"
           icon="ui-refresh"
@@ -665,6 +725,22 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
                 </FormField>
               </div>
               <template v-else>
+                <div
+                  v-if="rolled"
+                  class="card-sunk flex flex-wrap items-center justify-between gap-3 p-3"
+                >
+                  <p class="min-w-0 flex-1 basis-60 text-[0.9375rem] text-ink-2">
+                    {{ t("characters.random.rolled") }}
+                  </p>
+                  <BaseButton
+                    icon="aktion-wuerfeln"
+                    :loading="rolling"
+                    :disabled="busy"
+                    @click="rollAgain"
+                  >
+                    {{ t("characters.random.again") }}
+                  </BaseButton>
+                </div>
                 <WizardSummary
                   :rows="summaryRows"
                   @go="go"
@@ -811,6 +887,16 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
         </BaseButton>
       </template>
     </ModalDialog>
+    <RandomCharacterDialog
+      v-model="randomOpen"
+      :species="offered.species.options.value"
+      :classes="offered.classes.options.value"
+      :species-term="speciesTerm"
+      :replaces="begun"
+      :busy="rolling"
+      :failure="rollFailure"
+      @roll="roll"
+    />
     <UnsavedChangesDialog :guard="guard" />
   </div>
 </template>

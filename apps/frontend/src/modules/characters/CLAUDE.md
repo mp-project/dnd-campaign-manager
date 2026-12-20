@@ -54,6 +54,7 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 - `OptionPicker`: cards with picture from `useBuildOptions` (all pages of the catalog); once chosen only the choice with its features and choices.
 - `WizardCharacter` grows beside the step, behind a button in the foot where there is no room. On phones the wizard counts as an open editor (`shell.editorOpened`): the campaign's bars give way.
 - Draft in `localStorage` per account and campaign (`characterDraft.ts`, raise `VERSION` when its shape changes): offered when the wizard opens again, taken up at once on a reload, dropped once created. Only if the browser refuses to keep it does leaving ask.
+- "Zufallscharakter" (in the head until something is chosen; `RandomCharacterDialog`, `random/generator.ts`): species and class optional, always level 1; fills the whole wizard and opens the summary, nothing is stored before "Charakter erstellen". Every choice is answered from the preview's `choices`, so own content works too; the generator only weighs (class abilities first, suiting species and backgrounds more often, trained equipment, a damaging spell). Names are lists of our own per species code (`random/names.ts`), never taken from books.
 - Equipment (`WizardEquipment`, rules in `startingEquipment.ts`): options of the starting class and of the background as `RadioCard`s, alternatives as a select, picks through `ContentReferenceInput` or the background's offered items; another class or background starts it anew.
 
 ### Stored character: `CharacterBuildEditor`

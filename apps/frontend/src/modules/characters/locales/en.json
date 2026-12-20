@@ -236,6 +236,17 @@
       "summary": "Take one more look. You can change everything after creating, too."
     }
   },
+  "random": {
+    "button": "Random character",
+    "title": "Random character",
+    "text": "Everything is chosen to suit the class, at level 1. You see the result in the summary and can still change all of it there.",
+    "any": "Random",
+    "replaces": "What you have chosen so far will be replaced.",
+    "roll": "Roll",
+    "again": "Roll again",
+    "rolled": "This character was rolled at random. If you don't like it, just roll again.",
+    "nothing": "The campaign needs at least one class and one species for this."
+  },
   "sheet": {
     "level": "Level",
     "levelOf": "Level {level}",

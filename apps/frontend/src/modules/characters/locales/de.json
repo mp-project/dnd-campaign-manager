@@ -236,6 +236,17 @@
       "summary": "Schau noch einmal drüber. Ändern kannst du alles auch nach dem Erstellen."
     }
   },
+  "random": {
+    "button": "Zufallscharakter",
+    "title": "Zufälliger Charakter",
+    "text": "Alles wird passend zur Klasse gewählt, auf Stufe 1. Du siehst das Ergebnis in der Übersicht und kannst dort noch alles ändern.",
+    "any": "Zufällig",
+    "replaces": "Was du bisher gewählt hast, wird ersetzt.",
+    "roll": "Würfeln",
+    "again": "Neu würfeln",
+    "rolled": "Dieser Charakter ist ausgewürfelt. Gefällt er dir nicht, würfle einfach noch einmal.",
+    "nothing": "Dafür braucht die Kampagne mindestens eine Klasse und ein Volk."
+  },
   "sheet": {
     "level": "Stufe",
     "levelOf": "Stufe {level}",

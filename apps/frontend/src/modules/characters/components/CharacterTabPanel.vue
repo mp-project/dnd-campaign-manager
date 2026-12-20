@@ -22,6 +22,8 @@ defineProps<{
   live: ReturnType<typeof useCharacterState>;
   inventory: ReturnType<typeof useCharacterInventory>;
   choicesTo: RouteLocationRaw;
+  /** The build editor at its spells. */
+  spellsTo: RouteLocationRaw;
 }>();
 const { role } = useCan();
 </script>
@@ -37,6 +39,7 @@ const { role } = useCan();
     :campaign-id="campaignId"
     :character="character"
     :editing="live"
+    :choose-to="editable ? spellsTo : null"
   />
   <SheetDescription
     v-else-if="tab === 'description'"

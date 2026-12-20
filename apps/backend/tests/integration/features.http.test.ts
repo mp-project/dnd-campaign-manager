@@ -772,6 +772,9 @@ describe("features", () => {
       expect((catalog.json().data as FeatureBody[]).map((item) => item.code)).toEqual(["own"]);
       expect((await get(`${catalogUrl()}?assetId=${current.assetId}`)).json().data).toEqual([]);
       expect((await get(`${catalogUrl()}?assetId=${own.assetId}`)).json().data.map((item: FeatureBody) => item.code)).toEqual(["own"]);
+      expect(
+        (await get(`${catalogUrl()}?assetId=${current.assetId}&assetId=${own.assetId}`)).json().data.map((item: FeatureBody) => item.code),
+      ).toEqual(["own"]);
       expect((await get(`${catalogUrl()}/${current.id}`)).statusCode).toBe(404);
       expect((await get(`${catalogUrl()}/${neutral.id}`)).statusCode).toBe(404);
       expect((await get(`${catalogUrl()}/${own.id}`)).statusCode).toBe(200);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CharacterCasting, FullCharacter } from "@/modules/characters/api";
-import { castable, spellsOfCasting } from "@/modules/characters/spellBook";
+import { missingSpells, castable, spellsOfCasting } from "@/modules/characters/spellBook";
 import type { SpellListItem } from "@/modules/spells/api";
 
 const spell = (spellAssetId: string, level: number, origin: string, extra: Record<string, unknown> = {}) => ({
@@ -53,5 +53,21 @@ describe("spellsOfCasting", () => {
       ["bless", "LIST", true],
       ["granted", "GRANTED", true],
     ]);
+  });
+});
+
+describe("missingSpells", () => {
+  const spell = (level: number, origin = "KNOWN") => ({ classKey: "a", level, origin });
+  const missing = (casting: object, spells: object[]) => missingSpells({ computed: { spells } } as never, { classKey: "a", ...casting } as never);
+
+  it("counts what the table allows against what was chosen", () => {
+    expect(missing({ preparationMode: "KNOWN", cantripsKnown: 2, spellsKnown: 4 }, [spell(0), spell(1), spell(1, "GRANTED")])).toEqual({
+      cantrips: 1,
+      spells: 3,
+      spellbook: false,
+    });
+  });
+  it("names a spellbook without spells", () => {
+    expect(missing({ preparationMode: "SPELLBOOK", cantripsKnown: 1, spellsKnown: null }, [spell(0)])).toEqual({ cantrips: 0, spells: 0, spellbook: true });
   });
 });

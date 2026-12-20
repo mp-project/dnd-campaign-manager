@@ -1,16 +1,37 @@
 import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations, paths } from "@/core/api/generated/schema";
 
+/** Asset ids the server takes at once; kept low so the address stays short. */
+const ASSETS_PER_REQUEST = 50;
+
 /**
  * The feature of one asset, with its parameters (what a grant binds), if the campaign may use it:
  * grants name features by their asset, the feature routes by the feature's own id. Null when the
  * feature isn't readable (archived, not released, gone).
  */
 export async function getCatalogFeatureOfAsset(campaignId: string, assetId: string) {
-  const page = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features", { params: { path: { campaignId }, query: { assetId, limit: 1 } } }));
+  const page = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features", { params: { path: { campaignId }, query: { assetId: [assetId], limit: 1 } } }));
   const feature = page.data[0];
   return feature ? getCatalogFeature(campaignId, feature.id) : null;
 }
+
+/** The features of these assets the viewer may read, as the list shows them (name, kind, summary). */
+export async function listCatalogFeaturesOfAssets(campaignId: string, assetIds: readonly string[]) {
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil(assetIds.length / ASSETS_PER_REQUEST) }, (_, index) =>
+      unwrap(
+        api.GET("/api/v1/campaigns/{campaignId}/catalog/features", {
+          params: {
+            path: { campaignId },
+            query: { assetId: assetIds.slice(index * ASSETS_PER_REQUEST, (index + 1) * ASSETS_PER_REQUEST), limit: ASSETS_PER_REQUEST },
+          },
+        }),
+      ),
+    ),
+  );
+  return pages.flatMap((page) => page.data);
+}
+export type FeatureListItem = Awaited<ReturnType<typeof listCatalogFeaturesOfAssets>>[number];
 
 /** One feature of the campaign's catalog, in the view the viewer gets. */
 export function getCatalogFeature(campaignId: string, featureId: string) {

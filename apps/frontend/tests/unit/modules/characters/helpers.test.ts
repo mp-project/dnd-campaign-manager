@@ -76,7 +76,7 @@ describe("character helpers", () => {
 describe("sheetTabs", () => {
   const character = (computed: object) => ({ computed: { spellcasting: [], spells: [], itemSpells: [], ...computed } }) as never;
   it("starts with the inventory and names spells only for whoever has any", () => {
-    expect(sheetTabs(character({})).map((tab) => tab.id)).toEqual(["inventory", "values", "features", "description"]);
+    expect(sheetTabs(character({})).map((tab) => tab.id)).toEqual(["inventory", "features", "values", "description"]);
     expect(sheetTabs(character({ itemSpells: [{}] })).map((tab) => tab.id)).toContain("spells");
   });
 });

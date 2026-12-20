@@ -48303,7 +48303,7 @@ export interface operations {
                 featureType?: "PASSIVE" | "ACTIVE" | "REACTION" | "RESOURCE" | "RULE";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                assetId?: string;
+                assetId?: string[];
                 limit?: number;
                 cursor?: string;
             };
@@ -50813,7 +50813,7 @@ export interface operations {
                 featureType?: "PASSIVE" | "ACTIVE" | "REACTION" | "RESOURCE" | "RULE";
                 status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
                 search?: string;
-                assetId?: string;
+                assetId?: string[];
                 scope?: "SYSTEM" | "CAMPAIGN";
                 limit?: number;
                 cursor?: string;

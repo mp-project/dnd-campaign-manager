@@ -39,7 +39,7 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 
 - **Inventar** (first, also below the build) and **Zauber**: below.
 - **Werte** (`SheetValues`): abilities with base score, saving throws, skills.
-- **Merkmale** (`SheetFeatures`): open choices leading to the build, issues, features by source, proficiencies.
+- **Fähigkeiten** (`SheetFeatures`, rules in `sheetFeatures.ts`): open choices leading to the build, issues, features as "Einsetzen" (actions, reactions, anything with a resource) and "Immer aktiv", each with kind and short text, the rules text unfolding in place; proficiencies.
 - **Beschreibung** (`SheetDescription`): fields edited in place, GM notes only for GM/editors.
 - The build tab `…/aufbau?schritt=`: below.
 - Computed values change in the value editor as an own value or back to the computed one (`useValueOverride`).
@@ -76,6 +76,7 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 ## Spells: tab `…/:character/zauber` (only for casters)
 
 - `SheetSpells`, rules in `spellBook.ts`: per casting class ability, DC, attack and prepared count; spells by level (spellbook spells and, for whole-list casters, the class list via `classSpellsQuery` with a "vorbereitet" box); feat spells apart; the spells of items ("Aus Gegenständen").
+- "Zauber wählen" leads to the build's spells step; a note names missing cantrips, known spells or an empty spellbook (`missingSpells`).
 - "Wirken" opens `CastSpellDialog`: slots left of at least the spell's level, pact, ritual; what the spell does at that level through `POST …/catalog/spells/:id/resolve`, nothing rolled.
 
 ## Inventory: the sheet's first tab

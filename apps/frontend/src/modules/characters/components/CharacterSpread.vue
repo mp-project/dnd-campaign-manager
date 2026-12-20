@@ -57,6 +57,7 @@ const tabs = computed(() => sheetTabs(full.value).map(({ id, label }) => ({ id, 
 const sheetTo = (target?: SheetTab, query?: Record<string, string>) =>
   sheetRoute("campaign", route.params.campaign as string, props.characterId, target, query);
 const choicesTo = computed(() => sheetTo("build", { schritt: "choices" }));
+const spellsTo = computed(() => sheetTo("build", { schritt: "spells" }));
 const line = computed(() =>
   full.value ? [props.player, full.value.named.species?.name, classLineOf(full.value.named)].filter(Boolean).join(" · ") : props.player,
 );
@@ -132,6 +133,7 @@ const line = computed(() =>
           :live="live"
           :inventory="inventory"
           :choices-to="choicesTo"
+          :spells-to="spellsTo"
         />
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { jsonValueDto, paginationDto, uuidDto } from "#core/http/dto";
+import { jsonValueDto, paginationDto, uuidDto, valueListQueryDto } from "#core/http/dto";
 import { campaignFactValues } from "#core/rules/campaignFacts";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import { FeatureBaseSchema } from "#src/modules/features/domain/dto/BaseFeatureDto";
@@ -19,8 +19,8 @@ const listFilterShape = FeatureBaseSchema.pick({ featureType: true, status: true
   .partial()
   .extend({
     search: z.string().trim().min(1).max(200).optional(),
-    /** The feature of one asset: grants of other content name features by their asset. */
-    assetId: uuidDto.optional(),
+    /** The features of these assets: grants of other content name features by their asset. */
+    assetId: valueListQueryDto(uuidDto, 100).optional(),
   }).shape;
 
 /** `status` only applies to GMs and editors; players always get active features they may see. */

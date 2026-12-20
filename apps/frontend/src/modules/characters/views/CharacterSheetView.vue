@@ -91,6 +91,7 @@ const at = (target: Parameters<typeof sheetRoute>[3], query?: Record<string, str
   sheetRoute(area.value, segment.value ?? "", characterId.value ?? "", target, query);
 const tabs = computed<TabItem[]>(() => sheetTabs(full.value).map((entry) => ({ ...entry, label: t(entry.label), to: at(entry.id) })));
 const choicesTo = computed(() => at("build", { schritt: "choices" }));
+const spellsTo = computed(() => at("build", { schritt: "spells" }));
 /**
  * In the player view one's own character is "Mein Charakter": the navigation marks it, the browser
  * remembers it for the next visit, and with several own characters the head switches between them.
@@ -293,6 +294,7 @@ offerPageOptions("action", () =>
               :live="live"
               :inventory="inventory"
               :choices-to="choicesTo"
+              :spells-to="spellsTo"
             />
           </div>
         </div>

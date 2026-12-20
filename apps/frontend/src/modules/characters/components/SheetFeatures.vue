@@ -1,24 +1,27 @@
 <script setup lang="ts">
 /**
- * What the character can: the choices still open (each leading into the wizard), the features of
- * species, background, classes and feats by current name (opening their view), proficiencies,
- * senses, defenses and spellcasting. Stored answers that no longer fit are named as such.
+ * The sheet's tab "Fähigkeiten": the choices still open (each leading into the wizard), what the
+ * character uses and what always applies (`sheetFeatures`), proficiencies, senses and defenses. Stored answers that no longer fit are named as such.
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import Skeleton from "@/components/base/Skeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useDistance } from "@/modules/campaign-settings/distance";
+import { featuresOfAssetsQuery } from "@/modules/features/queries";
 
 import type { FullCharacter } from "../api";
 import { useChoiceText } from "../choiceText";
+import { sheetFeatures } from "../sheetFeatures";
+import SheetFeatureRow from "./SheetFeatureRow.vue";
 
 const props = defineProps<{ character: FullCharacter; chooseTo: RouteLocationRaw | null }>();
 const { t } = useAppI18n();
@@ -41,16 +44,17 @@ const ids = computed(() => [
 const references = useContentReferences(() => campaignId.value ?? null, ids);
 const choiceText = useChoiceText(() => campaignId.value ?? null, () => []);
 
-const SOURCE_ORDER = ["SPECIES", "BACKGROUND", "CLASS", "SUBCLASS", "FEAT"] as const;
-const groups = computed(() =>
-  SOURCE_ORDER.flatMap((source) => {
-    const bySource = new Map<string, typeof computedPart.value.features>();
-    for (const feature of computedPart.value.features.filter((entry) => entry.source === source && entry.status === "APPLIED")) {
-      bySource.set(feature.sourceAssetId, [...(bySource.get(feature.sourceAssetId) ?? []), feature]);
-    }
-    return [...bySource].map(([sourceAssetId, features]) => ({ source, sourceAssetId, features: [...features].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)) }));
-  }),
+const listed = useCampaignQuery(
+  () => (computedPart.value.features.length ? (campaignId.value ?? null) : null),
+  (id) => featuresOfAssetsQuery(id, computedPart.value.features.map((feature) => feature.featureAssetId)),
 );
+const groups = computed(() => {
+  const { active, passive } = sheetFeatures(props.character, listed.data.value ?? []);
+  return [
+    { key: "active", title: t("characters.sheet.activeFeatures"), rows: active },
+    { key: "passive", title: t("characters.sheet.passiveFeatures"), rows: passive },
+  ].filter((group) => group.rows.length > 0);
+});
 
 type Ref = { code: string | null; assetId: string | null };
 const refName = (entry: Ref, label: (code: string) => string) => (entry.assetId ? references.nameOf(entry.assetId) : entry.code ? label(entry.code) : "");
@@ -106,39 +110,31 @@ const proficiencyLines = computed(() =>
       {{ t("characters.sheet.issues", computedPart.issues.length, { count: computedPart.issues.length }) }}
     </InfoNote>
 
-    <section
-      v-for="group in groups"
-      :key="`${group.source}-${group.sourceAssetId}`"
-    >
-      <h3 class="mb-2 flex items-baseline gap-2 font-semibold">
-        {{ references.nameOf(group.sourceAssetId) }}
-        <!-- i18n-dynamic: characters.choices.sources.* -->
-        <span class="meta font-normal">{{ t(`characters.choices.sources.${group.source}` as never) }}</span>
-      </h3>
-      <ul class="flex flex-col">
-        <li
-          v-for="feature in group.features"
-          :key="`${feature.grantKey}-${feature.featureAssetId}`"
-          class="flex items-center justify-between gap-2 border-b border-line py-1.5"
-        >
-          <button
-            v-if="references.openerOf(feature.featureAssetId)"
-            type="button"
-            class="name-link text-left hover:underline"
-            @click="references.openerOf(feature.featureAssetId)!()"
-          >
-            {{ references.nameOf(feature.featureAssetId) }}
-          </button>
-          <span v-else>{{ references.nameOf(feature.featureAssetId) }}</span>
-          <Badge
-            v-if="feature.level"
-            tone="neutral"
-          >
-            {{ t("characters.choices.level", { level: feature.level }) }}
-          </Badge>
-        </li>
-      </ul>
-    </section>
+    <Skeleton
+      v-if="listed.isLoading.value"
+      shape="text"
+      :lines="6"
+    />
+    <template v-else>
+      <section
+        v-for="group in groups"
+        :key="group.key"
+      >
+        <h3 class="border-b border-line pb-2 text-[1.25rem] font-semibold">
+          {{ group.title }}
+        </h3>
+        <ul>
+          <SheetFeatureRow
+            v-for="row in group.rows"
+            :key="row.key"
+            :campaign-id="campaignId ?? ''"
+            :row="row"
+            :name="references.nameOf(row.assetId)"
+            :source-name="references.nameOf(row.sourceAssetId)"
+          />
+        </ul>
+      </section>
+    </template>
     <p
       v-if="!groups.length"
       class="text-ink-3"

@@ -3,15 +3,17 @@
  * The sheet's tab "Zauber": per casting class its ability, save DC, attack bonus and how many
  * spells it prepares, then its spells by level. Spellbook spells and the whole list of a class that
  * prepares from it carry a switch "vorbereitet"; known, cantrips and granted spells are always
- * ready. "Wirken" opens the cast dialog; a name opens the spell. Slots are on the Werte tab and in
+ * ready. Whoever may edit gets to the class's spell list, with a note while picks are missing. "Wirken" opens the cast dialog; a name opens the spell. Slots are on the Werte tab and in
  * the cast dialog.
  */
 import { useQueries } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import CheckBox from "@/components/base/CheckBox.vue";
+import InfoNote from "@/components/page/InfoNote.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useContentOpener } from "@/core/content/contentOpener";
@@ -22,11 +24,11 @@ import { useToast } from "@/core/ui/toast";
 
 import type { CharacterCasting, FullCharacter } from "../api";
 import { classSpellsQuery } from "../queries";
-import { castable, otherSpells, preparedOf, type SheetSpell, spellsOfCasting } from "../spellBook";
+import { castable, missingSpells, otherSpells, preparedOf, type SheetSpell, spellsOfCasting } from "../spellBook";
 import type { useCharacterState } from "../stateEditing";
 import CastSpellDialog from "./CastSpellDialog.vue";
 
-const props = defineProps<{ campaignId: string; character: FullCharacter; editing: ReturnType<typeof useCharacterState> }>();
+const props = defineProps<{ campaignId: string; character: FullCharacter; editing: ReturnType<typeof useCharacterState>; chooseTo: RouteLocationRaw | null }>();
 
 const { t } = useAppI18n();
 const rules = useRuleLabels();
@@ -77,6 +79,9 @@ const groups = computed(() =>
     const levels = [...new Set(spells.map((spell) => spell.level))].sort((a, b) => a - b);
     return {
       casting,
+      missing: missingSpells(props.character, casting),
+      /** Whole-list casters without cantrips keep no spells of their own. */
+      choosable: casting.preparationMode !== "PREPARED" || !!casting.cantripsKnown,
       prepared: preparedOf(props.character, casting.classKey).size,
       levels: levels.map((level) => ({ level, spells: spells.filter((spell) => spell.level === level) })),
     };
@@ -137,6 +142,25 @@ const preparationLine = (entry: (typeof groups.value)[number]) =>
           </Badge>
         </p>
       </header>
+
+      <InfoNote v-if="entry.missing.cantrips || entry.missing.spells || entry.missing.spellbook">
+        {{
+          [
+            entry.missing.cantrips ? t("characters.spells.missingCantrips", entry.missing.cantrips, { count: entry.missing.cantrips }) : null,
+            entry.missing.spells ? t("characters.spells.missingSpells", entry.missing.spells, { count: entry.missing.spells }) : null,
+            entry.missing.spellbook ? t("characters.spells.emptySpellbook") : null,
+          ].filter(Boolean).join(" ")
+        }}
+      </InfoNote>
+      <BaseButton
+        v-if="chooseTo && entry.choosable"
+        :to="chooseTo"
+        icon="nav-zauber"
+        class="self-start"
+        data-track="characters.spells.choose"
+      >
+        {{ t("characters.spells.choose") }}
+      </BaseButton>
 
       <p
         v-if="!entry.levels.length"

@@ -87,7 +87,7 @@
   "tabs": {
     "label": "Bereiche des Charakterbogens",
     "values": "Werte",
-    "features": "Merkmale",
+    "features": "Fähigkeiten",
     "description": "Beschreibung",
     "spells": "Zauber",
     "inventory": "Inventar"
@@ -285,7 +285,7 @@
     "choose": "Jetzt wählen",
     "openChoices": "Eine Wahl ist noch offen. | {count} Wahlen sind noch offen.",
     "issues": "Eine gespeicherte Angabe passt nicht mehr zu den Regeln; sie wird übergangen. | {count} gespeicherte Angaben passen nicht mehr zu den Regeln; sie werden übergangen.",
-    "noFeatures": "Noch keine Merkmale: wähle Herkunft, Klasse und Hintergrund.",
+    "noFeatures": "Noch keine Fähigkeiten: wähle Herkunft, Klasse und Hintergrund.",
     "proficienciesTitle": "Übungen und Eigenheiten",
     "lines": {
       "armor": "Rüstungen",
@@ -300,7 +300,9 @@
     },
     "none": "Keine",
     "empty": "Noch nichts eingetragen.",
-    "tooLong": "Höchstens {max} Zeichen."
+    "tooLong": "Höchstens {max} Zeichen.",
+    "activeFeatures": "Einsetzen",
+    "passiveFeatures": "Immer aktiv"
   },
   "state": {
     "title": "Spielstand",
@@ -422,7 +424,11 @@
     "fromItems": "Aus Gegenständen",
     "chargeCost": "{count} Ladung | {count} Ladungen",
     "saveDcOf": "SG {dc}",
-    "notAvailable": "gerade nicht verfügbar"
+    "notAvailable": "gerade nicht verfügbar",
+    "choose": "Zauber wählen",
+    "missingCantrips": "Es fehlt noch {count} Zaubertrick. | Es fehlen noch {count} Zaubertricks.",
+    "missingSpells": "Es fehlt noch {count} Zauber. | Es fehlen noch {count} Zauber.",
+    "emptySpellbook": "Das Zauberbuch ist noch leer."
   },
   "inventory": {
     "purse": "Geldbeutel",

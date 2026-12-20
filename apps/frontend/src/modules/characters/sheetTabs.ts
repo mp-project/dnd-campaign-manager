@@ -7,8 +7,8 @@ import type { SheetTab } from "./routes";
 const TABS: readonly { id: SheetTab; label: MessageKey; fanIcon: IconName }[] = [
   { id: "inventory", label: "characters.tabs.inventory", fanIcon: "orig-truhe" },
   { id: "spells", label: "characters.tabs.spells", fanIcon: "nav-zauber" },
-  { id: "values", label: "characters.tabs.values", fanIcon: "ui-shield" },
   { id: "features", label: "characters.tabs.features", fanIcon: "ui-sparkle" },
+  { id: "values", label: "characters.tabs.values", fanIcon: "ui-shield" },
   { id: "description", label: "characters.tabs.description", fanIcon: "orig-beschreibung" },
 ];
 

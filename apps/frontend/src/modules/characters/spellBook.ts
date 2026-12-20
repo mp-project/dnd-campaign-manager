@@ -74,6 +74,17 @@ export function spellsOfCasting(
   return [...own, ...fromList].sort(byLevelAndName);
 }
 
+/** What a casting class still has to pick: cantrips and known spells by its table, or a spellbook without any spell. */
+export function missingSpells(character: Pick<FullCharacter, "computed">, casting: CharacterCasting): { cantrips: number; spells: number; spellbook: boolean } {
+  const chosen = character.computed.spells.filter((spell) => spell.classKey === casting.classKey && spell.origin !== "GRANTED");
+  const leveled = chosen.filter((spell) => spell.level > 0).length;
+  return {
+    cantrips: Math.max(0, (casting.cantripsKnown ?? 0) - (chosen.length - leveled)),
+    spells: casting.preparationMode === "KNOWN" ? Math.max(0, (casting.spellsKnown ?? 0) - leveled) : 0,
+    spellbook: casting.preparationMode === "SPELLBOOK" && leveled === 0,
+  };
+}
+
 /** Spells feats give (Magic Initiate …): always ready, belonging to no class. */
 export function otherSpells(character: Pick<FullCharacter, "computed">): SheetSpell[] {
   return character.computed.spells

@@ -87,7 +87,7 @@
   "tabs": {
     "label": "Parts of the character sheet",
     "values": "Stats",
-    "features": "Features",
+    "features": "Abilities",
     "description": "Description",
     "spells": "Spells",
     "inventory": "Inventory"
@@ -285,7 +285,7 @@
     "choose": "Choose now",
     "openChoices": "One choice is still open. | {count} choices are still open.",
     "issues": "One stored detail no longer fits the rules; it is skipped. | {count} stored details no longer fit the rules; they are skipped.",
-    "noFeatures": "No features yet: choose origin, class and background.",
+    "noFeatures": "No abilities yet: choose origin, class and background.",
     "proficienciesTitle": "Proficiencies and traits",
     "lines": {
       "armor": "Armor",
@@ -300,7 +300,9 @@
     },
     "none": "None",
     "empty": "Nothing entered yet.",
-    "tooLong": "At most {max} characters."
+    "tooLong": "At most {max} characters.",
+    "activeFeatures": "To use",
+    "passiveFeatures": "Always active"
   },
   "state": {
     "title": "Live state",
@@ -422,7 +424,11 @@
     "fromItems": "From items",
     "chargeCost": "{count} charge | {count} charges",
     "saveDcOf": "DC {dc}",
-    "notAvailable": "not available right now"
+    "notAvailable": "not available right now",
+    "choose": "Choose spells",
+    "missingCantrips": "{count} cantrip still to choose. | {count} cantrips still to choose.",
+    "missingSpells": "{count} spell still to choose. | {count} spells still to choose.",
+    "emptySpellbook": "The spellbook is still empty."
   },
   "inventory": {
     "purse": "Purse",

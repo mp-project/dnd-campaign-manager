@@ -86,7 +86,9 @@
     "view": "Ansehen",
     "importDone": "{kind}: Import abgeschlossen, {written} übernommen.",
     "importPartly": "{kind}: Import abgeschlossen, {written} übernommen, {failed} fehlgeschlagen.",
-    "importFailed": "{kind}: Import gescheitert."
+    "importFailed": "{kind}: Import gescheitert.",
+    "details": "Details",
+    "importNoted": "{kind}: Import abgeschlossen, {written} übernommen, {noted} mit Hinweisen."
   },
   "errors": {
     "exportRunning": "Ein Export dieser Kampagne läuft gerade.",
@@ -94,15 +96,16 @@
     "importRunning": "In dieser Kampagne läuft gerade ein anderer Import. Schließe oder verwirf ihn zuerst.",
     "importNotChecked": "Dieser Import ist nicht mehr bereit zum Starten.",
     "noUpdate": "Für dieses Paket gibt es keine neuere Version mehr.",
-    "noOfficialContent": "Für das Regelwerk der Kampagne gibt es noch keine offizielle Version.",
-    "officialTaken": "Die Kampagne hat die offiziellen Inhalte ihres Regelwerks schon übernommen."
+    "noOfficialContent": "Für das Regelwerk der Kampagne gibt es noch keine offiziellen Inhalte."
   },
   "menu": {
     "label": "Übernehmen",
     "heading": "Aus einer Datei",
     "import": "Importieren …",
     "library": "Aus meiner Bibliothek …",
-    "libraryHeading": "Wiederverwenden"
+    "libraryHeading": "Wiederverwenden",
+    "officialHeading": "Offizielle Inhalte",
+    "official": "Aus dem Regelwerk {ruleset} …"
   },
   "kinds": {
     "locations": "Orte",
@@ -120,7 +123,12 @@
     "content": "Inhalte",
     "official": "Offizielle Inhalte",
     "package": "Paket",
-    "update": "Update"
+    "update": "Update",
+    "classes": "Klassen",
+    "subclasses": "Unterklassen",
+    "species": "Völker und Spezies",
+    "species-variants": "Varianten",
+    "features": "Merkmale"
   },
   "import": {
     "title": "{kind} importieren",
@@ -221,7 +229,8 @@
       "stale": "Der Import wurde abgebrochen, weil er zu lange gedauert hat.",
       "ids": "Zwei Einträge der Datei haben dieselbe id. Jede id darf nur einmal vorkommen.",
       "tooLarge": "Die Datei enthält zu viele Daten für einen Import. Teile sie in mehrere Dateien auf (Bilder zählen nicht mit).",
-      "interrupted": "Der Import wurde unterbrochen, etwa durch einen Neustart des Servers. Starte ihn erneut; bei einem Import in eine bestehende Kampagne bleibt, was schon übernommen war (doppelte Einträge erkennt die Prüfung)."
+      "interrupted": "Der Import wurde unterbrochen, etwa durch einen Neustart des Servers. Starte ihn erneut; bei einem Import in eine bestehende Kampagne bleibt, was schon übernommen war (doppelte Einträge erkennt die Prüfung).",
+      "storageFull": "Der Speicherplatz der Kampagne reicht für die Bilder und Klänge dieses Imports nicht aus."
     },
     "otherFile": "Andere Datei",
     "toList": "{kind} ansehen",
@@ -274,9 +283,10 @@
     },
     "resume": "Weiter",
     "done": "„{name}“ ist importiert.",
-    "donePartly": "„{name}“ ist importiert, {failed} Einträge konnten nicht übernommen werden.",
+    "donePartly": "„{name}“ ist importiert, {failed} Eintrag konnte nicht übernommen werden. | „{name}“ ist importiert, {failed} Einträge konnten nicht übernommen werden.",
     "failed": "Der Import von „{name}“ ist gescheitert, die Kampagne wurde wieder gelöscht.",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "doneNoted": "„{name}“ ist importiert, {noted} Eintrag mit Hinweisen. | „{name}“ ist importiert, {noted} Einträge mit Hinweisen."
   },
   "guide": {
     "title": "Dateiformat und Beispiele",
@@ -398,7 +408,7 @@
     "library": "Bibliothek · {name}",
     "officialPackage": "Offizielles Paket · {name}",
     "takeOverTitle": "Offizielle Inhalte übernehmen",
-    "takeOverText": "Die Kampagne wurde ohne die offiziellen Inhalte ihres Regelwerks angelegt. Übernimm sie jetzt: Du prüfst vorher, was dazukommt, und Gleichnamiges lässt sich überspringen.",
+    "takeOverText": "Die Kampagne hat die offiziellen Inhalte ihres Regelwerks noch nicht. Übernimm sie jetzt: Du prüfst vorher, was dazukommt, und Gleichnamiges lässt sich überspringen.",
     "takeOver": "Offizielle Inhalte übernehmen",
     "libraryChanged": "In der Bibliothek geändert",
     "fromLibrary": "Aus Bibliothek aktualisieren",
@@ -408,7 +418,8 @@
       "removed": "Entfallen",
       "note": "Hinweise zur neuen Version",
       "versions": "Deine Kampagne hat Version {held}. Version {next} wird erst übernommen, wenn du sie geprüft hast."
-    }
+    },
+    "takeMissing": "Fehlende nachladen"
   },
   "update": {
     "fromTo": "Update von Version {from} auf {to}.",
@@ -604,5 +615,10 @@
       "campaignFolder": "dieselbe Beispielkampagne entpackt zum Nachlesen",
       "campaignFilesLead": "In der Reihenfolge, in der Questaria sie schreibt. Das Schema jeder Datei liegt unter `schema/`, ein Beispiel unter `campaign/data/`."
     }
+  },
+  "details": {
+    "title": "Import „{name}“: was nicht geklappt hat",
+    "summary": "Nicht übernommen: {failed}. Mit Hinweisen übernommen: {noted}.",
+    "hide": "Ausblenden"
   }
 }

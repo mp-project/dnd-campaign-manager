@@ -1,20 +1,24 @@
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
-import { type RouteRecordRaw, useRoute } from "vue-router";
+import { type RouteRecordRaw, useRoute, useRouter } from "vue-router";
 
 import type { DropdownItem } from "@/components/base/DropdownMenu.vue";
-import { useCurrentCampaign } from "@/core/campaign/campaign";
+import { campaignKey } from "@/core/api/queryClient";
+import { useCurrentCampaign, useRuleset } from "@/core/campaign/campaign";
 import { openLibraryCopy } from "@/core/campaign/libraryCopyRequest";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
+import { useToast } from "@/core/ui/toast";
 
-import type { TranslatableAssetType } from "./api";
+import { type OfficialContentKind, startOfficialContent, type TranslatableAssetType } from "./api";
+import { useImportErrorText } from "./errors";
 import { type ImportContentType, importKindOf } from "./model";
 import { openTranslationFile, type TranslationFileRequest } from "./translationFileRequest";
 
 const drawer = () => import("./views/ImportDrawerPage.vue");
 
-/** The content kind of each list's imports, for copying that kind from the library. */
-const ASSET_TYPES: Partial<Record<ImportContentType, TranslatableAssetType>> = {
+/** The content kind of each list, for copying that kind from the library and its translation files. */
+const ASSET_TYPES: Partial<Record<ImportContentType | OfficialContentKind, TranslatableAssetType>> = {
   locations: "LOCATION",
   npcs: "NPC",
   factions: "FACTION",
@@ -26,7 +30,20 @@ const ASSET_TYPES: Partial<Record<ImportContentType, TranslatableAssetType>> = {
   "spell-lists": "SPELL_LIST",
   feats: "FEAT",
   backgrounds: "BACKGROUND",
+  classes: "CLASS",
+  species: "SPECIES",
 };
+
+const OFFICIAL_KINDS = [
+  "classes",
+  "species",
+  "backgrounds",
+  "feats",
+  "spells",
+  "spell-lists",
+  "items",
+  "monsters",
+] as const satisfies readonly OfficialContentKind[];
 
 /**
  * The import drawer of a kind as a child route of its list (`…/importieren`, name `<list>-import`;
@@ -39,66 +56,106 @@ export function importRoute(contentType: ImportContentType): RouteRecordRaw {
 }
 
 /**
- * The header menu „Übernehmen“ of a list with „Importieren …“ and „Aus meiner Bibliothek …“ (the
- * library with this campaign as where its entries go) and the translation files of the kind, for game
- * master and editors of a writable campaign (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`); empty otherwise.
+ * Starts taking over the official content of the campaign's ruleset (one kind of it, or all) and
+ * opens the import in the drawer of the Daten tab, where it is checked before anything is written.
  */
-export function useImportMenu(contentType: ImportContentType) {
+export function useOfficialContent() {
+  const { campaignId } = useCurrentCampaign();
+  const route = useRoute();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const errorText = useImportErrorText();
+
+  return useMutation({
+    mutationFn: (kind: OfficialContentKind | undefined) => startOfficialContent(campaignId.value as string, kind),
+    onSuccess: (row) => {
+      void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value as string, "imports") });
+      void router.push({ name: "campaign-settings-data-import", params: { campaign: route.params.campaign }, query: { import: row.id } });
+    },
+    onError: (error) => toast.show(errorText(error), { tone: "danger" }),
+  });
+}
+
+/**
+ * The header menu „Übernehmen“ of a list, for game master and editors of a writable campaign
+ * (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`, empty otherwise): the kind from the
+ * ruleset's official content, „Importieren …“ for kinds a file brings on their own, „Aus meiner
+ * Bibliothek …“ (the library with this campaign as where its entries go) and the translation files.
+ */
+export function useImportMenu(contentType: ImportContentType | OfficialContentKind) {
   const { t } = useAppI18n();
   const { can } = useCan();
   const route = useRoute();
   const { campaign } = useCurrentCampaign();
+  const official = useOfficialContent();
+  const ruleset = useRuleset(() => campaign.value?.rulesetId);
+  const kind = importKindOf(contentType);
+  const officialKind = OFFICIAL_KINDS.find((known) => known === contentType);
+  const assetType = ASSET_TYPES[contentType];
 
-  const translationFile = (mode: TranslationFileRequest["mode"], assetType: TranslatableAssetType) => () => {
-    if (campaign.value) openTranslationFile({ campaignId: campaign.value.id, mode, assetType });
+  const translationFile = (mode: TranslationFileRequest["mode"], type: TranslatableAssetType) => () => {
+    if (campaign.value) openTranslationFile({ campaignId: campaign.value.id, mode, assetType: type });
   };
-  const translationItems = (assetType: TranslatableAssetType | undefined): DropdownItem[] =>
-    assetType
-      ? [
-          { divider: true },
-          { heading: t("import-export.translations.menuHeading") },
-          {
-            label: t("import-export.translations.menuExport"),
-            icon: "aktion-export",
-            action: translationFile("export", assetType),
-            track: "content.translation.file.export",
-          },
-          {
-            label: t("import-export.translations.menuImport"),
-            icon: "aktion-import",
-            action: translationFile("import", assetType),
-            track: "content.translation.file.import",
-          },
-        ]
-      : [];
 
-  return computed(() => {
-    const kind = importKindOf(contentType);
-    const items: DropdownItem[] =
-      kind && can("importExport.import") && campaign.value && !campaign.value.readOnly
-        ? [
-            { heading: t("import-export.menu.heading") },
-            {
-              label: t("import-export.menu.import"),
-              icon: "aktion-import",
-              to: { name: `${kind.list}-import`, params: route.params },
-              track: `import-export.open.${contentType}`,
-            },
-            ...(can("marketplace.adopt") && campaign.value.kind === "CAMPAIGN" && ASSET_TYPES[contentType]
-              ? [{ divider: true as const }, { heading: t("import-export.menu.libraryHeading") }, {
-                  label: t("import-export.menu.library"),
-                  icon: "nav-bibliothek" as const,
-                  action: () => {
-                    const open = campaign.value;
-                    if (open) openLibraryCopy({ mode: "fromLibrary", campaign: open, assetType: ASSET_TYPES[contentType] as string });
-                  },
-                  track: "import-export.open.library",
-                }]
-              : []),
-            ...translationItems(ASSET_TYPES[contentType]),
-          ]
-        : [];
+  const items = computed<DropdownItem[]>(() => {
+    const open = campaign.value;
+    if (!open || open.readOnly || !can("importExport.import")) return [];
+    const groups: DropdownItem[][] = [];
 
-    return { menuLabel: t("import-export.menu.label"), menuIcon: "aktion-import" as const, menuItems: items };
+    if (officialKind && open.kind === "CAMPAIGN") {
+      groups.push([
+        { heading: t("import-export.menu.officialHeading") },
+        {
+          label: t("import-export.menu.official", { ruleset: ruleset.data.value?.name ?? "" }),
+          icon: "nav-regelwerk",
+          action: () => official.mutate(officialKind),
+          track: `import-export.official.${officialKind}`,
+        },
+      ]);
+    }
+    if (kind) {
+      groups.push([
+        { heading: t("import-export.menu.heading") },
+        {
+          label: t("import-export.menu.import"),
+          icon: "aktion-import",
+          to: { name: `${kind.list}-import`, params: route.params },
+          track: `import-export.open.${contentType}`,
+        },
+      ]);
+    }
+    if (assetType && open.kind === "CAMPAIGN" && can("marketplace.adopt")) {
+      groups.push([
+        { heading: t("import-export.menu.libraryHeading") },
+        {
+          label: t("import-export.menu.library"),
+          icon: "nav-bibliothek",
+          action: () => openLibraryCopy({ mode: "fromLibrary", campaign: open, assetType }),
+          track: "import-export.open.library",
+        },
+      ]);
+    }
+    if (assetType) {
+      groups.push([
+        { heading: t("import-export.translations.menuHeading") },
+        {
+          label: t("import-export.translations.menuExport"),
+          icon: "aktion-export",
+          action: translationFile("export", assetType),
+          track: "content.translation.file.export",
+        },
+        {
+          label: t("import-export.translations.menuImport"),
+          icon: "aktion-import",
+          action: translationFile("import", assetType),
+          track: "content.translation.file.import",
+        },
+      ]);
+    }
+
+    return groups.flatMap((group, index) => (index === 0 ? group : [{ divider: true as const }, ...group]));
   });
+
+  return computed(() => ({ menuLabel: t("import-export.menu.label"), menuIcon: "aktion-import" as const, menuItems: items.value }));
 }

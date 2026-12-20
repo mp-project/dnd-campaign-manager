@@ -143,7 +143,7 @@ const UPDATE_LOOK = {
       {{ t("import-export.import.checking") }}
     </p>
     <p class="meta">
-      {{ row.fileName }} · {{ format.bytes(row.sizeBytes) }}
+      {{ row.fileName }}<template v-if="row.sizeBytes > 1"> · {{ format.bytes(row.sizeBytes) }}</template>
     </p>
   </div>
 

@@ -21,6 +21,7 @@ import {
   type CampaignImportRow,
   MIXED_IMPORT_TYPE,
   OFFICIAL_IMPORT_TYPE,
+  isOfficialPackage,
   PACKAGE_IMPORT_TYPE,
   type QueuedPackageImport,
   UPDATE_IMPORT_TYPE,
@@ -42,6 +43,7 @@ import {
   openImportArchive,
 } from "#src/modules/import-export/imports/ImportArchive";
 import type { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
+import { withOnlyKind } from "#src/modules/import-export/imports/contentClosure";
 import { PACKAGE_CONTENT_FILES, PACKAGE_PART_FILES } from "#src/modules/import-export/service/PackageSnapshots";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
@@ -51,7 +53,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** An upload or an undecided preview is dropped after a day, a finished import kept a week. */
 const OPEN_KEEP_MS = DAY_MS;
 const DONE_KEEP_MS = 7 * DAY_MS;
-const PROGRESS_INTERVAL_MS = 500;
+const PROGRESS_INTERVAL_MS = 2000;
 
 /** A ZIP of a whole campaign with its media; a JSON file is a template filled in by hand. */
 const IMPORT_FILE_TYPES = {
@@ -99,7 +101,7 @@ export class CampaignImportsService {
      * has: from its workbench, else the global rule content fitting it (`campaignId`: for whom).
      */
     private readonly officialPackage: {
-      archive: (db: AppDatabase, rulesetId: string, campaignId: string) => Promise<ImportArchive>;
+      archive: (db: AppDatabase, rulesetId: string, campaignId: string, onlyKind: string | null) => Promise<ImportArchive>;
       count: (db: AppDatabase, rulesetId: string, campaignId: string) => Promise<number>;
     },
     private readonly updates: ContentUpdatesService,
@@ -571,7 +573,7 @@ export class CampaignImportsService {
     const startedAt = Date.now();
 
     try {
-      const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
+      const archive = await this.openArchive(row);
 
       try {
         const preview =
@@ -648,15 +650,13 @@ export class CampaignImportsService {
       if (!user || user.status !== "ACTIVE") throw new ImportFileError("unexpected", "The person who confirmed is gone");
 
       const official = row.contentType === OFFICIAL_IMPORT_TYPE;
-      const archive = official && !row.officialReleaseId
-        ? await this.officialPackage.archive(this.db, options.campaign?.rulesetId as string, campaignId as string)
-        : await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
+      const archive = await this.openArchive(row);
       const progress = this.progressWriter(row);
 
       try {
         // Official content comes released to players, an update of it too where it creates content.
         const release =
-          official || ((row.contentType === UPDATE_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE) && row.officialReleaseId !== null);
+          official || isOfficialPackage(row) || (row.contentType === UPDATE_IMPORT_TYPE && row.officialReleaseId !== null);
         const writer = {
           context: { actorId: user.id, systemRole: user.systemRole },
           campaignId,
@@ -765,6 +765,26 @@ export class CampaignImportsService {
     for (const row of expired) this.announce(row);
   }
 
+  /** Whether the ruleset has official content a campaign could take over without a released version. */
+  async hasOfficialContent(rulesetId: string, campaignId: string): Promise<boolean> {
+    return (await this.officialPackage.count(this.db, rulesetId, campaignId)) > 0;
+  }
+
+  /** The file of an import; official content without a released version is read as it is now. */
+  private async openArchive(row: CampaignImportRow): Promise<ImportArchive> {
+    if (!row.storageKey) return this.currentOfficialContent(row.campaignId as string, row.onlyKind);
+    const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
+
+    return row.onlyKind ? { ...archive, files: withOnlyKind(archive.files, row.onlyKind) } : archive;
+  }
+
+  private async currentOfficialContent(campaignId: string, onlyKind: string | null): Promise<ImportArchive> {
+    const campaign = await this.campaigns.findExportedCampaign(this.db, campaignId);
+
+    if (!campaign) throw new ImportFileError("unexpected", "The campaign is gone");
+    return this.officialPackage.archive(this.db, campaign.rulesetId, campaignId, onlyKind);
+  }
+
   /** The kinds a marketplace package or an update brings (rule content included); other imports their usual ones. */
   private packageFilesOf(row: Pick<CampaignImportRow, "contentType">): ReadonlySet<string> | undefined {
     if (row.contentType === UPDATE_IMPORT_TYPE) return new Set([...this.updates.updateFiles(), ...PACKAGE_PART_FILES]);
@@ -793,8 +813,10 @@ export class CampaignImportsService {
     packageVersionId: string | null;
     /** For an update (`content_type` `update`): what it updates and, for the official package, the release. */
     update?: { installId: string; officialReleaseId: string | null };
-    /** The official version a campaign takes over later (a package import of its file). */
-    officialReleaseId?: string;
+    /** The official version a campaign takes over (a package import of its file); null for the content as it is now. */
+    officialReleaseId?: string | null;
+    /** Only this kind of the official content, with what it names. */
+    onlyKind?: string | null;
     storageKey: string;
     sizeBytes: number;
     fileName: string;
@@ -825,6 +847,7 @@ export class CampaignImportsService {
         packageId: input.packageId,
         packageVersionId: input.packageVersionId,
         officialReleaseId: input.update?.officialReleaseId ?? input.officialReleaseId ?? null,
+        onlyKind: input.onlyKind ?? null,
         updateInstallId: input.update?.installId ?? null,
         status: "CHECKING",
         createdAt: input.now,
@@ -947,7 +970,7 @@ export class CampaignImportsService {
     }
   }
 
-  /** Progress is written at most every half second and once more at the end; each write tells the browsers. */
+  /** Progress is written at most every two seconds and once more at the end; each write tells the browsers. */
   private progressWriter(row: CampaignImportRow) {
     let latest = { done: 0, total: row.progressTotal };
     let written = 0;

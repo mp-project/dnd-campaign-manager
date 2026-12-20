@@ -8,6 +8,7 @@ import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from 
 import { CampaignExportsRepository } from "#src/modules/import-export/domain/repository/CampaignExportsRepository";
 import { BuildCampaignExportHandler } from "#src/modules/import-export/events/BuildCampaignExportHandler";
 import { CampaignExports } from "#src/modules/import-export/exports/CampaignExports";
+import { withOnlyKind } from "#src/modules/import-export/imports/contentClosure";
 import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
 import { DeleteCampaignExportController } from "#src/modules/import-export/http/controller/DeleteCampaignExportController";
 import { CreateCampaignExportController } from "#src/modules/import-export/http/controller/CreateCampaignExportController";
@@ -317,8 +318,13 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     isDataFile,
     libraryRulesets,
     {
-      archive: async (db, rulesetId, campaignId) =>
-        officialPackage((await officialData(db, rulesetId, campaignId, campaigns, imports, builder)).data),
+      archive: async (db, rulesetId, campaignId, onlyKind) => {
+        const { data: all, workbenchId } = await officialData(db, rulesetId, campaignId, campaigns, imports, builder);
+        const data = onlyKind ? withOnlyKind(all, onlyKind) : all;
+
+        if (workbenchId) await updates.shareMedia(data, workbenchId, null);
+        return officialPackage(data);
+      },
       count: async (db, rulesetId, campaignId) =>
         (
           await imports

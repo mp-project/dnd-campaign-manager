@@ -38,6 +38,7 @@ import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
 import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
@@ -246,10 +247,13 @@ function menu(species: SpeciesListItem): DropdownItem[] {
 
 /** Who sees the species: every player once released. */
 const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("species");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="title"
     icon="nav-spezies"
     :subtitle="player ? t('species.playerSubtitle') : t('species.subtitle')"

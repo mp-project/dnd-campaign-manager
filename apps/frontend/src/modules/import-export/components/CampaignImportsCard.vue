@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * The account's imports of whole campaigns that aren't done, on the dashboard: being checked, waiting
+ * The account's imports of whole campaigns that aren't done or came with problems, on the dashboard: being checked, waiting
  * for a decision („Weiter“ opens the dialog again), being built (with how far the worker got; the
- * campaign itself is on the dashboard as „Wird importiert“) or failed (why, and „Verwerfen“). A
+ * campaign itself is on the dashboard as „Wird importiert“), failed (why, and „Verwerfen“) or built
+ * with entries left out or noted („Details“, gone with „Ausblenden“ or after a week). A
  * finished build reloads the campaigns, so the new one is writable there at once.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -14,9 +15,10 @@ import { myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
 
-import { deleteOwnCampaignImport } from "../api";
+import { deleteOwnCampaignImport, type OwnCampaignImport } from "../api";
 import { useImportErrorText } from "../errors";
-import { campaignImportStage, importProgressShare } from "../model";
+import { openImportDetails } from "../importDetails";
+import { campaignImportStage, importProblems, importProgressShare } from "../model";
 import { ownCampaignImportsQuery } from "../queries";
 
 const emit = defineEmits<{ resume: [importId: string] }>();
@@ -27,10 +29,15 @@ const importErrorText = useImportErrorText();
 const queryClient = useQueryClient();
 const imports = useQuery(ownCampaignImportsQuery);
 
+function problemCount(row: OwnCampaignImport): number {
+  const { failed, noted } = importProblems(row);
+  return failed.length + noted.length;
+}
+
 const shown = computed(() =>
   (imports.data.value ?? [])
     .map((row) => ({ row, stage: campaignImportStage(row) }))
-    .filter((item) => item.stage !== "done"),
+    .filter((item) => item.stage !== "done" || problemCount(item.row) > 0),
 );
 
 // A build that ended changes its campaign (writable, or gone again): the dashboard reloads it.
@@ -81,6 +88,9 @@ async function drop(id: string): Promise<void> {
               <!-- i18n-dynamic: import-export.import.failure.* -->
               {{ t(`import-export.import.failure.${row.failure ?? "unexpected"}` as never) }}
             </template>
+            <template v-else-if="stage === 'done'">
+              {{ t("import-export.details.summary", { failed: importProblems(row).failed.length, noted: importProblems(row).noted.length }) }}
+            </template>
             <template v-else>
               <!-- i18n-dynamic: import-export.campaignImport.stages.* -->
               {{ t(`import-export.campaignImport.stages.${stage}`) }}
@@ -111,15 +121,24 @@ async function drop(id: string): Promise<void> {
           {{ t("import-export.campaignImport.resume") }}
         </BaseButton>
         <BaseButton
-          v-if="stage === 'decide' || stage === 'failed' || stage === 'upload'"
+          v-if="stage === 'done'"
           size="sm"
-          icon="aktion-loeschen"
+          icon="aktion-ansehen"
+          data-track="import-export.campaignImport.details"
+          @click="openImportDetails(row)"
+        >
+          {{ t("import-export.ready.details") }}
+        </BaseButton>
+        <BaseButton
+          v-if="stage === 'decide' || stage === 'failed' || stage === 'upload' || stage === 'done'"
+          size="sm"
+          :icon="stage === 'done' ? 'aktion-schliessen' : 'aktion-loeschen'"
           :loading="discard.isPending.value && discard.variables.value === row.id"
           :disabled="discard.isPending.value && discard.variables.value !== row.id"
           data-track="import-export.campaignImport.discard"
           @click="drop(row.id)"
         >
-          {{ t("import-export.import.discard") }}
+          {{ stage === "done" ? t("import-export.details.hide") : t("import-export.import.discard") }}
         </BaseButton>
       </li>
     </ul>

@@ -9,16 +9,18 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 - The exports of the last week: live progress (realtime `exports`), size, who, until when, download (`downloadCampaignExport`: signed link, else the file through the API), retry of failed ones, delete after asking.
 - Below them the imports of the last week (`ImportsCard`): kind, file, who, status, result in short; "Öffnen"/"Weiter" opens the import in its list's drawer; delete when not checking or writing.
 - The imports card starts „Inhalte importieren“ (`importRoute("content")` below `campaign-settings-data`): every kind of one file; the check step then filters by kind and names each entry's kind.
-- Reasons `exportRunning`/`exportNotReady`/`importRunning`/`importNotChecked` in `errors.ts`.
+- Reasons `exportRunning`/`exportNotReady`/`importRunning`/`importNotChecked`/`noOfficialContent` in `errors.ts`.
 
 ## Ready notes
 
 - An export or import the tab asked for is remembered in `sessionStorage`. `ReadyWatcher` (shell `surface` part, woken by realtime `exports`/`imports` through `exportsChanged`/`importsChanged`) shows a toast wherever the person is: "Herunterladen" for an export, "Ansehen" (the import's result) for an import; none while that import's drawer is open.
 - For a whole campaign it tells „ist importiert“ with „Öffnen“ (or that it failed and the campaign was deleted).
+- An import that failed, or left entries out or took them with notes (`importProblems`), offers „Details“ instead and stays longer: `ImportDetailsDialog` (`openImportDetails`) lists them over any page. For whole campaigns, which have no drawer, the dashboard's `CampaignImportsCard` keeps it until „Ausblenden“ or a week later.
 
 ## Import drawer
 
 - Imports start at the eleven lists of the importable kinds (`IMPORT_KINDS` in `model.ts`): the header menu "Übernehmen" › "Importieren …" (`useImportMenu`, GM/editors of a writable campaign) opens the drawer `…/importieren` (`importRoute(contentType)`, a child route `<list>-import`).
+- The same menu starts with „Aus dem Regelwerk …“ on the lists of rule content and monsters (`OFFICIAL_KINDS`, classes and species included, which no file brings alone): `useOfficialContent` takes over that kind of the ruleset's official content and opens the import in the Daten tab's drawer. `ContentUpdatesCard` takes over all of it, or „Fehlende nachladen“.
 - `ImportDrawerPage` in an `EditorDrawer` with its own `footer` slot; `?import=<id>` holds the import. Steps:
   - Datei (`ImportFileStep`): ZIP/JSON dropped or chosen, the kind's template downloaded, an open import of the campaign opened or discarded. `uploadCampaignImport` announces, sends the parts, completes and drops the import on failure.
   - Prüfen (`ImportCheckStep`): counts, default for duplicates, a choice per entry (new ones created or left out, duplicates default/skip/overwrite/copy), notes per entry, filter.

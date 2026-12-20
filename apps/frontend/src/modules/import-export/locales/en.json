@@ -86,7 +86,9 @@
     "view": "View",
     "importDone": "{kind}: import finished, {written} taken over.",
     "importPartly": "{kind}: import finished, {written} taken over, {failed} failed.",
-    "importFailed": "{kind}: import failed."
+    "importFailed": "{kind}: import failed.",
+    "details": "Details",
+    "importNoted": "{kind}: import finished, {written} taken over, {noted} with notes."
   },
   "errors": {
     "exportRunning": "An export of this campaign is under way.",
@@ -94,15 +96,16 @@
     "importRunning": "Another import is running in this campaign. Finish or discard it first.",
     "importNotChecked": "This import is no longer ready to start.",
     "noUpdate": "There is no newer version of this package any more.",
-    "noOfficialContent": "There is no official version for the campaign's ruleset yet.",
-    "officialTaken": "The campaign has taken over its ruleset's official content already."
+    "noOfficialContent": "There is no official content for the campaign's ruleset yet."
   },
   "menu": {
     "label": "Bring in",
     "heading": "From a file",
     "import": "Import …",
     "library": "From my library …",
-    "libraryHeading": "Reuse"
+    "libraryHeading": "Reuse",
+    "officialHeading": "Official content",
+    "official": "From the ruleset {ruleset} …"
   },
   "kinds": {
     "locations": "Places",
@@ -120,7 +123,12 @@
     "content": "Content",
     "official": "Official content",
     "package": "Package",
-    "update": "Update"
+    "update": "Update",
+    "classes": "Classes",
+    "subclasses": "Subclasses",
+    "species": "Races and species",
+    "species-variants": "Variants",
+    "features": "Features"
   },
   "import": {
     "title": "Import {kind}",
@@ -221,7 +229,8 @@
       "stale": "The import was stopped because it took too long.",
       "ids": "Two entries of the file share an id. Every id may occur only once.",
       "tooLarge": "The file holds too much data for one import. Split it into several files (pictures don't count).",
-      "interrupted": "The import was interrupted, for example by a server restart. Start it again; an import into an existing campaign keeps what was taken over already (the check recognises duplicates)."
+      "interrupted": "The import was interrupted, for example by a server restart. Start it again; an import into an existing campaign keeps what was taken over already (the check recognises duplicates).",
+      "storageFull": "The campaign's storage isn't enough for this import's pictures and sounds."
     },
     "otherFile": "Another file",
     "toList": "View {kind}",
@@ -274,9 +283,10 @@
     },
     "resume": "Continue",
     "done": "“{name}” has been imported.",
-    "donePartly": "“{name}” has been imported; {failed} entries could not be taken over.",
+    "donePartly": "“{name}” is imported, {failed} entry could not be taken over. | “{name}” is imported, {failed} entries could not be taken over.",
     "failed": "Importing “{name}” failed; the campaign was deleted again.",
-    "open": "Open"
+    "open": "Open",
+    "doneNoted": "“{name}” is imported, {noted} entry with notes. | “{name}” is imported, {noted} entries with notes."
   },
   "guide": {
     "title": "File format and examples",
@@ -398,7 +408,7 @@
     "library": "Library · {name}",
     "officialPackage": "Official package · {name}",
     "takeOverTitle": "Take over the official content",
-    "takeOverText": "The campaign was created without its ruleset's official content. Take it over now: you check first what comes along, and content of the same name can be skipped.",
+    "takeOverText": "The campaign doesn't have its ruleset's official content yet. Take it over now: you check what will be added first, and content with the same name can be skipped.",
     "takeOver": "Take over official content",
     "libraryChanged": "Changed in the library",
     "fromLibrary": "Update from library",
@@ -408,7 +418,8 @@
       "removed": "Dropped",
       "note": "Notes on the new version",
       "versions": "Your campaign has version {held}. Version {next} is only taken over once you have checked it."
-    }
+    },
+    "takeMissing": "Load what is missing"
   },
   "update": {
     "fromTo": "Update from version {from} to {to}.",
@@ -604,5 +615,10 @@
       "campaignFolder": "the same example campaign unpacked, to read",
       "campaignFilesLead": "In the order Questaria writes them. Every file's schema is under `schema/`, an example under `campaign/data/`."
     }
+  },
+  "details": {
+    "title": "Import “{name}”: what didn't work",
+    "summary": "Not taken over: {failed}. Taken over with notes: {noted}.",
+    "hide": "Hide"
   }
 }

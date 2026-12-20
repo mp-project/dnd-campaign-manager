@@ -69,10 +69,10 @@ const remove = useMutation({
 /** The official content has no file: its name stands in the title, the line names when and by whom. */
 const isOfficial = (row: CampaignImport) => row.contentType === OFFICIAL_IMPORT;
 
-/** The line below an import's file: its kind, when, by whom, its size. */
+/** The line below an import's file: its kind, when, by whom, its size (current official content has no file). */
 function facts(row: CampaignImport): string {
   const when = [format.date(row.createdAt, "dateTime"), nameOf(row.requestedBy)];
-  return (isOfficial(row) ? when : [t(importKindKey(row.contentType)), ...when, format.bytes(row.sizeBytes)]).join(" · ");
+  return (isOfficial(row) ? when : [t(importKindKey(row.contentType)), ...when, ...(row.sizeBytes > 1 ? [format.bytes(row.sizeBytes)] : [])]).join(" · ");
 }
 
 /** What came of a written import, in short. */

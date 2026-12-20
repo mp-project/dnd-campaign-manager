@@ -5,7 +5,8 @@
  * there is one, its note and date. „Aktualisieren“ starts the update's import, which opens in the
  * tab's drawer to be checked like a file: what changed in the package, what changed here, and
  * what to take over. A campaign holding no official content (created without it) is offered to
- * take it over („Offizielle Inhalte übernehmen“, the same way); a workbench is its source and isn't.
+ * take it over („Offizielle Inhalte übernehmen“, the same way), one holding it to load what is
+ * missing; a workbench is its source and isn't.
  * Content copied from the account's library whose library content changed since offers „Aus
  * Bibliothek aktualisieren“: the library entry is saved anew, then its update opens the same way.
  */
@@ -30,8 +31,9 @@ import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
 import { useLibraryCopy } from "@/modules/marketplace/libraryCopy";
 
-import { type CampaignImport, type ContentInstall, startContentUpdate, startOfficialContent } from "../api";
+import { type CampaignImport, type ContentInstall, startContentUpdate } from "../api";
 import { useImportErrorText } from "../errors";
+import { useOfficialContent } from "../importEntry";
 import { sourceIcon } from "../originText";
 import { contentUpdatesQuery } from "../queries";
 
@@ -74,11 +76,7 @@ const start = useMutation({
 const offerOfficial = computed(
   () => canUpdate.value && campaign.value?.kind !== "WORKBENCH" && !!installs.data.value && !installs.data.value.some((install) => install.source.kind === "OFFICIAL"),
 );
-const takeOver = useMutation({
-  mutationFn: () => startOfficialContent(campaignId.value as string),
-  onSuccess: openImport,
-  onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
-});
+const takeOver = useOfficialContent();
 
 function titleOf(install: ContentInstall): string {
   if (install.source.kind === "OFFICIAL") return t("import-export.updates.official", { name: install.source.title });
@@ -127,7 +125,7 @@ function titleOf(install: ContentInstall): string {
             icon="aktion-import"
             :loading="takeOver.isPending.value"
             data-track="import-export.updates.takeOverOfficial"
-            @click="takeOver.mutate()"
+            @click="takeOver.mutate(undefined)"
           >
             {{ t("import-export.updates.takeOver") }}
           </BaseButton>
@@ -220,6 +218,16 @@ function titleOf(install: ContentInstall): string {
               >
                 {{ t("import-export.updates.current") }}
               </Badge>
+              <BaseButton
+                v-if="canUpdate && install.source.kind === 'OFFICIAL' && !hasUpdate(install)"
+                size="sm"
+                icon="aktion-import"
+                :loading="takeOver.isPending.value"
+                data-track="import-export.updates.takeMissing"
+                @click="takeOver.mutate(undefined)"
+              >
+                {{ t("import-export.updates.takeMissing") }}
+              </BaseButton>
             </div>
           </li>
         </ul>

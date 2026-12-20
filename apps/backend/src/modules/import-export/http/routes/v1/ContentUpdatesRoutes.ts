@@ -7,6 +7,7 @@ import {
   RequestContentOriginsSchema,
   RequestContentUpdateParamsSchema,
   RequestContentUpdatesParamsSchema,
+  RequestOfficialContentSchema,
 } from "#src/modules/import-export/domain/dto/RequestContentUpdateDto";
 import { ResponseCampaignImportSchema } from "#src/modules/import-export/domain/dto/ResponseCampaignImportDto";
 import {
@@ -76,9 +77,10 @@ export function registerContentUpdatesRoutes(app: FastifyInstance, controllers: 
         tags,
         operationId: "startOfficialContent",
         description:
-          "Takes the official content of the campaign's ruleset over into a campaign created without it: an import of the newest official version, checked and confirmed like a package (409 `officialTaken`, `noOfficialContent`, `importRunning`).",
+          "Takes the official content of the campaign's ruleset over, all of it or one `kind` with what it names: an import of the newest official version (without one of the content as it is now), checked and confirmed like a package; what the campaign holds already is left as it is (409 `noOfficialContent`, `importRunning`).",
         security,
         params: RequestContentUpdatesParamsSchema,
+        body: RequestOfficialContentSchema,
         response: { 202: ResponseCampaignImportSchema, ...errorResponses(400, 401, 403, 404, 409) },
       },
     },

@@ -43,6 +43,7 @@ import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnl
 import { ABILITIES } from "@/core/rules/vocabulary";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { usePublishAction } from "@/modules/marketplace/publishAction";
+import { useImportMenu } from "@/modules/import-export/importEntry";
 import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
 import { useContentOrigins } from "@/modules/import-export/origins";
 import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
@@ -242,10 +243,13 @@ function menu(item: ClassListItem): DropdownItem[] {
 
 /** Who sees the class: every player once released. */
 const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("classes");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('classes.title')"
     icon="nav-klassen"
     :subtitle="player ? t('classes.playerSubtitle') : t('classes.subtitle')"

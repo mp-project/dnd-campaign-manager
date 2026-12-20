@@ -226,8 +226,13 @@ export function startContentUpdate(campaignId: string, installId: string): Promi
 }
 
 /** Starts taking over the newest official version of the campaign's ruleset (a campaign created without it); checked and confirmed in the drawer. */
-export function startOfficialContent(campaignId: string): Promise<CampaignImport> {
-  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/official-content", { params: { path: { campaignId } } }));
+/** Kinds of a ruleset's official content a campaign can take over on their own. */
+export type OfficialContentKind = NonNullable<
+  NonNullable<NonNullable<operations["startOfficialContent"]["requestBody"]>["content"]["application/json"]>["kind"]
+>;
+
+export function startOfficialContent(campaignId: string, kind?: OfficialContentKind): Promise<CampaignImport> {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/official-content", { params: { path: { campaignId } }, body: { kind } }));
 }
 
 export type ContentOrigin = ApiData<"listContentOrigins">["data"][number];

@@ -21,6 +21,7 @@ import {
   type ContentInstallRow,
   OFFICIAL_IMPORT_TYPE,
   type OfficialReleaseRow,
+  isOfficialPackage,
   PACKAGE_IMPORT_TYPE,
   UPDATE_IMPORT_TYPE,
 } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
@@ -210,7 +211,7 @@ export class ContentUpdatesService {
    * whichever version brings it): the records name them, and `media-files` describes them, so
    * campaigns taking the version over refer to them instead of storing copies of their own.
    */
-  private async shareMedia(data: Map<string, ExportRecord[]>, workbenchId: string, actorId: string | null): Promise<void> {
+  async shareMedia(data: Map<string, ExportRecord[]>, workbenchId: string, actorId: string | null): Promise<void> {
     const assignments = [...data.values()].flat().flatMap((record) => (Array.isArray(record.media) ? (record.media as ExportRecord[]) : []));
     const mediaIds = assignments.flatMap((assignment) => (typeof assignment.mediaId === "string" ? [assignment.mediaId] : []));
 
@@ -343,17 +344,20 @@ export class ContentUpdatesService {
       })).id;
       // A campaign built from a package holds only its copies; results there name only failures.
       if (row.contentType === CAMPAIGN_IMPORT_TYPE) assetIds = null;
-    } else if (row.contentType === PACKAGE_IMPORT_TYPE && row.officialReleaseId) {
-      const release = await this.repository.findRelease(this.db, row.officialReleaseId);
+    } else if (isOfficialPackage(row)) {
+      const rulesetId = (await this.campaigns.findExportedCampaign(this.db, campaignId))?.rulesetId;
 
-      if (!release) return;
-      installId = (await this.repository.upsertInstall(this.db, {
+      if (!rulesetId) return;
+      // Taking over what was missing brings the rest of the content to no newer version.
+      const held = await this.findInstallOf(this.db, campaignId, "OFFICIAL", rulesetId);
+
+      installId = (held ?? (await this.repository.upsertInstall(this.db, {
         campaignId,
         sourceKind: "OFFICIAL",
-        sourceId: release.rulesetId,
-        versionId: release.id,
+        sourceId: rulesetId,
+        versionId: row.officialReleaseId,
         at,
-      })).id;
+      }))).id;
     } else if (row.contentType === UPDATE_IMPORT_TYPE && row.updateInstallId) {
       installId = row.updateInstallId;
       await this.repository.updateInstall(this.db, installId, { versionId: row.officialReleaseId ?? row.packageVersionId, updatedAt: at });
@@ -447,30 +451,28 @@ export class ContentUpdatesService {
   }
 
   /**
-   * Takes the official content of the campaign's ruleset over later (a campaign created without
-   * it): an import of the newest official version, checked and confirmed like a package, its copies
-   * released to players. 409 `officialTaken` when the campaign holds it already, `noOfficialContent`
-   * without a released version.
+   * Takes the official content of the campaign's ruleset over, also again for what is missing: an
+   * import of the newest official version, without one of the content as it is now (no file), checked
+   * and confirmed like a package, its copies released to players. 409 `noOfficialContent` when the
+   * ruleset has none.
    */
   async startOfficial(
-    input: { campaignId: string; rulesetId: string },
-    startImport: (file: { storageKey: string; sizeBytes: number; fileName: string; officialReleaseId: string }) => Promise<CampaignImportRow>,
+    input: { rulesetId: string; hasCurrent: () => Promise<boolean> },
+    startImport: (file: { storageKey: string; sizeBytes: number; fileName: string; officialReleaseId: string | null }) => Promise<CampaignImportRow>,
   ): Promise<CampaignImportRow> {
-    const installs = await this.repository.listInstalls(this.db, input.campaignId);
-
-    if (installs.some((install) => install.sourceKind === "OFFICIAL" && install.sourceId === input.rulesetId)) {
-      throw new ConflictError("The campaign holds the official content", { reason: "officialTaken" });
-    }
     const release = await this.latestRelease(this.db, input.rulesetId);
 
-    if (!release?.storageKey) throw new ConflictError("No official version released", { reason: "noOfficialContent" });
-    const [ruleset] = await this.rulesets.listSummaries(this.db, { ids: [release.rulesetId] });
+    if (!release && !(await input.hasCurrent())) {
+      throw new ConflictError("The ruleset has no official content", { reason: "noOfficialContent" });
+    }
+    const [ruleset] = await this.rulesets.listSummaries(this.db, { ids: [input.rulesetId] });
+    const name = ruleset?.name ?? "official";
 
     return startImport({
-      storageKey: release.storageKey,
-      sizeBytes: release.sizeBytes ?? 1,
-      fileName: `${ruleset?.name ?? "official"} ${release.label}.zip`,
-      officialReleaseId: release.id,
+      storageKey: release?.storageKey ?? "",
+      sizeBytes: release?.sizeBytes ?? 1,
+      fileName: release ? `${name} ${release.label}` : name,
+      officialReleaseId: release?.id ?? null,
     });
   }
 

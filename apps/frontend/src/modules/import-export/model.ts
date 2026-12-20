@@ -2,7 +2,7 @@ import { ref } from "vue";
 
 import type { IconName } from "@/components/base/iconNames";
 
-import type { CampaignExport, CampaignImport, OwnCampaignImport } from "./api";
+import type { CampaignExport, CampaignImport, ImportResultEntry, OwnCampaignImport } from "./api";
 
 /**
  * The areas the overview groups an export's data files into, each with the files it counts (rows
@@ -113,12 +113,17 @@ export function importKindOf(contentType: string): ImportKind | undefined {
  */
 export const OFFICIAL_IMPORT = "official";
 
+/** Kinds only packages and official content bring, so no list imports them from a file. */
+const PACKAGE_KINDS = ["classes", "subclasses", "species", "species-variants", "features"] as const;
+
 /** The name of a kind for sentences; a kind this app doesn't know (newer server) reads as content. */
 export function importKindKey(contentType: string) {
   if (contentType === OFFICIAL_IMPORT) return "import-export.kinds.official" as const;
+  const packageKind = PACKAGE_KINDS.find((known) => known === contentType);
+  // i18n-dynamic: import-export.kinds.*
+  if (packageKind) return `import-export.kinds.${packageKind}` as const;
   const kind = importKindOf(contentType);
 
-  // i18n-dynamic: import-export.kinds.*
   return kind ? (`import-export.kinds.${kind.contentType}` as const) : ("import-export.kinds.other" as const);
 }
 
@@ -152,6 +157,33 @@ export function outcomeCounts(row: Pick<CampaignImport, "result">): Record<strin
     }
   }
   return counts;
+}
+
+const WRITTEN_OUTCOMES: ReadonlySet<string> = new Set(["CREATED", "UPDATED", "COPIED"]);
+
+/**
+ * What of a finished import didn't work: entries that didn't come (refused by the content, or left
+ * out because the file's values don't fit) and those that came with a field emptied or a picture missing.
+ */
+export function importProblems(row: Pick<CampaignImport, "result">): { failed: ImportResultEntry[]; noted: ImportResultEntry[] } {
+  const entries = row.result?.entries ?? [];
+
+  return {
+    failed: entries.filter(
+      (entry) => entry.outcome === "FAILED" || (entry.outcome === "SKIPPED" && entry.issues.some((issue) => issue.code === "INVALID")),
+    ),
+    noted: entries.filter((entry) => WRITTEN_OUTCOMES.has(entry.outcome) && entry.issues.length > 0),
+  };
+}
+
+const FAILURES = ["format", "version", "empty", "ids", "tooLarge", "storage", "unexpected", "stale", "interrupted", "storageFull"] as const;
+
+/** Why a whole import failed; a reason this app doesn't know (newer server) reads as unexpected. */
+export function importFailureKey(failure: string | null) {
+  const known = FAILURES.find((reason) => reason === failure) ?? "unexpected";
+
+  // i18n-dynamic: import-export.import.failure.*
+  return `import-export.import.failure.${known}` as const;
 }
 
 const PENDING_IMPORTS_KEY = "questaria.imports.pending";

@@ -54,7 +54,8 @@ export const OFFICIAL_IMPORT_TYPE = "official";
 
 /**
  * `content_type` of adopting a marketplace content package into a campaign: every kind the
- * package holds, rule content included. Its file is the package version's and stays.
+ * package holds, rule content included. Its file is the package version's and stays. Without a
+ * package it takes over the official content of the campaign's ruleset (`isOfficialPackage`).
  */
 export const PACKAGE_IMPORT_TYPE = "package";
 
@@ -97,6 +98,8 @@ export const campaignImports = pgTable(
     packageId: uuid("package_id"),
     /** The official release the import reads (the official package, or an update to it); its file stays. */
     officialReleaseId: uuid("official_release_id").references((): AnyPgColumn => officialReleases.id, { onDelete: "set null" }),
+    /** Only this kind of the official content, with what it names; null for all of it. */
+    onlyKind: varchar("only_kind", { length: 60 }),
     /**
      * Started by the app rather than a person's choice (packages chosen when the campaign was
      * created): confirmed right after its check with nothing doubled, while the campaign stays
@@ -246,3 +249,7 @@ export const contentInstalls = pgTable(
 
 export type ContentInstallRow = typeof contentInstalls.$inferSelect;
 
+/** Whether a `package` import takes over official content: of a release, or (no file) as it is now. */
+export function isOfficialPackage(row: Pick<CampaignImportRow, "contentType" | "packageId" | "officialReleaseId" | "storageKey">): boolean {
+  return row.contentType === PACKAGE_IMPORT_TYPE && !row.packageId && (row.officialReleaseId !== null || row.storageKey === "");
+}

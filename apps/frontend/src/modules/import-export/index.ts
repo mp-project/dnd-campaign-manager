@@ -9,6 +9,27 @@ import { defineFrontendModule } from "@/core/modules";
 import { exportsChanged, importsChanged } from "./model";
 import { contentUpdatesQuery } from "./queries";
 
+/** Queries below `imports` an import changes only once it is written, not with every step of it. */
+const SETTLED_WITH_IMPORT: ReadonlySet<string> = new Set(["updates", "origins", "license", "translation"]);
+/** Longer than the pause between two progress messages of a running import. */
+const QUIET_MS = 4000;
+const quietTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Reloads what an import changes in the end (packages held, origins) once its messages stop. */
+function reloadInstallsOnceQuiet(queryClient: QueryClient, campaignId: string): void {
+  clearTimeout(quietTimers.get(campaignId));
+  quietTimers.set(
+    campaignId,
+    setTimeout(() => {
+      quietTimers.delete(campaignId);
+      void queryClient.invalidateQueries({
+        queryKey: campaignKey(campaignId, "imports"),
+        predicate: ({ queryKey }) => SETTLED_WITH_IMPORT.has(String(queryKey[campaignKey(campaignId, "imports").length])),
+      });
+    }, QUIET_MS),
+  );
+}
+
 /**
  * Exports and imports of a campaign: the settings tab „Daten“ (`/k/<campaign>/einstellungen/daten`,
  * game master and editors) asks the worker for a ZIP file of the whole campaign, shows its progress
@@ -60,10 +81,16 @@ export const importExportModule = defineFrontendModule({
       resource: "imports",
       invalidate: async (message, queryClient) => {
         importsChanged.value += 1;
+        if (message.campaignId) reloadInstallsOnceQuiet(queryClient, message.campaignId);
         // The account's imports of whole campaigns come without a campaign until it exists.
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: meKey("campaign-imports") }),
-          message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "imports") }) : undefined,
+          message.campaignId
+            ? queryClient.invalidateQueries({
+                queryKey: campaignKey(message.campaignId, "imports"),
+                predicate: ({ queryKey }) => !SETTLED_WITH_IMPORT.has(String(queryKey[campaignKey(message.campaignId as string, "imports").length])),
+              })
+            : undefined,
         ]);
       },
     },

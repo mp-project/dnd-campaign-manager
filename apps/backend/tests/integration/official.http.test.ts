@@ -306,6 +306,38 @@ describe("official workbenches", () => {
       expect(monsters.json<{ data: { name: string }[] }>().data.map((entry) => entry.name)).toEqual(["Goblin"]);
     });
 
+    async function campaignWithout(name: string): Promise<string> {
+      const created = await session.injectAs(GM, {
+        method: "POST",
+        url: "/api/v1/campaigns",
+        payload: { name, rulesetId: ID.ruleset, officialContent: false },
+      });
+      expect(created.statusCode).toBe(201);
+      return created.json<{ id: string }>().id;
+    }
+
+    /** Takes official content over and answers the names the check offered. */
+    async function takeOver(campaign: string, kind?: string): Promise<string[]> {
+      const started = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${campaign}/official-content`,
+        ...(kind ? { payload: { kind } } : {}),
+      });
+      expect(started.statusCode).toBe(202);
+      const importId = started.json<{ id: string }>().id;
+      await runDurableHandlers(session.app, db);
+      const confirmed = await session.injectAs(GM, {
+        method: "POST",
+        url: `/api/v1/campaigns/${campaign}/imports/${importId}/confirm`,
+        payload: { strategy: "SKIP", actions: {} },
+      });
+      expect(confirmed.statusCode).toBe(202);
+      await runDurableHandlers(session.app, db);
+      const [row] = await db.select().from(campaignImports).where(eq(campaignImports.id, importId));
+      expect(row?.status).toBe("DONE");
+      return (row?.preview as { entries: PreviewEntry[] }).entries.map((entry) => entry.name);
+    }
+
     it("are taken over later by a campaign created without them, released to its players", async () => {
       const workbench = (await setUp()).json<{ campaignId: string }>();
       await runDurableHandlers(session.app, db);
@@ -321,31 +353,9 @@ describe("official workbenches", () => {
         payload: { name: "Zähigkeit", featureType: "PASSIVE", status: "ACTIVE" },
       });
 
-      const created = await session.injectAs(GM, {
-        method: "POST",
-        url: "/api/v1/campaigns",
-        payload: { name: "Test Ohne", rulesetId: ID.ruleset, officialContent: false },
-      });
-      expect(created.statusCode).toBe(201);
-      const campaign = created.json<{ id: string }>().id;
-      const take = () => session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${campaign}/official-content` });
-
-      const none = await take();
-      expect(none.statusCode).toBe(409);
-      expect(none.json<{ error: { details: { reason: string } } }>().error.details.reason).toBe("noOfficialContent");
-
+      const campaign = await campaignWithout("Test Ohne");
       await release("2026.1");
-      const started = await take();
-      expect(started.statusCode).toBe(202);
-      await runDurableHandlers(session.app, db);
-      const importId = started.json<{ id: string }>().id;
-      const confirmed = await session.injectAs(GM, {
-        method: "POST",
-        url: `/api/v1/campaigns/${campaign}/imports/${importId}/confirm`,
-        payload: { strategy: "SKIP", actions: {} },
-      });
-      expect(confirmed.statusCode).toBe(202);
-      await runDurableHandlers(session.app, db);
+      await takeOver(campaign);
 
       const [features] = [(await session.injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${campaign}/catalog/features` })).json<{
         data: { code: string; releasedToPlayers: boolean }[];
@@ -358,9 +368,45 @@ describe("official workbenches", () => {
       expect(installs.json<{ data: { source: { kind: string }; installed: { label: string } | null }[] }>().data).toEqual([
         expect.objectContaining({ source: expect.objectContaining({ kind: "OFFICIAL" }), installed: expect.objectContaining({ label: "2026.1" }) }),
       ]);
-      const again = await take();
-      expect(again.statusCode).toBe(409);
-      expect(again.json<{ error: { details: { reason: string } } }>().error.details.reason).toBe("officialTaken");
+    });
+
+    it("can be taken over by kind before any version is released, and again for the rest", async () => {
+      const workbench = (await setUp()).json<{ campaignId: string }>().campaignId;
+      await runDurableHandlers(session.app, db);
+      const campaign = await campaignWithout("Test Ohne Version");
+      const none = await session.injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${campaign}/official-content` });
+      expect(none.statusCode).toBe(409);
+      expect(none.json<{ error: { details: { reason: string } } }>().error.details.reason).toBe("noOfficialContent");
+
+      const add = async (path: string, payload: Record<string, unknown>) => {
+        const added = await session.injectAs(ADMIN, { method: "POST", url: `/api/v1/campaigns/${workbench}/${path}`, payload });
+        expect(added.statusCode).toBe(201);
+        return added.json<{ assetId: string }>();
+      };
+      const monster = await add("monsters", { name: "Goblin", challengeRating: "1/4", statBlock: { size: "SMALL", creatureType: "HUMANOID" } });
+      await add("features", { name: "Zähigkeit", featureType: "PASSIVE", status: "ACTIVE" });
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+      const picture = await sendMediaUpload((request) => session.injectAs(ADMIN, request), `/api/v1/campaigns/${workbench}/media`, {
+        originalName: "goblin.png",
+        mimeType: "image/png",
+        content: png,
+      });
+      const attached = await session.injectAs(ADMIN, {
+        method: "POST",
+        url: `/api/v1/campaigns/${workbench}/assets/${monster.assetId}/media`,
+        payload: { mediaId: picture.json<{ id: string }>().id, role: "COVER", isPrimary: true, altText: "Ein Goblin", visibility: "WITH_ASSET" },
+      });
+      expect(attached.statusCode).toBe(201);
+
+      expect(await takeOver(campaign, "monsters")).toEqual(["Goblin"]);
+      const own = await db.select().from(mediaFiles).where(eq(mediaFiles.scope, "SYSTEM"));
+      expect(own).toHaveLength(1);
+
+      expect((await takeOver(campaign)).sort()).toEqual(["Goblin", "Zähigkeit"]);
+      const monsters = await session.injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${campaign}/monsters` });
+      expect(monsters.json<{ data: unknown[] }>().data).toHaveLength(1);
+      const installs = await session.injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${campaign}/content-updates` });
+      expect(installs.json<{ data: unknown[] }>().data).toHaveLength(1);
     });
   });
 

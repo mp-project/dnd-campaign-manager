@@ -32,4 +32,4 @@ Official content for administrators: account area, nav „Offizielle Inhalte“ 
 ## In ordinary campaigns
 
 - The campaign create dialog offers the official packages marked for the chosen ruleset's edition as checkboxes (`officialPackages`).
-- Settings › Daten offers a campaign without official install „Offizielle Inhalte übernehmen“ (`ContentUpdatesCard`, `startOfficialContent`, then the import drawer).
+- Settings › Daten offers a campaign without official install „Offizielle Inhalte übernehmen“ (`ContentUpdatesCard`), one with it „Fehlende nachladen“; the lists of rule content and monsters take over their kind alone (`useImportMenu`, `import-export`).

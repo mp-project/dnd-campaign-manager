@@ -24,7 +24,7 @@ export function useExportErrorText() {
 }
 
 /** Reasons the import routes and the worker give, each with its own text. */
-const IMPORT_REASONS = ["importRunning", "importNotChecked", "noUpdate", "noOfficialContent", "officialTaken"] as const;
+const IMPORT_REASONS = ["importRunning", "importNotChecked", "noUpdate", "noOfficialContent"] as const;
 type ImportReason = (typeof IMPORT_REASONS)[number];
 
 function importReasonOf(error: unknown): ImportReason | null {

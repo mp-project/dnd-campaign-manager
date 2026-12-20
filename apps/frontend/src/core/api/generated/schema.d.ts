@@ -1373,7 +1373,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Takes the official content of the campaign's ruleset over into a campaign created without it: an import of the newest official version, checked and confirmed like a package (409 `officialTaken`, `noOfficialContent`, `importRunning`). */
+        /** @description Takes the official content of the campaign's ruleset over, all of it or one `kind` with what it names: an import of the newest official version (without one of the content as it is now), checked and confirmed like a package; what the campaign holds already is left as it is (409 `noOfficialContent`, `importRunning`). */
         post: operations["startOfficialContent"];
         delete?: never;
         options?: never;
@@ -12681,7 +12681,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind?: "classes" | "species" | "backgrounds" | "feats" | "spells" | "spell-lists" | "items" | "monsters";
+                } | null;
+            };
+        };
         responses: {
             /** @description Default Response */
             202: {

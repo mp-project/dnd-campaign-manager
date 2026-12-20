@@ -64,7 +64,7 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 ## Live state
 
 - `CharacterLiveState`:
-  - hit points with an amount and Schaden/Heilen; "Rückgängig" in the toast through `ADJUST_HIT_POINTS` by what the change did (`hitPointChange` of the answer, `hitPointsBack`; none when nothing changed); the damage form is hidden for the dead;
+  - hit points with an amount and Schaden/Heilen/Temporär; temporary ones go first on damage (server) and don't add up, the higher value counts (a lower one only through the value editor); "Rückgängig" in the toast through `ADJUST_HIT_POINTS` by what the change did (`hitPointChange` of the answer, `hitPointsBack`; none when nothing changed); the damage form is hidden for the dead;
   - hit points set in the value editor;
   - death saves while down; conditions as badges with a menu to add; exhaustion; inspiration (players only use it);
   - Kurze/Lange Rast (`CharacterRests`) through `RestDialog`: hit dice per die, rolled by the server or typed with "Selbst gewürfelt";

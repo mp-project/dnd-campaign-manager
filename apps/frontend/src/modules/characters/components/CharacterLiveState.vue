@@ -28,6 +28,8 @@ import ConditionInfo from "@/modules/ruleset/components/ConditionInfo.vue";
 import type { CharacterState, FullCharacter, StateCommand } from "../api";
 import { hitPointsBack, type useCharacterState } from "../stateEditing";
 
+type StateAnswer = NonNullable<Awaited<ReturnType<ReturnType<typeof useCharacterState>["send"]>>>;
+
 const props = defineProps<{ character: FullCharacter; editing: ReturnType<typeof useCharacterState> }>();
 defineSlots<{ default?(): unknown }>();
 
@@ -55,24 +57,20 @@ async function run(command: StateCommand): Promise<CharacterState | null> {
   }
 }
 
-/** Damage or healing by the typed amount; the toast takes back what it did to hit points. */
-async function hit(action: "DAMAGE" | "HEAL"): Promise<void> {
-  const value = amountValue.value;
-  if (value === null) return;
+/** Sends what the typed amount does to hit points; the toast says what it did and takes it back. */
+async function applyAmount(command: StateCommand, messageOf: (answer: StateAnswer) => string): Promise<void> {
   const before = state.value;
-  let answer: Awaited<ReturnType<typeof props.editing.send>>;
+  let answer: StateAnswer | null;
   try {
-    answer = await props.editing.send({ action, amount: value });
+    answer = await props.editing.send(command);
   } catch (error) {
     toast.show(t(errorMessageKey(error)), { tone: "danger" });
     return;
   }
   if (!answer) return;
-  const after = answer.state;
   amount.value = "";
-  const key = action === "DAMAGE" ? "characters.state.damaged" : "characters.state.healed";
   const back = hitPointsBack(before, answer);
-  toast.show(t(key, { amount: value, current: after.hitPoints.current, max: after.hitPoints.max }), {
+  toast.show(messageOf(answer), {
     ...(back
       ? {
           action: {
@@ -84,6 +82,31 @@ async function hit(action: "DAMAGE" | "HEAL"): Promise<void> {
         }
       : {}),
   });
+}
+
+async function hit(action: "DAMAGE" | "HEAL"): Promise<void> {
+  const value = amountValue.value;
+  if (value === null) return;
+  await applyAmount({ action, amount: value }, ({ state: after, hitPointChange }) => {
+    const { current, max } = after.hitPoints;
+    if (action === "HEAL") return t("characters.state.healed", { amount: value, current, max });
+    const absorbed = -hitPointChange.temp;
+    return absorbed > 0
+      ? t("characters.state.damagedTemp", { amount: value, absorbed, current, max })
+      : t("characters.state.damaged", { amount: value, current, max });
+  });
+}
+
+/** Temporary hit points don't add up: the higher value counts. A lower one is set at the number itself. */
+async function grantTemp(): Promise<void> {
+  const value = amountValue.value;
+  if (value === null) return;
+  const { temp } = state.value.hitPoints;
+  if (value <= temp) {
+    toast.show(t("characters.state.tempKept", { temp }));
+    return;
+  }
+  await applyAmount({ action: "SET_TEMP_HIT_POINTS", amount: value }, () => t("characters.state.tempAdded", { temp: value }));
 }
 
 function editHitPoints(anchor: HTMLElement): void {
@@ -172,7 +195,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
         />
         <form
           v-if="canChange && !deathSaves.dead"
-          class="mt-1 flex items-center gap-2"
+          class="mt-1 grid grid-cols-2 items-center gap-2 @lg:flex"
           novalidate
           @submit.prevent="hit('DAMAGE')"
         >
@@ -180,7 +203,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             v-model="amount"
             type="number"
             inputmode="numeric"
-            class="max-w-40 min-w-16 flex-1"
+            class="min-w-16 flex-1 @lg:max-w-40"
             :aria-label="t('characters.state.amount')"
             :placeholder="t('characters.state.amount')"
           />
@@ -200,6 +223,14 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             @click="hit('HEAL')"
           >
             {{ t("characters.state.heal") }}
+          </BaseButton>
+          <BaseButton
+            size="sm"
+            icon="ui-shield"
+            :disabled="amountValue === null || busy"
+            @click="grantTemp"
+          >
+            {{ t("characters.state.addTemp") }}
           </BaseButton>
         </form>
       </div>

@@ -1,9 +1,4 @@
-import { isApiError } from "@/core/api/errors";
-import { useQuery } from "@tanstack/vue-query";
-import { type Component, computed, type MaybeRefOrGetter, onScopeDispose, shallowReactive, shallowRef, toValue } from "vue";
-
-import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
+import { type Component, computed, onScopeDispose, shallowReactive, shallowRef } from "vue";
 
 /**
  * Referenced content opens over what is open (decision of 06.12.): a dialog on top of the dialog
@@ -73,50 +68,19 @@ export function closeAllContentPeeks(): void {
 
 /**
  * How a kind of content shows outside its own page: the module's body of its dialog (`body`, the
- * same building block the list's dialog wraps), found by asset among what the campaign may use
- * (`find`, the module's catalog keyed below `campaignKey(…, resource)` so realtime refreshes it).
- * Peeks show it in a dialog, pinned windows in theirs.
+ * same building block the list's dialog wraps). Windows know content by its asset and learn the id
+ * of its module from its frame (`modules/content-frame`). Peeks show it in a dialog, pinned windows in theirs.
  */
 export type ContentView = {
-  resource: string;
-  find: (campaignId: string, assetId: string) => Promise<{ id: string } | null | undefined>;
   body: Component;
   /** The body's prop naming the content (`spellId`, `itemId` …). */
   idProp: string;
+  /** The body takes the asset's id instead of its module's own. */
+  byAsset?: true;
   /** Width of its peek (default 720px; short overviews are narrower). */
   width?: string;
 };
 
 export function defineContentView(view: ContentView): ContentView {
   return view;
-}
-
-/** The content of an asset as a view finds it: `data` null when the viewer can't use it (any more). */
-export function useContentOfAsset(
-  campaignId: MaybeRefOrGetter<string>,
-  assetId: MaybeRefOrGetter<string>,
-  view: MaybeRefOrGetter<ContentView>,
-) {
-  return useQuery(
-    computed(() => {
-      const kind = toValue(view);
-      const campaign = toValue(campaignId);
-      const asset = toValue(assetId);
-      return {
-        queryKey: campaignKey(campaign, kind.resource, "of-asset", asset),
-        queryFn: async () => (await kind.find(campaign, asset)) ?? null,
-        ...cachePolicy("content"),
-      };
-    }),
-  );
-}
-
-/**
- * Whether content a window shows is gone for the viewer: deleted, or no longer readable (403/404).
- * A network or server error isn't: the window keeps what it showed and the query tries again.
- */
-export function contentGone(found: { data: { value: unknown }; error: { value: unknown } }): boolean {
-  if (found.data.value === null) return true;
-  const error = found.error.value;
-  return isApiError(error) && (error.status === 403 || error.status === 404);
 }

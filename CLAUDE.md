@@ -150,6 +150,7 @@ Campaigns:
 - `campaign-memberships` (B), `campaign-invitations` (B, F): members, invitations by tag or email; the sharing pages of both are described in the invitations' frontend file.
 - `campaign-settings` (B, F): one row of settings per campaign (player rights, table rules, units, reputation, party, progression).
 - `campaign-state` (B, F): story flags.
+- `content-frame` (B, F): what surrounds an open content (name, licence, origin, cover, where it appears), bundled; no content type, no tables.
 - `content-shares` (B, F): reveals of `STORY` content to players; discoveries page.
 - `official` (B, F): official content, workbenches, official library and campaigns (administrators).
 - `import-export` (B, F): campaign exports, imports of content and whole campaigns, content updates.

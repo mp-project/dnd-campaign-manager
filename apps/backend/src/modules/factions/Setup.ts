@@ -58,7 +58,8 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
     campaigns.access,
   );
 
-  container.dependencies.set<FactionsModuleDependencies>(FACTIONS_MODULE_DEPENDENCIES, { service });
+  const listFactions = new ListFactionsUseCase(service, assetsService);
+  container.dependencies.set<FactionsModuleDependencies>(FACTIONS_MODULE_DEPENDENCIES, { service, useCases: { listFactions } });
   history.register(service.trackedFaction);
   assetLinks.service.relations.register(MEMBER_OF);
   assetLinks.service.relations.register(FACTION_RELATIONSHIP);
@@ -82,7 +83,7 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
 
   app.register(async (factionsApp) => {
     registerFactionsRoutes(factionsApp, {
-      listFactionsController: new ListFactionsController(new ListFactionsUseCase(service, assetsService)),
+      listFactionsController: new ListFactionsController(listFactions),
       createFactionController: new CreateFactionController(
         createFactionUseCase,
       ),
@@ -112,6 +113,7 @@ export const FACTIONS_MODULE_DEPENDENCIES = "factions.module.dependencies";
 /** For modules that follow a faction to its seat (the group's reputation). */
 export type FactionsModuleDependencies = {
   service: PublicService<FactionsService>;
+  useCases: { listFactions: ListFactionsUseCase };
 };
 
 export const factionsModule: AppModule = {

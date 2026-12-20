@@ -6,7 +6,6 @@
  * the feat grants (by their current name) and the description. Shared by the lists of game master
  * and players; character sheets will open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
@@ -22,7 +21,7 @@ import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { prerequisiteAssets, useFeatFormat } from "../format";
@@ -40,13 +39,7 @@ const sectionId = useId();
 const format = useFeatFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => featQuery(id, props.featId));
 const feat = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, feat.value ? [feat.value.assetId] : []),
-    enabled: !!feat.value,
-  })),
-);
-const cover = computed(() => (feat.value ? (covers.data.value?.get(feat.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => feat.value?.assetId);
 
 /** Classes, species and feats of the prerequisites and the granted features, by their current name. */
 const referenced = computed(() => {

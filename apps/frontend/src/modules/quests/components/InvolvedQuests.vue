@@ -4,7 +4,6 @@
  * content's view (dialog, peeks, pinned windows): each quest the viewer reads, opening its own view,
  * with what the content has to do with it and the quest's state. Nothing is shown while there is none.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -14,15 +13,12 @@ import { useAppI18n } from "@/core/i18n";
 
 import type { QuestListItem } from "../api";
 import { QUEST_STATE_LOOK, QUEST_STATES } from "../model";
-import { involvedQuestsQuery } from "../queries";
 
-const props = defineProps<{ campaignId: string; assetId: string }>();
+const props = defineProps<{ quests: readonly QuestListItem[]; assetId: string }>();
 
 const { t } = useAppI18n();
 const headingId = useId();
 const opener = useContentOpener();
-
-const quests = useQuery(computed(() => involvedQuestsQuery(props.campaignId, props.assetId)));
 
 type Part = "giver" | "handIn" | "location";
 /** What the content has to do with a quest (the list only holds quests it is named in). */
@@ -40,7 +36,7 @@ const rows = computed(() => {
     const index = ["OFFERED", "ACCEPTED", "PLANNED", "COMPLETED", "FAILED"].indexOf(quest.state);
     return index < 0 ? QUEST_STATES.length : index;
   };
-  return [...(quests.data.value ?? [])]
+  return [...(props.quests)]
     .sort((left, right) => order(left) - order(right) || left.name.localeCompare(right.name))
     .map((quest) => ({ quest, parts: partsOf(quest) }));
 });

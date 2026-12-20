@@ -1,6 +1,6 @@
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
-import type { AssetsService } from "#src/modules/assets/index";
+import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
 import type { RequestEncountersQueryDto } from "#src/modules/encounters/domain/dto/RequestEncounterDto";
 import {
   type EncounterFigures,
@@ -19,7 +19,11 @@ export class ListEncountersUseCase {
   ) {}
 
   async execute(context: RequestContext, input: { campaignId: string; query: RequestEncountersQueryDto }): Promise<ResponseEncounterListDto> {
-    const access = await this.assets.access(context, input.campaignId);
+    return this.listFor(await this.assets.access(context, input.campaignId), input);
+  }
+
+  /** The same list for a viewer whose access is resolved already. */
+  async listFor(access: ContentAccess, input: { campaignId: string; query: RequestEncountersQueryDto }): Promise<ResponseEncounterListDto> {
     const rows = await this.service.list(access, { campaignId: input.campaignId, ...input.query });
     const named = await this.service.namedOf(rows, access);
     const namedOf = (row: (typeof rows)[number]) => named.get(row.encounter.id) as EncounterNamed;

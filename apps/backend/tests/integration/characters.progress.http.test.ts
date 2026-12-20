@@ -289,7 +289,7 @@ describe("characters: experience, milestones and level-up", () => {
       payload: { assetIds: [ownAsset] },
     });
     status(covers, 200);
-    expect(covers.json()).toEqual({ data: [{ assetId: ownAsset, mediaId: gmFile, crop: null, altText: "By the GM" }] });
+    expect(covers.json()).toEqual({ data: [{ assetId: ownAsset, mediaId: gmFile, crop: null, altText: "By the GM", links: [] }] });
     const gmAssignment = byGm.json() as { id: string; version: number };
     status(
       await session.injectAs(PLAYER, {

@@ -5,8 +5,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listSpellCatalog } from "./api";
-
 const list = () => import("./views/SpellsView.vue");
 const detail = () => import("./views/SpellDetailView.vue");
 const byAsset = () => import("./views/SpellByAssetView.vue");
@@ -133,8 +131,6 @@ export const spellsModule = defineFrontendModule({
       icon: "nav-zauber",
       routes: { campaign: "campaign-spells-asset", player: "player-spells-asset" },
       view: defineContentView({
-        resource: "spells",
-        find: async (campaignId, assetId) => (await listSpellCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/SpellContent.vue")),
         idProp: "spellId",
       }),

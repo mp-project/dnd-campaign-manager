@@ -7,7 +7,6 @@
  * master's notes. Shared by the lists of game master and players; later the inventory and the
  * instances open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -23,7 +22,7 @@ import { useContentReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 import { metresOfFeet, useDistance } from "@/modules/campaign-settings/distance";
 
 import { useItemFormat } from "../format";
@@ -44,13 +43,7 @@ const { number } = useFormat();
 const format = useItemFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => itemQuery(id, props.itemId));
 const item = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
-    enabled: !!item.value,
-  })),
-);
-const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => item.value?.assetId);
 
 type Row = { label: string; value: string; hint?: string };
 const signed = (value: number) => `${value > 0 ? "+" : ""}${number(value)}`;

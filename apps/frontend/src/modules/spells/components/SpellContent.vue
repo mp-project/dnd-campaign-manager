@@ -7,7 +7,6 @@
  * higher levels and the spell's own sections. Shared by the lists of game master and players;
  * character sheets will open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
@@ -21,7 +20,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 import { useDistance } from "@/modules/campaign-settings/distance";
 
 import { useSpellFormat } from "../format";
@@ -42,13 +41,7 @@ const format = useSpellFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => spellQuery(id, props.spellId));
 const spell = computed(() => query.data.value);
 const lists = useCampaignQuery(() => props.campaignId, (id) => spellListsOfSpellQuery(id, props.spellId));
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, spell.value ? [spell.value.assetId] : []),
-    enabled: !!spell.value,
-  })),
-);
-const cover = computed(() => (spell.value ? (covers.data.value?.get(spell.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => spell.value?.assetId);
 
 type Row = { label: string; value: string; hint?: string };
 

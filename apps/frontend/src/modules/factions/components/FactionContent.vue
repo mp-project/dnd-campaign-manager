@@ -6,7 +6,6 @@
  * relationships with other factions and, for the full view, the game master's notes. Shared by the
  * list's dialog, peeks and pinned windows.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -23,8 +22,8 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import { useFormat } from "@/core/i18n/format";
-import { assetCoversQuery } from "@/modules/media/queries";
-import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 
 import { orderRelationships, relationshipKey } from "../model";
@@ -44,13 +43,7 @@ const sectionId = useId();
 const opener = useContentOpener();
 const query = useCampaignQuery(() => props.campaignId, (id) => factionQuery(id, props.factionId));
 const faction = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, faction.value ? [faction.value.assetId] : []),
-    enabled: !!faction.value,
-  })),
-);
-const cover = computed(() => (faction.value ? (covers.data.value?.get(faction.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => faction.value?.assetId);
 
 /** Opens named content where the viewer may (null: shown as plain text). */
 const openerOf = (assetId: string, assetType: string) => {
@@ -334,7 +327,7 @@ const relationships = computed(() =>
           </ul>
         </section>
 
-        <InvolvedQuests
+        <ContentAppearances
           :campaign-id="campaignId"
           :asset-id="faction.assetId"
         />

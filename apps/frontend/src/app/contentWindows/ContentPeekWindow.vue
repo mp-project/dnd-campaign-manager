@@ -28,7 +28,7 @@ const emit = defineEmits<{ close: []; back: []; missing: [] }>();
 
 const { t } = useAppI18n();
 const kinds = useSearchContentKinds();
-const { content, title, canPin } = usePeekFrame(() => props.entry, () => props.view, () => emit("missing"));
+const { contentId, title, canPin } = usePeekFrame(() => props.entry, () => props.view, () => emit("missing"));
 
 const frame = ref<{ $el: HTMLElement }>();
 const body = ref<HTMLElement>();
@@ -62,9 +62,9 @@ async function turnOver(): Promise<void> {
   endTurn = end;
 
   await nextTick();
-  if (!content.value) {
+  if (!contentId.value) {
     await new Promise<void>((resolve) => {
-      const stop = watch(content, (found) => found && done());
+      const stop = watch(contentId, (found) => found && done());
       const timer = setTimeout(done, WAIT_FOR_CONTENT_MS);
       function done(): void {
         stop();
@@ -144,11 +144,11 @@ onBeforeUnmount(() => {
       class="scroll-thin-light min-h-0 flex-1 overflow-y-auto px-5 py-4"
     >
       <PeekContent
-        v-if="content"
+        v-if="contentId"
         :key="entry.key"
         :entry="entry"
         :view="view"
-        :content-id="content.id"
+        :content-id="contentId"
       />
       <Skeleton
         v-else

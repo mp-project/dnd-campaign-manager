@@ -71,6 +71,7 @@ export const SESSIONS_MODULE_DEPENDENCIES = "sessions.module.dependencies";
 /** For the chronicle (which session a moment belongs to) and the game table (starting one, which runs). */
 export type SessionsModuleDependencies = {
   service: PublicService<SessionsService>;
+  useCases: { getSession: GetSessionUseCase };
 };
 
 async function registerSessionsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
@@ -133,7 +134,8 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
     assertCanArchive: (asset, db) => service.assertNotRunning(asset, db),
   });
   campaigns.purge.register({ module: "sessions", purge: purgeCampaignSessions });
-  container.dependencies.set<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES, { service });
+  const getSession = new GetSessionUseCase(service, assetsService);
+  container.dependencies.set<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES, { service, useCases: { getSession } });
   // Reminders before the start and before the answers are due (run by the worker).
   container.schedules.register({
     name: "sessions.reminders",
@@ -153,7 +155,7 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
       listSessionsController: new ListSessionsController(new ListSessionsUseCase(service, assetsService)),
       listMySessionsController: new ListMySessionsController(new ListMySessionsUseCase(service, assetsService, campaigns.service)),
       createSessionController: new CreateSessionController(useCases.create),
-      getSessionController: new GetSessionController(new GetSessionUseCase(service, assetsService)),
+      getSessionController: new GetSessionController(getSession),
       updateSessionController: new UpdateSessionController(useCases.update),
       deleteSessionController: new DeleteSessionController(new DeleteSessionUseCase(history, service.writer, service)),
       restoreSessionController: new RestoreSessionController(new RestoreSessionUseCase(history, service.writer, service)),

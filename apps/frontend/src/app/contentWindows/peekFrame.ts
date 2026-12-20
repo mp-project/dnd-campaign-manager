@@ -1,9 +1,9 @@
 import { computed, watch } from "vue";
 
 import { provideContentChain } from "@/core/content/contentChain";
-import { type ContentView, type PeekEntry, useContentOfAsset } from "@/core/content/contentPeek";
+import type { ContentView, PeekEntry } from "@/core/content/contentPeek";
 import { usePinnedContent } from "@/core/content/pinnedContent";
-import { useReferences } from "@/core/content/references";
+import { useFramedContent } from "@/modules/content-frame/frame";
 
 /**
  * What every frame around a peek needs (dialog, window beside the page): the content found by its
@@ -14,21 +14,17 @@ import { useReferences } from "@/core/content/references";
 export function usePeekFrame(entry: () => PeekEntry, view: () => ContentView, missing: () => void) {
   const pins = usePinnedContent();
   provideContentChain(() => entry().chain);
-  const found = useContentOfAsset(() => entry().campaignId, () => entry().assetId, view);
-  const references = useReferences(() => entry().campaignId, () => [entry().assetId]);
+  const { contentId, name, failed } = useFramedContent(() => entry().campaignId, () => entry().assetId, view);
   watch(
-    () => found.data.value === null || found.isError.value,
+    failed,
     (gone) => {
       if (gone) missing();
     },
     { immediate: true },
   );
   return {
-    content: found.data,
-    title: computed(() => {
-      const state = references.get(entry().assetId);
-      return state?.available ? state.name : "…";
-    }),
+    contentId,
+    title: computed(() => name.value ?? "…"),
     canPin: computed(() => pins.campaignId === entry().campaignId),
   };
 }

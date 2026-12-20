@@ -2,33 +2,25 @@
 /**
  * The scenes a place, person or encounter appears in, as a section of that content's view (dialog,
  * peeks, pinned windows): each scene opening its own view, with its storyline and what the content
- * has to do with it (the scene's place, or the steps naming it). Only for those who read storylines
- * (game master and editors); nothing is shown while there is none.
+ * has to do with it (the scene's place, or the steps naming it). Players get none;
+ * nothing is shown while there is none.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
-import { useCan } from "@/core/permissions/useCan";
 
 import type { StorylineSectionListItem } from "../api";
 import { sectionLookOf } from "../model";
-import { involvedSectionsQuery } from "../queries";
 
-const props = defineProps<{ campaignId: string; assetId: string }>();
+const props = defineProps<{ scenes: readonly StorylineSectionListItem[]; assetId: string }>();
 
 // i18n-dynamic: storylines.kinds.*, storylines.endKinds.*
 const { t } = useAppI18n();
 const headingId = useId();
 const opener = useContentOpener();
-const { can } = useCan();
-
-const sections = useQuery(
-  computed(() => ({ ...involvedSectionsQuery(props.campaignId, props.assetId), enabled: can("storylines.read") })),
-);
 
 /** What the content has to do with a scene (the list only holds scenes naming it). */
 function partsOf(section: StorylineSectionListItem): string[] {
@@ -43,7 +35,7 @@ function partsOf(section: StorylineSectionListItem): string[] {
 }
 
 const rows = computed(() =>
-  [...(sections.data.value ?? [])]
+  [...(props.scenes)]
     .filter((section) => section.status !== "ARCHIVED")
     .sort((left, right) => left.storylineName.localeCompare(right.storylineName) || left.name.localeCompare(right.name))
     .map((section) => ({ section, parts: partsOf(section) })),

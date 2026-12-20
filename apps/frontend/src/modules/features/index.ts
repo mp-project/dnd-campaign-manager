@@ -4,8 +4,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { findCatalogFeatureOfAsset } from "./api";
-
 /**
  * Features: what species, feats, backgrounds, classes and items grant. No page of their own yet
  * (the compendium list comes with classes); a referenced feature opens as its dialog over what is
@@ -23,8 +21,6 @@ export const featuresModule = defineFrontendModule({
       icon: "nav-regelwerk",
       routes: {},
       view: defineContentView({
-        resource: "features",
-        find: findCatalogFeatureOfAsset,
         body: defineAsyncComponent(() => import("./components/FeatureContent.vue")),
         idProp: "featureId",
         width: "600px",

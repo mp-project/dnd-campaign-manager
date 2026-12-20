@@ -4,22 +4,21 @@
  * everybody who reads it. Whoever may edit the content states or changes it here; they also see
  * the way to do so where none is stated yet, and state the language the content is in.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import LicenseNote from "@/components/content/LicenseNote.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useContentFrame } from "@/modules/content-frame/frame";
 
-import { contentLicenseQuery } from "../queries";
 import ContentLanguageField from "./ContentLanguageField.vue";
 import ContentLicenseDialog from "./ContentLicenseDialog.vue";
 
 const props = defineProps<{ campaignId: string | null | undefined; assetId: string }>();
 
 const { t } = useAppI18n();
-const query = useQuery(computed(() => ({ ...contentLicenseQuery(props.campaignId ?? "", props.assetId), enabled: !!props.campaignId })));
-const stated = computed(() => query.data.value);
+const frame = useContentFrame(() => props.campaignId, () => props.assetId);
+const stated = computed(() => frame.data.value?.license);
 const editing = ref(false);
 </script>
 

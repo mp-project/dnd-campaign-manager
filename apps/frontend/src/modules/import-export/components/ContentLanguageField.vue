@@ -9,9 +9,9 @@ import { campaignKey } from "@/core/api/queryClient";
 import { CONTENT_LANGUAGES, type ContentLanguage } from "@/core/content/language";
 import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
+import { contentFrameQuery, keepContentLicense } from "@/modules/content-frame/queries";
 
 import { type ContentLicenseStatement, updateContentLanguage } from "../api";
-import { contentLicenseQuery } from "../queries";
 
 const props = defineProps<{ campaignId: string; stated: ContentLicenseStatement }>();
 
@@ -20,7 +20,6 @@ const { t } = useAppI18n();
 const toast = useToast();
 const queryClient = useQueryClient();
 const id = useId();
-const statement = () => contentLicenseQuery(props.campaignId, props.stated.assetId).queryKey;
 const options = computed(() => [
   { value: "" as const, label: t("common.contentLanguage.none") },
   ...CONTENT_LANGUAGES.map((value) => ({ value, label: t(`common.contentLanguage.names.${value}`) })),
@@ -30,13 +29,13 @@ const save = useMutation({
   mutationFn: (language: ContentLanguage | null) =>
     updateContentLanguage(props.campaignId, props.stated.assetId, { language, expectedVersion: props.stated.assetVersion }),
   onSuccess: (answer) => {
-    queryClient.setQueryData(statement(), answer);
+    keepContentLicense(queryClient, props.campaignId, answer);
     toast.show(t("common.contentLanguage.saved"));
     void queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId) });
   },
   onError: (error) => {
     toast.show(t(errorMessageKey(error)));
-    void queryClient.invalidateQueries({ queryKey: statement() });
+    void queryClient.invalidateQueries({ queryKey: contentFrameQuery(props.campaignId, props.stated.assetId).queryKey });
   },
 });
 </script>

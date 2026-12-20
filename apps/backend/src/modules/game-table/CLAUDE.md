@@ -13,6 +13,7 @@ A session while it is played: the running session, the playthrough of the storyl
 Under `/campaigns/:campaignId/game-table`; every change answers the whole table.
 
 - `GET`: `session` (null without a running one), `scene`, `visits`, `characters` (active ones, `present` while the player is at the table), `places`.
+- `GET /opening`: the table with the running session, current scene, its storyline and the flags, each as its own route answers it; for opening the page only. A part gone meanwhile is null.
 - `POST /start` (`sessionId`, `expectedVersion`, `presentUserIds`): `SessionsService.start`, then enters the session's `startSectionAssetId` if still playable, else goes on where the group stopped. `POST /withdraw-start`: the session is planned or invited again, scenes entered stay.
 - Closing is the sessions' `close`; the current scene stays for the next session.
 - `POST /pause`, `PUT /present`.

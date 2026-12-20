@@ -16,7 +16,7 @@ Persons (`NPC`, "Personen"). Follows the list page, view, editor and story conte
 
 - `NpcContent` (dialog `…/:npc`, peeks and pinned windows of `NPC`): portrait, role label, epithet, role/attitude/life status, species and place (opening their own views), appearance, voice (full view), description, secret, relationships, GM notes; in the full view the stat block.
 - Relationships show in both directions as sentences from the shown person's side (`npcs.relationshipLines.<OUT|IN>.<kind>`, "Steht unter …"/"Steht über …"), the other person opening its view.
-- The dialog lists the person's factions (`PersonFactions` of `modules/factions`).
+- The dialog lists the person's factions (`PersonFactions` of `modules/factions`, in `ContentAppearances`).
 
 ## Editor
 

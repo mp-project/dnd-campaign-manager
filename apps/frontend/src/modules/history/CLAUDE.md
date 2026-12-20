@@ -5,7 +5,7 @@ The section "Verlauf" every content editor ends with. No page.
 ## Panel
 
 - `useHistorySection` gives the section, `HistoryPanel` shows it for the content's `assetId`.
-- One request `GET /history/asset/:assetId?includeChildren=true` covers the content's own row, asset, links and pictures, below `campaignKey(…, "history")`; any invalidation of the campaign's other queries reloads it too (`followHistory` in the query client).
+- One request `GET /history/asset/:assetId?includeChildren=true` covers the content's own row, asset, links and pictures, below `campaignKey(…, "history")`; any invalidation of the campaign's other queries reloads it too (`FollowingQueryClient` in the query client).
 - Entries per action (`entriesOf`): who, when, "Stand n" of the content's own row, undone ones marked.
 - Simple values show as before → after (`shownValue`); codes, ids, long texts and rule parts are only named "geändert"; baseline values only as the value before.
 - Field names in `history.fields.*` (`fields.ts`, `historyFieldKey`); a word that reads differently for one kind of row sits under `history.fields.<entity type>.<field>` (e.g. a scene's `effects` "Folgen"); unknown ones read "Weitere Angabe".

@@ -179,6 +179,8 @@ export type ImportExportModuleDependencies = {
   origins: {
     originsOf(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, string>>;
     copiesOf(db: AppDatabase, campaignId: string, originIds: readonly string[]): Promise<{ assetId: string; originAssetId: string }[]>;
+    /** The package and version readable content came from, as dialogs name it; `withChanges` for game masters and editors. */
+    describedOf: ContentUpdatesService["originsOfReadable"];
   };
   /** Datasets kept in step with files on this machine (`src/jobs/importContent.ts`). */
   datasets: { import: DatasetImportService["import"] };
@@ -389,6 +391,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     origins: {
       originsOf: (db, assetIds) => importsRepository.findOriginsOf(db, assetIds),
       copiesOf: (db, campaignId, originIds) => importsRepository.findByOrigins(db, campaignId, originIds),
+      describedOf: (campaignId, assetIds, withChanges) => updates.originsOfReadable(campaignId, assetIds, withChanges),
     },
     datasets: { import: (input) => datasets.import(input) },
     updates: {

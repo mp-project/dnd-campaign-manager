@@ -6,8 +6,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listFactions } from "./api";
-
 /** Loads the campaign's factions again after a realtime message about them or what they name. */
 const reloadFactions: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "factions") }) : undefined;
@@ -89,8 +87,6 @@ export const factionsModule = defineFrontendModule({
       icon: "nav-fraktionen",
       routes: { campaign: "campaign-factions-asset", player: "player-factions-asset" },
       view: defineContentView({
-        resource: "factions",
-        find: async (campaignId, assetId) => (await listFactions(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/FactionContent.vue")),
         idProp: "factionId",
       }),

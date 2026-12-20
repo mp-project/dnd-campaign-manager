@@ -44,4 +44,4 @@ Factions (`FACTION`, "Fraktionen"). Follows the list page, view, editor and stor
 - `MembershipsField` (`side` `faction` or `person`): the role to change, remove at the person, where the link is stored.
   - A faction's editor offers "Neue Person anlegen" below the person search (the short `CreateNpcDialog` of `modules/npcs`) and adds the new person at once.
 - `FactionRelationshipsField`: every relationship, whichever side stores it, changed and removed at its source.
-- A person's dialog lists its factions (`PersonFactions`, `GET …/factions?memberAssetId=`), and its editor has the section "Fraktionen" (`MembershipsField` with `side="person"`).
+- A person's dialog lists its factions (`PersonFactions` in `ContentAppearances` of `modules/content-frame`), and its editor has the section "Fraktionen" (`MembershipsField` with `side="person"`).

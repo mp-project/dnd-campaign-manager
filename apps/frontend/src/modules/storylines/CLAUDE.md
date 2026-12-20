@@ -19,7 +19,7 @@ The game master's plot plans: storylines (`STORYLINE`) with acts, scenes (`STORY
   - storyline (opens it), act, place, read-aloud text, description, steps with duration and the place, person and encounter they name, ways on per outcome, what should follow (`SectionEffects`, words in `effects.ts`; also in the canvas's side panel for a selected scene, loaded with it), where it is reached from, an ending's epilogue and "Geht weiter in" (its next storyline, opening it), GM notes;
   - with variants: tabs "Standard" and one per variant with its condition; a variant shows its own parts, the rest like the scene;
   - a side scene shows its entry (condition or always, repeatable or once) and outcomes instead of ways.
-- The full views of places, persons and encounters list the scenes they appear in (`InvolvedScenes`, `?involvedAssetId=`).
+- The full views of places, persons and encounters list the scenes they appear in (`InvolvedScenes` in `ContentAppearances` of `modules/content-frame`).
 - The campaign's story flags come from the frontend module `campaign-state` (`campaignFlagsQuery`, realtime `campaign-state`).
 
 ## Editors

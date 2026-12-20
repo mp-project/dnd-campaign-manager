@@ -14,7 +14,7 @@ Encounters of a campaign. Follows the list page, view, editor and story content 
   - the difficulty scale (`EncounterDifficultyMeter`, `difficultyScale` in `model.ts`, words per method `encounters.difficulty.<DMG_2014|DMG_2024>.*`);
   - opponents with challenge and experience read from the campaign's monsters, persons by side, phases, checks, reward;
   - the battle map (picture of role `BATTLEMAP` + SVG grid, `BattlemapView`).
-- Places, persons and monsters list their encounters (`InvolvedEncounters`).
+- Places, persons and monsters list their encounters (`InvolvedEncounters` in `ContentAppearances` of `modules/content-frame`).
 - Settings tab „Gruppe“ (`PartyTab`) sets the campaign's `party`.
 
 ## Editor

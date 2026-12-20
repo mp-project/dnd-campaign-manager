@@ -18,7 +18,7 @@ Quests of a campaign. Follows the list page, view, editor and story content patt
   - prerequisites as sentences (full view; `format.ts`, `useQuestFormat`);
   - items by role, the reward (reputation per subject on success/failure only in the full view), description, GM notes.
 - Reputation entries booked by a quest name it ("Quest „X“ abgeschlossen", `modules/reputation/source.ts`; in the account's dialog the name opens the quest).
-- The views of persons, factions and places list their quests (`InvolvedQuests`, `?involvedAssetId=`: what the content has to do with each, its state).
+- The views of persons, factions and places list their quests (`InvolvedQuests` in `ContentAppearances` of `modules/content-frame`: what the content has to do with each, its state).
 - The campaign overview shows the running ones (`ActiveQuests`: accepted, then offered, at most five, in the GM and player view).
 
 ## Editor

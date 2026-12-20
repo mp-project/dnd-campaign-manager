@@ -1,6 +1,6 @@
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
-import type { AssetsService } from "#src/modules/assets/index";
+import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
 import type { RequestStorylineSectionsQueryDto } from "#src/modules/storylines/domain/dto/RequestStorylineSectionDto";
 import {
   type ResponseStorylineSectionListDto,
@@ -16,11 +16,12 @@ export class ListStorylineSectionsUseCase {
     private readonly assets: PublicService<AssetsService>,
   ) {}
 
-  async execute(
-    context: RequestContext,
-    input: { campaignId: string; query: RequestStorylineSectionsQueryDto },
-  ): Promise<ResponseStorylineSectionListDto> {
-    const access = await this.assets.access(context, input.campaignId);
+  async execute(context: RequestContext, input: { campaignId: string; query: RequestStorylineSectionsQueryDto }): Promise<ResponseStorylineSectionListDto> {
+    return this.listFor(await this.assets.access(context, input.campaignId), input);
+  }
+
+  /** The same list for a viewer whose access is resolved already. */
+  async listFor(access: ContentAccess, input: { campaignId: string; query: RequestStorylineSectionsQueryDto }): Promise<ResponseStorylineSectionListDto> {
     const rows = await this.service.listSections(access, { campaignId: input.campaignId, ...input.query });
     const storylines = await this.service.storylinesByIds(rows.map((row) => row.section.storylineId));
     const references = await this.service.referencesOf(rows);

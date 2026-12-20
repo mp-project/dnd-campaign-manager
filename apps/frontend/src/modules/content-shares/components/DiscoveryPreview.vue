@@ -7,7 +7,6 @@
  * references don't link back to it.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
@@ -19,11 +18,10 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useContentOpener } from "@/core/content/contentOpener";
-import { contentGone, useContentOfAsset } from "@/core/content/contentPeek";
 import { usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
+import { useContentCover, useFramedContent } from "@/modules/content-frame/frame";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
 
 import type { Discovery } from "../discoveries";
 
@@ -38,23 +36,14 @@ const kind = computed(() => opener.kindOf(asset.value));
 const view = computed(() => kind.value?.view ?? null);
 provideContentChain(() => props.discovery.asset.id);
 
-const covers = useQuery(computed(() => assetCoversQuery(props.campaignId, [props.discovery.asset.id])));
-const cover = computed(() => covers.data.value?.get(props.discovery.asset.id) ?? null);
-const found = view.value
-  ? useContentOfAsset(
-      () => props.campaignId,
-      () => props.discovery.asset.id,
-      () => view.value!,
-    )
-  : null;
-const content = computed(() => found?.data.value ?? null);
-const gone = computed(() => !!found && contentGone(found));
+const cover = useContentCover(() => props.campaignId, () => props.discovery.asset.id);
+const { contentId, gone } = useFramedContent(() => props.campaignId, () => props.discovery.asset.id, view);
 const atlas = computed(() =>
-  props.discovery.asset.assetType === "LOCATION" && content.value
+  props.discovery.asset.assetType === "LOCATION" && contentId.value
     ? {
         name: "player-locations-atlas",
         params: { campaign: route.params.campaign as string },
-        query: { ort: toRefSegment(content.value.id) },
+        query: { ort: toRefSegment(contentId.value) },
       }
     : null,
 );
@@ -110,13 +99,13 @@ const atlas = computed(() =>
         {{ t("content-shares.discoveries.atlas") }}
       </BaseButton>
     </div>
-    <template v-if="view && found">
+    <template v-if="view">
       <InfoNote v-if="gone">
         {{ t("content-shares.discoveries.gone") }}
       </InfoNote>
       <SkeletonSwitch
         v-else
-        :loading="!content"
+        :loading="!contentId"
       >
         <template #skeleton>
           <Skeleton :lines="6" />
@@ -124,10 +113,10 @@ const atlas = computed(() =>
         <div class="border-t border-line pt-4">
           <component
             :is="view.body"
-            v-if="content"
+            v-if="contentId"
             :key="discovery.asset.id"
             :campaign-id="campaignId"
-            v-bind="{ [view.idProp]: content.id }"
+            v-bind="{ [view.idProp]: contentId }"
           />
         </div>
       </SkeletonSwitch>

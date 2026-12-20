@@ -14,15 +14,6 @@ export function encountersQuery(campaignId: string, archived = false) {
   });
 }
 
-/** The encounters at a place or with a person or monster (players never by monster). */
-export function involvedEncountersQuery(campaignId: string, assetId: string) {
-  return queryOptions({
-    queryKey: campaignKey(campaignId, "encounters", "involved", assetId),
-    queryFn: async () => (await listEncounters(campaignId, { involvedAssetId: assetId })).data,
-    ...cachePolicy("content"),
-  });
-}
-
 /** One encounter in the view the viewer gets. */
 export function encounterQuery(campaignId: string, encounterId: string) {
   return queryOptions({

@@ -1102,6 +1102,39 @@ describe("media", () => {
       expect((await anonymous(forPlayer.json().data[0].url)).statusCode).toBe(200);
     });
 
+    it("come with the covers and the content's frame where asked, for players only as variants", async () => {
+      const image = await uploadOk(png());
+      await attachOk(ID.shared, { mediaId: image.id, role: "COVER", visibility: "WITH_ASSET", altText: "A map" });
+      const covers = async (as: TestActor, variants?: string[]) =>
+        (
+          await session.injectAs(as, {
+            method: "POST",
+            url: `/api/v1/campaigns/${ID.campaign}/assets/covers`,
+            payload: { assetIds: [ID.shared], ...(variants ? { variants } : {}) },
+          })
+        ).json().data[0] as { links: { url: string }[] };
+      const frame = async (as: TestActor) =>
+        (await session.injectAs(as, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/assets/${ID.shared}/frame` })).json().cover as {
+          links: { url: string }[];
+        };
+
+      expect((await covers(GM)).links).toEqual([]);
+      expect((await covers(PLAYER, ["thumbnail", "display"])).links).toEqual([]);
+      await readyVariant(image.id, "THUMBNAIL");
+
+      const thumbnail = expect.objectContaining({ mediaId: image.id, variant: "thumbnail", mimeType: "image/webp" });
+      const original = expect.objectContaining({ mediaId: image.id, variant: "display", mimeType: "image/png" });
+
+      expect((await covers(GM, ["thumbnail", "display"])).links).toEqual([thumbnail, original]);
+      expect((await covers(PLAYER, ["thumbnail", "display"])).links).toEqual([thumbnail]);
+      expect((await frame(GM)).links).toEqual([thumbnail, original]);
+
+      const forPlayer = (await frame(PLAYER)).links;
+
+      expect(forPlayer).toEqual([thumbnail]);
+      expect((await anonymous(forPlayer[0]!.url)).statusCode).toBe(200);
+    });
+
     it("validates the list request", async () => {
       expect((await links({ mediaIds: [] })).statusCode).toBe(400);
       expect(
@@ -1353,12 +1386,12 @@ describe("media", () => {
       expect(forGm.json().data).toHaveLength(2);
       expect(forGm.json().data).toEqual(
         expect.arrayContaining([
-          { assetId: ID.shared, mediaId: gmOnly.id, crop: null, altText: null },
-          { assetId: ID.hidden, mediaId: onHidden.id, crop: null, altText: "Versteckt" },
+          { assetId: ID.shared, mediaId: gmOnly.id, crop: null, altText: null, links: [] },
+          { assetId: ID.hidden, mediaId: onHidden.id, crop: null, altText: "Versteckt", links: [] },
         ]),
       );
       expect((await covers(PLAYER)).json().data).toEqual([
-        { assetId: ID.shared, mediaId: forPlayers.id, crop: null, altText: "Ein Schwert" },
+        { assetId: ID.shared, mediaId: forPlayers.id, crop: null, altText: "Ein Schwert", links: [] },
       ]);
       expect((await covers(PLAYER, [])).statusCode).toBe(400);
     });

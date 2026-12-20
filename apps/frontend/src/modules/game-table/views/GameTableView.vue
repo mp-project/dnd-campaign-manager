@@ -30,7 +30,7 @@ import ScenePickerDialog from "../components/ScenePickerDialog.vue";
 import TableSheet from "../components/TableSheet.vue";
 import TableStart from "../components/TableStart.vue";
 import TableApp from "../mobile/TableApp.vue";
-import { gameTableQuery } from "../queries";
+import { openedGameTableQuery } from "../queries";
 import { useTableReferences } from "../references";
 
 const { t } = useAppI18n();
@@ -38,7 +38,7 @@ const { campaignId } = useCurrentCampaign();
 const names = useParticipantNames(() => campaignId.value);
 provideContentMentions(campaignId, () => names.members.value.map((member) => ({ userId: member.userId, displayName: member.name })));
 
-const query = useCampaignQuery(campaignId, gameTableQuery);
+const query = useCampaignQuery(campaignId, openedGameTableQuery);
 const table = computed(() => query.data.value ?? null);
 const actions = useGameTableActions(() => campaignId.value ?? "");
 const session = useCampaignQuery(

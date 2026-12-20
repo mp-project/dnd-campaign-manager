@@ -70,7 +70,7 @@ export type AssetDeactivateHook = {
 };
 
 /** A table whose rows belong to an asset each. */
-export type ContentTable = PgTable & { assetId: PgColumn; deletedAt: PgColumn };
+export type ContentTable = PgTable & { id: PgColumn; assetId: PgColumn; deletedAt: PgColumn };
 
 /** A place in stored content that refers to another asset. */
 export type ContentReference = {

@@ -60,6 +60,7 @@ describe("mention picker", () => {
       results: computed(() => (section.value === "notes" ? [items[1]!] : items)),
       searching: computed(() => false),
       select: (id: string) => (section.value = id),
+      open: () => undefined,
       remember: () => undefined,
     };
   };
@@ -101,6 +102,7 @@ describe("mention picker recent row", () => {
       results: computed(() => []),
       searching: computed(() => false),
       select: () => undefined,
+      open: () => undefined,
       remember: () => undefined,
     };
     const { wrapper } = await mountWithApp(MentionPicker, { props: { source } });
@@ -176,6 +178,7 @@ describe("rich text editor", () => {
       results: computed(() => [{ id: "u1", type: "user", name: "Mara", section: "members" }]),
       searching: computed(() => false),
       select: (id: string) => (section.value = id),
+      open: () => undefined,
       remember: () => undefined,
     };
     const { wrapper } = await mountWithApp(RichTextEditor, { props: { modelValue: "", mentions: source } });

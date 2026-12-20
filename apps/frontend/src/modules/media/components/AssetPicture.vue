@@ -4,17 +4,13 @@
  * `large` in an overview (a click opens the whole picture), there nothing without a picture; `light`
  * loads only the thumbnail for it (phones).
  */
-import { useQuery } from "@tanstack/vue-query";
-import { computed } from "vue";
-
 import type { IconName } from "@/components/base/iconNames";
+import { useContentCover } from "@/modules/content-frame/frame";
 
-import { assetCoversQuery } from "../queries";
 import ContentPicture from "./ContentPicture.vue";
 
 const props = defineProps<{ campaignId: string; assetId: string; icon?: IconName; large?: boolean; light?: boolean }>();
-const covers = useQuery(computed(() => assetCoversQuery(props.campaignId, [props.assetId])));
-const cover = computed(() => covers.data.value?.get(props.assetId));
+const cover = useContentCover(() => props.campaignId, () => props.assetId);
 </script>
 
 <template>

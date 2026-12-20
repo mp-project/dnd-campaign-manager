@@ -44,15 +44,6 @@ export function storylineSectionOfAssetQuery(campaignId: string, assetId: string
   });
 }
 
-/** The scenes a place, person or encounter appears in (their place or a step names it). */
-export function involvedSectionsQuery(campaignId: string, assetId: string) {
-  return queryOptions({
-    queryKey: campaignKey(campaignId, "storylines", "involved", assetId),
-    queryFn: async () => (await listStorylineSections(campaignId, { involvedAssetId: assetId })).data,
-    ...cachePolicy("content"),
-  });
-}
-
 /** A storyline as it was written, for what changes it (editor, canvas). */
 export function editableStorylineQuery(campaignId: string, storylineId: string) {
   return queryOptions({

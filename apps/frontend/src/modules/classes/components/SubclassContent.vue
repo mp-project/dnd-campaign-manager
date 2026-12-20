@@ -5,7 +5,6 @@
  * it gives and its own columns; its spellcasting (a class without one), the choices and the
  * description. The body of peeks and pinned windows of `SUBCLASS`, opened from the class dialog.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -25,7 +24,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { useClassFormat } from "../format";
 import { subclassQuery } from "../queries";
@@ -43,13 +42,7 @@ const format = useClassFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => subclassQuery(id, props.subclassId));
 const item = computed(() => query.data.value);
 provideContentChain(() => item.value?.assetId);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
-    enabled: !!item.value,
-  })),
-);
-const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => item.value?.assetId);
 
 const references = useContentReferences(
   () => props.campaignId,

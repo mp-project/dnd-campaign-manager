@@ -563,7 +563,13 @@ export class ContentUpdatesService {
    */
   async origins(context: RequestContext, campaignId: string, assetIds: readonly string[], withChanges: boolean) {
     const readable = await this.imports.parts().content.readableAmong(context, assetIds, this.db);
-    const copies = (await this.repository.findCopies(this.db, [...readable])).filter(
+
+    return this.originsOfReadable(campaignId, [...readable], withChanges);
+  }
+
+  /** `origins` of assets the caller already knows to be readable for whom it answers. */
+  async originsOfReadable(campaignId: string, assetIds: readonly string[], withChanges: boolean) {
+    const copies = (await this.repository.findCopies(this.db, [...assetIds])).filter(
       (copy) => copy.installId && copy.campaignId === campaignId,
     );
     const installs = await this.repository.findInstalls(this.db, copies.map((copy) => copy.installId as string));

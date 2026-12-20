@@ -6,7 +6,6 @@
  * (players once revealed), relationships with other persons, the factions it belongs to and, for
  * the full view, the stat block (with the level) and the game master's notes. Shared by the list's dialog, peeks and pinned windows.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -24,12 +23,9 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
-import PersonFactions from "@/modules/factions/components/PersonFactions.vue";
-import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounters.vue";
-import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
-import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { orderRelationships, relationshipKey, speciesNameOf } from "../model";
 import { npcQuery } from "../queries";
@@ -49,13 +45,7 @@ const sectionId = useId();
 const opener = useContentOpener();
 const query = useCampaignQuery(() => props.campaignId, (id) => npcQuery(id, props.npcId));
 const npc = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, npc.value ? [npc.value.assetId] : []),
-    enabled: !!npc.value,
-  })),
-);
-const cover = computed(() => (npc.value ? (covers.data.value?.get(npc.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => npc.value?.assetId);
 
 /** Opens named content where the viewer may (null: shown as plain text). */
 const openerOf = (assetId: string, assetType: string) => {
@@ -286,21 +276,7 @@ const relationships = computed(() =>
           </ul>
         </section>
 
-        <PersonFactions
-          :campaign-id="campaignId"
-          :person-asset-id="npc.assetId"
-        />
-
-        <InvolvedQuests
-          :campaign-id="campaignId"
-          :asset-id="npc.assetId"
-        />
-        <InvolvedEncounters
-          :campaign-id="campaignId"
-          :asset-id="npc.assetId"
-        />
-        <InvolvedScenes
-          v-if="npc.view === 'FULL'"
+        <ContentAppearances
           :campaign-id="campaignId"
           :asset-id="npc.assetId"
         />

@@ -9,7 +9,7 @@ Shares of story content. The module has no page in the campaign area: a content'
   - for game master and editors in the player view every share by `createdAt`.
 - One `DataTable` (`selectable`) with tabs per kind and count (`?art=orte|personen|fraktionen|quests|encounter|monster`, `DISCOVERY_KINDS`), a search by name, sort newest/oldest and client paging.
 - "Entdeckt" names the session by the chronicle's time rule (`sessionAt` in `sessions/model.ts`, mirrors `SessionsRepository.findAt`) and the date.
-- From `xl` a click on a row shows `DiscoveryPreview` beside the table: cover, the kind's peek body via `useContentOfAsset`, "Ansehen", pin, a place's "Im Atlas zeigen". The name opens the peek everywhere.
+- From `xl` a click on a row shows `DiscoveryPreview` beside the table: cover, the kind's peek body via `useFramedContent`, "Ansehen", pin, a place's "Im Atlas zeigen". The name opens the peek everywhere.
 - The story modules' own player pages (places, persons, factions, monsters, quests, encounters) left the navigation but keep their addresses (`meta.nav` `player-discoveries`).
 
 ## On the overview

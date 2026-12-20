@@ -113,6 +113,7 @@ const mentionSource: MentionSource = {
   ),
   searching: computed(() => false),
   select: (section) => (mentionSection.value = section),
+  open: () => undefined,
   remember: () => undefined,
 };
 const richText = ref("Treffpunkt mit @[Hauptmann Rovan](npc:rovan) am **Nordtor**.\n\n- Siegel zeigen\n- Nach dem Weg fragen");

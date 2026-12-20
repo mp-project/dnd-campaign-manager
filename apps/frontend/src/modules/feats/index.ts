@@ -5,8 +5,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listFeatCatalog } from "./api";
-
 const list = () => import("./views/FeatsView.vue");
 const detail = () => import("./views/FeatDetailView.vue");
 const byAsset = () => import("./views/FeatByAssetView.vue");
@@ -99,8 +97,6 @@ export const featsModule = defineFrontendModule({
       icon: "nav-talente",
       routes: { campaign: "campaign-feats-asset", player: "player-feats-asset" },
       view: defineContentView({
-        resource: "feats",
-        find: async (campaignId, assetId) => (await listFeatCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/FeatContent.vue")),
         idProp: "featId",
       }),

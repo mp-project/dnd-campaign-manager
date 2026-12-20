@@ -14,15 +14,6 @@ export function questsQuery(campaignId: string, archived = false) {
   });
 }
 
-/** The quests a person or faction gives or takes back, or that play at a place. */
-export function involvedQuestsQuery(campaignId: string, assetId: string) {
-  return queryOptions({
-    queryKey: campaignKey(campaignId, "quests", "involved", assetId),
-    queryFn: async () => (await listQuests(campaignId, { involvedAssetId: assetId })).data,
-    ...cachePolicy("content"),
-  });
-}
-
 /** One quest in the view the viewer gets. */
 export function questQuery(campaignId: string, questId: string) {
   return queryOptions({

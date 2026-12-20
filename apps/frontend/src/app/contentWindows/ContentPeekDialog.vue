@@ -15,7 +15,7 @@ const props = defineProps<{ entry: PeekEntry; view: ContentView }>();
 const emit = defineEmits<{ close: []; missing: [] }>();
 
 const { t } = useAppI18n();
-const { content, title, canPin } = usePeekFrame(() => props.entry, () => props.view, () => emit("missing"));
+const { contentId, title, canPin } = usePeekFrame(() => props.entry, () => props.view, () => emit("missing"));
 const open = computed({
   get: () => true,
   set: (value: boolean) => {
@@ -26,7 +26,7 @@ const open = computed({
 
 <template>
   <ModalDialog
-    v-if="content"
+    v-if="contentId"
     v-model="open"
     :title="title"
     :width="view.width ?? '720px'"
@@ -40,7 +40,7 @@ const open = computed({
     <PeekContent
       :entry="entry"
       :view="view"
-      :content-id="content.id"
+      :content-id="contentId"
     />
     <template #footer>
       <span />

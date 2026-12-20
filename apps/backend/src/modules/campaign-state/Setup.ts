@@ -31,6 +31,7 @@ export const CAMPAIGN_STATE_MODULE_DEPENDENCIES = "campaign-state.module.depende
 /** For content naming story flags (storylines): which flags exist, and what keeps one from being deleted. */
 export type CampaignStateModuleDependencies = {
   service: PublicService<CampaignStateService>;
+  useCases: { listFlags: ListCampaignFlagsUseCase };
 };
 
 async function registerCampaignStateModule(app: FastifyInstance, container: AppContainer): Promise<void> {
@@ -43,11 +44,12 @@ async function registerCampaignStateModule(app: FastifyInstance, container: AppC
   history.register(service.trackedFlag);
   container.ports.eventBus.register(new PublishCampaignStateChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "campaign-state", purge: purgeCampaignState });
-  container.dependencies.set<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES, { service });
+  const listFlags = new ListCampaignFlagsUseCase(service);
+  container.dependencies.set<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES, { service, useCases: { listFlags } });
 
   app.register(async (stateApp) => {
     registerCampaignFlagsRoutes(stateApp, {
-      listCampaignFlagsController: new ListCampaignFlagsController(new ListCampaignFlagsUseCase(service)),
+      listCampaignFlagsController: new ListCampaignFlagsController(listFlags),
       createCampaignFlagController: new CreateCampaignFlagController(new CreateCampaignFlagUseCase(history, service)),
       updateCampaignFlagController: new UpdateCampaignFlagController(new UpdateCampaignFlagUseCase(history, service)),
       deleteCampaignFlagController: new DeleteCampaignFlagController(new DeleteCampaignFlagUseCase(history, service)),

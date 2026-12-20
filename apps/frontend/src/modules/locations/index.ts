@@ -5,8 +5,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listLocations } from "./api";
-
 const list = () => import("./views/LocationsView.vue");
 const detail = () => import("./views/LocationDetailView.vue");
 const byAsset = () => import("./views/LocationByAssetView.vue");
@@ -96,8 +94,6 @@ export const locationsModule = defineFrontendModule({
       icon: "nav-orte",
       routes: { campaign: "campaign-locations-asset", player: "player-locations-asset" },
       view: defineContentView({
-        resource: "locations",
-        find: async (campaignId, assetId) => (await listLocations(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/LocationContent.vue")),
         idProp: "locationId",
       }),

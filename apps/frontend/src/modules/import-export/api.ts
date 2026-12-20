@@ -245,10 +245,6 @@ export async function listContentOrigins(campaignId: string, assetIds: string[])
 /** The licence and language stated for a piece of content (`null`: none) and whether the reader may state them. */
 export type ContentLicenseStatement = ApiData<"getAssetLicense">;
 
-export function readContentLicense(campaignId: string, assetId: string): Promise<ContentLicenseStatement> {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/license", { params: { path: { campaignId, assetId } } }));
-}
-
 /** States the licence, `null` takes it back; `expectedVersion` is the asset's (412 once it changed). */
 export function updateContentLicense(
   campaignId: string,

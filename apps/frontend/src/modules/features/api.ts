@@ -7,19 +7,14 @@ import type { operations, paths } from "@/core/api/generated/schema";
  * feature isn't readable (archived, not released, gone).
  */
 export async function getCatalogFeatureOfAsset(campaignId: string, assetId: string) {
-  const feature = await findCatalogFeatureOfAsset(campaignId, assetId);
+  const page = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features", { params: { path: { campaignId }, query: { assetId, limit: 1 } } }));
+  const feature = page.data[0];
   return feature ? getCatalogFeature(campaignId, feature.id) : null;
 }
 
 /** One feature of the campaign's catalog, in the view the viewer gets. */
 export function getCatalogFeature(campaignId: string, featureId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features/{featureId}", { params: { path: { campaignId, featureId } } }));
-}
-
-/** The catalog entry of an asset, if the campaign may use it (for opening a reference). */
-export async function findCatalogFeatureOfAsset(campaignId: string, assetId: string) {
-  const page = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features", { params: { path: { campaignId }, query: { assetId, limit: 1 } } }));
-  return page.data[0] ?? null;
 }
 
 type CreateBody = NonNullable<paths["/api/v1/campaigns/{campaignId}/features"]["post"]["requestBody"]>["content"]["application/json"];

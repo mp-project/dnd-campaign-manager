@@ -161,6 +161,7 @@ describe("overlay stack", () => {
       results: computed(() => [{ id: "u1", type: "user", name: "Mara", section: "members" }]),
       searching: computed(() => false),
       select: (id: string) => (section.value = id),
+      open: () => undefined,
       remember: () => undefined,
     };
     const text = ref<InstanceType<typeof RichTextEditor>>();

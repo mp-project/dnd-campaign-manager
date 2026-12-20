@@ -7,7 +7,6 @@
  * on alignment, challenge rating, habitats and languages, at "full" the stat block areas the game
  * master revealed. Shared by the list's dialog, peeks and pinned windows.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
@@ -26,9 +25,9 @@ import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import StatBlockTraits from "@/modules/actors/components/StatBlockTraits.vue";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import { useStatBlockFormat } from "@/modules/actors/format";
-import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounters.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { useMonsterFormat } from "../format";
 import { REVEALED_SECTIONS } from "../model";
@@ -51,13 +50,7 @@ const sectionId = useId();
 const opener = useContentOpener();
 const query = useCampaignQuery(() => props.campaignId, (id) => monsterQuery(id, props.monsterId));
 const monster = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, monster.value ? [monster.value.assetId] : []),
-    enabled: !!monster.value,
-  })),
-);
-const cover = computed(() => (monster.value ? (covers.data.value?.get(monster.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => monster.value?.assetId);
 
 /** Opens named content where the viewer may (null: shown as plain text). */
 const openerOf = (assetId: string, assetType: string) => {
@@ -346,9 +339,7 @@ const hiddenSections = computed(() => {
           </ul>
         </section>
 
-        <!-- Players never get encounters by monster. -->
-        <InvolvedEncounters
-          v-if="monster.view === 'FULL'"
+        <ContentAppearances
           :campaign-id="campaignId"
           :asset-id="monster.assetId"
         />

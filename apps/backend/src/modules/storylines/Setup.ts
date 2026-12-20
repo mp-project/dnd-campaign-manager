@@ -85,6 +85,11 @@ export const STORYLINES_MODULE_DEPENDENCIES = "storylines.module.dependencies";
 /** For the game table: a storyline's scenes and ways as they are played. */
 export type StorylinesModuleDependencies = {
   service: PublicService<StorylinesService>;
+  useCases: {
+    listStorylineSections: ListStorylineSectionsUseCase;
+    getStoryline: GetStorylineUseCase;
+    getStorylineSection: GetStorylineSectionUseCase;
+  };
 };
 
 async function registerStorylinesModule(app: FastifyInstance, container: AppContainer): Promise<void> {
@@ -142,7 +147,13 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   // A flag a storyline's conditions or a scene's effects name can't be deleted.
   campaignState.service.registerFlagUsage((tx, campaignId, flagId) => service.storylinesNamingFlag(tx, campaignId, flagId));
   container.ports.eventBus.register(new PublishStorylineChangesHandler(container.ports.realtime));
-  container.dependencies.set<StorylinesModuleDependencies>(STORYLINES_MODULE_DEPENDENCIES, { service });
+  const listStorylineSections = new ListStorylineSectionsUseCase(service, assetsService);
+  const getStoryline = new GetStorylineUseCase(service, assetsService);
+  const getStorylineSection = new GetStorylineSectionUseCase(service, assetsService);
+  container.dependencies.set<StorylinesModuleDependencies>(STORYLINES_MODULE_DEPENDENCIES, {
+    service,
+    useCases: { listStorylineSections, getStoryline, getStorylineSection },
+  });
   campaigns.purge.register({ module: "storylines", purge: purgeCampaignStorylines });
   audio.service.registerMusicUsage((db, input) => service.repository.listNamingMusic(db, input));
 
@@ -150,11 +161,11 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
 
   app.register(async (storylinesApp) => {
     registerStorylineSectionsRoutes(storylinesApp, {
-      listStorylineSectionsController: new ListStorylineSectionsController(new ListStorylineSectionsUseCase(service, assetsService)),
+      listStorylineSectionsController: new ListStorylineSectionsController(listStorylineSections),
       createStorylineSectionController: new CreateStorylineSectionController(
         new CreateStorylineSectionUseCase(history, sectionWriter, service),
       ),
-      getStorylineSectionController: new GetStorylineSectionController(new GetStorylineSectionUseCase(service, assetsService)),
+      getStorylineSectionController: new GetStorylineSectionController(getStorylineSection),
       updateStorylineSectionController: new UpdateStorylineSectionController(
         new UpdateStorylineSectionUseCase(history, sectionWriter, service),
       ),
@@ -172,7 +183,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
     registerStorylinesRoutes(storylinesApp, {
       listStorylinesController: new ListStorylinesController(new ListStorylinesUseCase(service, assetsService)),
       createStorylineController: new CreateStorylineController(new CreateStorylineUseCase(history, storylineWriter, service)),
-      getStorylineController: new GetStorylineController(new GetStorylineUseCase(service, assetsService)),
+      getStorylineController: new GetStorylineController(getStoryline),
       updateStorylineController: new UpdateStorylineController(new UpdateStorylineUseCase(history, storylineWriter, service)),
       deleteStorylineController: new DeleteStorylineController(new DeleteStorylineUseCase(history, storylineWriter, service)),
       restoreStorylineController: new RestoreStorylineController(new RestoreStorylineUseCase(history, storylineWriter, service)),

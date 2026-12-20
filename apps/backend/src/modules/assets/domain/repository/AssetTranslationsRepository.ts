@@ -54,6 +54,16 @@ export class AssetTranslationsRepository {
     return rows.map((row) => row.id);
   }
 
+  /** The id the content has in its own module's table. */
+  async findContentId(db: AppDatabase, assetId: string, table: ContentTable): Promise<string | null> {
+    const [row] = await db
+      .select({ id: table.id })
+      .from(table as PgTable)
+      .where(and(eq(table.assetId, assetId), isNull(table.deletedAt)));
+
+    return row ? String(row.id) : null;
+  }
+
   /** The stored row of content with its parts, in the words of its author. */
   async findContentRow(
     db: AppDatabase,

@@ -4,8 +4,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listSpeciesCatalog } from "./api";
-
 const list = () => import("./views/SpeciesView.vue");
 const detail = () => import("./views/SpeciesDetailView.vue");
 const byAsset = () => import("./views/SpeciesByAssetView.vue");
@@ -102,8 +100,6 @@ export const speciesModule = defineFrontendModule({
       icon: "nav-spezies",
       routes: { campaign: "campaign-species-asset", player: "player-species-asset" },
       view: defineContentView({
-        resource: "species",
-        find: async (campaignId, assetId) => (await listSpeciesCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/SpeciesContent.vue")),
         idProp: "speciesId",
       }),
@@ -116,11 +112,9 @@ export const speciesModule = defineFrontendModule({
       icon: "nav-spezies",
       routes: {},
       view: defineContentView({
-        resource: "species",
-        find: async (campaignId, assetId) =>
-          (await listSpeciesCatalog(campaignId, { variantAssetId: assetId, limit: 1 })).data[0] ? { id: assetId } : null,
         body: defineAsyncComponent(() => import("./components/VariantContent.vue")),
         idProp: "variantAssetId",
+        byAsset: true,
         width: "560px",
       }),
     },

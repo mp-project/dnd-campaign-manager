@@ -6,8 +6,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listMonsters } from "./api";
-
 /** Loads the campaign's monsters again after a realtime message about them or what they name. */
 const reloadMonsters: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "monsters") }) : undefined;
@@ -90,8 +88,6 @@ export const monstersModule = defineFrontendModule({
       icon: "nav-monster",
       routes: { campaign: "campaign-monsters-asset", player: "player-monsters-asset" },
       view: defineContentView({
-        resource: "monsters",
-        find: async (campaignId, assetId) => (await listMonsters(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/MonsterContent.vue")),
         idProp: "monsterId",
       }),

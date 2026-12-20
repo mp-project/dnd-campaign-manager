@@ -103,13 +103,16 @@ describe("mention source", () => {
     ]);
   });
 
-  it("shows stored mentions as the viewer may read them now and leaves out the rest", async () => {
+  it("asks only once the picker shows, then names stored mentions as the viewer may read them now", async () => {
     localStorage.setItem(
       "questaria.mentions.recent.acc-1.c1",
       JSON.stringify([{ id: "gone", type: "note" }, { id: "n1", type: "note" }, { id: "2", type: "user" }, { id: "9", type: "user" }]),
     );
     const source = await sourceWith("notes", { accountId: "acc-1", campaignId: "c1" });
 
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(lookups).toEqual([]);
+    source.open();
     await vi.waitFor(() => expect(source.recent.value.map((item) => item.name)).toEqual(["Siegel (aktuell)", "Mara"]));
     expect(lookups).toEqual([["gone", "n1"]]);
   });

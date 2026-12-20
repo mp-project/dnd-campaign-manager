@@ -11,7 +11,7 @@
  * of the lists' dialog (`SpeciesDialog`), of peeks and pinned windows; character sheets will show
  * it as well.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, useId } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
@@ -36,7 +36,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useContentReferences, warningOf } from "@/core/content/references";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { archiveSpeciesVariant, purgeSpeciesVariant, restoreSpeciesVariant, type SpeciesVariant } from "../api";
@@ -62,13 +62,7 @@ const query = useCampaignQuery(() => props.campaignId, (id) => speciesQuery(id, 
 const variantsQuery = useCampaignQuery(() => props.campaignId, (id) => speciesVariantsQuery(id, props.speciesId));
 const species = computed(() => query.data.value);
 const variants = computed<SpeciesVariant[]>(() => variantsQuery.data.value ?? []);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, species.value ? [species.value.assetId] : []),
-    enabled: !!species.value,
-  })),
-);
-const cover = computed(() => (species.value ? (covers.data.value?.get(species.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => species.value?.assetId);
 
 /** Features the species and its variants grant, by their current name. */
 const references = useContentReferences(

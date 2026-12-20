@@ -53,6 +53,7 @@ import { IMPORT_EXPORT_PERMISSION_KEYS } from "#src/modules/import-export/permis
 import { MONSTERS_PERMISSION_KEYS } from "#src/modules/monsters/permissions/MonstersPermissions";
 import { AUDIO_PERMISSION_KEYS } from "#src/modules/audio/permissions/AudioPermissions";
 import { SESSIONS_PERMISSION_KEYS } from "#src/modules/sessions/permissions/SessionsPermissions";
+import { CONTENT_FRAME_PERMISSION_KEYS } from "#src/modules/content-frame/permissions/ContentFramePermissions";
 import { GAME_TABLE_PERMISSION_KEYS } from "#src/modules/game-table/permissions/GameTablePermissions";
 import { CHRONICLE_PERMISSION_KEYS } from "#src/modules/chronicle/permissions/ChroniclePermissions";
 import {
@@ -128,6 +129,7 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...AUDIO_PERMISSION_KEYS,
   ...SESSIONS_PERMISSION_KEYS,
   ...CHRONICLE_PERMISSION_KEYS,
+  ...CONTENT_FRAME_PERMISSION_KEYS,
   ...GAME_TABLE_PERMISSION_KEYS,
   ...FEATURES_USER_PERMISSION_KEYS,
   ...CLASSES_USER_PERMISSION_KEYS,
@@ -172,6 +174,7 @@ export const ALL_PERMISSIONS = [
   ...AUDIO_PERMISSION_KEYS,
   ...SESSIONS_PERMISSION_KEYS,
   ...CHRONICLE_PERMISSION_KEYS,
+  ...CONTENT_FRAME_PERMISSION_KEYS,
   ...GAME_TABLE_PERMISSION_KEYS,
   ...FEATURES_PERMISSION_KEYS,
   ...CLASSES_PERMISSION_KEYS,

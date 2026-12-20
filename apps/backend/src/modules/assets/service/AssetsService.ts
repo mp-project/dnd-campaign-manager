@@ -1,3 +1,4 @@
+import { type ResponseAssetLicenseDto, toAssetLicenseResponse } from "#src/modules/assets/domain/dto/AssetLicenseDto";
 import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense } from "#core/content/license";
 import { GlobalContent } from "#src/modules/assets/kit/GlobalContent";
@@ -731,6 +732,29 @@ export class AssetsService {
     purpose: ContentReadPurpose = "READ",
   ): Promise<AssetRow> {
     return access.require(purpose, await this.repository.findById(this.db, assetId));
+  }
+
+  /**
+   * What a window around readable content shows of it besides its body: what its licence and language
+   * say, its search group, and the id its own module knows it by (null where the type names no table).
+   */
+  async frameOf(
+    context: RequestContext,
+    campaignId: string,
+    asset: AssetRow,
+  ): Promise<{ contentId: string | null; facet: string | null; license: ResponseAssetLicenseDto }> {
+    const { texts } = this.types.get(asset.assetType) ?? {};
+    const facets = await this.searchFacetsOf([asset], this.db);
+
+    return {
+      contentId: texts ? await this.translations.contentIdOf(this.db, asset.id, texts.table) : null,
+      facet: facets.get(asset.id) ?? null,
+      license: toAssetLicenseResponse(
+        asset,
+        await this.translations.languagesOf(this.db, asset.id),
+        await this.canWriteAsset(context, { campaignId, assetId: asset.id }),
+      ),
+    };
   }
 
   /** Assets are changed directly through system administration only. */

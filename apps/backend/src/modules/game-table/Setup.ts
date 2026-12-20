@@ -14,6 +14,7 @@ import { STORYLINES_MODULE_DEPENDENCIES, type StorylinesModuleDependencies } fro
 import { gameTableArrivals, gameTableVisits } from "#src/modules/game-table/domain/entities/GameTableTables";
 import { GameTableRepository } from "#src/modules/game-table/domain/repository/GameTableRepository";
 import { GetGameTableController } from "#src/modules/game-table/http/controller/GetGameTableController";
+import { GetGameTableOpeningController } from "#src/modules/game-table/http/controller/GetGameTableOpeningController";
 import { StartGameTableController } from "#src/modules/game-table/http/controller/StartGameTableController";
 import { WithdrawStartController } from "#src/modules/game-table/http/controller/WithdrawStartController";
 import { PauseGameTableController } from "#src/modules/game-table/http/controller/PauseGameTableController";
@@ -26,6 +27,7 @@ import { TakeSceneBackController } from "#src/modules/game-table/http/controller
 import { UpdateGameTableVisitController } from "#src/modules/game-table/http/controller/UpdateGameTableVisitController";
 import { MoveCharactersController } from "#src/modules/game-table/http/controller/MoveCharactersController";
 import { GetGameTableUseCase } from "#src/modules/game-table/useCase/GetGameTableUseCase";
+import { GetGameTableOpeningUseCase } from "#src/modules/game-table/useCase/GetGameTableOpeningUseCase";
 import { StartGameTableUseCase } from "#src/modules/game-table/useCase/StartGameTableUseCase";
 import { WithdrawStartUseCase } from "#src/modules/game-table/useCase/WithdrawStartUseCase";
 import { PauseGameTableUseCase } from "#src/modules/game-table/useCase/PauseGameTableUseCase";
@@ -47,7 +49,9 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
 
   const require = <T>(token: string) => container.dependencies.require<T>(token);
   const campaigns = require<CampaignsModuleDependencies>(CAMPAIGNS_MODULE_DEPENDENCIES);
-  const sessions = require<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES).service;
+  const { service: sessions, useCases: sessionUseCases } = require<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES);
+  const storylines = require<StorylinesModuleDependencies>(STORYLINES_MODULE_DEPENDENCIES);
+  const campaignState = require<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const { realtime, eventBus } = container.ports;
   const service = new GameTableService(
@@ -57,8 +61,8 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
     {
       assets: require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES).service,
       sessions,
-      storylines: require<StorylinesModuleDependencies>(STORYLINES_MODULE_DEPENDENCIES).service,
-      campaignState: require<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES).service,
+      storylines: storylines.service,
+      campaignState: campaignState.service,
       quests: require<QuestsModuleDependencies>(QUESTS_MODULE_DEPENDENCIES).service,
       reputation: require<ReputationModuleDependencies>(REPUTATION_MODULE_DEPENDENCIES).service,
       characters: require<CharactersModuleDependencies>(CHARACTERS_MODULE_DEPENDENCIES).service,
@@ -74,6 +78,9 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
   app.register(async (tableApp) => {
     registerGameTableRoutes(tableApp, {
       getGameTableController: new GetGameTableController(new GetGameTableUseCase(service)),
+      getGameTableOpeningController: new GetGameTableOpeningController(
+        new GetGameTableOpeningUseCase(service, { ...storylines.useCases, ...sessionUseCases, ...campaignState.useCases }),
+      ),
       startGameTableController: new StartGameTableController(new StartGameTableUseCase(history, service, sessions)),
       withdrawStartController: new WithdrawStartController(new WithdrawStartUseCase(history, service, sessions)),
       pauseGameTableController: new PauseGameTableController(new PauseGameTableUseCase(service, realtime)),

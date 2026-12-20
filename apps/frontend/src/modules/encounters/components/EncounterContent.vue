@@ -26,9 +26,9 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 import { monstersQuery } from "@/modules/monsters/queries";
-import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 
 import type { EncounterSide } from "../api";
@@ -56,14 +56,8 @@ const { can } = useCan();
 const { campaign } = useCurrentCampaign();
 const query = useCampaignQuery(() => props.campaignId, (id) => encounterQuery(id, props.encounterId));
 const encounter = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, encounter.value ? [encounter.value.assetId] : []),
-    enabled: !!encounter.value,
-  })),
-);
 /** The picture shows only once the encounter has one (no sign in its place, unlike the list). */
-const cover = computed(() => (encounter.value ? (covers.data.value?.get(encounter.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => encounter.value?.assetId);
 
 const full = computed(() => (encounter.value?.view === "FULL" ? encounter.value : null));
 /** The full view of an encounter the viewer may move on right here; not in a read-only campaign. */
@@ -493,8 +487,7 @@ const hasReward = computed(() => {
           :battlemap="encounter.battlemap"
         />
 
-        <InvolvedScenes
-          v-if="full"
+        <ContentAppearances
           :campaign-id="campaignId"
           :asset-id="encounter.assetId"
         />

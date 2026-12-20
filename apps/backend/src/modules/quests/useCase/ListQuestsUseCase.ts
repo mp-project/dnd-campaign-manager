@@ -1,6 +1,6 @@
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
-import type { AssetsService } from "#src/modules/assets/index";
+import type { AssetsService, ContentAccess } from "#src/modules/assets/index";
 import type { RequestQuestsQueryDto } from "#src/modules/quests/domain/dto/RequestQuestDto";
 import {
   type QuestNamed,
@@ -18,7 +18,11 @@ export class ListQuestsUseCase {
   ) {}
 
   async execute(context: RequestContext, input: { campaignId: string; query: RequestQuestsQueryDto }): Promise<ResponseQuestListDto> {
-    const access = await this.assets.access(context, input.campaignId);
+    return this.listFor(await this.assets.access(context, input.campaignId), input);
+  }
+
+  /** The same list for a viewer whose access is resolved already. */
+  async listFor(access: ContentAccess, input: { campaignId: string; query: RequestQuestsQueryDto }): Promise<ResponseQuestListDto> {
     const rows = await this.service.list(access, { campaignId: input.campaignId, ...input.query });
     const named = await this.service.namedOf(rows, access);
     const toItem = access.isFullView ? toQuestListItemFull : toQuestListItemPlayer;

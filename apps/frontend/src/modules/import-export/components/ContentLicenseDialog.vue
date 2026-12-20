@@ -12,9 +12,9 @@ import { type ContentLicense, isSrdLicense, type LicenseCode, needsAttribution }
 import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
+import { contentFrameQuery, keepContentLicense } from "@/modules/content-frame/queries";
 
 import { type ContentLicenseStatement, updateContentLicense } from "../api";
-import { contentLicenseQuery } from "../queries";
 
 const open = defineModel<boolean>({ required: true });
 const props = defineProps<{ campaignId: string; stated: ContentLicenseStatement }>();
@@ -35,11 +35,11 @@ const attributionError = computed(() =>
 const save = useMutation({
   mutationFn: (license: ContentLicense | null) => updateContentLicense(props.campaignId, assetId, { license, expectedVersion: baseVersion }),
   onSuccess: (answer) => {
-    queryClient.setQueryData(contentLicenseQuery(props.campaignId, assetId).queryKey, answer);
+    keepContentLicense(queryClient, props.campaignId, answer);
     toast.show(t(answer.license ? "common.license.saved" : "common.license.removed"));
     open.value = false;
   },
-  onError: () => void queryClient.invalidateQueries({ queryKey: contentLicenseQuery(props.campaignId, assetId).queryKey }),
+  onError: () => void queryClient.invalidateQueries({ queryKey: contentFrameQuery(props.campaignId, assetId).queryKey }),
 });
 
 function submit(): void {

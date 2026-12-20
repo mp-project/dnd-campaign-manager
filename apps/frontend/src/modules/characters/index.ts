@@ -5,7 +5,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listCharacters } from "./api";
 import { areaRoutes, myCharacterRoute } from "./routes";
 
 /** Loads the characters again after a realtime message about them or what they are built of. */
@@ -89,8 +88,6 @@ export const charactersModule = defineFrontendModule({
       routes: { campaign: "campaign-characters-asset", player: "player-characters-asset" },
       // Mentions, references and pinned windows show the short view everybody may read.
       view: defineContentView({
-        resource: "characters",
-        find: async (campaignId, assetId) => (await listCharacters(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/CharacterContent.vue")),
         idProp: "characterId",
       }),

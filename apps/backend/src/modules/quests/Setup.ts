@@ -50,6 +50,7 @@ export const QUESTS_MODULE_DEPENDENCIES = "quests.module.dependencies";
 /** For the game table: the states conditions ask for. */
 export type QuestsModuleDependencies = {
   service: PublicService<QuestsService>;
+  useCases: { listQuests: ListQuestsUseCase };
 };
 
 async function registerQuestsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
@@ -88,7 +89,8 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
     usesContent: true,
   });
   container.ports.eventBus.register(new PublishQuestChangesHandler(container.ports.realtime));
-  container.dependencies.set<QuestsModuleDependencies>(QUESTS_MODULE_DEPENDENCIES, { service });
+  const listQuests = new ListQuestsUseCase(service, assetsService);
+  container.dependencies.set<QuestsModuleDependencies>(QUESTS_MODULE_DEPENDENCIES, { service, useCases: { listQuests } });
   campaigns.purge.register({ module: "quests", purge: purgeCampaignQuests });
 
   const createQuestUseCase = new CreateQuestUseCase(history, service.writer, service);
@@ -96,7 +98,7 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
 
   app.register(async (questsApp) => {
     registerQuestsRoutes(questsApp, {
-      listQuestsController: new ListQuestsController(new ListQuestsUseCase(service, assetsService)),
+      listQuestsController: new ListQuestsController(listQuests),
       createQuestController: new CreateQuestController(createQuestUseCase),
       getQuestController: new GetQuestController(new GetQuestUseCase(service, assetsService)),
       updateQuestController: new UpdateQuestController(updateQuestUseCase),

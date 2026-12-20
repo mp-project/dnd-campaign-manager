@@ -21,6 +21,7 @@ import { assetLinksModule } from "#src/modules/asset-links/index";
 import { tagsModule } from "#src/modules/tags/index";
 import { mediaModule } from "#src/modules/media/index";
 import { contentSharesModule } from "#src/modules/content-shares/index";
+import { contentFrameModule } from "#src/modules/content-frame/index";
 import { notesModule } from "#src/modules/notes/index";
 import { locationsModule } from "#src/modules/locations/index";
 import { npcsModule } from "#src/modules/npcs/index";
@@ -91,6 +92,7 @@ export const defaultAppModules: readonly AppModule[] = [
   questsModule,
   encountersModule,
   storylinesModule,
+  contentFrameModule,
   actorsModule,
   monstersModule,
   featuresModule,

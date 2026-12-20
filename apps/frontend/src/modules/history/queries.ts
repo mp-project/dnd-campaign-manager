@@ -15,7 +15,7 @@ export const myRecentContentQuery = queryOptions({
 /**
  * The history of a piece of content (its asset with every row belonging to it), page by page.
  * Below `campaignKey(…, "history")`; whatever else of the campaign is invalidated reloads it too
- * (`followHistory` in the query client), so it follows saves, pictures, links and realtime.
+ * (`FollowingQueryClient` in the query client), so it follows saves, pictures, links and realtime.
  */
 export function historyQuery(campaignId: string, entityType: string, entityId: string) {
   return infiniteQueryOptions({

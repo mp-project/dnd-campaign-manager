@@ -5,8 +5,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listStorylines, listStorylineSections } from "./api";
-
 /** Loads the campaign's storylines again after a realtime message about them or what their scenes name. */
 const reloadStorylines: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "storylines") }) : undefined;
@@ -104,8 +102,6 @@ export const storylinesModule = defineFrontendModule({
       icon: "nav-storylines",
       routes: { campaign: "campaign-storylines-asset" },
       view: defineContentView({
-        resource: "storylines",
-        find: async (campaignId, assetId) => (await listStorylines(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/StorylineContent.vue")),
         idProp: "storylineId",
         width: "760px",
@@ -118,10 +114,9 @@ export const storylinesModule = defineFrontendModule({
       icon: "nav-storylines",
       routes: { campaign: "campaign-storylines-asset" },
       view: defineContentView({
-        resource: "storylines",
-        find: async (campaignId, assetId) => ((await listStorylineSections(campaignId, { assetId })).data[0] ? { id: assetId } : null),
         body: defineAsyncComponent(() => import("./components/StorylineSectionContent.vue")),
         idProp: "sectionAssetId",
+        byAsset: true,
       }),
     },
   ],

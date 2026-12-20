@@ -37,18 +37,16 @@ export const ResponseContentUpdateListSchema = z.strictObject({ data: z.array(Re
 
 export type ResponseContentUpdateListDto = z.infer<typeof ResponseContentUpdateListSchema>;
 
-/** Where content came from, for those of the asked ones that are copies of a package. */
-export const ResponseContentOriginsSchema = z.strictObject({
-  data: z.array(
-    z.strictObject({
-      assetId: z.uuid(),
-      source: ContentSourceSchema,
-      /** The version it was last written in; null for official content copied before any release. */
-      versionLabel: z.string().nullable(),
-      /** Whether the campaign changed it since; null for players. */
-      changed: z.boolean().nullable(),
-    }),
-  ),
+export const ResponseContentOriginSchema = z.strictObject({
+  assetId: z.uuid(),
+  source: ContentSourceSchema,
+  /** The version it was last written in; null for official content copied before any release. */
+  versionLabel: z.string().nullable(),
+  /** Whether the campaign changed it since; null for players. */
+  changed: z.boolean().nullable(),
 });
+
+/** Where content came from, for those of the asked ones that are copies of a package. */
+export const ResponseContentOriginsSchema = z.strictObject({ data: z.array(ResponseContentOriginSchema) });
 
 export type ResponseContentOriginsDto = z.infer<typeof ResponseContentOriginsSchema>;

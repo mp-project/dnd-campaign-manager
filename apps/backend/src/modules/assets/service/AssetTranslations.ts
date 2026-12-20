@@ -10,7 +10,7 @@ import type { AssetType } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type { AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
 import type { AssetTranslationRow, AssetTranslationsRepository } from "#src/modules/assets/domain/repository/AssetTranslationsRepository";
 import type { TrackedAssetTranslation } from "#src/modules/assets/history/TrackedAssetTranslation";
-import type { ContentTypeRegistry } from "#src/modules/assets/service/ContentTypeRegistry";
+import type { ContentTable, ContentTypeRegistry } from "#src/modules/assets/service/ContentTypeRegistry";
 
 const NAME_MAX_LENGTH = 160;
 const SUMMARY_MAX_LENGTH = 500;
@@ -35,6 +35,11 @@ export class AssetTranslations {
 
   languagesOf(db: AppDatabase, assetId: string): Promise<ContentLanguage[]> {
     return this.repository.listOfAsset(db, assetId).then((rows) => rows.map((row) => row.language));
+  }
+
+  /** The id the content has in its own module's table. */
+  contentIdOf(db: AppDatabase, assetId: string, table: ContentTable): Promise<string | null> {
+    return this.repository.findContentId(db, assetId, table);
   }
 
   /** Every text of the content, original next to translation. */

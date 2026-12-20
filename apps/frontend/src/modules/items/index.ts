@@ -5,8 +5,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listItemCatalog } from "./api";
-
 const list = () => import("./views/ItemsView.vue");
 const detail = () => import("./views/ItemDetailView.vue");
 const byAsset = () => import("./views/ItemByAssetView.vue");
@@ -99,8 +97,6 @@ export const itemsModule = defineFrontendModule({
       icon: "nav-gegenstaende",
       routes: { campaign: "campaign-items-asset", player: "player-items-asset" },
       view: defineContentView({
-        resource: "items",
-        find: async (campaignId, assetId) => (await listItemCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/ItemContent.vue")),
         idProp: "itemId",
       }),

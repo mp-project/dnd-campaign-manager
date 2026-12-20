@@ -18,6 +18,11 @@ export function getGameTable(campaignId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/game-table", { params: { path: { campaignId } } }));
 }
 
+/** The table with what its first page shows (session, scene, storyline, flags), for opening it. */
+export function getGameTableOpening(campaignId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/game-table/opening", { params: { path: { campaignId } } }));
+}
+
 export function startGameTable(campaignId: string, body: StartBody) {
   return unwrap(api.POST("/api/v1/campaigns/{campaignId}/game-table/start", { params: { path: { campaignId } }, body }));
 }

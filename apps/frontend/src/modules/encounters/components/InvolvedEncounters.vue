@@ -5,7 +5,6 @@
  * the content has to do with it (for persons their side, full view) and where it stands. Players
  * never get encounters by monster. Nothing is shown while there is none.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -16,17 +15,14 @@ import { useAppI18n } from "@/core/i18n";
 import type { EncounterListItem } from "../api";
 import { useEncounterFormat } from "../format";
 import { stateLookOf } from "../model";
-import { involvedEncountersQuery } from "../queries";
 
-const props = defineProps<{ campaignId: string; assetId: string }>();
+const props = defineProps<{ encounters: readonly EncounterListItem[]; assetId: string }>();
 
 // i18n-dynamic: encounters.involved.parts.*, encounters.sides.*
 const { t } = useAppI18n();
 const headingId = useId();
 const opener = useContentOpener();
 const encounterFormat = useEncounterFormat();
-
-const encounters = useQuery(computed(() => involvedEncountersQuery(props.campaignId, props.assetId)));
 
 /** What the content has to do with an encounter (the list only holds encounters it is named in). */
 function partsOf(encounter: EncounterListItem): string[] {
@@ -46,7 +42,7 @@ function partsOf(encounter: EncounterListItem): string[] {
 /** Running encounters first, then planned, then finished and discarded; by name within. */
 const rows = computed(() => {
   const order = ["ACTIVE", "PLANNED", "COMPLETED", "DISCARDED"];
-  return [...(encounters.data.value ?? [])]
+  return [...(props.encounters)]
     .sort((left, right) => order.indexOf(left.state) - order.indexOf(right.state) || left.name.localeCompare(right.name))
     .map((encounter) => ({ encounter, parts: partsOf(encounter) }));
 });

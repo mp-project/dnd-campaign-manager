@@ -7,7 +7,7 @@
  * reputation only in the full view), the description and the game master's notes. Shared by the
  * list's dialog, peeks and pinned windows.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -28,7 +28,7 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { type FullQuest, type QuestItemRole, updateQuest, getFullQuest } from "../api";
 import { useQuestFormat } from "../format";
@@ -55,14 +55,8 @@ const { can } = useCan();
 const { campaign } = useCurrentCampaign();
 const query = useCampaignQuery(() => props.campaignId, (id) => questQuery(id, props.questId));
 const quest = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, quest.value ? [quest.value.assetId] : []),
-    enabled: !!quest.value,
-  })),
-);
 /** The picture shows only once the quest has one (no sign in its place, unlike the list). */
-const cover = computed(() => (quest.value ? (covers.data.value?.get(quest.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => quest.value?.assetId);
 
 /** The full view of a quest the viewer may change right here (state, goals); not in a read-only campaign. */
 const writable = computed(() => quest.value?.view === "FULL" && quest.value.status !== "ARCHIVED" && !campaign.value?.readOnly);

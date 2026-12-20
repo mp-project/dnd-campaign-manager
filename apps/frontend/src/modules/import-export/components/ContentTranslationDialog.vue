@@ -27,10 +27,11 @@ import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useToast } from "@/core/ui/toast";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import TranslatedPictures from "@/modules/media/components/TranslatedPictures.vue";
+import { useContentFrame } from "@/modules/content-frame/frame";
 
 import { updateContentTranslation } from "../api";
 import { openTranslationFile } from "../translationFileRequest";
-import { contentLicenseQuery, contentTranslationQuery } from "../queries";
+import { contentTranslationQuery } from "../queries";
 import { textGroupsOf, textNameOf, textsToStore, type TranslatableText } from "../translationTexts";
 import ContentLanguageField from "./ContentLanguageField.vue";
 
@@ -46,11 +47,12 @@ const toast = useToast();
 const queryClient = useQueryClient();
 const nameOf = (language: ContentLanguage) => t(`common.contentLanguage.names.${language}`);
 
-const stated = useQuery(computed(() => contentLicenseQuery(props.campaignId, props.assetId)));
-const targets = computed(() => CONTENT_LANGUAGES.filter((language) => language !== stated.data.value?.language));
+const frame = useContentFrame(() => props.campaignId, () => props.assetId);
+const stated = computed(() => frame.data.value?.license);
+const targets = computed(() => CONTENT_LANGUAGES.filter((language) => language !== stated.value?.language));
 const chosen = ref<ContentLanguage | null>(null);
 const language = computed<ContentLanguage | null>(() => {
-  if (!stated.data.value?.language) return null;
+  if (!stated.value?.language) return null;
   return chosen.value && targets.value.includes(chosen.value) ? chosen.value : (targets.value[0] ?? null);
 });
 const loaded = useQuery(
@@ -108,9 +110,9 @@ function clear(): void {
 }
 
 watch(
-  () => stated.isError.value,
+  () => frame.isError.value,
   (failed) => {
-    if (failed) toast.show(t(errorMessageKey(stated.error.value)), { tone: "danger" });
+    if (failed) toast.show(t(errorMessageKey(frame.error.value)), { tone: "danger" });
   },
 );
 </script>
@@ -125,19 +127,19 @@ watch(
     @update:model-value="close"
   >
     <FormSkeleton
-      v-if="stated.isPending.value || (language && loaded.isPending.value)"
+      v-if="frame.isPending.value || (language && loaded.isPending.value)"
       bare
       no-footer
       :fields="4"
     />
     <div
-      v-else-if="stated.data.value && !language"
+      v-else-if="stated && !language"
       class="flex flex-col gap-4"
     >
       <InfoNote>{{ t("common.contentLanguage.originalFirst") }}</InfoNote>
       <ContentLanguageField
         :campaign-id="campaignId"
-        :stated="stated.data.value"
+        :stated="stated"
       />
     </div>
     <InfoNote
@@ -147,7 +149,7 @@ watch(
       {{ t(errorMessageKey(loaded.error.value)) }}
     </InfoNote>
     <form
-      v-else-if="translation && language && stated.data.value?.language"
+      v-else-if="translation && language && stated?.language"
       class="flex flex-col gap-6"
       novalidate
       @submit.prevent="save"
@@ -162,7 +164,7 @@ watch(
           @update:model-value="switchTo($event as ContentLanguage)"
         />
         <p class="text-ink-2">
-          {{ t("common.contentLanguage.translateIntro", { original: nameOf(stated.data.value.language), language: nameOf(language) }) }}
+          {{ t("common.contentLanguage.translateIntro", { original: nameOf(stated.language), language: nameOf(language) }) }}
         </p>
         <p
           class="text-[0.8125rem] text-ink-3"
@@ -207,7 +209,7 @@ watch(
           <div class="grid items-start gap-3 md:grid-cols-2">
             <div
               class="card-sunk max-h-80 overflow-y-auto px-3 py-2.5 text-[0.9375rem] wrap-break-word whitespace-pre-wrap text-ink-2"
-              :lang="stated.data.value.language"
+              :lang="stated.language"
               tabindex="0"
               role="group"
               :aria-label="t('common.contentLanguage.original')"

@@ -94,11 +94,6 @@ export type FullSubclass = Extract<ApiData<"getCampaignSubclass">, { view: "FULL
 export type CreateSubclassBody = NonNullable<operations["createCampaignSubclass"]["requestBody"]>["content"]["application/json"];
 export type UpdateSubclassBody = NonNullable<operations["updateCampaignSubclass"]["requestBody"]>["content"]["application/json"];
 
-/** Subclasses the campaign may choose; `assetId` finds the one of a search hit or mention. */
-export function listCatalogSubclasses(campaignId: string, query: { assetId?: string; classId?: string } & Paging) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/subclasses", { params: { path: { campaignId }, query } }));
-}
-
 /** The campaign's own subclasses of a class, for the archived ones (the catalog leaves them out). */
 export function listCampaignSubclasses(campaignId: string, query: { classId: string; status?: "ARCHIVED" } & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/subclasses", { params: { path: { campaignId }, query } }));

@@ -6,8 +6,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listQuests } from "./api";
-
 /** Loads the campaign's quests again after a realtime message about them or what they name. */
 const reloadQuests: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "quests") }) : undefined;
@@ -84,8 +82,6 @@ export const questsModule = defineFrontendModule({
       icon: "nav-quests",
       routes: { campaign: "campaign-quests-asset", player: "player-quests-asset" },
       view: defineContentView({
-        resource: "quests",
-        find: async (campaignId, assetId) => (await listQuests(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/QuestContent.vue")),
         idProp: "questId",
       }),

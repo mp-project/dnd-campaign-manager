@@ -4,7 +4,6 @@
  * the other language this content is translated into, for the signed-in person only. Only there
  * while this content has a translation.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
@@ -13,19 +12,18 @@ import type { ButtonSize } from "@/components/base/types";
 import type { ContentLanguage } from "@/core/content/language";
 import { useAppI18n } from "@/core/i18n";
 import { useContentLanguage } from "@/modules/campaign-settings/contentLanguage";
-
-import { contentLicenseQuery } from "../queries";
+import { useContentFrame } from "@/modules/content-frame/frame";
 
 const props = defineProps<{ campaignId: string | null | undefined; assetId: string; size?: ButtonSize }>();
 
 // i18n-dynamic: common.contentLanguage.names.*
 const { t } = useAppI18n();
 const { shown, choose } = useContentLanguage(() => props.campaignId);
-const stated = useQuery(computed(() => ({ ...contentLicenseQuery(props.campaignId ?? "", props.assetId), enabled: !!props.campaignId })));
+const frame = useContentFrame(() => props.campaignId, () => props.assetId);
 
 /** The languages this content reads in besides the one it shows now. */
 const others = computed<ContentLanguage[]>(() => {
-  const content = stated.data.value;
+  const content = frame.data.value?.license;
   if (!content?.language || content.translations.length === 0) return [];
   const all = [content.language, ...content.translations];
   const current = shown.value && all.includes(shown.value) ? shown.value : content.language;

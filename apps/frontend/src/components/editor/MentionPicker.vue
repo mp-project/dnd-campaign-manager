@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<{ source: MentionSource; id?: string }>()
 const emit = defineEmits<{ pick: [item: MentionItem] }>();
 const { t } = useAppI18n();
 
+props.source.open();
 const items = computed(() => [...props.source.recent.value, ...props.source.results.value]);
 const active = ref(0);
 watch(items, () => (active.value = Math.min(active.value, Math.max(items.value.length - 1, 0))));

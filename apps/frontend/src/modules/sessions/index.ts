@@ -7,7 +7,6 @@ import type { LetterSubject } from "@/core/letters";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listSessions } from "./api";
 import { sessionQuery } from "./queries";
 
 /** Loads the campaign's sessions again after a realtime message about them or a scene they name. */
@@ -123,8 +122,6 @@ export const sessionsModule = defineFrontendModule({
       icon: "nav-sessions",
       routes: { campaign: "campaign-sessions-asset", player: "player-sessions-asset" },
       view: defineContentView({
-        resource: "sessions",
-        find: async (campaignId, assetId) => (await listSessions(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/SessionContent.vue")),
         idProp: "sessionId",
       }),

@@ -7,6 +7,7 @@ import {
   RequestGameTableParamsSchema,
   RequestGameTableVisitParamsSchema,
 } from "#src/modules/game-table/domain/dto/RequestGameTableDto";
+import { ResponseGameTableOpeningSchema } from "#src/modules/game-table/domain/dto/ResponseGameTableOpeningDto";
 import { ResponseGameTableSchema } from "#src/modules/game-table/domain/dto/ResponseGameTableDto";
 import {
   ApplySceneEffectSchema,
@@ -21,6 +22,7 @@ import {
 import type { ApplySceneEffectController } from "#src/modules/game-table/http/controller/ApplySceneEffectController";
 import type { ChangePresentController } from "#src/modules/game-table/http/controller/ChangePresentController";
 import type { ChangeSceneController } from "#src/modules/game-table/http/controller/ChangeSceneController";
+import type { GetGameTableOpeningController } from "#src/modules/game-table/http/controller/GetGameTableOpeningController";
 import type { GetGameTableController } from "#src/modules/game-table/http/controller/GetGameTableController";
 import type { MoveCharactersController } from "#src/modules/game-table/http/controller/MoveCharactersController";
 import type { PauseGameTableController } from "#src/modules/game-table/http/controller/PauseGameTableController";
@@ -32,6 +34,7 @@ import { GAME_TABLE_PERMISSIONS } from "#src/modules/game-table/permissions/Game
 
 type GameTableRouteControllers = {
   getGameTableController: GetGameTableController;
+  getGameTableOpeningController: GetGameTableOpeningController;
   startGameTableController: StartGameTableController;
   withdrawStartController: WithdrawStartController;
   pauseGameTableController: PauseGameTableController;
@@ -68,6 +71,26 @@ export function registerGameTableRoutes(app: FastifyInstance, controllers: GameT
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.getGameTableController.handle(request)),
+  );
+
+  app.get(
+    "/campaigns/:campaignId/game-table/opening",
+    {
+      config: { permission: { key: GAME_TABLE_PERMISSIONS.read } },
+      schema: {
+        tags,
+        operationId: "getGameTableOpening",
+        description:
+          "The table with the running session, the current scene, its storyline and the campaign's flags, for whoever opens it: one answer instead of five. Later changes are read from `getGameTable`.",
+        security,
+        params: RequestGameTableParamsSchema,
+        response: {
+          200: ResponseGameTableOpeningSchema,
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getGameTableOpeningController.handle(request)),
   );
 
   app.post(

@@ -9,16 +9,16 @@ import { computed } from "vue";
 import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useContentFrame } from "@/modules/content-frame/frame";
 
 import { sourceIcon, useOriginText } from "../originText";
-import { useContentOrigins } from "../origins";
 
 const props = defineProps<{ campaignId: string | null | undefined; assetId: string }>();
 
 const { t } = useAppI18n();
 const text = useOriginText();
-const origins = useContentOrigins(() => props.campaignId, () => [props.assetId]);
-const origin = computed(() => origins.of(props.assetId));
+const frame = useContentFrame(() => props.campaignId, () => props.assetId);
+const origin = computed(() => frame.data.value?.origin);
 </script>
 
 <template>

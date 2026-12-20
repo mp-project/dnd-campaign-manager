@@ -52,7 +52,7 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 
 ## Origin of taken-over content
 
-- `POST …/content-origins`, `contentOriginsQuery` per batch of 100, `useContentOrigins`.
+- `POST …/content-origins`, `contentOriginsQuery` per batch of 100, `useContentOrigins` (lists). Windows of one content read origin, licence and languages from its frame (`modules/content-frame`); saves write there with `keepContentLicense`.
 - `ContentOriginNote` at the top of every content dialog of the twelve packageable kinds and of peeks: source with version, "In der Kampagne geändert" for game masters/editors.
 - `OriginBadge` beside the name in their lists: "Offiziell"/"Paket", "· geändert", the full text as title.
 

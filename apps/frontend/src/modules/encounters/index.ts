@@ -6,8 +6,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listEncounters } from "./api";
-
 /** Loads the campaign's encounters again after a realtime message about them or what they name. */
 const reloadEncounters: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "encounters") }) : undefined;
@@ -84,8 +82,6 @@ export const encountersModule = defineFrontendModule({
       icon: "nav-encounter",
       routes: { campaign: "campaign-encounters-asset", player: "player-encounters-asset" },
       view: defineContentView({
-        resource: "encounters",
-        find: async (campaignId, assetId) => (await listEncounters(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/EncounterContent.vue")),
         idProp: "encounterId",
       }),

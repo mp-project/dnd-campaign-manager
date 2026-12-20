@@ -12,7 +12,7 @@
  * players don't see them) and delete, which only works while nothing uses or links the subclass
  * and otherwise offers to deactivate it.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, useId } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
@@ -42,7 +42,7 @@ import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useToast } from "@/core/ui/toast";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { archiveSubclass, purgeSubclass, restoreSubclass, type SubclassListItem } from "../api";
 import { classAssets, useClassFormat } from "../format";
@@ -147,13 +147,7 @@ async function confirmDelete(): Promise<void> {
     await refresh();
   }
 }
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
-    enabled: !!item.value,
-  })),
-);
-const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => item.value?.assetId);
 // The proficiency bonus per level comes from the campaign's ruleset.
 const { campaign } = useCurrentCampaign();
 const ruleset = useRuleset(() => campaign.value?.rulesetId);

@@ -20,9 +20,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
-import InvolvedEncounters from "@/modules/encounters/components/InvolvedEncounters.vue";
-import InvolvedScenes from "@/modules/storylines/components/InvolvedScenes.vue";
-import InvolvedQuests from "@/modules/quests/components/InvolvedQuests.vue";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
@@ -260,16 +258,7 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
           </ul>
         </section>
 
-        <InvolvedQuests
-          :campaign-id="campaignId"
-          :asset-id="place.assetId"
-        />
-        <InvolvedEncounters
-          :campaign-id="campaignId"
-          :asset-id="place.assetId"
-        />
-        <InvolvedScenes
-          v-if="place.view === 'FULL'"
+        <ContentAppearances
           :campaign-id="campaignId"
           :asset-id="place.assetId"
         />

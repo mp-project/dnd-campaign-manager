@@ -15,7 +15,6 @@ import {
   listOwnCampaignImports,
   getContentTranslation,
   previewCampaignExport,
-  readContentLicense,
 } from "./api";
 
 /** The campaign's exports, newest first; realtime `exports` reloads them while the worker builds. */
@@ -94,15 +93,6 @@ export function contentOriginsQuery(campaignId: string, assetIds: readonly strin
       return (await Promise.all(chunks.map((chunk) => listContentOrigins(campaignId, chunk)))).flat();
     },
     enabled: ids.length > 0,
-    ...cachePolicy("live"),
-  });
-}
-
-/** The licence of one piece of content; always reloaded, as no realtime message names it here. */
-export function contentLicenseQuery(campaignId: string, assetId: string) {
-  return queryOptions({
-    queryKey: campaignKey(campaignId, "imports", "license", assetId),
-    queryFn: () => readContentLicense(campaignId, assetId),
     ...cachePolicy("live"),
   });
 }

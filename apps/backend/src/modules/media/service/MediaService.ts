@@ -8,6 +8,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
+import type { ListAssetCoversDto, ResponseAssetCoverDto } from "#src/modules/media/domain/dto/AssetCoversDto";
 import { type ResponseMediaLinkDto, toMediaLinkResponse } from "#src/modules/media/domain/dto/MediaLinkDto";
 import type { ActionScope, ChangeResult } from "#core/history/types";
 import { downloadUrlWindow, normalizeFilename, type StoragePort } from "#core/storage/index";
@@ -177,6 +178,63 @@ export class MediaService {
       }
     }
     await this.repository.setCampaignPicture(this.db, campaignId, mediaId, actorId);
+  }
+
+  /**
+   * The cover (or map) of each of the assets the viewer reads, with links in the asked variants.
+   * Covers players don't see (not `WITH_ASSET`, unless the content is their own) are left out; the
+   * links follow the rules of the file (`listFilesForViewer`, players only get variants).
+   */
+  async coversFor(
+    access: ContentAccess,
+    assets: readonly AssetRow[],
+    { role, variants }: Pick<ListAssetCoversDto, "role" | "variants">,
+  ): Promise<ResponseAssetCoverDto[]> {
+    const readable = await access.readableIds("READ", assets);
+    const byId = new Map(assets.map((asset) => [asset.id, asset]));
+    const rows = inShownLanguage(await this.repository.listCoversOfAssets(this.db, [...readable], role));
+    const covers = new Map<string, (typeof rows)[number]>();
+
+    for (const row of rows) {
+      const { assignment } = row;
+      if (covers.has(assignment.assetId)) continue;
+      // Authors see every picture of their own content (as in its media list); others only those for players.
+      const asset = byId.get(assignment.assetId);
+      const whole = access.isFullView || (asset !== undefined && access.isOwnAuthored(asset));
+      if (whole || assignment.visibility === "WITH_ASSET") covers.set(assignment.assetId, row);
+    }
+
+    const links = await this.linksFor(access, [...covers.values()].map(({ file }) => file.id), variants);
+
+    return [...covers.values()].map(({ assignment, file }) => ({
+      assetId: assignment.assetId,
+      mediaId: file.id,
+      altText: assignment.altText,
+      crop: assignment.crop,
+      links: links.get(file.id) ?? [],
+    }));
+  }
+
+  private async linksFor(
+    access: ContentAccess,
+    mediaIds: string[],
+    variants: ListAssetCoversDto["variants"],
+  ): Promise<Map<string, ResponseAssetCoverDto["links"]>> {
+    const links = new Map<string, ResponseAssetCoverDto["links"]>();
+    if (variants.length === 0 || mediaIds.length === 0) return links;
+
+    const files = await this.listFilesForViewer(access, mediaIds);
+
+    for (const variant of new Set(variants)) {
+      const targets = await this.resolveContentTargets(files, variantKindOf(variant), { variantsOnly: !access.isFullView });
+
+      for (const [mediaId, target] of targets) {
+        const link = toMediaLinkResponse({ mediaId, mimeType: target.mimeType, ...(await this.createContentLink(target)) });
+        links.set(mediaId, [...(links.get(mediaId) ?? []), { ...link, variant }]);
+      }
+    }
+
+    return links;
   }
 
   /** Players only get ready files attached for them to an asset they may see. */

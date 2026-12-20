@@ -7,7 +7,6 @@
  * roll personality traits, ideals, bonds and flaws on. Shared by the lists of game master and
  * players; character sheets will open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -24,7 +23,7 @@ import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { backgroundAssets, useBackgroundFormat } from "../format";
@@ -41,13 +40,7 @@ const sectionId = useId();
 const format = useBackgroundFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => backgroundQuery(id, props.backgroundId));
 const background = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, background.value ? [background.value.assetId] : []),
-    enabled: !!background.value,
-  })),
-);
-const cover = computed(() => (background.value ? (covers.data.value?.get(background.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => background.value?.assetId);
 
 /** Tools, feats, features and items the background names, by their current name. */
 const references = useContentReferences(() => props.campaignId, computed(() => (background.value ? backgroundAssets(background.value) : [])));

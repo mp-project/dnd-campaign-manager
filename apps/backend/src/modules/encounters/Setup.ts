@@ -52,6 +52,13 @@ import {
 } from "#src/modules/import-export/index";
 import { encounters } from "#src/modules/encounters/domain/entities/EncountersTable";
 
+export const ENCOUNTERS_MODULE_DEPENDENCIES = "encounters.module.dependencies";
+
+/** For where content appears (`content-frame`). */
+export type EncountersModuleDependencies = {
+  useCases: { listEncounters: ListEncountersUseCase };
+};
+
 async function registerEncountersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("encounters", encountersPermissionDefinitions);
 
@@ -101,12 +108,15 @@ async function registerEncountersModule(app: FastifyInstance, container: AppCont
   container.ports.eventBus.register(new PublishEncounterChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "encounters", purge: purgeCampaignEncounters });
 
+  const listEncounters = new ListEncountersUseCase(service, assetsService);
   const createEncounterUseCase = new CreateEncounterUseCase(history, service.writer, service);
   const updateEncounterUseCase = new UpdateEncounterUseCase(history, service.writer, service);
 
+  container.dependencies.set<EncountersModuleDependencies>(ENCOUNTERS_MODULE_DEPENDENCIES, { useCases: { listEncounters } });
+
   app.register(async (encountersApp) => {
     registerEncountersRoutes(encountersApp, {
-      listEncountersController: new ListEncountersController(new ListEncountersUseCase(service, assetsService)),
+      listEncountersController: new ListEncountersController(listEncounters),
       createEncounterController: new CreateEncounterController(createEncounterUseCase),
       getEncounterController: new GetEncounterController(new GetEncounterUseCase(service, assetsService)),
       updateEncounterController: new UpdateEncounterController(updateEncounterUseCase),

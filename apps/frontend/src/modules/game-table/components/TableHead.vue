@@ -22,7 +22,7 @@ import { sessionsQuery } from "@/modules/sessions/queries";
 import { useGameTableActions, useSessionClock } from "../actions";
 import { pauseGameTable, takeSceneBack } from "../api";
 import { clockText } from "../model";
-import { gameTableQuery } from "../queries";
+import { openedGameTableQuery } from "../queries";
 import PresentDialog from "./PresentDialog.vue";
 import WithdrawStartDialog from "./WithdrawStartDialog.vue";
 
@@ -31,7 +31,7 @@ type FullItem = Extract<SessionListItem, { view: "FULL" }>;
 const { t } = useAppI18n();
 const { campaign, campaignId } = useCurrentCampaign();
 const actions = useGameTableActions(() => campaignId.value ?? "");
-const table = useCampaignQuery(campaignId, gameTableQuery);
+const table = useCampaignQuery(campaignId, openedGameTableQuery);
 const sessions = useCampaignQuery(campaignId, (id) => sessionsQuery(id));
 
 const running = computed(() => table.data.value?.session ?? null);

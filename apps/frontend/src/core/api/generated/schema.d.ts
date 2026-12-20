@@ -3501,6 +3501,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/assets/{assetId}/frame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Name, id, licence, language, origin and cover (with links) of one piece of content, in one answer for the window around it. */
+        get: operations["getContentFrame"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/assets/{assetId}/appearances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The factions (of a person), quests, encounters and scenes the content appears in, as far as the viewer reads them. */
+        get: operations["getContentAppearances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/features": {
         parameters: {
             query?: never;
@@ -6081,6 +6115,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/game-table/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The table with the running session, the current scene, its storyline and the campaign's flags, for whoever opens it: one answer instead of five. Later changes are read from `getGameTable`. */
+        get: operations["getGameTableOpening"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/game-table/start": {
         parameters: {
             query?: never;
@@ -6651,6 +6702,44 @@ export interface components {
             /** @enum {string} */
             expected: "TRUE" | "FALSE" | "UNKNOWN";
         };
+        StorylineConditionInput: {
+            /** @enum {string} */
+            type: "ALL" | "ANY";
+            conditions: components["schemas"]["StorylineConditionInput"][];
+        } | {
+            /** @enum {string} */
+            type: "NOT";
+            condition: components["schemas"]["StorylineConditionInput"];
+        } | {
+            /** @enum {string} */
+            type: "OUTCOME";
+            /** Format: uuid */
+            sectionId: string;
+            outcomeKeys: string[];
+        } | {
+            /** @enum {string} */
+            type: "SECTION_PLAYED";
+            /** Format: uuid */
+            sectionId: string;
+        } | {
+            /** @enum {string} */
+            type: "FLAG";
+            /** Format: uuid */
+            flagId: string;
+        } | {
+            /** @enum {string} */
+            type: "QUEST_STATE";
+            /** Format: uuid */
+            questAssetId: string;
+            states: ("PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED")[];
+        } | {
+            /** @enum {string} */
+            type: "REPUTATION_TIER";
+            /** Format: uuid */
+            subjectAssetId: string;
+            /** @enum {string} */
+            minTier: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "RESPECTED" | "ALLIED";
+        };
         FeatPrerequisiteNodeInput: {
             /** @enum {string} */
             type: "ALL" | "ANY";
@@ -6745,44 +6834,6 @@ export interface components {
             key: string;
             description: string;
         };
-        StorylineConditionInput: {
-            /** @enum {string} */
-            type: "ALL" | "ANY";
-            conditions: components["schemas"]["StorylineConditionInput"][];
-        } | {
-            /** @enum {string} */
-            type: "NOT";
-            condition: components["schemas"]["StorylineConditionInput"];
-        } | {
-            /** @enum {string} */
-            type: "OUTCOME";
-            /** Format: uuid */
-            sectionId: string;
-            outcomeKeys: string[];
-        } | {
-            /** @enum {string} */
-            type: "SECTION_PLAYED";
-            /** Format: uuid */
-            sectionId: string;
-        } | {
-            /** @enum {string} */
-            type: "FLAG";
-            /** Format: uuid */
-            flagId: string;
-        } | {
-            /** @enum {string} */
-            type: "QUEST_STATE";
-            /** Format: uuid */
-            questAssetId: string;
-            states: ("PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED")[];
-        } | {
-            /** @enum {string} */
-            type: "REPUTATION_TIER";
-            /** Format: uuid */
-            subjectAssetId: string;
-            /** @enum {string} */
-            minTier: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "RESPECTED" | "ALLIED";
-        };
         JsonValue: (string | number | boolean | components["schemas"]["JsonValue"][] | {
             [key: string]: components["schemas"]["JsonValue"];
         }) | null;
@@ -6849,6 +6900,44 @@ export interface components {
             factKey: string;
             /** @enum {string} */
             expected: "TRUE" | "FALSE" | "UNKNOWN";
+        };
+        StorylineCondition: {
+            /** @enum {string} */
+            type: "ALL" | "ANY";
+            conditions: components["schemas"]["StorylineCondition"][];
+        } | {
+            /** @enum {string} */
+            type: "NOT";
+            condition: components["schemas"]["StorylineCondition"];
+        } | {
+            /** @enum {string} */
+            type: "OUTCOME";
+            /** Format: uuid */
+            sectionId: string;
+            outcomeKeys: string[];
+        } | {
+            /** @enum {string} */
+            type: "SECTION_PLAYED";
+            /** Format: uuid */
+            sectionId: string;
+        } | {
+            /** @enum {string} */
+            type: "FLAG";
+            /** Format: uuid */
+            flagId: string;
+        } | {
+            /** @enum {string} */
+            type: "QUEST_STATE";
+            /** Format: uuid */
+            questAssetId: string;
+            states: ("PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED")[];
+        } | {
+            /** @enum {string} */
+            type: "REPUTATION_TIER";
+            /** Format: uuid */
+            subjectAssetId: string;
+            /** @enum {string} */
+            minTier: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "RESPECTED" | "ALLIED";
         };
         FeatPrerequisiteNode: {
             /** @enum {string} */
@@ -6943,44 +7032,6 @@ export interface components {
             type: "CUSTOM";
             key: string;
             description: string;
-        };
-        StorylineCondition: {
-            /** @enum {string} */
-            type: "ALL" | "ANY";
-            conditions: components["schemas"]["StorylineCondition"][];
-        } | {
-            /** @enum {string} */
-            type: "NOT";
-            condition: components["schemas"]["StorylineCondition"];
-        } | {
-            /** @enum {string} */
-            type: "OUTCOME";
-            /** Format: uuid */
-            sectionId: string;
-            outcomeKeys: string[];
-        } | {
-            /** @enum {string} */
-            type: "SECTION_PLAYED";
-            /** Format: uuid */
-            sectionId: string;
-        } | {
-            /** @enum {string} */
-            type: "FLAG";
-            /** Format: uuid */
-            flagId: string;
-        } | {
-            /** @enum {string} */
-            type: "QUEST_STATE";
-            /** Format: uuid */
-            questAssetId: string;
-            states: ("PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED")[];
-        } | {
-            /** @enum {string} */
-            type: "REPUTATION_TIER";
-            /** Format: uuid */
-            subjectAssetId: string;
-            /** @enum {string} */
-            minTier: "HOSTILE" | "SUSPICIOUS" | "NEUTRAL" | "RESPECTED" | "ALLIED";
         };
     };
     responses: never;
@@ -18880,6 +18931,8 @@ export interface operations {
                      * @enum {string}
                      */
                     role?: "COVER" | "MAP" | "BATTLEMAP";
+                    /** @default [] */
+                    variants?: ("thumbnail" | "display")[];
                 };
             };
         };
@@ -18902,6 +18955,17 @@ export interface operations {
                                 y: number;
                                 width: number;
                             } | null;
+                            links: {
+                                /** Format: uuid */
+                                mediaId: string;
+                                url: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                expiresInSeconds: number;
+                                mimeType: string;
+                                /** @enum {string} */
+                                variant: "thumbnail" | "display";
+                            }[];
                         }[];
                     };
                 };
@@ -47467,6 +47531,669 @@ export interface operations {
                             editRoute: string | null;
                         }[];
                         unavailableProviders: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getContentFrame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        assetId: string;
+                        /** @enum {string} */
+                        assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
+                        /** Format: uuid */
+                        contentId: string | null;
+                        name: string;
+                        /** @enum {string} */
+                        status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                        facet: string | null;
+                        license: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            /** @enum {string} */
+                            assetType: "NOTE" | "FEATURE" | "CLASS" | "SUBCLASS" | "SPECIES" | "SPECIES_VARIANT" | "FEAT" | "SPELL" | "SPELL_LIST" | "ITEM" | "BACKGROUND" | "MONSTER_DEFINITION" | "PLAYER_CHARACTER" | "NPC" | "FACTION" | "MONSTER" | "LOCATION" | "EVENT" | "INTERACTION" | "ENCOUNTER" | "QUEST" | "STORYLINE" | "STORYLINE_SECTION" | "SESSION" | "PLAYLIST" | "SOUND";
+                            license: {
+                                /** @enum {string} */
+                                code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
+                                attribution: string | null;
+                            } | null;
+                            /** @enum {string|null} */
+                            language: "de" | "en" | null;
+                            translations: ("de" | "en")[];
+                            editable: boolean;
+                        };
+                        origin: {
+                            /** Format: uuid */
+                            assetId: string;
+                            source: {
+                                /** @enum {string} */
+                                kind: "OFFICIAL" | "PACKAGE";
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                library: boolean;
+                                official: boolean;
+                            };
+                            versionLabel: string | null;
+                            changed: boolean | null;
+                        } | null;
+                        cover: {
+                            /** Format: uuid */
+                            assetId: string;
+                            /** Format: uuid */
+                            mediaId: string;
+                            altText: string | null;
+                            crop: {
+                                x: number;
+                                y: number;
+                                width: number;
+                            } | null;
+                            links: {
+                                /** Format: uuid */
+                                mediaId: string;
+                                url: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                expiresInSeconds: number;
+                                mimeType: string;
+                                /** @enum {string} */
+                                variant: "thumbnail" | "display";
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getContentAppearances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        factions: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            type: "GUARD" | "ORDER" | "GUILD" | "UNDERGROUND" | "REALM" | "LEAGUE";
+                            /** @enum {string} */
+                            state: "ACTIVE" | "WEAKENED" | "DISSOLVED";
+                            seat: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            approxMembers: number | null;
+                            epithet: string | null;
+                            leaders: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
+                            memberCount: number;
+                            relationships: {
+                                /** Format: uuid */
+                                linkId: string;
+                                /** @enum {string} */
+                                direction: "OUT" | "IN";
+                                /** @enum {string} */
+                                kind: "ALLIED" | "TRADE_PARTNER" | "NEUTRAL" | "RIVAL" | "HOSTILE";
+                                faction: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                };
+                            }[];
+                            membership: {
+                                /** Format: uuid */
+                                linkId: string;
+                                /** @enum {string} */
+                                role: "MEMBER" | "LEADER";
+                            } | null;
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            type: "GUARD" | "ORDER" | "GUILD" | "UNDERGROUND" | "REALM" | "LEAGUE";
+                            seat: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            } | null;
+                            epithet: string | null;
+                            leaders: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                            }[];
+                            memberCount: number;
+                            relationships: {
+                                /** Format: uuid */
+                                linkId: string;
+                                /** @enum {string} */
+                                direction: "OUT" | "IN";
+                                /** @enum {string} */
+                                kind: "ALLIED" | "TRADE_PARTNER" | "NEUTRAL" | "RIVAL" | "HOSTILE";
+                                faction: {
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                };
+                            }[];
+                            membership: {
+                                /** Format: uuid */
+                                linkId: string;
+                                /** @enum {string} */
+                                role: "MEMBER" | "LEADER";
+                            } | null;
+                        })[];
+                        quests: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            type: "MAIN" | "SIDE" | "WORLD";
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                            /** Format: uuid */
+                            giverAssetId: string | null;
+                            /** Format: uuid */
+                            handInAssetId: string | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            prerequisites: ({
+                                key: string;
+                                /** @enum {string} */
+                                kind: "LEVEL";
+                                level: number;
+                            } | {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "QUEST";
+                                /** Format: uuid */
+                                questAssetId: string;
+                                /** @enum {string} */
+                                state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                            } | {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "ITEM";
+                                /** Format: uuid */
+                                itemAssetId: string;
+                            } | {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "REPUTATION";
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                minPoints: number;
+                            } | {
+                                key: string;
+                                /** @enum {string} */
+                                kind: "OTHER";
+                                text: string;
+                            })[];
+                            rewards: {
+                                /** @default null */
+                                experience: number | null;
+                                /** @default [] */
+                                coins: {
+                                    /** @enum {string} */
+                                    currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                    amount: number;
+                                }[];
+                                /** @default [] */
+                                items: {
+                                    /** Format: uuid */
+                                    itemAssetId: string;
+                                    quantity: number;
+                                }[];
+                                /** @default null */
+                                other: string | null;
+                                /** @default [] */
+                                reputation: {
+                                    /** Format: uuid */
+                                    subjectAssetId: string;
+                                    success: number | null;
+                                    failure: number | null;
+                                }[];
+                            };
+                            repeatable: boolean;
+                            maxRuns: number | null;
+                            run: number;
+                            progress: {
+                                done: number;
+                                total: number;
+                            };
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            type: "MAIN" | "SIDE" | "WORLD";
+                            /** @enum {string} */
+                            state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                            /** Format: uuid */
+                            giverAssetId: string | null;
+                            /** Format: uuid */
+                            handInAssetId: string | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            rewards: {
+                                /** @default null */
+                                experience: number | null;
+                                /** @default [] */
+                                coins: {
+                                    /** @enum {string} */
+                                    currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                    amount: number;
+                                }[];
+                                /** @default [] */
+                                items: {
+                                    /** Format: uuid */
+                                    itemAssetId: string;
+                                    quantity: number;
+                                }[];
+                                /** @default null */
+                                other: string | null;
+                            };
+                            repeatable: boolean;
+                            maxRuns: number | null;
+                            run: number;
+                            progress: {
+                                done: number;
+                                total: number;
+                            };
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        })[];
+                        encounters: ({
+                            /** @enum {string} */
+                            view: "FULL";
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                            /** @enum {string} */
+                            state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                            /** @enum {string|null} */
+                            outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            /** @enum {string|null} */
+                            difficultyOverride: "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            monsters: {
+                                /** Format: uuid */
+                                monsterAssetId: string;
+                                count: number;
+                            }[];
+                            npcs: {
+                                /** Format: uuid */
+                                npcAssetId: string;
+                                /** @enum {string} */
+                                side: "ALLY" | "ENEMY" | "NEUTRAL";
+                            }[];
+                            rewards: {
+                                /** @default true */
+                                experienceFromMonsters: boolean;
+                                /** @default null */
+                                experience: number | null;
+                                /** @default [] */
+                                coins: {
+                                    /** @enum {string} */
+                                    currency: "CP" | "SP" | "EP" | "GP" | "PP";
+                                    amount: string;
+                                }[];
+                                /** @default [] */
+                                items: {
+                                    /** Format: uuid */
+                                    itemAssetId: string;
+                                    /** @default 1 */
+                                    quantity: string;
+                                }[];
+                                /** @default null */
+                                other: string | null;
+                                /** @default [] */
+                                reputation: {
+                                    /** Format: uuid */
+                                    subjectAssetId: string;
+                                    victory: number | null;
+                                    defeat: number | null;
+                                }[];
+                            };
+                            difficulty: {
+                                /** @enum {string} */
+                                method: "DMG_2014" | "DMG_2024";
+                                party: {
+                                    size: number;
+                                    level: number;
+                                    /** @enum {string} */
+                                    source: "ENCOUNTER" | "CAMPAIGN";
+                                };
+                                monsterCount: number;
+                                experience: number;
+                                adjustedExperience: number;
+                                multiplier: number | null;
+                                thresholds: {
+                                    EASY: number;
+                                    MEDIUM: number;
+                                    HARD: number;
+                                    DEADLY: number | null;
+                                };
+                                /** @enum {string|null} */
+                                rating: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                                /** @enum {string|null} */
+                                difficulty: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD" | "DEADLY" | null;
+                            };
+                            rewardExperience: number | null;
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        } | {
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            type: "COMBAT" | "PUZZLE" | "SOCIAL" | "EXPLORATION" | "EVENT" | "MIXED";
+                            /** @enum {string} */
+                            state: "PLANNED" | "ACTIVE" | "COMPLETED" | "DISCARDED";
+                            /** @enum {string|null} */
+                            outcome: "VICTORY" | "DEFEAT" | "ESCAPE" | "OTHER" | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            npcAssetIds: string[];
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        })[];
+                        scenes: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            assetVersion: number;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            kind: "START" | "SCENE" | "END" | "SIDE";
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                            actKey: string | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            outcomes: {
+                                key: string;
+                                label: string;
+                            }[];
+                            stepCount: number;
+                            variantCount: number;
+                            hasEntryCondition: boolean;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            ambienceAssetIds: string[];
+                            /** Format: uuid */
+                            storylineId: string;
+                            storylineName: string;
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[];
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        }[];
                     };
                 };
             };
@@ -104284,6 +105011,651 @@ export interface operations {
                             visitedBy: string[];
                             /** Format: date-time */
                             lastVisitedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getGameTableOpening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        table: {
+                            session: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                version: number;
+                                name: string;
+                                number: number;
+                                /** Format: date-time */
+                                startedAt: string;
+                                /** Format: date-time */
+                                pausedAt: string | null;
+                                pausedMs: number;
+                                presentUserIds: string[];
+                            } | null;
+                            scene: {
+                                /** Format: uuid */
+                                visitId: string;
+                                /** Format: uuid */
+                                storylineId: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                sectionAssetId: string;
+                                activeVariantKey: string | null;
+                                variants: {
+                                    key: string;
+                                    check: {
+                                        /** @enum {string} */
+                                        result: "MET" | "UNMET" | "UNKNOWN";
+                                        facts: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            result: "MET" | "UNMET" | "UNKNOWN";
+                                            actual: string | null;
+                                        }[];
+                                    };
+                                }[];
+                                ways: {
+                                    key: string;
+                                    check: {
+                                        /** @enum {string} */
+                                        result: "MET" | "UNMET" | "UNKNOWN";
+                                        facts: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            result: "MET" | "UNMET" | "UNKNOWN";
+                                            actual: string | null;
+                                        }[];
+                                    };
+                                }[];
+                                sideScenes: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    visits: number;
+                                    check: {
+                                        /** @enum {string} */
+                                        result: "MET" | "UNMET" | "UNKNOWN";
+                                        facts: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            result: "MET" | "UNMET" | "UNKNOWN";
+                                            actual: string | null;
+                                        }[];
+                                    };
+                                }[];
+                            } | null;
+                            visits: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                sessionId: string | null;
+                                /** Format: uuid */
+                                storylineId: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                sectionAssetId: string;
+                                outcomeKey: string | null;
+                                doneStepKeys: string[];
+                                appliedEffectKeys: string[];
+                                offPlan: boolean;
+                                /** Format: date-time */
+                                enteredAt: string;
+                                /** Format: date-time */
+                                leftAt: string | null;
+                                sectionName: string | null;
+                            }[];
+                            characters: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** Format: uuid */
+                                playerId: string | null;
+                                present: boolean;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                            }[];
+                            places: {
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                visitedBy: string[];
+                                /** Format: date-time */
+                                lastVisitedAt: string;
+                            }[];
+                        };
+                        session: ({
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                            /** Format: uuid */
+                            createdBy: string;
+                            /** Format: uuid */
+                            updatedBy: string | null;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            number: number;
+                            /** @enum {string} */
+                            state: "DRAFT" | "INVITED" | "RUNNING" | "CANCELLED" | "PLAYED";
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @enum {string} */
+                            mode: "ONLINE" | "IN_PERSON";
+                            place: string | null;
+                            participantIds: string[];
+                            /** Format: date-time */
+                            replyBy: string | null;
+                            /** Format: date-time */
+                            invitedAt: string | null;
+                            /** Format: date-time */
+                            startedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            /** Format: date-time */
+                            playedAt: string | null;
+                            answers: {
+                                /** Format: uuid */
+                                userId: string;
+                                /** @enum {string} */
+                                response: "YES" | "MAYBE" | "NO";
+                                /** Format: date-time */
+                                respondedAt: string;
+                            }[];
+                            /** @enum {string|null} */
+                            ownResponse: "YES" | "MAYBE" | "NO" | null;
+                            /** Format: uuid */
+                            campaignId: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            announcement: string;
+                            agenda: string;
+                            /** Format: uuid */
+                            startSectionAssetId: string | null;
+                            invitationMessage: string | null;
+                            playedMinutes: number | null;
+                            attendeeIds: string[];
+                            recap: string;
+                            protocol: string;
+                            protocolShared: boolean;
+                            /** @enum {string} */
+                            view: "FULL";
+                            assetVersion: number;
+                            announcementHtml: string;
+                            agendaHtml: string;
+                            preparedAssetIds: string[];
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                            played: {
+                                minutes: number | null;
+                                attendeeIds: string[];
+                                recapHtml: string;
+                                protocolHtml: string;
+                            } | null;
+                        } | {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            summary: string | null;
+                            number: number;
+                            /** @enum {string} */
+                            state: "DRAFT" | "INVITED" | "RUNNING" | "CANCELLED" | "PLAYED";
+                            /** Format: date-time */
+                            startsAt: string;
+                            /** Format: date-time */
+                            endsAt: string | null;
+                            /** @enum {string} */
+                            mode: "ONLINE" | "IN_PERSON";
+                            place: string | null;
+                            participantIds: string[];
+                            /** Format: date-time */
+                            replyBy: string | null;
+                            /** Format: date-time */
+                            invitedAt: string | null;
+                            /** Format: date-time */
+                            startedAt: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                            /** Format: date-time */
+                            playedAt: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            answers: {
+                                /** Format: uuid */
+                                userId: string;
+                                /** @enum {string} */
+                                response: "YES" | "MAYBE" | "NO";
+                                /** Format: date-time */
+                                respondedAt: string;
+                            }[];
+                            /** @enum {string|null} */
+                            ownResponse: "YES" | "MAYBE" | "NO" | null;
+                            invitationMessage: string | null;
+                            /** @enum {string} */
+                            view: "PLAYER";
+                            announcementHtml: string;
+                            played: {
+                                minutes: number | null;
+                                attendeeIds: string[];
+                                recapHtml: string;
+                                protocolHtml: string;
+                            } | null;
+                        }) | null;
+                        section: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                            /** Format: uuid */
+                            createdBy: string;
+                            /** Format: uuid */
+                            updatedBy: string | null;
+                            /** Format: uuid */
+                            assetId: string;
+                            /** Format: uuid */
+                            campaignId: string;
+                            /** Format: uuid */
+                            storylineId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            kind: "START" | "SCENE" | "END" | "SIDE";
+                            /** @enum {string|null} */
+                            endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                            description: string;
+                            readAloud: string;
+                            gmNotes: string | null;
+                            epilogue: string | null;
+                            repeatable: boolean;
+                            /** Format: uuid */
+                            nextStorylineAssetId: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            assetVersion: number;
+                            actKey: string | null;
+                            storyline: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                name: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                /** @enum {string} */
+                                structure: "LINEAR" | "BRANCHING";
+                            };
+                            descriptionHtml: string;
+                            readAloudHtml: string;
+                            epilogueHtml: string | null;
+                            outcomes: {
+                                key: string;
+                                label: string;
+                            }[];
+                            steps: {
+                                key: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                durationMinutes: number | null;
+                                description: string;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                /** Format: uuid */
+                                npcAssetId: string | null;
+                                /** Format: uuid */
+                                encounterAssetId: string | null;
+                            }[];
+                            effects: ({
+                                key: string;
+                                outcomeKey: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                type: "FLAG";
+                                /** Format: uuid */
+                                flagId: string;
+                                set: boolean;
+                            } | {
+                                key: string;
+                                outcomeKey: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                type: "QUEST_STATE";
+                                /** Format: uuid */
+                                questAssetId: string;
+                                /** @enum {string} */
+                                state: "PLANNED" | "OFFERED" | "ACCEPTED" | "COMPLETED" | "FAILED";
+                            } | {
+                                key: string;
+                                outcomeKey: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                type: "REPUTATION";
+                                /** Format: uuid */
+                                subjectAssetId: string;
+                                delta: number;
+                            } | {
+                                key: string;
+                                outcomeKey: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                type: "ITEM";
+                                /** Format: uuid */
+                                itemAssetId: string;
+                                quantity: number;
+                            })[];
+                            variants: {
+                                key: string;
+                                label: string;
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                readAloud: string | null;
+                                description: string | null;
+                                gmNotes: string | null;
+                                steps: {
+                                    key: string;
+                                    title: string;
+                                    /** @enum {string} */
+                                    type: "EXPLORATION" | "CONVERSATION" | "COMBAT" | "PUZZLE" | "CUTSCENE";
+                                    durationMinutes: number | null;
+                                    description: string;
+                                    /** Format: uuid */
+                                    locationAssetId: string | null;
+                                    /** Format: uuid */
+                                    npcAssetId: string | null;
+                                    /** Format: uuid */
+                                    encounterAssetId: string | null;
+                                }[] | null;
+                                readAloudHtml: string | null;
+                                descriptionHtml: string | null;
+                            }[];
+                            entryCondition: components["schemas"]["StorylineCondition"] | null;
+                            ambienceAssetIds: string[];
+                            connections: {
+                                outgoing: {
+                                    key: string;
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "START" | "SCENE" | "END" | "SIDE";
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                    outcomeKeys: string[];
+                                    note: string | null;
+                                    condition: components["schemas"]["StorylineCondition"] | null;
+                                    routeKey: string | null;
+                                }[];
+                                incoming: {
+                                    key: string;
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    /** Format: uuid */
+                                    assetId: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    kind: "START" | "SCENE" | "END" | "SIDE";
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                    outcomeKeys: string[];
+                                    note: string | null;
+                                    condition: components["schemas"]["StorylineCondition"] | null;
+                                    routeKey: string | null;
+                                }[];
+                            };
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                        } | null;
+                        storyline: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                            /** Format: uuid */
+                            createdBy: string;
+                            /** Format: uuid */
+                            updatedBy: string | null;
+                            /** Format: uuid */
+                            assetId: string;
+                            /** Format: uuid */
+                            campaignId: string;
+                            name: string;
+                            summary: string | null;
+                            /** @enum {string} */
+                            status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                            /** @enum {string} */
+                            structure: "LINEAR" | "BRANCHING";
+                            /** @enum {string} */
+                            state: "PLANNED" | "RUNNING" | "COMPLETED" | "ABANDONED";
+                            description: string;
+                            gmNotes: string | null;
+                            /** Format: uuid */
+                            playlistAssetId: string | null;
+                            assetVersion: number;
+                            descriptionHtml: string;
+                            acts: {
+                                key: string;
+                                title: string;
+                                summary: string | null;
+                            }[];
+                            routes: {
+                                key: string;
+                                name: string;
+                                /** @enum {string} */
+                                color: "BURGUNDY" | "BLUE" | "GREEN" | "GOLD" | "VIOLET" | "SAND" | "ROSE" | "TEAL";
+                                description: string | null;
+                            }[];
+                            connections: {
+                                key: string;
+                                /** Format: uuid */
+                                fromSectionId: string;
+                                /** Format: uuid */
+                                toSectionId: string;
+                                outcomeKeys: string[];
+                                note: string | null;
+                                /** @default null */
+                                condition: components["schemas"]["StorylineCondition"] | null;
+                                /** @default null */
+                                routeKey: string | null;
+                            }[];
+                            sections: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                /** Format: date-time */
+                                updatedAt: string;
+                                /** Format: uuid */
+                                assetId: string;
+                                assetVersion: number;
+                                name: string;
+                                summary: string | null;
+                                /** @enum {string} */
+                                status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+                                /** @enum {string} */
+                                kind: "START" | "SCENE" | "END" | "SIDE";
+                                /** @enum {string|null} */
+                                endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                                actKey: string | null;
+                                /** Format: uuid */
+                                locationAssetId: string | null;
+                                outcomes: {
+                                    key: string;
+                                    label: string;
+                                }[];
+                                stepCount: number;
+                                variantCount: number;
+                                hasEntryCondition: boolean;
+                                repeatable: boolean;
+                                /** Format: uuid */
+                                nextStorylineAssetId: string | null;
+                                /** Format: uuid */
+                                playlistAssetId: string | null;
+                                ambienceAssetIds: string[];
+                            }[];
+                            references: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                            }[];
+                            positions: {
+                                BOARD: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    x: number;
+                                    y: number;
+                                }[];
+                                FOCUS: {
+                                    /** Format: uuid */
+                                    sectionId: string;
+                                    x: number;
+                                    y: number;
+                                }[];
+                            };
+                            followsFrom: {
+                                /** Format: uuid */
+                                storylineId: string;
+                                /** Format: uuid */
+                                storylineAssetId: string;
+                                storylineName: string;
+                                /** Format: uuid */
+                                sectionId: string;
+                                /** Format: uuid */
+                                sectionAssetId: string;
+                                sectionName: string;
+                                /** @enum {string|null} */
+                                endKind: "GOOD" | "BITTER" | "BAD" | "OPEN" | null;
+                            }[];
+                        } | null;
+                        flags: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            isSet: boolean;
+                            /** Format: date-time */
+                            setAt: string | null;
+                            version: number;
+                            /** Format: date-time */
+                            updatedAt: string;
                         }[];
                     };
                 };

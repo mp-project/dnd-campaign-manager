@@ -37,9 +37,12 @@ export type MediaFile = ApiData<"completeMediaUpload">;
 export type PictureRole = "COVER" | "MAP" | "BATTLEMAP";
 
 /** The cover pictures (or maps, battle maps) of many assets; assets without one the viewer may see are left out. */
-export function listAssetCovers(campaignId: string, assetIds: string[], role: PictureRole = "COVER") {
+export function listAssetCovers(campaignId: string, assetIds: string[], role: PictureRole, variant: MediaVariant) {
   return unwrap(
-    api.POST("/api/v1/campaigns/{campaignId}/assets/covers", { params: { path: { campaignId } }, body: { assetIds, role } }),
+    api.POST("/api/v1/campaigns/{campaignId}/assets/covers", {
+      params: { path: { campaignId } },
+      body: { assetIds, role, variants: [variant] },
+    }),
   );
 }
 

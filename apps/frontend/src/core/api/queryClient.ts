@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/vue-query";
+import { toValue } from "vue";
 
 import { isApiError } from "@/core/api/errors";
 import { reportError } from "@/core/log/reportError";
@@ -20,8 +21,48 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < 2;
 }
 
+/** Data no save or message names: it shows something of everything else in the campaign. */
+const FOLLOWING = new Set<unknown>(["history", "frame"]);
+/** Changes with every step at the game table and says nothing about content. */
+const NOT_FOLLOWED = new Set<unknown>(["game-table"]);
+
+/** One save brings several messages shortly after another; they cost one reload. */
+const FOLLOW_AFTER_MS = 500;
+
+/**
+ * An open history (the editors' "Verlauf") and what surrounds open content (`modules/content-frame`)
+ * follow the campaign's other data: whenever anything of a campaign is invalidated (a save, a
+ * picture, a link, a realtime message), loaded or not, they are stale at once and, where
+ * open, reload once for all changes of the next moment.
+ */
+export class FollowingQueryClient extends QueryClient {
+  private readonly followed = new Set<string>();
+
+  override invalidateQueries: QueryClient["invalidateQueries"] = (filters = {}, options = {}) => {
+    const [scope, campaignId, area] = (toValue(toValue(filters).queryKey) ?? []) as readonly unknown[];
+    if (scope === "campaign" && typeof campaignId === "string" && area !== undefined && !FOLLOWING.has(area) && !NOT_FOLLOWED.has(area)) {
+      this.followSoon(campaignId);
+    }
+    return super.invalidateQueries(filters, options);
+  };
+
+  private followSoon(campaignId: string): void {
+    if (this.followed.has(campaignId)) return;
+    this.followed.add(campaignId);
+    this.reloadFollowing(campaignId, "none");
+    setTimeout(() => {
+      this.followed.delete(campaignId);
+      this.reloadFollowing(campaignId, "active");
+    }, FOLLOW_AFTER_MS);
+  }
+
+  private reloadFollowing(campaignId: string, refetchType: "none" | "active"): void {
+    for (const area of FOLLOWING) void super.invalidateQueries({ queryKey: campaignKey(campaignId, area), refetchType });
+  }
+}
+
 export function createAppQueryClient(): QueryClient {
-  const queryClient = new QueryClient({
+  return new FollowingQueryClient({
     // Pages show their own reaction to a failed request; the caches only report what was
     // unexpected (5xx, unknown errors), once per failure after the retries.
     queryCache: new QueryCache({
@@ -35,28 +76,6 @@ export function createAppQueryClient(): QueryClient {
       // Writes are never repeated on their own: the history would record them twice.
       mutations: { retry: false },
     },
-  });
-  followHistory(queryClient);
-  return queryClient;
-}
-
-/**
- * An open history (the editors' "Verlauf") follows the campaign's other data: whenever anything of
- * a campaign is invalidated (a save, a picture, a link, a realtime message), its history reloads
- * too, once per tick. Only open histories refetch; closed ones are just marked stale.
- */
-export function followHistory(queryClient: QueryClient): () => void {
-  const pending = new Set<string>();
-
-  return queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== "updated" || event.action.type !== "invalidate") return;
-    const [scope, campaignId, area] = event.query.queryKey as readonly unknown[];
-    if (scope !== "campaign" || typeof campaignId !== "string" || area === "history" || pending.has(campaignId)) return;
-    pending.add(campaignId);
-    queueMicrotask(() => {
-      pending.delete(campaignId);
-      void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "history") });
-    });
   });
 }
 

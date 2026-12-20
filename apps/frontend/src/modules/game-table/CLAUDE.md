@@ -24,6 +24,7 @@ The game table ("Spieltisch"): the running session for game master and editors. 
 
 ## Data
 
+- The table's own page opens with `openedGameTableQuery`: the first time it also brings session, scene, storyline and flags (`GET …/opening`) and puts them into their own queries' caches.
 - One query `gameTableQuery` (policy `live`); every change answers the whole table, `useGameTableActions` writes it into the cache and turns 409 reasons into toasts (`errors.ts`).
 - The table carries only decisions (ids, checks); names and contents of the scene come from the storylines' queries (`sceneData.ts`).
 - Realtime areas reloading it: `index.ts`.

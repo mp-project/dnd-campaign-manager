@@ -5,6 +5,7 @@ export {
 } from "#src/modules/assets/Setup";
 export { ASSET_TYPES, assets } from "#src/modules/assets/domain/entities/AssetsTable";
 export { shownTitle, titleContains, translatedContent, translatedParts } from "#src/modules/assets/domain/repository/translatedContent";
+export { ResponseAssetLicenseSchema } from "#src/modules/assets/domain/dto/AssetLicenseDto";
 export type { AssetRow } from "#src/modules/assets/domain/repository/AssetsRepository";
 export {
   AssetBaseSchema,

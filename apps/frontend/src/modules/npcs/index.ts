@@ -6,8 +6,6 @@ import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
 
-import { listNpcs } from "./api";
-
 /** Loads the campaign's persons again after a realtime message about them or what they name. */
 const reloadPersons: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "npcs") }) : undefined;
@@ -94,8 +92,6 @@ export const npcsModule = defineFrontendModule({
       icon: "nav-personen",
       routes: { campaign: "campaign-npcs-asset", player: "player-npcs-asset" },
       view: defineContentView({
-        resource: "npcs",
-        find: async (campaignId, assetId) => (await listNpcs(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/NpcContent.vue")),
         idProp: "npcId",
       }),

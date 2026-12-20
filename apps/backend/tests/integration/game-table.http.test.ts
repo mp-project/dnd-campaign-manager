@@ -6,6 +6,7 @@ import type { DomainEvent } from "#core/events/DomainEvent";
 import type { PushMessage } from "#core/push/index";
 import { appContainerOf } from "#src/app";
 import type { ResponseGameTableDto } from "#src/modules/game-table/domain/dto/ResponseGameTableDto";
+import type { ResponseGameTableOpeningDto } from "#src/modules/game-table/domain/dto/ResponseGameTableOpeningDto";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -184,6 +185,27 @@ describe("game table", () => {
     expect(pushed[0]?.deepLink).toContain("/spiel/sessions/");
     expect(await ok(await request(GM, "GET", `${base}/chronicle`))).toMatchObject({
       data: [{ code: "scene.entered", subjectAssetId: gate.assetId, sessionId: planned.id, visibility: "GM_ONLY" }],
+    });
+  });
+
+  it("opens with everything its first page shows, as the single routes answer it", async () => {
+    const openingUrl = `${tableUrl}/opening`;
+    const opening = async () => ok<ResponseGameTableOpeningDto>(await request(GM, "GET", openingUrl));
+
+    expect((await request(PLAYER, "GET", openingUrl)).statusCode).toBe(404);
+    expect((await request(actor(ID.stranger), "GET", openingUrl)).statusCode).toBe(404);
+    expect(await opening()).toEqual({ table: await table(), session: null, section: null, storyline: null, flags: [] });
+
+    const { gate, storyline } = await story();
+    const planned = await planSession({ startSectionAssetId: gate.assetId });
+    await start(planned);
+
+    expect(await opening()).toEqual({
+      table: await table(),
+      session: await ok(await request(GM, "GET", `${base}/sessions/${planned.id}`)),
+      section: await ok(await request(GM, "GET", `${base}/storylines/${storyline.id}/sections/${gate.id}`)),
+      storyline: await ok(await request(GM, "GET", `${base}/storylines/${storyline.id}`)),
+      flags: (await ok<{ data: unknown[] }>(await request(GM, "GET", `${base}/flags`))).data,
     });
   });
 

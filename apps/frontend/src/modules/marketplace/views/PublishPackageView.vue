@@ -26,13 +26,26 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 
-import { type PackageKind, type PackageLanguage, submitPackage } from "../api";
+import { type OwnPackage, type PackageKind, type PackageLanguage, submitPackage } from "../api";
+import PublishedBeforeNote from "../components/PublishedBeforeNote.vue";
 import PublishContentsStep from "../components/PublishContentsStep.vue";
 import PublishDetailsStep from "../components/PublishDetailsStep.vue";
 import PublishReviewStep from "../components/PublishReviewStep.vue";
 import { usePublishErrorText } from "../errors";
 import { PACKAGE_LANGUAGES } from "../model";
-import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary, PUBLISH_STEPS, type PublishErrors, type PublishStep, textsOfCampaign } from "../publishing";
+import {
+  blankForm,
+  bodyOf,
+  checkStep,
+  formAsNewVersion,
+  formForNewVersion,
+  formFromLibrary,
+  publishedBefore,
+  PUBLISH_STEPS,
+  type PublishErrors,
+  type PublishStep,
+  textsOfCampaign,
+} from "../publishing";
 import { ownPackagesQuery } from "../queries";
 
 // i18n-dynamic: marketplace.publish.problems.*, marketplace.publish.steps.*
@@ -45,7 +58,9 @@ const errorText = usePublishErrorText();
 
 const library = route.name === "library-save";
 const home = "library";
-const packageId = computed(() => (typeof route.query.paket === "string" ? route.query.paket : null));
+/** The package a new one became a version of, as `PublishedBeforeNote` suggested. */
+const versionOf = ref<string | null>(null);
+const packageId = computed(() => versionOf.value ?? (typeof route.query.paket === "string" ? route.query.paket : null));
 const fromLibrary = computed(() => (!library && typeof route.query.aus === "string" ? route.query.aus : null));
 const newVersion = computed(() => packageId.value !== null);
 const closeTo = computed(() => (typeof route.query.zurueck === "string" ? safeRedirectPath(route.query.zurueck) : { name: home }));
@@ -108,6 +123,14 @@ watch(
   },
   { immediate: true },
 );
+
+const before = computed(() => (newVersion.value ? [] : publishedBefore(own.data.value?.data ?? [], form.value, library)));
+
+function continueAsVersion(entry: OwnPackage): void {
+  form.value = formAsNewVersion(entry, form.value, filledIn);
+  versionOf.value = entry.id;
+  clearErrors();
+}
 
 function clearErrors(): void {
   for (const key of Object.keys(errors)) delete errors[key as keyof PublishErrors];
@@ -236,6 +259,12 @@ const title = computed(() =>
         >
           {{ failure }}
         </InfoNote>
+        <PublishedBeforeNote
+          v-if="step !== 'review'"
+          :matches="before"
+          :library="library"
+          @version="continueAsVersion"
+        />
         <PublishContentsStep
           v-if="step === 'contents'"
           v-model:form="form"

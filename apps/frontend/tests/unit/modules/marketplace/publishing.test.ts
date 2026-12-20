@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { OwnPackage } from "@/modules/marketplace/api";
-import { blankForm, bodyOf, checkStep, formForNewVersion, formFromLibrary, textsOfCampaign } from "@/modules/marketplace/publishing";
+import { blankForm, bodyOf, checkStep, formAsNewVersion, formForNewVersion, formFromLibrary, publishedBefore, textsOfCampaign } from "@/modules/marketplace/publishing";
 
 function ownPackage(labels: string[], cover = true): OwnPackage {
   return {
@@ -85,5 +85,32 @@ describe("publishing form", () => {
     const { summary } = textsOfCampaign({ ...campaign, descriptionHtml: `<p>${"Nebel ".repeat(60)}</p>` });
     expect(summary.length).toBeLessThanOrEqual(200);
     expect(summary).toMatch(/Nebel…$/);
+  });
+
+  it("finds own packages holding the chosen content or the campaign, on the same shelf only", () => {
+    const harbour = { ...ownPackage(["1.0"]), visibility: "PUBLIC" } as OwnPackage;
+    const saved = { ...harbour, id: "p2", visibility: "PRIVATE" } as OwnPackage;
+    const whole = { ...harbour, id: "p3", kind: "CAMPAIGN", versions: [{ ...harbour.versions[0]!, assetIds: [], status: "IN_REVIEW" }] } as OwnPackage;
+    const own = [harbour, saved, whole];
+    const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a1", "a2"] };
+    const ids = (...args: Parameters<typeof publishedBefore>) => publishedBefore(...args).map((match) => match.entry.id);
+
+    expect(publishedBefore(own, form, false)).toEqual([{ entry: harbour, shared: 1, pending: false }]);
+    expect(ids(own, form, true)).toEqual(["p2"]);
+    expect(ids(own, { ...form, assetIds: ["a2"] }, false)).toEqual([]);
+    expect(ids(own, { ...form, campaignId: "c2" }, false)).toEqual([]);
+    expect(publishedBefore(own, { ...form, kind: "CAMPAIGN", assetIds: [] }, false)).toMatchObject([{ entry: { id: "p3" }, pending: true }]);
+  });
+
+  it("goes on as a new version with the chosen content added and the author's own texts kept", () => {
+    const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a2", "a1"], title: "Salzmark", summary: "Mein Satz" };
+
+    expect(formAsNewVersion(ownPackage(["1.0"]), form, { title: "Salzmark", summary: "" })).toMatchObject({
+      assetIds: ["a1", "a2"],
+      title: "Hafen",
+      summary: "Mein Satz",
+      description: "Text",
+      label: "1.1",
+    });
   });
 });

@@ -141,6 +141,39 @@ export function formForNewVersion(entry: OwnPackage): PublishForm {
   };
 }
 
+/** An own package holding what is being published: how much of the chosen content, and whether its next version has to wait. */
+export type PublishedBefore = { entry: OwnPackage; shared: number; pending: boolean };
+
+/** Own packages of the same shelf (marketplace or library) whose newest version holds the campaign or chosen content, most in common first. */
+export function publishedBefore(packages: readonly OwnPackage[], form: PublishForm, library: boolean): PublishedBefore[] {
+  if (!form.campaignId) return [];
+  const chosen = new Set(form.assetIds);
+
+  return packages
+    .filter((entry) => entry.kind === form.kind && (entry.visibility === "PRIVATE") === library)
+    .filter((entry) => (entry.versions[0]?.sourceCampaignId ?? entry.sourceCampaignId) === form.campaignId)
+    .map((entry) => ({
+      entry,
+      shared: (entry.versions[0]?.assetIds ?? []).filter((assetId) => chosen.has(assetId)).length,
+      pending: entry.versions.some((version) => version.status === "BUILDING" || version.status === "IN_REVIEW"),
+    }))
+    .filter((match) => form.kind === "CAMPAIGN" || match.shared > 0)
+    .sort((first, second) => second.shared - first.shared);
+}
+
+/** A package begun as a new one goes on as a new version of `entry`: its content with the chosen added, its texts unless the author wrote some (`filledIn`: what the campaign had filled in). */
+export function formAsNewVersion(entry: OwnPackage, form: PublishForm, filledIn: Pick<PublishForm, "title" | "summary">): PublishForm {
+  const version = formForNewVersion(entry);
+
+  return {
+    ...version,
+    assetIds: [...new Set([...version.assetIds, ...form.assetIds])],
+    title: form.title.trim() && form.title !== filledIn.title ? form.title : version.title,
+    summary: form.summary.trim() && form.summary !== filledIn.summary ? form.summary : version.summary,
+    description: form.description.trim() ? form.description : version.description,
+  };
+}
+
 /** The next free label: the last number of the newest one raised (`1.0` → `1.1`), else `<label>-2`. */
 function nextLabel(labels: readonly string[]): string {
   const taken = new Set(labels.map((label) => label.toLowerCase()));

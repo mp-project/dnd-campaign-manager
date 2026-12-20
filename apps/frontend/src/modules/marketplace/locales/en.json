@@ -115,6 +115,16 @@
     "licenseRequired": "Choose the licence you publish the package under."
   },
   "publish": {
+    "before": {
+      "title": "Already published",
+      "titleLibrary": "Already saved in your library",
+      "hint": "With a new version it stays one package, and campaigns using it are offered the update.",
+      "campaign": "“{name}” holds this campaign.",
+      "content": "“{name}” holds none of the chosen content. | “{name}” holds one piece of the chosen content. | “{name}” holds {count} pieces of the chosen content.",
+      "version": "New version",
+      "versionLabel": "New version of “{name}”",
+      "pending": "A version is still being reviewed; a new one is possible afterwards."
+    },
     "open": "Publish package",
     "drawerTitle": "Publish package",
     "versionTitle": "New version: {name}",

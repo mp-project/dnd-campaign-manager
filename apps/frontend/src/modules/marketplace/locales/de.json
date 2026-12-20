@@ -115,6 +115,16 @@
     "licenseRequired": "Wähle, unter welcher Lizenz du das Paket veröffentlichst."
   },
   "publish": {
+    "before": {
+      "title": "Schon veröffentlicht",
+      "titleLibrary": "Schon in deiner Bibliothek gespeichert",
+      "hint": "Mit einer neuen Version bleibt es ein Paket, und Kampagnen, die es nutzen, bekommen die Aktualisierung angeboten.",
+      "campaign": "„{name}“ enthält diese Kampagne.",
+      "content": "„{name}“ enthält keinen der gewählten Inhalte. | „{name}“ enthält einen der gewählten Inhalte. | „{name}“ enthält {count} der gewählten Inhalte.",
+      "version": "Neue Version",
+      "versionLabel": "Neue Version von „{name}“",
+      "pending": "Eine Version wird noch geprüft; danach ist eine neue möglich."
+    },
     "open": "Paket veröffentlichen",
     "drawerTitle": "Paket veröffentlichen",
     "versionTitle": "Neue Version: {name}",

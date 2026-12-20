@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The head of a package's page: a tile per kind of content it holds with three fanned pictures
- * (content without a picture shows its kind's sign on a card, so no tile is empty). A tile with
+ * (content without a picture shows its kind's sign on a card, so no tile is empty), two rows per page of a slider. A tile with
  * pictures opens over the others as a slider of them; a tile without only becomes the chosen one
  * (a second click lets it go). `v-model` is the chosen kind (null: every kind), whose content the
  * dialog lists below.
@@ -9,6 +9,7 @@
 import { computed } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
+import PagedSlider from "@/components/page/PagedSlider.vue";
 import { useAppI18n } from "@/core/i18n";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 
@@ -44,57 +45,58 @@ function fanOf(part: PackagePart): { key: string; url: string | null }[] {
     class="categories"
     :class="openPart && 'is-open'"
   >
-    <ul
-      class="categories-grid"
+    <PagedSlider
+      v-slot="{ item: part }"
+      class="categories-pages"
+      :items="parts"
+      :item-key="(part) => part.file"
+      :label="t('marketplace.dialog.part')"
+      :rows="2"
+      :columns="3"
+      :min-width="150"
       :aria-hidden="!!openPart"
     >
-      <li
-        v-for="part in parts"
-        :key="part.file"
-        class="flex"
+      <button
+        type="button"
+        class="tile"
+        :class="open === part.file && 'is-chosen'"
+        :tabindex="openPart ? -1 : 0"
+        :aria-pressed="picturesOf(part.file).length ? undefined : open === part.file"
+        :aria-label="t('marketplace.categories.open', { name: partLabel(part.file, part.count) })"
+        data-track="marketplace.categories.open"
+        :data-track-detail="part.file"
+        @click="choose(part.file)"
       >
-        <button
-          type="button"
-          class="tile"
-          :class="open === part.file && 'is-chosen'"
-          :tabindex="openPart ? -1 : 0"
-          :aria-pressed="picturesOf(part.file).length ? undefined : open === part.file"
-          :aria-label="t('marketplace.categories.open', { name: partLabel(part.file, part.count) })"
-          data-track="marketplace.categories.open"
-          :data-track-detail="part.file"
-          @click="choose(part.file)"
+        <span
+          class="fan"
+          aria-hidden="true"
         >
           <span
-            class="fan"
-            aria-hidden="true"
+            v-for="(card, index) in fanOf(part)"
+            :key="card.key"
+            class="fan-card"
+            :style="{ '--i': index - (fanOf(part).length - 1) / 2 }"
           >
-            <span
-              v-for="(card, index) in fanOf(part)"
-              :key="card.key"
-              class="fan-card"
-              :style="{ '--i': index - (fanOf(part).length - 1) / 2 }"
+            <img
+              v-if="card.url"
+              :src="card.url"
+              alt=""
+              loading="lazy"
             >
-              <img
-                v-if="card.url"
-                :src="card.url"
-                alt=""
-                loading="lazy"
-              >
-              <Icon
-                v-else
-                :name="contentFileIcon(part.file)"
-                :size="24"
-              />
-            </span>
+            <Icon
+              v-else
+              :name="contentFileIcon(part.file)"
+              :size="24"
+            />
           </span>
-          <span class="tile-title"><Icon
-            :name="contentFileIcon(part.file)"
-            :size="16"
-            class="shrink-0 text-brand"
-          /><span class="line-clamp-2">{{ partLabel(part.file, part.count) }}</span></span>
-        </button>
-      </li>
-    </ul>
+        </span>
+        <span class="tile-title"><Icon
+          :name="contentFileIcon(part.file)"
+          :size="16"
+          class="shrink-0 text-brand"
+        /><span class="line-clamp-2">{{ partLabel(part.file, part.count) }}</span></span>
+      </button>
+    </PagedSlider>
 
     <MotionPresence effect="popover">
       <section
@@ -136,14 +138,7 @@ function fanOf(part: PackagePart): { key: string; url: string | null }[] {
 <style scoped>
 .categories { position: relative; }
 .categories.is-open { min-height: 20rem; }
-.categories.is-open .categories-grid { visibility: hidden; }
-
-.categories-grid {
-  display: grid;
-  grid-auto-rows: 1fr;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
-}
+.categories.is-open .categories-pages { visibility: hidden; }
 
 .tile {
   display: flex;
@@ -243,10 +238,6 @@ function fanOf(part: PackagePart): { key: string; url: string | null }[] {
 }
 
 .tile-close:hover { background: var(--color-navy-800); }
-
-@media (min-width: 560px) {
-  .categories-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 
 :root[data-reduced-motion] .tile,
 :root[data-reduced-motion] .fan-card { transition: none; }

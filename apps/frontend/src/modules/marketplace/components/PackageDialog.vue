@@ -17,6 +17,7 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
 import RadioCard from "@/components/base/RadioCard.vue";
+import SelectInput from "@/components/base/SelectInput.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import TextArea from "@/components/base/TextArea.vue";
@@ -25,6 +26,7 @@ import ModalDialog from "@/components/content/ModalDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import PagedSlider from "@/components/page/PagedSlider.vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { globalKey } from "@/core/api/queryClient";
 import { campaignSegment, myCampaignsQuery } from "@/core/campaign/campaign";
@@ -169,7 +171,26 @@ function submitReport(): void {
 
 const partLabel = usePartLabel();
 const openPart = ref<string | null>(props.initialPart ?? null);
-watch(() => props.packageId, () => (openPart.value = null));
+/** The kind whose content is listed: the one of the tile opened last or of the select, else the first. */
+const listedFile = ref<string | null>(openPart.value);
+watch(openPart, (file) => {
+  if (file) listedFile.value = file;
+});
+watch(() => props.packageId, () => {
+  openPart.value = null;
+  listedFile.value = null;
+});
+const listed = computed(() => {
+  const contents = entry.value?.version.contents ?? [];
+  return contents.find((part) => part.file === listedFile.value) ?? contents[0];
+});
+const partOptions = computed(() => (entry.value?.version.contents ?? []).map((part) => ({ value: part.file, label: partLabel(part.file, part.count) })));
+/** Its pieces with their preview; versions without previews only name them. */
+const listedPieces = computed<{ name: string; entry: PackageEntry | null }[]>(() =>
+  listed.value?.entries.length
+    ? listed.value.entries.map((piece) => ({ name: piece.name, entry: piece }))
+    : (listed.value?.names ?? []).map((name) => ({ name, entry: null })),
+);
 
 /** The picture of a named piece of content, matched by kind and name. */
 function pictureOf(file: string, name: string): string | null {
@@ -357,93 +378,79 @@ const title = computed(() => {
         />
 
         <section v-if="entry.version.contents.length">
-          <h3 class="section-title mb-2">
-            {{ t("marketplace.dialog.contents") }}
-          </h3>
-          <div class="grid gap-4">
-            <section
-              v-for="part in entry.version.contents"
-              :key="part.file"
-              :class="openPart && openPart !== part.file && 'hidden'"
-            >
-              <h4 class="mb-2 flex items-center gap-1.5 font-semibold">
-                <Icon
-                  :name="contentFileIcon(part.file)"
-                  :size="16"
-                  class="text-brand"
-                />{{ partLabel(part.file, part.count) }}
-              </h4>
-              <ul
-                v-if="part.entries.length"
-                class="grid gap-2 sm:grid-cols-2"
-              >
-                <li
-                  v-for="item in part.entries"
-                  :key="item.name"
-                >
-                  <button
-                    type="button"
-                    class="entry"
-                    data-track="marketplace.preview"
-                    @click="openPreview(part.file, item)"
-                  >
-                    <img
-                      v-if="pictureOf(part.file, item.name)"
-                      :src="pictureOf(part.file, item.name) ?? ''"
-                      alt=""
-                      class="size-12 shrink-0 rounded-[6px] border border-line object-cover"
-                      loading="lazy"
-                    >
-                    <span
-                      v-else
-                      class="flex size-12 shrink-0 items-center justify-center rounded-[6px] bg-navy-900 text-gold-light"
-                      aria-hidden="true"
-                    ><Icon
-                      :name="contentFileIcon(part.file)"
-                      :size="22"
-                    /></span>
-                    <span class="min-w-0 leading-tight">
-                      <span class="block truncate font-semibold">{{ item.name }}</span>
-                      <span class="block truncate text-[0.8125rem] text-ink-2">{{ facts.line(part.file, item.facts) || item.summary }}</span>
-                    </span>
-                  </button>
-                </li>
-              </ul>
-              <ul
-                v-else
-                class="grid gap-2 sm:grid-cols-2"
-              >
-                <li
-                  v-for="name in part.names"
-                  :key="name"
-                  class="flex min-w-0 items-center gap-2.5"
-                >
-                  <img
-                    v-if="pictureOf(part.file, name)"
-                    :src="pictureOf(part.file, name) ?? ''"
-                    alt=""
-                    class="size-10 shrink-0 rounded-[6px] border border-line object-cover"
-                    loading="lazy"
-                  >
-                  <span
-                    v-else
-                    class="flex size-10 shrink-0 items-center justify-center rounded-[6px] bg-navy-900 text-gold-light"
-                    aria-hidden="true"
-                  ><Icon
-                    :name="contentFileIcon(part.file)"
-                    :size="20"
-                  /></span>
-                  <span class="min-w-0 truncate">{{ name }}</span>
-                </li>
-              </ul>
-              <p
-                v-if="part.count > (part.entries.length || part.names.length)"
-                class="meta mt-1.5"
-              >
-                {{ t("marketplace.dialog.more", { count: part.count - (part.entries.length || part.names.length) }) }}
-              </p>
-            </section>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h3 class="section-title">
+              {{ t("marketplace.dialog.contents") }}
+            </h3>
+            <SelectInput
+              v-if="listed && entry.version.contents.length > 1"
+              :model-value="listed.file"
+              :options="partOptions"
+              :aria-label="t('marketplace.dialog.part')"
+              class="w-full sm:w-72"
+              @update:model-value="listedFile = $event || null"
+            />
           </div>
+          <template v-if="listed">
+            <h4
+              v-if="entry.version.contents.length === 1"
+              class="mb-2 flex items-center gap-1.5 font-semibold"
+            >
+              <Icon
+                :name="contentFileIcon(listed.file)"
+                :size="16"
+                class="text-brand"
+              />{{ partLabel(listed.file, listed.count) }}
+            </h4>
+            <PagedSlider
+              v-slot="{ item }"
+              :key="listed.file"
+              :items="listedPieces"
+              :item-key="(item) => item.name"
+              :label="partLabel(listed.file, listed.count)"
+              :rows="4"
+              :columns="2"
+              :min-width="240"
+            >
+              <component
+                :is="item.entry ? 'button' : 'div'"
+                :type="item.entry ? 'button' : undefined"
+                class="entry"
+                :class="item.entry && 'is-open'"
+                :data-track="item.entry ? 'marketplace.preview' : undefined"
+                @click="item.entry && openPreview(listed.file, item.entry)"
+              >
+                <img
+                  v-if="pictureOf(listed.file, item.name)"
+                  :src="pictureOf(listed.file, item.name) ?? ''"
+                  alt=""
+                  class="size-12 shrink-0 rounded-[6px] border border-line object-cover"
+                  loading="lazy"
+                >
+                <span
+                  v-else
+                  class="flex size-12 shrink-0 items-center justify-center rounded-[6px] bg-navy-900 text-gold-light"
+                  aria-hidden="true"
+                ><Icon
+                  :name="contentFileIcon(listed.file)"
+                  :size="22"
+                /></span>
+                <span class="min-w-0 leading-tight">
+                  <span class="block truncate font-semibold">{{ item.name }}</span>
+                  <span
+                    v-if="item.entry"
+                    class="block truncate text-[0.8125rem] text-ink-2"
+                  >{{ facts.line(listed.file, item.entry.facts) || item.entry.summary }}</span>
+                </span>
+              </component>
+            </PagedSlider>
+            <p
+              v-if="listed.count > listedPieces.length"
+              class="meta mt-1.5"
+            >
+              {{ t("marketplace.dialog.more", { count: listed.count - listedPieces.length }) }}
+            </p>
+          </template>
         </section>
 
         <section v-if="entry.descriptionHtml">
@@ -686,7 +693,9 @@ const title = computed(() => {
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.entry:hover { border-color: var(--color-gold); background: var(--color-parchment-sunk); }
+.entry.is-open { cursor: pointer; }
+
+.entry.is-open:hover { border-color: var(--color-gold); background: var(--color-parchment-sunk); }
 
 .entry:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 </style>

@@ -31,6 +31,11 @@
   "results": {
     "count": "Keine Einträge | Ein Eintrag | {count} Einträge"
   },
+  "slider": {
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {page} von {total}"
+  },
   "pagination": {
     "previous": "Vorherige Seite",
     "next": "Nächste Seite",

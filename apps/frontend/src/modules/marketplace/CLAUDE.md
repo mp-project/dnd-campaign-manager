@@ -5,7 +5,7 @@ Packages others adopt (look of the clickdummy's marketplace), publishing, and th
 ## Marketplace
 
 - Account page `/marktplatz` (nav "Meine Inhalte", nginx app area).
-- While nothing is searched or filtered the official packages stand on a navy shelf (`OfficialShelf`): the most adopted large with a tile per kind of content it holds, each opening its page at that kind (`?bereich=<file>`), the others as cards. Below, „Kampagnen & Community“ holds the rest.
+- While nothing is searched or filtered the official packages stand on a navy shelf (`OfficialShelf`): the most adopted large with a tile per kind of content it holds, each opening its page at that kind (`?bereich=<file>`), the others as cards, both as `PagedSlider` (five rows of tiles, one of cards), so the shelf keeps its height. Below, „Kampagnen & Community“ holds the rest.
 - Approved packages as cards (`PackageCard`): cover or, without one, the crest of its kind (`PackageCover`: gold ring on navy, so no empty area), title, kind with number of contents, official/author/„Von dir“, version, edition, „Genutzt in …“ (the viewer's campaigns holding it) else adoptions, „Ansehen“.
 - Search; `ListToolbar` filters kind, language, edition (`editionYear` several; packages without edition match every year); sort popular/updated/name; "Weitere laden" (infinite query below `globalKey("marketplace")`, reloaded by realtime `marketplace`).
 - Covers through `PackageCover` (the kind's sign without one; a broken link reloads the marketplace's queries once).
@@ -17,7 +17,7 @@ Packages others adopt (look of the clickdummy's marketplace), publishing, and th
   - on top a tile per kind of content with three fanned pictures (`PackageCategories`, kinds without pictures show their sign); a tile opens over the others as a slider of its pictures (`PackageGallery`: arrows, diamonds or a counter, captions; one kind: the slider directly, without pictures the crest);
   - badges (adopted before, own), „Bereits genutzt in …“, author, version with date, size;
   - for a campaign package „Auf einen Blick“ (`PackageOverview`);
-  - contents per kind with a thumbnail and a short line of its main values per piece (`usePackageFacts` in `facts.ts` words the preview's `facts` with the content modules' own formatters; `usePartLabel` in `parts.ts`, `contentFileIcon` in `model.ts`; versions without previews list names);
+  - the contents of one kind at a time (the tile opened last or the select beside the heading, else the first; eight per page of a `PagedSlider`) with a thumbnail and a short line of its main values per piece (`usePackageFacts` in `facts.ts` words the preview's `facts` with the content modules' own formatters; `usePartLabel` in `parts.ts`, `contentFileIcon` in `model.ts`; versions without previews list names);
   - a piece opens its preview (`PackageEntryDialog`: picture, values, description, a note when it holds a secret);
   - description, versions with changelog.
   - the licences of what it holds (`LicenseNote`), last.

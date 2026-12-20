@@ -45,6 +45,7 @@
     "view": "Ansehen"
   },
   "dialog": {
+    "part": "Bereich der Inhalte",
     "gone": "Dieses Paket ist nicht mehr im Marktplatz.",
     "goneKept": "Was du hier siehst, ist der Stand von vorher.",
     "title": "Paket",

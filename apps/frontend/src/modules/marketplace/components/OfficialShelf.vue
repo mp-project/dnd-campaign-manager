@@ -2,7 +2,8 @@
 /**
  * The shelf of official packages above the marketplace (shown while nothing is searched or
  * filtered): the most adopted one large with a tile per kind of content it holds (each opening
- * its page at that kind), the others as cards below.
+ * its page at that kind), the others as cards below, both as sliders: the shelf stays about as
+ * high however much the packages hold.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useQuery } from "@tanstack/vue-query";
@@ -11,6 +12,7 @@ import { computed } from "vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
+import PagedSlider from "@/components/page/PagedSlider.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
@@ -136,33 +138,37 @@ const pageOf = (entry: MarketplacePackage, part?: string) => ({
         <p class="shelf-eyebrow">
           {{ t("marketplace.shelf.areas") }}
         </p>
-        <ul class="grid gap-2.5 sm:grid-cols-2">
-          <li
-            v-for="part in parts"
-            :key="part.file"
+        <PagedSlider
+          v-slot="{ item: part }"
+          :items="parts"
+          :item-key="(part) => part.file"
+          :label="t('marketplace.shelf.areas')"
+          :rows="5"
+          :columns="2"
+          :min-width="230"
+          dark
+        >
+          <RouterLink
+            class="shelf-tile"
+            :to="pageOf(featured, part.file)"
+            data-track="marketplace.shelf.area"
+            :data-track-detail="part.file"
           >
-            <RouterLink
-              class="shelf-tile"
-              :to="pageOf(featured, part.file)"
-              data-track="marketplace.shelf.area"
-              :data-track-detail="part.file"
-            >
-              <span
-                class="shelf-tile-icon"
-                aria-hidden="true"
-              ><Icon
-                :name="contentFileIcon(part.file)"
-                :size="20"
-              /></span>
-              <span class="min-w-0 flex-1 truncate font-heading font-bold text-heading">{{ partLabel(part.file, part.count) }}</span>
-              <Icon
-                name="ui-chevron-right"
-                :size="16"
-                class="text-ink-2"
-              />
-            </RouterLink>
-          </li>
-        </ul>
+            <span
+              class="shelf-tile-icon"
+              aria-hidden="true"
+            ><Icon
+              :name="contentFileIcon(part.file)"
+              :size="20"
+            /></span>
+            <span class="min-w-0 flex-1 truncate font-heading font-bold text-heading">{{ partLabel(part.file, part.count) }}</span>
+            <Icon
+              name="ui-chevron-right"
+              :size="16"
+              class="text-ink-2"
+            />
+          </RouterLink>
+        </PagedSlider>
       </div>
     </div>
 
@@ -170,14 +176,18 @@ const pageOf = (entry: MarketplacePackage, part?: string) => ({
       <p class="shelf-eyebrow mt-5">
         {{ t("marketplace.shelf.more") }}
       </p>
-      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <li
-          v-for="entry in others"
-          :key="entry.id"
-        >
-          <PackageCard :entry="entry" />
-        </li>
-      </ul>
+      <PagedSlider
+        v-slot="{ item }"
+        :items="others"
+        :item-key="(item) => item.id"
+        :label="t('marketplace.shelf.more')"
+        :rows="1"
+        :columns="4"
+        :min-width="240"
+        dark
+      >
+        <PackageCard :entry="item" />
+      </PagedSlider>
     </template>
   </section>
 </template>

@@ -45,6 +45,7 @@
     "view": "View"
   },
   "dialog": {
+    "part": "Kind of content",
     "gone": "This package is no longer in the marketplace.",
     "goneKept": "What you see here is how it was before.",
     "title": "Package",

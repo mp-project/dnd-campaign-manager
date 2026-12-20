@@ -127,6 +127,26 @@ export function runStoragePortContract(name: string, createStorage: StorageFacto
       await expect(storage.exists(key)).resolves.toBe(false);
     });
 
+    it("lists objects with their size, below a prefix", async () => {
+      const prefix = `contract/${randomUUID()}`;
+      const put = (key: string, size: number) =>
+        storage.put({ key, stream: Readable.from(Buffer.alloc(size, 1)), contentType: "text/plain" });
+
+      await put(`${prefix}/a.txt`, 3);
+      await put(`${prefix}/b.txt`, 5);
+      await put(`contract/${randomUUID()}.txt`, 7);
+
+      const listed = [];
+
+      for await (const batch of storage.listObjects?.(`${prefix}/`) ?? []) listed.push(...batch);
+
+      expect(listed.map(({ key, sizeBytes }) => [key, sizeBytes]).sort()).toEqual([
+        [`${prefix}/a.txt`, 3],
+        [`${prefix}/b.txt`, 5],
+      ]);
+      expect(listed[0]?.lastModified?.getTime()).toBeGreaterThan(0);
+    });
+
     it("moves objects when move is supported", async () => {
       if (!storage.move) {
         return;

@@ -131,6 +131,14 @@ keine Zustimmung des Nutzers. Die Admin-Website verlinkt nur Kampagnen, die das 
 („In der App öffnen“, `VITE_APP_URL`), zeigt je Kampagne den letzten Besuch und die Besuche in der Aktivität
 (beim Admin unter „Als Admin“, beim Konto unter „Durch Admins“).
 
+## Speicherübersicht
+
+Die Seite „Speicher“ der Admin-Website liest nur: Belegung je Konto nach derselben Regel wie `MediaQuotaService`
+(ein Test dort vergleicht sie mit `entitlements.usageOf`), zugesicherten Platz aus `entitlementsOf`. Einmal täglich
+und auf Knopfdruck listet sie den ganzen Bucket (`storagePort.listObjects`) und gleicht ihn mit den Schlüsseln der
+App-Tabellen ab. **Eine neue Tabelle oder Spalte mit Objektschlüsseln und ein neues Schlüssel-Präfix** gehören dort
+in `StorageMeasurement` (`namedKeys`, `PREFIXES`), sonst zählen die Dateien als „ohne Eintrag“ bzw. „Sonstiges“.
+
 ## Live-Aktualisierung
 
 Schreibvorgänge, die die Prüfung betreffen, melden sich auf dem PostgreSQL-Kanal `admin_changes` (`notifyAdminChange`

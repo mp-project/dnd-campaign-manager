@@ -22,7 +22,8 @@ export {
   SUBSCRIPTIONS_MODULE_DEPENDENCIES,
   type SubscriptionsModuleDependencies,
 } from "#src/modules/subscriptions/index";
-export { PLANS, type Plan } from "#core/entitlements/catalog";
+/** What a plan allows, e.g. the storage it promises an account. */
+export { PLANS, entitlementsOf, type Plan } from "#core/entitlements/catalog";
 /** The app's addresses carry ids short (`/k/<short id>-<slug>`). */
 export { toShortId } from "#core/text/shortId";
 export { isOnline, type PresencePort } from "#core/realtime/presence";

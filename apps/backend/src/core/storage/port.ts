@@ -16,6 +16,9 @@ export type StorageObjectMetadata = {
   lastModified: Date | null;
 };
 
+/** An object as a listing names it. */
+export type StorageObjectEntry = { key: string; sizeBytes: number; lastModified: Date | null };
+
 export type StorageDownloadOptions = {
   contentType?: string;
   contentDisposition?: string;
@@ -62,5 +65,7 @@ export type StoragePort = {
   ): Promise<string>;
   move?(fromKey: string, toKey: string): Promise<void>;
   listKeys?(prefix?: string): Promise<string[]>;
+  /** Every object with its size, in batches, so a large storage is never held at once. */
+  listObjects?(prefix?: string): AsyncIterable<StorageObjectEntry[]>;
   stat?(key: string): Promise<StorageObjectMetadata>;
 };

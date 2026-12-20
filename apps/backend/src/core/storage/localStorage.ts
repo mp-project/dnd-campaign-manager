@@ -7,6 +7,7 @@ import type { Readable } from "node:stream";
 
 import { StorageError } from "#core/storage/errors";
 import {
+  type StorageObjectEntry,
   type StorageObjectMetadata,
   type StoragePart,
   type StoragePartInput,
@@ -275,6 +276,14 @@ export class LocalStorage implements StoragePort {
     }
 
     return keys.filter((key) => key.startsWith(prefix));
+  }
+
+  async *listObjects(prefix: string = ""): AsyncGenerator<StorageObjectEntry[]> {
+    for (const key of await this.listKeys(prefix)) {
+      const { contentLength, lastModified } = await this.readMetadata(key);
+
+      yield [{ key, sizeBytes: contentLength ?? 0, lastModified }];
+    }
   }
 
   async stat(key: string): Promise<StorageObjectMetadata> {

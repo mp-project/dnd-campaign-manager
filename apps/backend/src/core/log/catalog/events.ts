@@ -449,6 +449,21 @@ const subscription = {
   }),
 };
 
+/** The seasonal decoration of the whole site, set by an administrator. */
+const seasonalTheme = {
+  changed: defineLogEvent({
+    type: "seasonalTheme.changed",
+    category: "change",
+    subject: "seasonalTheme",
+    schema: z.object({
+      theme: z.string(),
+      mode: z.string(),
+      startsAt: z.string().nullable(),
+      endsAt: z.string().nullable(),
+    }),
+  }),
+};
+
 const ROUTE = { method: z.string(), route: z.string().nullable() };
 
 const security = {
@@ -645,6 +660,7 @@ export const LOG_EVENTS = {
   officialRelease,
   realtime,
   request,
+  seasonalTheme,
   security,
   session,
   storyline,

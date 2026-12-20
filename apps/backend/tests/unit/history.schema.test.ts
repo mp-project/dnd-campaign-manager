@@ -25,6 +25,7 @@ const UNTRACKED_TABLES: Record<string, string> = {
   campaign_support_accesses: "A record of administrators opening campaigns for support; written once, never changed",
   account_sign_ins: "A record of sessions for the admin website's account activity; written once per session, never changed",
   subscriptions: "Set only by the operators' script (later payment webhooks), never through routes; every change is logged as subscription.changed",
+  seasonal_theme_settings: "Set only by the admin website through the kernel, never through routes; every change is logged as seasonalTheme.changed",
   // Decided against: nothing worth restoring, and the row records its own course.
   media_files: "Nobody can edit a file; the status only records the course of the upload",
   media_uploads: "A running upload; nothing to restore",

@@ -25,6 +25,7 @@
     "searchLabel": "Kampagne, Spieler oder Spielleitung suchen",
     "count": "{count} Kampagne | {count} Kampagnen",
     "greeting": "Willkommen zurück, {name}",
+    "greetingWinter": "Frohes Julfest, {name}",
     "summaryNext": "Als Nächstes: „{name}“ in {campaign} am {date}.",
     "summaryInvitations": "Keine Einladung wartet. | Eine Einladung wartet auf deine Antwort. | {count} Einladungen warten auf deine Antwort."
   },

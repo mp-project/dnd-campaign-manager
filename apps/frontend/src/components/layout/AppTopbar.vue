@@ -14,6 +14,7 @@ import Skeleton from "@/components/base/Skeleton.vue";
 import { campaignHomePath, roleMessageKey, useMyCampaigns, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 
 import ConnectionStatus from "./ConnectionStatus.vue";
 import ShellParts from "./ShellParts.vue";
@@ -41,7 +42,8 @@ const campaignItems = computed<DropdownItem[]>(() => [
 </script>
 
 <template>
-  <header class="hidden h-19 shrink-0 items-center gap-3 border-b border-navy-line bg-navy-900 px-5 text-parchment md:flex">
+  <header class="relative hidden h-19 shrink-0 items-center gap-3 border-b border-navy-line bg-navy-900 px-5 text-parchment md:flex">
+    <SeasonalDecor spot="topbar" />
     <template v-if="campaign && inCampaign">
       <DropdownMenu
         :items="campaignItems"

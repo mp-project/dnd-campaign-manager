@@ -46,6 +46,8 @@
     "previewText": "Der Nebel über Grauhafen lichtet sich, als die Gruppe das Nordtor erreicht.",
     "sidebarCollapsed": "Seitenleiste eingeklappt",
     "sidebarCollapsedHint": "Gilt auf größeren Bildschirmen; auf schmalen Tablets ist sie anfangs immer eingeklappt. Der Knopf unten in der Seitenleiste ändert das ebenfalls.",
+    "seasonalDecor": "Saisonale Deko",
+    "seasonalDecorHint": "Zu Festzeiten wie dem Julfest schmücken Schnee, Lichter und eigene Vignetten die App und die öffentlichen Seiten. Ausgeschaltet bleibt alles wie gewohnt.",
     "save": "Darstellung speichern",
     "saved": "Deine Darstellung ist gespeichert."
   },

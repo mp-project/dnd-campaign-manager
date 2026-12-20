@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { chooseVignette, pageOfEntry, poolOf, themeOfSection, VIGNETTES, type VignetteTheme } from "@/components/layout/navVignettes";
+import {
+  chooseVignette,
+  pageOfEntry,
+  poolOf,
+  SEASON_VIGNETTES,
+  themeOfSection,
+  VIGNETTES,
+  type VignetteTheme,
+} from "@/components/layout/navVignettes";
 
 const THEMES: VignetteTheme[] = ["home", "world", "adventure", "compendium", "play", "manage"];
 
@@ -55,5 +63,19 @@ describe("navigation vignettes", () => {
     expect(pageOfEntry("campaign-locations")).toBe("locations");
     expect(pageOfEntry("player-locations")).toBe("locations");
     expect(pageOfEntry("marketplace")).toBe("marketplace");
+  });
+
+  it("shows only the season's own vignettes on every page while its decoration shows", () => {
+    const winter = SEASON_VIGNETTES.winter.map((vignette) => vignette.id);
+
+    expect(winter.length).toBeGreaterThanOrEqual(2);
+    for (const theme of THEMES) {
+      expect(poolOf("locations", theme, "winter").map((vignette) => vignette.id)).toEqual(winter);
+      expect(winter).toContain(chooseVignette("locations", theme, null, Math.random, "winter").vignette.id);
+    }
+    for (const vignette of SEASON_VIGNETTES.winter) {
+      expect(vignette.quotes.length, vignette.id).toBeGreaterThanOrEqual(2);
+      expect(VIGNETTES.map((each) => each.id)).not.toContain(vignette.id);
+    }
   });
 });

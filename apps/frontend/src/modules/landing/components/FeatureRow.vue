@@ -14,6 +14,7 @@ import type { IconName } from "@/components/base/iconNames";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { type RevealFrom, vReveal } from "@/core/motion/reveal";
+import { type SeasonalArt, useSeasonalArt } from "@/core/seasonal/art";
 
 import LandscapeEdge, { type Landscape } from "./LandscapeEdge.vue";
 
@@ -32,12 +33,13 @@ export type FeatureRowData = {
   band?: "navy" | "parchment";
   /** The landscape on the upper edge of a navy band (default: the hills). */
   landscape?: Landscape;
-  /** A watercolour at the outer edge of the given side, behind the text. */
-  scene?: { src: string; side: "left" | "right" };
+  /** A watercolour at the outer edge of the given side, behind the text; `art` names its seasonal version. */
+  scene?: { src: string; art: SeasonalArt; side: "left" | "right" };
 };
 
 const props = defineProps<{ feature: FeatureRowData }>();
 const dark = computed(() => props.feature.band === "navy");
+const art = useSeasonalArt();
 
 const BAND = {
   navy: "navy-shade relative z-10 mt-28 mb-10 overflow-x-clip bg-navy-950 py-20 text-parchment md:mt-44 md:mb-16 md:py-28",
@@ -68,7 +70,7 @@ const LAYOUT = {
     />
     <img
       v-if="feature.scene"
-      :src="feature.scene.src"
+      :src="art(feature.scene.art, feature.scene.src)"
       alt=""
       aria-hidden="true"
       loading="lazy"

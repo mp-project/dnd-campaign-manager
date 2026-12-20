@@ -59,7 +59,7 @@ const ME: Me = {
   systemRole: "USER",
   status: "ACTIVE",
   emailVerificationRequiredCode: null,
-  settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } } },
+  settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, seasonalDecor: true, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } } },
   effectiveGlobalPermissions: [],
 };
 
@@ -185,6 +185,20 @@ describe("appearance", () => {
     expect(server.calls[1]).toEqual({ method: "PATCH", path: "/api/v1/me/settings", body: { fontScale: 115 } });
     expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.fontScale).toBe(115);
     expect(wrapper.find('[role="status"]').text()).toBe("Deine Darstellung ist gespeichert.");
+  });
+
+  it("saves the seasonal decoration switch at once", async () => {
+    server.answers["PATCH /api/v1/me/settings"] = {
+      status: 200,
+      body: { ...ME, settings: { ...ME.settings, seasonalDecor: false } },
+    };
+    const { wrapper, queryClient } = await open(AppearanceTab, "/konto/darstellung");
+
+    await wrapper.findAll('[role="switch"]')[1]!.trigger("click");
+    await flushPromises();
+
+    expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { seasonalDecor: false } }]);
+    expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.seasonalDecor).toBe(false);
   });
 
   it("previews the chosen size relative to the saved one", async () => {

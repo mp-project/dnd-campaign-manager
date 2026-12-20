@@ -16,6 +16,8 @@ import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { useAppI18n } from "@/core/i18n";
 import { localizedPath, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { vReveal } from "@/core/motion/reveal";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
+import { useSeasonalArt } from "@/core/seasonal/art";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { absoluteUrl } from "@/core/seo/site";
 import { statusDefinition } from "@/core/ui/status";
@@ -25,6 +27,7 @@ import { ROADMAP_PHASES, type RoadmapStatus, roadmapPhaseId } from "../roadmap";
 
 const { t } = useAppI18n();
 const route = useRoute();
+const art = useSeasonalArt();
 const homePath = useHomePath();
 const contact = useLocalizedPage("contact");
 
@@ -68,8 +71,9 @@ const chapters: MenuChapter[] = ROADMAP_PHASES.map((phase) => ({
         aria-labelledby="roadmap-title"
       >
         <div class="roadmap-glow pointer-events-none absolute inset-0" />
+        <SeasonalDecor spot="hero" />
         <img
-          :src="signpostArt"
+          :src="art('signpost', signpostArt)"
           alt=""
           aria-hidden="true"
           decoding="async"

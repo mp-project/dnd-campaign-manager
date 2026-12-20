@@ -14,6 +14,7 @@ import { hasConsentManager, openConsentSettings } from "@/core/consent/consent";
 import { useAppI18n } from "@/core/i18n";
 import { vReveal } from "@/core/motion/reveal";
 import { usePublicNavigation } from "@/core/navigation/publicNavigation";
+import { useSeasonalArt } from "@/core/seasonal/art";
 
 import footerArt from "./assets/footer-ruins.webp";
 import PublicNavLink from "./PublicNavLink.vue";
@@ -24,6 +25,7 @@ defineSlots<{ default?(): unknown }>();
 
 const { t } = useAppI18n();
 const route = useRoute();
+const art = useSeasonalArt();
 const { demo, signedIn, primary } = usePublicNavigation();
 const LEGAL = [
   { name: "legal-privacy", label: "common.legal.privacy" },
@@ -36,7 +38,7 @@ const consentManager = hasConsentManager();
   <footer class="site-footer relative z-0 text-parchment">
     <div class="closing relative flex items-center overflow-x-clip">
       <img
-        :src="footerArt"
+        :src="art('footerRuins', footerArt)"
         alt=""
         aria-hidden="true"
         loading="lazy"

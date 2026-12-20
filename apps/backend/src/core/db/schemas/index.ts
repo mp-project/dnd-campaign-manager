@@ -30,6 +30,12 @@ export {
   userSystemRoleEnum,
 } from "../../../modules/users/domain/entities/UsersTable.js";
 
+export {
+  seasonalThemeEnum,
+  seasonalThemeModeEnum,
+  seasonalThemeSettings,
+} from "../../../modules/seasonal-themes/domain/entities/SeasonalThemeTable.js";
+
 export { accountSignIns } from "../../../modules/auth/domain/entities/AccountSignInsTable.js";
 
 export {

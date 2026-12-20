@@ -38,6 +38,8 @@ import { useMe } from "@/core/auth/session";
 import { useCan } from "@/core/permissions/useCan";
 import { logger } from "@/core/log";
 import { useSettledTerm } from "@/core/search/settledTerm";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
+import { useSeason } from "@/core/seasonal/season";
 import MyInvitationsCard from "@/modules/campaign-invitations/components/MyInvitationsCard.vue";
 import RecentContentCard from "@/modules/history/components/RecentContentCard.vue";
 import LibraryShortcutCard from "@/modules/marketplace/components/LibraryShortcutCard.vue";
@@ -58,6 +60,7 @@ import { rulesetsQuery } from "../queries";
 type Filter = "all" | "owned" | "joined";
 
 const { t } = useAppI18n();
+const season = useSeason();
 const { canGlobally } = useCan();
 const campaigns = useMyCampaigns();
 const rulesets = useQuery(rulesetsQuery);
@@ -75,10 +78,11 @@ const canCreate = computed(() => canGlobally("campaigns.create"));
 const canMarketplace = computed(() => canGlobally("marketplace.publish") || canGlobally("marketplace.adopt"));
 const dates = computed(() => new Map((sessions.data.value?.campaigns ?? []).map((entry) => [entry.campaignId, entry])));
 
-/** "Willkommen zurück, Lea" once the profile is there. */
+/** "Willkommen zurück, Lea" once the profile is there; at Yule "Frohes Julfest, Lea". */
 const greeting = computed(() => {
   const name = me.data.value?.displayName;
-  return name ? t("campaigns.dashboard.greeting", { name }) : t("campaigns.dashboard.title");
+  if (!name) return t("campaigns.dashboard.title");
+  return season.value === "winter" ? t("campaigns.dashboard.greetingWinter", { name }) : t("campaigns.dashboard.greeting", { name });
 });
 /** What comes next in one line: the next session, waiting invitations; the general text without either. */
 const summary = computed(() => {
@@ -446,4 +450,10 @@ function reset(): void {
     v-if="canCreate"
     v-model="createOpen"
   />
+  <div
+    v-if="season"
+    class="pointer-events-none fixed inset-0 z-10"
+  >
+    <SeasonalDecor spot="dashboard" />
+  </div>
 </template>

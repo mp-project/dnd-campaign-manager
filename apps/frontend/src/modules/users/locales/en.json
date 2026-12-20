@@ -46,6 +46,8 @@
     "previewText": "The mist over Grauhafen lifts as the party reaches the north gate.",
     "sidebarCollapsed": "Collapsed sidebar",
     "sidebarCollapsedHint": "Applies on larger screens; on narrow tablets it always starts collapsed. The button at the bottom of the sidebar changes it too.",
+    "seasonalDecor": "Seasonal decoration",
+    "seasonalDecorHint": "During festive times such as Yule, snow, lights and vignettes of their own adorn the app and the public pages. Switched off, everything stays as usual.",
     "save": "Save appearance",
     "saved": "Your appearance is saved."
   },

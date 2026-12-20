@@ -16,6 +16,7 @@ import { useHomePath } from "@/core/i18n/localizedRoutes";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useShellStore } from "@/core/ui/shell";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 
 import ConnectionStatus from "./ConnectionStatus.vue";
 import ShellParts from "./ShellParts.vue";
@@ -35,8 +36,9 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
   <MotionPresence effect="bar">
     <header
       v-if="!shell.editorOpen"
-      class="shrink-0 bg-navy-900 text-parchment md:hidden"
+      class="relative shrink-0 bg-navy-900 text-parchment md:hidden"
     >
+      <SeasonalDecor spot="topbar" />
       <div class="flex h-14 items-center gap-2 px-2">
         <button
           type="button"

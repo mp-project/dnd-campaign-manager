@@ -199,6 +199,10 @@ export class UsersRepository {
       updateInput.sidebarCollapsed = params.patch.sidebarCollapsed;
     }
 
+    if (params.patch.seasonalDecor !== undefined) {
+      updateInput.seasonalDecor = params.patch.seasonalDecor;
+    }
+
     if (params.patch.notificationChannels !== undefined) {
       // Kinds not sent keep their stored choice.
       updateInput.notificationChannels = sql`coalesce(${userSettings.notificationChannels}, '{}'::jsonb) || ${JSON.stringify(params.patch.notificationChannels)}::jsonb`;

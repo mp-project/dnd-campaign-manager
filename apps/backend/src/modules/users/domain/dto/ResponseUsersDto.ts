@@ -55,6 +55,7 @@ function toUserSettingsResponse(settings: UserSettingsRow) {
     reducedMotion: settings.reducedMotion,
     fontScale: settings.fontScale,
     sidebarCollapsed: settings.sidebarCollapsed,
+    seasonalDecor: settings.seasonalDecor,
     notificationChannels: notificationChannelsOf(settings.notificationChannels),
   };
 }

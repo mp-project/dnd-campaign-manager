@@ -141,6 +141,7 @@ Kernel and platform:
 - `notifications` (B): letters (in-app messages), push and mail per channel.
 - `subscriptions` (B, F): the one plan source behind entitlements; plan page.
 - `contact` (B): public contact form with proof of work.
+- `seasonal-themes` (B): seasonal decoration of the whole site (admin switch, public `GET /seasonal-theme`), account setting `seasonalDecor`.
 - `feedback` (B, F): reports to the team from the top bar (bug, feedback, help) with screenshot and log; worked on in the admin website.
 - `landing`, `legal`: public pages, frontend only (`apps/frontend/CLAUDE.md`).
 

@@ -827,6 +827,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seasonal-theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSeasonalTheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ruleset": {
         parameters: {
             query?: never;
@@ -7394,6 +7410,7 @@ export interface operations {
                             reducedMotion: boolean;
                             fontScale: number;
                             sidebarCollapsed: boolean;
+                            seasonalDecor: boolean;
                             notificationChannels: {
                                 campaignInvitation: {
                                     email: boolean;
@@ -7482,6 +7499,7 @@ export interface operations {
                             reducedMotion: boolean;
                             fontScale: number;
                             sidebarCollapsed: boolean;
+                            seasonalDecor: boolean;
                             notificationChannels: {
                                 campaignInvitation: {
                                     email: boolean;
@@ -7576,6 +7594,7 @@ export interface operations {
                     reducedMotion?: boolean;
                     fontScale?: number;
                     sidebarCollapsed?: boolean;
+                    seasonalDecor?: boolean;
                     notificationChannels?: {
                         campaignInvitation?: {
                             email: boolean;
@@ -7630,6 +7649,7 @@ export interface operations {
                             reducedMotion: boolean;
                             fontScale: number;
                             sidebarCollapsed: boolean;
+                            seasonalDecor: boolean;
                             notificationChannels: {
                                 campaignInvitation: {
                                     email: boolean;
@@ -7813,6 +7833,45 @@ export interface operations {
             };
             /** @description Default Response */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getSeasonalTheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        theme: "WINTER" | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -69,6 +69,8 @@ export const userSettings = pgTable(
     fontScale: smallint("font_scale").notNull().default(100),
     /** Whether the sidebar starts collapsed, on every device of the account. */
     sidebarCollapsed: boolean("sidebar_collapsed").notNull().default(false),
+    /** Whether the site's seasonal decoration shows for this account while one runs. */
+    seasonalDecor: boolean("seasonal_decor").notNull().default(true),
     /**
      * Channels per kind of notification (`NotificationChannels`); only what the account chose, the
      * rest is on (`notificationChannelsOf`).

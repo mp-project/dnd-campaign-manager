@@ -17,6 +17,7 @@
   },
   "hero": {
     "eyebrow": "Campaign manager for D&D 5E",
+    "eyebrowWinter": "Merry Yule, adventurers – campaign manager for D&D 5E",
     "title": "Your campaign. Your world. In one place.",
     "lead": "Questaria is the tool for game masters and their groups: plan campaigns, weave storylines, manage characters and invite to game sessions – from the first sketch of your world to the final encounter.",
     "register": "Pre-register",
@@ -285,6 +286,7 @@
     "breadcrumb": "FAQ",
     "hero": {
       "eyebrow": "Help with your D&D campaign manager",
+      "eyebrowWinter": "Merry Yule – help with your D&D campaign manager",
       "title": "Frequently asked questions",
       "lead": "How to plan your D&D campaign with Questaria, create and manage characters, invite your group and decide who gets to see what – the most important answers at a glance."
     },

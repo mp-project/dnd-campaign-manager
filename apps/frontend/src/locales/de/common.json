@@ -305,6 +305,30 @@
       "swords": {
         "1": "„Mut ist, trotzdem\nden ersten Schritt zu tun.“",
         "2": "„Gemeinsam\nsteht man stärker.“"
+      },
+      "winterPass": {
+        "1": "„Der Pass ist kalt,\ndoch die Geschichte wärmt.“",
+        "2": "„Im tiefsten Winter\nzeigt sich, wer weitergeht.“"
+      },
+      "winterTavern": {
+        "1": "„Draußen Schnee,\ndrinnen Geschichten.“",
+        "2": "„Am Herdfeuer\nwird jede Heldentat größer.“"
+      },
+      "yuleTree": {
+        "1": "„In der längsten Nacht\nbrennen die hellsten Lichter.“",
+        "2": "„Alte Runen,\nneue Wünsche.“"
+      },
+      "winterHoard": {
+        "1": "„Auch Drachen\nteilen zur Julzeit.“",
+        "2": "„Der schönste Schatz\nist die Runde am Tisch.“"
+      },
+      "solsticeFire": {
+        "1": "„Ab heute\nwird das Licht wieder länger.“",
+        "2": "„Um das Feuer\nschließt sich der Kreis.“"
+      },
+      "snowCamp": {
+        "1": "„Eine Laterne\nreicht für eine Nacht.“",
+        "2": "„Wer zusammen friert,\nzieht zusammen weiter.“"
       }
     }
   },

@@ -11,6 +11,8 @@
  */
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
+
 import BrandMark from "./BrandMark.vue";
 
 withDefaults(defineProps<{ condensed?: boolean }>(), { condensed: undefined });
@@ -38,10 +40,14 @@ onBeforeUnmount(() => window.removeEventListener("scroll", update));
     class="site-header sticky top-0 z-30 border-b border-navy-line"
     :class="{ 'is-condensed': condensed ?? scrolled }"
   >
+    <SeasonalDecor spot="siteHeader" />
     <div
       class="site-header-inner mx-auto flex max-w-400 items-center gap-2 px-4 md:px-10"
     >
-      <BrandMark class="site-header-brand min-w-0" />
+      <BrandMark
+        class="site-header-brand min-w-0"
+        seasonal
+      />
       <div
         v-if="$slots.default"
         class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-6"

@@ -22,6 +22,11 @@ export {
   SUBSCRIPTIONS_MODULE_DEPENDENCIES,
   type SubscriptionsModuleDependencies,
 } from "#src/modules/subscriptions/index";
+/** The seasonal decoration of the whole site (`service.setTheme`, `service.findSetting`). */
+export {
+  SEASONAL_THEMES_MODULE_DEPENDENCIES,
+  type SeasonalThemesModuleDependencies,
+} from "#src/modules/seasonal-themes/index";
 /** What a plan allows, e.g. the storage it promises an account. */
 export { PLANS, entitlementsOf, type Plan } from "#core/entitlements/catalog";
 /** The app's addresses carry ids short (`/k/<short id>-<slug>`). */

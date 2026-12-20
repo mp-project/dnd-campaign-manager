@@ -57,6 +57,15 @@ archiviert, gelöscht) liest sie aus `notifications`. Einen ungelesenen Brief ni
 einmalige Anmeldelinks erzeugt `identityPort.createSignInToken` (Clerk-Anmeldetoken), die Anmeldeseite der App
 nimmt sie als `/login?__clerk_ticket=…` an.
 
+## Saisonale Deko
+
+`seasonal_theme_settings` (Modul `seasonal-themes`, höchstens eine Zeile) schreibt nur die Admin-Website, über
+`SeasonalThemesModuleDependencies.service.setTheme({ theme, mode, startsAt, endsAt }, adminId)` (Modus `OFF`, `ON`
+oder `WINDOW` mit Beginn vor Ende; sonst `ValidationError`) im Log-Kontext des Admins; `findSetting` liest den
+gespeicherten Stand. Die Seite „Saisonale Deko“ nimmt ein Zeitfenster als ganze Tage nach Berliner Zeit
+(beide eingeschlossen) und rechnet sie in `startsAt`/`endsAt` um. Die App verwirft ihren Cache sofort; offene Seiten sehen die Änderung beim Neuladen oder beim nächsten Fokus.
+Eine Outbox-Zeile braucht es nicht.
+
 ## Meldungen aus der App
 
 `feedback_reports` (Modul `feedback`) hält Fehlermeldungen, Feedback und Hilfeanfragen angemeldeter Konten. Diese

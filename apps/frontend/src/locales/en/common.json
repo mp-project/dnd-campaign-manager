@@ -305,6 +305,30 @@
       "swords": {
         "1": "“Courage is taking\nthe first step anyway.”",
         "2": "“Together\nwe stand stronger.”"
+      },
+      "winterPass": {
+        "1": "“The pass is cold,\nbut the tale keeps you warm.”",
+        "2": "“In deepest winter\nyou see who walks on.”"
+      },
+      "winterTavern": {
+        "1": "“Snow outside,\nstories within.”",
+        "2": "“By the hearth fire\nevery deed grows greater.”"
+      },
+      "yuleTree": {
+        "1": "“On the longest night\nthe brightest lights burn.”",
+        "2": "“Old runes,\nnew wishes.”"
+      },
+      "winterHoard": {
+        "1": "“Even dragons\nshare at Yule.”",
+        "2": "“The finest treasure\nis the party at the table.”"
+      },
+      "solsticeFire": {
+        "1": "“From today\nthe light grows longer again.”",
+        "2": "“Around the fire\nthe circle closes.”"
+      },
+      "snowCamp": {
+        "1": "“One lantern\nis enough for a night.”",
+        "2": "“Those who freeze together\nmarch on together.”"
       }
     }
   },

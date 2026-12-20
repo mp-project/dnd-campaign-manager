@@ -17,6 +17,7 @@
   },
   "hero": {
     "eyebrow": "Kampagnenverwaltung für D&D 5E",
+    "eyebrowWinter": "Frohes Julfest, Abenteurer – Kampagnenverwaltung für D&D 5E",
     "title": "Deine Kampagne. Deine Welt. An einem Ort.",
     "lead": "Questaria ist das Werkzeug für Spielleitungen und ihre Gruppen: Kampagnen planen, Storylines verweben, Charaktere verwalten und zu Spielsessions einladen – vom ersten Weltentwurf bis zur letzten Begegnung.",
     "register": "Vorab registrieren",
@@ -285,6 +286,7 @@
     "breadcrumb": "Häufige Fragen",
     "hero": {
       "eyebrow": "Hilfe zur D&D-Kampagnenverwaltung",
+      "eyebrowWinter": "Frohes Julfest – Hilfe zur D&D-Kampagnenverwaltung",
       "title": "Häufige Fragen",
       "lead": "Wie du deine D&D-Kampagne mit Questaria planst, Charaktere erstellst und verwaltest, deine Gruppe einlädst und wer was zu sehen bekommt – die wichtigsten Antworten auf einen Blick."
     },

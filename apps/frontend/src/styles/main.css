@@ -51,6 +51,11 @@
   --color-mist: #5b7a90; /* mountain motif on navy */
   --color-sepia: #b8a78a; /* decorative lines on parchment */
   --color-scrollbar-light: #c8b99f; /* scrollbar thumb on parchment */
+  --color-snow: #f4f8fb; /* seasonal decoration: snow on navy */
+  --color-frost: #8fa9bd; /* seasonal decoration: snow on parchment */
+  --color-holly: #4f7d4a; /* seasonal decoration: holly leaves */
+  --color-holly-berry: #c0303a; /* seasonal decoration: berries and red lights */
+  --color-lantern: #f2c66d; /* seasonal decoration: warm lights */
 
   /* Avatar tones (initial circles) */
   --color-avatar-teal: #2f5a5c;

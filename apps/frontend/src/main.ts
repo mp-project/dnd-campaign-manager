@@ -29,6 +29,7 @@ import { installErrorHandlers } from "./core/log/errorHandlers";
 import { installMotion } from "./core/motion/effects";
 import { installReducedMotion } from "./core/motion/reducedMotion";
 import { startRealtime } from "./core/realtime/connection";
+import { startSeason } from "./core/seasonal/season";
 import { installAppHead } from "./core/seo/appHead";
 import { useShellStore } from "./core/ui/shell";
 import { CAMPAIGN_FEATURES, campaignFeaturesOf } from "./core/campaign/campaignFeatures";
@@ -103,6 +104,7 @@ installLocaleRoutes(router, i18n, { keepLocale: override !== null, after: startL
 void startLocale.finally(() => {
   app.mount("#app");
   installMotion();
+  startSeason(queryClient);
   // After the first paint, in the page's language; Faro and Google Analytics start once statistics
   // are allowed.
   startConsent(i18n.global.locale.value);

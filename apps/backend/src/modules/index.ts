@@ -52,6 +52,7 @@ import { marketplaceModule } from "#src/modules/marketplace/index";
 import { officialModule } from "#src/modules/official/index";
 import { notificationsModule } from "#src/modules/notifications/index";
 import { subscriptionsModule } from "#src/modules/subscriptions/index";
+import { seasonalThemesModule } from "#src/modules/seasonal-themes/index";
 
 export const systemModule: AppModule = {
   name: "system",
@@ -68,6 +69,7 @@ export const defaultAppModules: readonly AppModule[] = [
   historyModule,
   usersModule,
   subscriptionsModule,
+  seasonalThemesModule,
   rulesetModule,
   campaignsModule,
   importExportModule,

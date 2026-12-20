@@ -27,6 +27,7 @@ import { usePageMotion } from "@/core/motion/usePageMotion";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 
 const { t } = useAppI18n();
 const route = useRoute();
@@ -45,7 +46,8 @@ usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchm
   <div class="flex h-dvh overflow-hidden bg-navy-950">
     <AppSidebar :header-height="64" />
     <div class="flex min-w-0 flex-1 flex-col">
-      <header class="shrink-0 border-b border-navy-line bg-navy-900 text-parchment">
+      <header class="relative shrink-0 border-b border-navy-line bg-navy-900 text-parchment">
+        <SeasonalDecor spot="topbar" />
         <div class="flex h-14 items-center gap-3 px-3 md:h-16 md:px-5">
           <IconButton
             size="md"

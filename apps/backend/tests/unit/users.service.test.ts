@@ -79,6 +79,7 @@ describe("users use cases", () => {
           reducedMotion: false,
           fontScale: 100,
           sidebarCollapsed: false,
+          seasonalDecor: true,
         },
       }),
     };

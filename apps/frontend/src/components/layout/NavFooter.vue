@@ -15,7 +15,15 @@ import { gsap, motionDuration, motionEase } from "@/core/motion/gsap";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
 import { useNavigation } from "@/core/navigation/navigation";
 
-import { pageOfEntry, themeOfSection, useNavVignette, type VignetteChoice, VIGNETTES, type VignetteTheme } from "./navVignettes";
+import {
+  pageOfEntry,
+  SEASON_VIGNETTES,
+  themeOfSection,
+  useNavVignette,
+  type VignetteChoice,
+  VIGNETTES,
+  type VignetteTheme,
+} from "./navVignettes";
 
 const props = defineProps<{ page?: string; theme?: VignetteTheme; vignette?: string }>();
 
@@ -31,7 +39,9 @@ const chosen = useNavVignette(() => ({
   page: props.page ?? pageOfEntry(activeId.value),
   theme: props.theme ?? themeOfSection(activeSection.value),
 }));
-const fixed = computed(() => VIGNETTES.find((entry) => entry.id === props.vignette));
+const fixed = computed(() =>
+  [...VIGNETTES, ...Object.values(SEASON_VIGNETTES).flat()].find((entry) => entry.id === props.vignette),
+);
 const wanted = computed<VignetteChoice>(() => (fixed.value ? { vignette: fixed.value, quote: fixed.value.quotes[0]! } : chosen.value));
 
 /** What is on screen; follows `wanted` through the transitions. */

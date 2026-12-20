@@ -25,6 +25,7 @@
     "searchLabel": "Search campaign, player or game master",
     "count": "{count} campaign | {count} campaigns",
     "greeting": "Welcome back, {name}",
+    "greetingWinter": "Merry Yule, {name}",
     "summaryNext": "Up next: “{name}” in {campaign} on {date}.",
     "summaryInvitations": "No invitation is waiting. | One invitation is waiting for your answer. | {count} invitations are waiting for your answer."
   },

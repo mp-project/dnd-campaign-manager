@@ -77,6 +77,7 @@ describe("users HTTP routes", () => {
         reducedMotion: false,
         fontScale: 100,
         sidebarCollapsed: false,
+        seasonalDecor: true,
       },
     });
 
@@ -95,11 +96,11 @@ describe("users HTTP routes", () => {
 
     const changed = await injectAs(
       { actorId: userId, systemRole: "USER" },
-      { method: "PATCH", url: "/api/v1/me/settings", payload: { fontScale: 115, sidebarCollapsed: true } },
+      { method: "PATCH", url: "/api/v1/me/settings", payload: { fontScale: 115, sidebarCollapsed: true, seasonalDecor: false } },
     );
 
     expect(changed.statusCode).toBe(200);
-    expect(changed.json().settings).toMatchObject({ fontScale: 115, sidebarCollapsed: true, locale: "de" });
+    expect(changed.json().settings).toMatchObject({ fontScale: 115, sidebarCollapsed: true, seasonalDecor: false, locale: "de" });
 
     for (const fontScale of [85, 130, 112]) {
       const refused = await injectAs(

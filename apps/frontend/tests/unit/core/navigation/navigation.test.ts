@@ -7,6 +7,7 @@ import {
   campaignBottomTargets,
   campaignEntries,
   groupOf,
+  neighbourLinks,
   playerBottomTargets,
   playerEntries,
 } from "@/core/navigation/navigation";
@@ -78,22 +79,41 @@ describe("navigation from module entries", () => {
     expect(groupOf(items, undefined)).toBeNull();
   });
 
-  it("fills the campaign's bottom bar: overview, content, two marked entries, more", () => {
-    expect(campaignBottomTargets(items, all, t, "seg").map((target) => target.id)).toEqual([
-      "overview",
-      "content",
-      "characters",
-      "sessions",
-      "more",
-    ]);
-    const withoutContent = items.filter((item) => item.area !== "campaign" || ["start", "play"].includes(item.section));
-    expect(campaignBottomTargets(withoutContent, all, t, "seg").map((target) => target.id)).not.toContain("content");
+  it("fills the campaign's bottom bar: overview and the marked entries, with content where some are missing", () => {
+    const bar = (entries: NavItem[], isOn?: (feature: string) => boolean) =>
+      campaignBottomTargets(entries, all, t, "seg", isOn).map((target) => target.id);
+    expect(bar(items)).toEqual(["overview", "characters", "sessions", "notes"]);
+    expect(bar(items.filter((item) => item.id !== "notes"))).toEqual(["overview", "locations", "characters", "sessions"]);
+    expect(bar(items.filter((item) => item.area !== "campaign" || ["start", "compendium"].includes(item.section)))).toEqual(["overview", "spells"]);
+  });
+
+  it("lets an entry stand in for another in the bottom bar while its feature is on", () => {
+    const table = campaign("table", "play", 22, { mobile: { instead: "sessions", during: "running" } });
+    const bar = (on: boolean) => campaignBottomTargets([...items, table], all, t, "seg", () => on).map((target) => target.id);
+    expect(bar(false)).toEqual(["overview", "characters", "sessions", "notes"]);
+    expect(bar(true)).toEqual(["overview", "characters", "table", "notes"]);
+  });
+
+  it("names the pages beside the open one without those the bar has", () => {
+    const bar = campaignBottomTargets(items, all, t, "seg");
+    const beside = (id: string | undefined) => neighbourLinks(items, all, t, "seg", id, bar).map((target) => target.id);
+    expect(beside("persons")).toEqual(["locations"]);
+    expect(beside("sessions")).toEqual([]);
+    expect(beside("overview")).toEqual(["settings"]);
+    expect(beside(undefined)).toEqual([]);
+    const player: NavItem[] = [
+      { id: "home", area: "player", section: "start", order: 1, label, mobileLabel: label, icon: "nav-orte", route: "home" },
+      { id: "group", area: "player", section: "start", order: 2, label, icon: "nav-orte", route: "group" },
+      { id: "chronicle", area: "player", section: "play", order: 1, label, icon: "nav-orte", route: "chronicle" },
+    ];
+    const playerBar = playerBottomTargets(player, all, t, "seg");
+    expect(neighbourLinks(player, all, t, "seg", "home", playerBar).map((target) => target.id)).toEqual(["group", "chronicle"]);
   });
 
   it("groups the player entries by section and fills the bottom bar section by section", () => {
     const player: NavItem[] = [
       { id: "sessions", area: "player", section: "play", order: 5, label, mobileLabel: "common.nav.game", icon: "nav-sessions", route: "sessions" },
-      { id: "notes", area: "player", section: "start", order: 30, label, mobileLabel: "common.nav.content", icon: "nav-notizen", route: "notes" },
+      { id: "notes", area: "player", section: "start", order: 30, label, mobileLabel: "common.nav.account", icon: "nav-notizen", route: "notes" },
       { id: "places", area: "player", section: "start", order: 15, label, mobileLabel: "common.nav.discoveries", icon: "nav-entdeckungen", route: "places" },
       { id: "spells", area: "player", section: "compendium", order: 1, label, icon: "nav-zauber", route: "spells" },
       { id: "overview", area: "player", section: "start", order: 10, label, mobileLabel: "common.nav.world", icon: "nav-uebersicht", route: "overview" },
@@ -107,7 +127,7 @@ describe("navigation from module entries", () => {
     expect(playerBottomTargets(player, all, t, "seg").map((link) => [link.id, link.label])).toEqual([
       ["overview", "t:common.nav.world"],
       ["places", "t:common.nav.discoveries"],
-      ["notes", "t:common.nav.content"],
+      ["notes", "t:common.nav.account"],
       ["sessions", "t:common.nav.game"],
     ]);
     expect(groupOf(player, "sessions")).toBe("game");

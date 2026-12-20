@@ -6,20 +6,21 @@
  * windows lie above everything. At the very right a narrow edge: on top the button that collapses
  * and expands the whole column, below it the minimized windows (with the column collapsed, the
  * docked ones too) as icons; hovering an icon slides it out to the left with the name behind it.
- * Mobile: one free-standing button bottom right bundles them all; a tap fans them out over a
- * quarter circle (four per page, with a switch for more), starting at the bottom left of the button
- * and fanning up to the right; they move up on every change, so no gaps stay. Names stand outside:
- * above the topmost, else left of the button, shortened so they cover no other icon. A window opens
- * as a sheet from the bottom; "Minimieren" puts it back into the button.
+ * Mobile: they stand in the fan of the bottom bar (`PageMenuButton`); a shell without that bar (the
+ * game table) asks for a button of their own bottom right (`own-button`). A window opens as a sheet
+ * from the bottom; "Minimieren" puts it back.
  */
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import Icon from "@/components/base/Icon.vue";
+import { type FanItem, fanPages } from "@/components/layout/quarterFan";
+import QuarterFan from "@/components/layout/QuarterFan.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { DOCK_WIDTH, EDGE_WIDTH, MAX_PINNED, type PinnedWindow as Pinned, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import { useToast } from "@/core/ui/toast";
 
 import PinnedSheet from "./PinnedSheet.vue";
@@ -55,35 +56,19 @@ narrow.addEventListener("change", onChange);
 onBeforeUnmount(() => narrow.removeEventListener("change", onChange));
 
 // ---------- Mobile: the fan
-const PER_PAGE = 4;
-const RADIUS = 150;
+const props = defineProps<{ ownButton?: boolean }>();
 const fanOpen = ref(false);
-const page = ref(0);
-const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PER_PAGE)));
-watch(pages, (count) => {
-  if (page.value >= count) page.value = count - 1;
-});
-watch(
-  () => shown.value.length,
-  (count) => {
-    if (!count) fanOpen.value = false;
-  },
+const fanButton = ref<HTMLElement | null>(null);
+const fan = computed(() =>
+  fanPages(shown.value.map((entry): FanItem => ({ id: entry.key, label: kinds.nameOf(entry), icon: iconOf(entry), tone: "window" }))),
 );
-/**
- * Fixed places on the quarter circle: the first at the bottom left of the button (0°), each further
- * one 30° on up to 90°; a few windows so lie together at the bottom instead of across the arc.
- */
-const onPage = computed(() =>
-  shown.value.slice(page.value * PER_PAGE, (page.value + 1) * PER_PAGE).map((entry, index) => {
-    const angle = (Math.PI / 2) * (index / (PER_PAGE - 1));
-    return { entry, x: -RADIUS * Math.cos(angle), y: -RADIUS * Math.sin(angle), above: angle > (Math.PI * 5) / 12 };
-  }),
+offerPageOptions("pinned", () =>
+  props.ownButton ? [] : shown.value.map((entry) => ({ id: entry.key, label: kinds.nameOf(entry), icon: iconOf(entry), action: () => choose(entry.key) })),
 );
 const sheet = computed(() => shown.value.find((entry) => entry.key === pins.mobileOpen) ?? null);
-function choose(entry: Pinned): void {
-  fanOpen.value = false;
-  pins.mobileOpen = entry.key;
-  pins.restore(entry.key);
+function choose(key: string): void {
+  pins.mobileOpen = key;
+  pins.restore(key);
 }
 </script>
 
@@ -178,69 +163,30 @@ function choose(entry: Pinned): void {
     v-else-if="mobile && shown.length"
     to="body"
   >
-    <MotionPresence effect="backdrop">
-      <div
-        v-if="fanOpen"
-        class="fixed inset-0 z-66 bg-navy-950/45"
-        @click="fanOpen = false"
+    <template v-if="ownButton">
+      <button
+        ref="fanButton"
+        type="button"
+        class="fan-button fixed right-4 z-60 flex size-14 items-center justify-center rounded-full border-2 border-gold bg-navy-800 text-gold-light shadow-drawer"
+        :aria-label="t('common.pinned.bundle', shown.length)"
+        :aria-expanded="fanOpen"
+        data-track="pinned.fan.toggle"
+        @click="fanOpen = true"
+      >
+        <Icon
+          name="ui-fenster"
+          :size="24"
+        />
+        <span class="absolute -top-1 -right-1 flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-primary px-1 text-[0.75rem] text-parchment-card">{{ shown.length }}</span>
+      </button>
+      <QuarterFan
+        v-model:open="fanOpen"
+        :pages="fan"
+        :anchor="fanButton"
+        :label="t('common.pinned.region')"
+        @pick="(item) => choose(item.id)"
       />
-    </MotionPresence>
-    <div class="fan fixed right-4 z-67">
-      <div class="relative size-14">
-        <button
-          v-for="{ entry, x, y, above } in onPage"
-          :key="entry.key"
-          type="button"
-          class="fan-button absolute inset-0 flex items-center justify-center rounded-full border-2 border-gold bg-parchment-card text-brand shadow-drawer"
-          :style="{ transform: fanOpen ? `translate(${x}px, ${y}px)` : 'none', opacity: fanOpen ? 1 : 0, pointerEvents: fanOpen ? 'auto' : 'none' }"
-          :tabindex="fanOpen ? 0 : -1"
-          :aria-label="t('common.pinned.open', { name: kinds.nameOf(entry) })"
-          data-track="pinned.fan.open"
-          @click="choose(entry)"
-        >
-          <Icon
-            :name="iconOf(entry)"
-            :size="20"
-          />
-          <span
-            class="fan-name"
-            :class="above ? 'fan-name-above' : 'fan-name-left'"
-          >{{ kinds.nameOf(entry) }}</span>
-        </button>
-        <button
-          v-if="pages > 1"
-          type="button"
-          class="fan-button absolute inset-1.5 flex items-center justify-center rounded-full border border-gold bg-navy-800 text-gold-light"
-          :style="{ transform: fanOpen ? 'translate(-58px, -58px)' : 'none', opacity: fanOpen ? 1 : 0, pointerEvents: fanOpen ? 'auto' : 'none' }"
-          :tabindex="fanOpen ? 0 : -1"
-          :aria-label="t('common.pinned.morePage', { page: page + 1, pages })"
-          data-track="pinned.fan.page"
-          @click="page = (page + 1) % pages"
-        >
-          <Icon
-            name="ui-refresh"
-            :size="16"
-          />
-        </button>
-        <button
-          type="button"
-          class="absolute inset-0 flex items-center justify-center rounded-full border-2 border-gold bg-navy-800 text-gold-light shadow-drawer"
-          :aria-label="fanOpen ? t('common.pinned.closeFan') : t('common.pinned.bundle', shown.length)"
-          :aria-expanded="fanOpen"
-          data-track="pinned.fan.toggle"
-          @click="fanOpen = !fanOpen"
-        >
-          <Icon
-            :name="fanOpen ? 'aktion-schliessen' : 'ui-fenster'"
-            :size="24"
-          />
-          <span
-            v-if="!fanOpen"
-            class="absolute -top-1 -right-1 flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-primary px-1 text-[0.75rem] text-parchment-card"
-          >{{ shown.length }}</span>
-        </button>
-      </div>
-    </div>
+    </template>
 
     <MotionPresence effect="sheet">
       <PinnedSheet
@@ -279,39 +225,11 @@ function choose(entry: Pinned): void {
 .edge-icon:focus-visible .edge-name {
   opacity: 1;
 }
-/* Above the bottom bar of the campaign shells. */
-.fan {
+/* Above the wheel of the game table. */
+.fan-button {
   bottom: calc(5.25rem + env(safe-area-inset-bottom));
 }
-.fan-button {
-  transition:
-    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 160ms ease;
-}
-.fan-name {
-  position: absolute;
-  max-width: 118px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: var(--radius-control);
-  background: var(--color-navy-950);
-  color: var(--color-parchment-card);
-  font-size: 0.78125rem;
-  line-height: 1.4;
-}
-.fan-name-left {
-  right: calc(100% + 6px);
-  top: 50%;
-  transform: translateY(-50%);
-}
-.fan-name-above {
-  bottom: calc(100% + 6px);
-  right: 0;
-}
-:root[data-reduced-motion] .edge-icon,
-:root[data-reduced-motion] .fan-button {
+:root[data-reduced-motion] .edge-icon {
   transition: none;
 }
 </style>

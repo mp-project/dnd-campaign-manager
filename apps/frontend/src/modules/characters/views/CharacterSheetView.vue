@@ -21,7 +21,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
-import TabNav from "@/components/page/TabNav.vue";
+import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
@@ -29,6 +29,7 @@ import { useActiveNavEntry } from "@/core/navigation/navigation";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { editValues } from "@/core/ui/valueEditor";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -96,14 +97,14 @@ const progress = useCharacterProgress(campaignId, full);
 
 const at = (target: Parameters<typeof sheetRoute>[3], query?: Record<string, string>) =>
   sheetRoute(area.value, segment.value ?? "", characterId.value ?? "", target, query);
-const tabs = computed(() => [
-  { id: "values", label: t("characters.tabs.values"), to: at("values") },
+const tabs = computed<TabItem[]>(() => [
+  { id: "values", label: t("characters.tabs.values"), fanIcon: "ui-shield", to: at("values") },
   ...(full.value && (full.value.computed.spellcasting.length || full.value.computed.spells.length || full.value.computed.itemSpells.length)
-    ? [{ id: "spells", label: t("characters.tabs.spells"), to: at("spells") }]
+    ? [{ id: "spells", label: t("characters.tabs.spells"), fanIcon: "nav-zauber" as const, to: at("spells") }]
     : []),
-  { id: "inventory", label: t("characters.tabs.inventory"), to: at("inventory") },
-  { id: "features", label: t("characters.tabs.features"), to: at("features") },
-  { id: "description", label: t("characters.tabs.description"), to: at("description") },
+  { id: "inventory", label: t("characters.tabs.inventory"), fanIcon: "orig-truhe", to: at("inventory") },
+  { id: "features", label: t("characters.tabs.features"), fanIcon: "ui-sparkle", to: at("features") },
+  { id: "description", label: t("characters.tabs.description"), fanIcon: "orig-beschreibung", to: at("description") },
 ]);
 /**
  * In the player view one's own character is "Mein Charakter": the navigation marks it, the browser
@@ -158,6 +159,9 @@ function editName(anchor: HTMLElement): void {
     onSave: (values) => editing.patch({ name: String(values.name).trim(), summary: String(values.summary).trim() || null }),
   });
 }
+offerPageOptions("action", () =>
+  editable.value ? [{ id: "build", label: t("characters.sheet.changeBuild"), icon: "aktion-bearbeiten", to: at("build") }] : [],
+);
 </script>
 
 <template>

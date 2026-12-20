@@ -51,7 +51,15 @@ export type NavItem = {
   feature?: string;
 } & (
   | { area: "account" }
-  | { area: "campaign"; section: CampaignNavSection; /** One of the few targets in the mobile bottom bar. */ mobile?: boolean }
+  | {
+      area: "campaign";
+      section: CampaignNavSection;
+      /**
+       * One of the few targets in the mobile bottom bar, or the stand-in for one (`instead`, an entry's
+       * id) while a campaign feature is on (`during`).
+       */
+      mobile?: boolean | { instead: string; during: string };
+    }
   | {
       area: "player";
       section: PlayerNavSection;

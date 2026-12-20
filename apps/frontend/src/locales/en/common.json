@@ -195,7 +195,6 @@
     "compendium": "Compendium",
     "discoveries": "Discoveries",
     "game": "Play",
-    "content": "Content",
     "more": "More",
     "library": "Library"
   },
@@ -630,6 +629,11 @@
       "ANY": "Any alignment"
     }
   },
+  "fan": {
+    "options": "More options",
+    "close": "Close",
+    "next": "Next page ({page} of {pages})"
+  },
   "pinned": {
     "pin": "Pin as window (stays open, to compare)",
     "showPinned": "Show pinned window",
@@ -646,8 +650,6 @@
     "drag": "Drag to move the window freely",
     "resize": "Resize",
     "bundle": "One pinned window | {count} pinned windows",
-    "closeFan": "Close fan",
-    "morePage": "More windows (page {page} of {pages})",
     "pinShort": "Pin as window",
     "showPinnedShort": "Show pinned window"
   },

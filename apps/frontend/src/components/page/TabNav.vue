@@ -3,6 +3,7 @@
  * Tabs. With `to` every tab is a link with its own URL (active when the current path is the
  * tab's path or below it and the address has the tab's query values; the longest path wins, on the
  * same path the tab naming more of the query), without `to` they switch `v-model`.
+ * Tabs with `to` also stand in the fan of the mobile bottom bar.
  * When the tabs don't fit, the strip scrolls horizontally in one line and keeps the active tab in view.
  * A sign on the top right corner marks a tab whose input isn't stored: `unsaved` (changed, not
  * saved yet) or `conflict` (somebody else changed the same meanwhile). Set by hand (`mark`) or,
@@ -18,10 +19,13 @@ import type { IconName } from "@/components/base/iconNames";
 import { useAppI18n } from "@/core/i18n";
 import GlideMarker from "@/core/motion/GlideMarker.vue";
 import { flowFor } from "@/core/motion/effects";
+import { useReducedMotion } from "@/core/motion/reducedMotion";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { type UnsavedMark, useUnsavedMarks } from "@/core/ui/unsavedMarks";
 
-export type TabItem = { id: string; label: string; icon?: IconName; to?: RouteLocationRaw; mark?: UnsavedMark };
+/** `fanIcon`: its sign in the bottom bar's fan where the tab itself shows none. */
+export type TabItem = { id: string; label: string; icon?: IconName; fanIcon?: IconName; to?: RouteLocationRaw; mark?: UnsavedMark };
 
 const model = defineModel<string>();
 const props = withDefaults(defineProps<{ tabs: TabItem[]; label: string; variant?: "boxed" | "plain" }>(), {
@@ -31,6 +35,7 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useAppI18n();
 const marks = useUnsavedMarks();
+const reducedMotion = useReducedMotion();
 const uid = useId();
 
 function markOf(tab: TabItem): UnsavedMark | null {
@@ -93,6 +98,20 @@ watch(
   },
   { flush: "post" },
 );
+/** Chosen from the fan, the tabs may lie below what is in view: the page then scrolls to them. */
+async function bringIntoView(): Promise<void> {
+  await nextTick();
+  const top = root.value?.getBoundingClientRect().top ?? 0;
+  if (top > window.innerHeight / 2 || top < 0) root.value?.scrollIntoView({ block: "start", behavior: reducedMotion.value ? "auto" : "smooth" });
+}
+offerPageOptions("section", () =>
+  props.tabs.flatMap((tab) =>
+    tab.to
+      ? [{ id: tab.id, label: tab.label, icon: tab.icon ?? tab.fanIcon, to: tab.to, active: tab.id === activeId.value, action: () => void bringIntoView() }]
+      : [],
+  ),
+);
+
 onMounted(() => {
   void revealActive();
   // The web font widens the tabs once it has loaded: measure again then.

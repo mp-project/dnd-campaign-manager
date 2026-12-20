@@ -59,6 +59,7 @@ export const questsModule = defineFrontendModule({
       icon: "nav-quests",
       route: "campaign-quests",
       order: 10,
+      mobile: true,
       permission: "quests.read",
     },
   ],

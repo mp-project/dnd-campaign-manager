@@ -15,6 +15,7 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
 import { initialsOf } from "@/core/ui/initials";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import RichTextField from "@/components/editor/RichTextField.vue";
 import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
@@ -124,6 +125,9 @@ const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "" },
 ]);
 
+offerPageOptions("action", () =>
+  canInvite.value ? [{ id: "invite", label: t("campaigns.overview.invite"), icon: "ui-mail", to: { name: "campaign-overview-invite" } }] : [],
+);
 </script>
 
 <template>

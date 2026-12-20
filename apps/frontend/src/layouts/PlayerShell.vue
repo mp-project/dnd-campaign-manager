@@ -13,6 +13,7 @@ import IconButton from "@/components/base/IconButton.vue";
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
+import PageMenuButton from "@/components/layout/PageMenuButton.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import ConnectionStatus from "@/components/layout/ConnectionStatus.vue";
 import ShellParts from "@/components/layout/ShellParts.vue";
@@ -101,7 +102,7 @@ usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchm
           </ParchmentFrame>
         </main>
         <ShellParts place="surface" />
-        <!-- Pinned windows: column on the right, edge icons, floating ones; on phones the button with the fan. -->
+        <!-- Pinned windows: column on the right, edge icons, floating ones; on phones in the fan of the bottom bar. -->
         <PinnedWindowsHost />
         <div
           id="overlay-host"
@@ -119,7 +120,11 @@ usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchm
         :targets="nav.playerBottom.value"
         :active="nav.activeId.value"
         :label="t('common.shell.playerNavigation')"
-      />
+      >
+        <template #more>
+          <PageMenuButton />
+        </template>
+      </BottomNav>
     </div>
     <MobileNavPanel />
   </div>

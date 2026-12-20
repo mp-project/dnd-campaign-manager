@@ -26,7 +26,6 @@ export type NavEntry =
   | { kind: "link"; link: NavLink }
   | { kind: "group"; id: NavGroupId; label: string; icon: IconName; links: NavLink[] }
   | { kind: "divider"; id: string };
-export type BottomNavTarget = NavLink | { id: "content" | "more"; label: string; icon: IconName; panel: "content" | "more" };
 
 type CampaignGroupId = Extract<CampaignNavSection, "world" | "adventure" | "compendium">;
 
@@ -49,8 +48,8 @@ const PLAYER_SECTIONS: readonly { section: PlayerNavSection; group: NavGroupId |
 /** Blocks of the campaign navigation; a divider separates non-empty blocks. */
 const CAMPAIGN_BLOCKS: CampaignNavSection[][] = [["start", "world", "adventure", "compendium"], ["play"], ["manage"]];
 
-/** How many module entries fit into the campaign's bottom bar next to overview, content and more. */
-const BOTTOM_SLOTS = 2;
+/** How many module entries fit into the campaign's bottom bar between the overview and the three dots. */
+const BOTTOM_SLOTS = 3;
 
 type Translate = (key: MessageKey) => string;
 type Visible = (item: NavItem) => boolean;
@@ -106,26 +105,54 @@ export function groupOf(items: readonly NavItem[], id: string | undefined): NavG
   return null;
 }
 
-/** Overview, content (opens the panel at the groups), the entries marked `mobile`, more. */
+/**
+ * Overview and the entries marked `mobile`; a container without some of them (workbench, library)
+ * fills the places with its first content. An entry `instead` of another takes its place while its
+ * feature is on (the game table during a session).
+ */
 export function campaignBottomTargets(
   items: readonly NavItem[],
   visible: Visible,
   t: Translate,
   segment: string,
-): BottomNavTarget[] {
-  const [overview] = campaignItems(items, visible, "start");
-  const hasContent = CAMPAIGN_GROUPS.some((group) => campaignItems(items, visible, group).length > 0);
-  const marked = (["play", "manage"] as const)
-    .flatMap((section) => campaignItems(items, visible, section))
-    .filter((item) => item.mobile)
-    .slice(0, BOTTOM_SLOTS);
+  isOn: (feature: string) => boolean = () => false,
+): NavLink[] {
+  const inOrder = CAMPAIGN_BLOCKS.flat().flatMap((section) => campaignItems(items, visible, section));
+  const overview = inOrder.filter((item) => item.section === "start").slice(0, 1);
+  const marked = inOrder.filter((item) => item.mobile === true).slice(0, BOTTOM_SLOTS);
+  const content = inOrder.filter((item) => (CAMPAIGN_GROUPS as readonly string[]).includes(item.section) && !marked.includes(item));
+  const chosen = new Set([...marked, ...content.slice(0, BOTTOM_SLOTS - marked.length)]);
+  const standIn = (item: CampaignItem) =>
+    inOrder.find((other) => typeof other.mobile === "object" && other.mobile.instead === item.id && isOn(other.mobile.during)) ?? item;
+  return [...overview, ...inOrder.filter((item) => chosen.has(item)).map(standIn)].map((item) => link(item, t, segment));
+}
 
-  return [
-    ...(overview ? [link(overview, t, segment)] : []),
-    ...(hasContent ? [{ id: "content" as const, label: t("common.nav.content"), icon: "nav-inhalte" as const, panel: "content" as const }] : []),
-    ...marked.map((item) => link(item, t, segment)),
-    { id: "more", label: t("common.nav.more"), icon: "aktion-mehr", panel: "more" },
-  ];
+/**
+ * The pages beside the open one, for the bottom bar's fan: those of its section, from the overview
+ * the campaign's management, from the player view's top entries also its play group. Without those
+ * the bar (`shown`) already has.
+ */
+export function neighbourLinks(
+  items: readonly NavItem[],
+  visible: Visible,
+  t: Translate,
+  segment: string,
+  activeId: string | undefined,
+  shown: readonly NavLink[],
+): NavLink[] {
+  const active = items.find((item) => item.id === activeId);
+  const left = (item: NavItem) => item.id !== activeId && !shown.some((target) => target.id === item.id);
+  if (active?.area === "campaign") {
+    return campaignItems(items, visible, active.section === "start" ? "manage" : active.section)
+      .filter(left)
+      .map((item) => link(item, t, segment));
+  }
+  if (active?.area !== "player") return [];
+  const sections: PlayerNavSection[] = active.section === "start" ? ["start", "play"] : [active.section];
+  return items
+    .filter((item): item is PlayerItem => item.area === "player" && sections.includes(item.section) && visible(item) && left(item))
+    .sort(byPlayerOrder)
+    .map((item) => link(item, t, segment));
 }
 
 const sectionIndex = (section: PlayerNavSection) => PLAYER_SECTIONS.findIndex((entry) => entry.section === section);
@@ -146,12 +173,12 @@ export function playerEntries(items: readonly NavItem[], visible: Visible, t: Tr
   });
 }
 
-/** Player entries with a short label, for the bottom bar (at most five), in the order of their sections. */
+/** Player entries with a short label, for the bottom bar (at most four beside the three dots), in the order of their sections. */
 export function playerBottomTargets(items: readonly NavItem[], visible: Visible, t: Translate, segment: string): NavLink[] {
   return items
     .filter((item): item is PlayerItem & { mobileLabel: MessageKey } => item.area === "player" && !!item.mobileLabel && visible(item))
     .sort(byPlayerOrder)
-    .slice(0, 5)
+    .slice(0, 4)
     .map((item) => ({ ...link(item, t, segment), label: t(item.mobileLabel) }));
 }
 
@@ -233,20 +260,29 @@ export function useNavigation() {
     route.meta.area === "player" || (route.meta.area !== "campaign" && role.value === "PLAYER") ? "player" : "campaign",
   );
 
+  const activeId = computed(() => named.value?.id ?? route.meta.nav);
+  const campaignBottom = computed(() => (segment.value ? campaignBottomTargets(items, visible, t, segment.value, features.isOn) : []));
+  const playerBottom = computed(() => (segment.value ? playerBottomTargets(items, visible, t, segment.value) : []));
+
   return {
     campaign,
     campaignLoading,
     segment,
     campaignMode,
-    activeId: computed(() => named.value?.id ?? route.meta.nav),
-    activeGroup: computed(() => groupOf(items, named.value?.id ?? route.meta.nav)),
+    activeId,
+    activeGroup: computed(() => groupOf(items, activeId.value)),
     /** The section of the open page's entry (null outside campaigns), e.g. for the navigation's vignette. */
-    activeSection: computed(() => sectionOf(items, named.value?.id ?? route.meta.nav)),
+    activeSection: computed(() => sectionOf(items, activeId.value)),
     account: computed(() => accountLinks(items, visible, t)),
     campaignEntries: computed(() => (segment.value ? campaignEntries(items, visible, t, segment.value) : [])),
     playerEntries: computed(() => (segment.value ? playerEntries(items, visible, t, segment.value) : [])),
-    campaignBottom: computed(() => (segment.value ? campaignBottomTargets(items, visible, t, segment.value) : [])),
-    playerBottom: computed(() => (segment.value ? playerBottomTargets(items, visible, t, segment.value) : [])),
+    campaignBottom,
+    playerBottom,
+    neighbours: computed(() =>
+      segment.value
+        ? neighbourLinks(items, visible, t, segment.value, activeId.value, campaignMode.value === "player" ? playerBottom.value : campaignBottom.value)
+        : [],
+    ),
     /** Game master, editors and administrators switch between the campaign area and the player view. */
     viewSwitch: computed(() => {
       if (!segment.value || role.value === "PLAYER" || (campaign.value?.kind && campaign.value.kind !== "CAMPAIGN")) return null;

@@ -50,12 +50,6 @@ watch(
   { immediate: true },
 );
 
-/** Opens groups from outside (mobile "content" opens all of them). */
-function openGroups(groups: NavGroupId[]): void {
-  for (const group of groups) open[group] = true;
-}
-defineExpose({ openGroups });
-
 const flow = useFlow(() => "group");
 /** With motion one chevron turns; without, the symbol changes. */
 const chevron = (id: NavGroupId) => (!flow.value && open[id] ? "ui-chevron-up" : "ui-chevron-right");

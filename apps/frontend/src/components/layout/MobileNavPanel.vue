@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * The whole navigation as a side panel on mobile; the menu button and "more"/"content" in the
- * bottom bar open it, the header's campaign chip at the campaign switch. Focus moves into the panel
+ * The whole navigation as a side panel on mobile; the menu button opens it, the header's campaign chip at the campaign switch. Focus moves into the panel
  * and back to the trigger; Esc closes it.
  */
 import { nextTick, ref, watch } from "vue";
@@ -18,7 +17,6 @@ import ShellNavigation from "./ShellNavigation.vue";
 const { t } = useAppI18n();
 const shell = useShellStore();
 const panel = ref<HTMLElement>();
-const navigation = ref<InstanceType<typeof ShellNavigation>>();
 const backdrop = ref<HTMLElement>();
 let trigger: HTMLElement | null = null;
 
@@ -38,11 +36,6 @@ watch(
     }
     trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     await nextTick();
-    if (shell.mobileNavFocus === "content") {
-      navigation.value?.openGroups(["world", "adventure", "compendium"]);
-      await nextTick();
-      panel.value?.querySelector("#nav-group-world")?.scrollIntoView({ block: "start" });
-    }
     if (shell.mobileNavFocus === "campaigns") {
       // The campaign switch is unfolded: start at the open campaign.
       const current = panel.value?.querySelector<HTMLElement>('[data-campaign-switch] [aria-current="true"]');
@@ -96,7 +89,6 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
       </div>
       <div class="scroll-thin min-h-0 flex-1 overflow-y-auto py-2">
         <ShellNavigation
-          ref="navigation"
           campaign-card
           @navigate="shell.closeMobileNav()"
         />

@@ -17,6 +17,7 @@ import type { Campaign } from "@/core/campaign/campaign";
 import { useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { type NavLink, useNavigation } from "@/core/navigation/navigation";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 
 const props = defineProps<{ campaign: Campaign }>();
 
@@ -58,6 +59,10 @@ const breadcrumb = computed(() =>
         { label: t("official.workbench.chip") },
       ],
 );
+offerPageOptions("action", () => {
+  if (official.value) return [{ id: "publish", label: t("official.campaigns.publish"), icon: "nav-marketplace", to: publishTarget.value }];
+  return library.value ? [] : [{ id: "ruleset", label: t("official.workbench.toRuleset"), icon: "orig-buch", to: rulesetPage.value }];
+});
 </script>
 
 <template>

@@ -26,6 +26,7 @@ import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/camp
 import { useAppI18n } from "@/core/i18n";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useEntryRoute } from "@/core/ui/contentWindow";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
@@ -158,6 +159,11 @@ function menu(note: NoteListItem): DropdownItem[] {
     { label: t("notes.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = note) },
   ];
 }
+offerPageOptions("action", () =>
+  archivedCampaign.value
+    ? []
+    : [{ id: "create", label: t(lore.value ? "notes.createLore" : "notes.create"), icon: "aktion-hinzufuegen", to: { name: `${base.value}-new`, params: params.value } }],
+);
 </script>
 
 <template>

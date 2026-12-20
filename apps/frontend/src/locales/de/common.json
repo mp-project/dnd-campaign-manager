@@ -195,7 +195,6 @@
     "compendium": "Kompendium",
     "discoveries": "Entdeckungen",
     "game": "Spiel",
-    "content": "Inhalte",
     "more": "Mehr",
     "library": "Bibliothek"
   },
@@ -630,6 +629,11 @@
       "ANY": "Beliebige Gesinnung"
     }
   },
+  "fan": {
+    "options": "Weitere Optionen",
+    "close": "Schließen",
+    "next": "Weiterblättern (Seite {page} von {pages})"
+  },
   "pinned": {
     "pin": "Als Fenster anheften (bleibt offen, zum Vergleichen)",
     "showPinned": "Angeheftetes Fenster zeigen",
@@ -646,8 +650,6 @@
     "drag": "Ziehen, um das Fenster frei zu verschieben",
     "resize": "Größe ändern",
     "bundle": "Ein angeheftetes Fenster | {count} angeheftete Fenster",
-    "closeFan": "Fächer schließen",
-    "morePage": "Weitere Fenster (Seite {page} von {pages})",
     "pinShort": "Als Fenster anheften",
     "showPinnedShort": "Angeheftetes Fenster zeigen"
   },

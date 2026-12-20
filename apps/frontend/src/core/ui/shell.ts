@@ -5,7 +5,7 @@ const COLLAPSED_KEY = "questaria.navCollapsed";
 /** Windows as narrow as an upright tablet, where the open sidebar would take too much of the page. */
 const NARROW = "(max-width: 63.99rem)";
 
-export type MobileNavFocus = "content" | "campaigns" | null;
+export type MobileNavFocus = "campaigns" | null;
 
 function readCollapsed(): boolean {
   try {
@@ -35,10 +35,7 @@ export const useShellStore = defineStore("shell", () => {
     openWhileNarrow.value = false;
   });
   const mobileNavOpen = ref(false);
-  /**
-   * `content` opens the mobile menu at the content groups (world, adventure, compendium),
-   * `campaigns` with the campaign switch unfolded.
-   */
+  /** `campaigns` opens the mobile menu with the campaign switch unfolded. */
   const mobileNavFocus = ref<MobileNavFocus>(null);
   /** Open editor drawers (counted, so a drawer replacing another never shows the bars in between). */
   const openEditors = ref(0);

@@ -50,6 +50,13 @@ function toggle(): void {
   open.value = !open.value;
 }
 
+/** Opens the menu from elsewhere on the page, once the click that asked for it is over. */
+function show(): void {
+  root.value?.scrollIntoView({ block: "nearest" });
+  setTimeout(() => (open.value = true));
+}
+defineExpose({ show });
+
 function pick(item: Extract<DropdownItem, { label: string }>): void {
   open.value = false;
   if (item.to) void router.push(item.to);

@@ -4,12 +4,12 @@
  * where the campaign's entries lead and switches campaigns, where the top bar doesn't (player view,
  * account pages, mobile menu).
  */
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import Skeleton from "@/components/base/Skeleton.vue";
 import { useAppI18n } from "@/core/i18n";
-import { type NavEntry, type NavGroupId, useNavigation } from "@/core/navigation/navigation";
+import { type NavEntry, useNavigation } from "@/core/navigation/navigation";
 
 import NavTree from "./NavTree.vue";
 import SidebarCampaign from "./SidebarCampaign.vue";
@@ -24,7 +24,6 @@ const emit = defineEmits<{ navigate: [] }>();
 const { t } = useAppI18n();
 const route = useRoute();
 const nav = useNavigation();
-const tree = ref<InstanceType<typeof NavTree>>();
 
 const campaignEntries = computed<NavEntry[]>(() =>
   nav.campaignMode.value === "player" ? nav.playerEntries.value : nav.campaignEntries.value,
@@ -33,12 +32,10 @@ const showCard = computed(
   () => props.campaignCard || nav.campaignMode.value === "player" || route.meta.area !== "campaign",
 );
 
-defineExpose({ openGroups: (groups: NavGroupId[]) => tree.value?.openGroups(groups) });
 </script>
 
 <template>
   <NavTree
-    ref="tree"
     :account="nav.account.value"
     :campaign="campaignEntries"
     :active-id="nav.activeId.value"

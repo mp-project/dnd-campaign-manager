@@ -29,6 +29,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { provideContentMentions } from "@/core/content/contentMentions";
@@ -133,6 +134,9 @@ async function save(): Promise<void> {
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("notes.title") },
+]);
+offerPageOptions("action", () => [
+  { id: "create", label: t("notes.player.newNote"), icon: "aktion-hinzufuegen", action: () => void router.replace({ query: { notiz: "neu" } }) },
 ]);
 </script>
 

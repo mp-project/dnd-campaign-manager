@@ -26,7 +26,7 @@ const pins = usePinnedContent();
         <RouterView />
       </main>
       <ShellParts place="surface" />
-      <PinnedWindowsHost />
+      <PinnedWindowsHost own-button />
       <div
         id="overlay-host"
         class="pointer-events-none absolute inset-0 z-45 overflow-hidden *:pointer-events-auto"

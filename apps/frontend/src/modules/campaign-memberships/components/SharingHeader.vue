@@ -13,6 +13,7 @@ import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 const props = defineProps<{ members?: number | null; invitations?: number | null }>();
@@ -39,6 +40,9 @@ const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", mobileLabel: t("campaign-memberships.breadcrumbCampaign"), to: at("campaign-overview") },
   { label: t("campaign-memberships.title") },
 ]);
+offerPageOptions("action", () =>
+  canInvite.value ? [{ id: "invite", label: t("campaign-memberships.invite"), icon: "ui-mail", to: at("campaign-invitation-new") }] : [],
+);
 </script>
 
 <template>

@@ -3,6 +3,8 @@ import { defineAsyncComponent } from "vue";
 import { campaignKey } from "@/core/api/queryClient";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
+import type { listMySessions } from "@/modules/sessions/api";
+import { mySessionsQuery } from "@/modules/sessions/queries";
 
 const reloadTable: RealtimeHandler["invalidate"] = (message, queryClient) =>
   message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "game-table") }) : undefined;
@@ -41,7 +43,16 @@ export const gameTableModule = defineFrontendModule({
       icon: "nav-spielbrett",
       route: "game-table",
       order: 22,
+      mobile: { instead: "campaign-sessions", during: "running-session" },
       permission: "gameTable.run",
+    },
+  ],
+  features: [
+    {
+      id: "running-session",
+      query: () => mySessionsQuery,
+      enabled: (sessions: Awaited<ReturnType<typeof listMySessions>>, campaignId) =>
+        sessions.upcoming.some((session) => session.state === "RUNNING" && session.manages && session.campaign.id === campaignId),
     },
   ],
   search: [

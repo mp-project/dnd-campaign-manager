@@ -87,11 +87,13 @@ const tabs = computed<TabItem[]>(() => {
     {
       id: "all",
       label: t("content-shares.discoveries.tab", { label: t("content-shares.discoveries.all"), count: count(null) }),
+      fanIcon: "nav-entdeckungen",
       to: { name: "player-discoveries", params },
     },
     ...DISCOVERY_KINDS.filter((entry) => count(entry.assetType) > 0 || kind.value?.slug === entry.slug).map((entry) => ({
       id: entry.slug,
       label: t("content-shares.discoveries.tab", { label: pluralOf(entry.assetType), count: count(entry.assetType) }),
+      fanIcon: opener.kindOf({ assetType: entry.assetType })?.icon,
       to: { name: "player-discoveries", params, query: { art: entry.slug } },
     })),
   ];

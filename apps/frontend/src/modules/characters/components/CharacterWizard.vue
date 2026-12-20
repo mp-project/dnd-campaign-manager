@@ -70,6 +70,7 @@ import {
 import { characterPreviewQuery } from "../queries";
 import ChoiceField from "./ChoiceField.vue";
 import WizardEquipment, { type StartingChoice } from "./WizardEquipment.vue";
+import WizardSavingThrows from "./WizardSavingThrows.vue";
 import WizardSpells from "./WizardSpells.vue";
 
 const props = defineProps<{
@@ -601,6 +602,10 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
             />
           </template>
         </FormField>
+        <WizardSavingThrows
+          v-if="sheet"
+          :sheet="sheet"
+        />
         <ChoiceField
           v-for="choice in choicesOf('CLASS', 'SUBCLASS')"
           :key="choice.id"
@@ -791,6 +796,10 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
         <p class="text-[0.875rem] text-ink-2">
           {{ openCount ? t("characters.wizard.choicesOpen", openCount, { count: openCount }) : t("characters.wizard.choicesDone") }}
         </p>
+        <WizardSavingThrows
+          v-if="sheet"
+          :sheet="sheet"
+        />
         <ChoiceField
           v-for="choice in choices"
           :key="choice.id"

@@ -17,7 +17,7 @@ import { editValues } from "@/core/ui/valueEditor";
 import { feetOfMetres, metresOfFeet, useDistance } from "@/modules/campaign-settings/distance";
 
 import type { FullCharacter, SheetAttack, SheetValue } from "../api";
-import { signed } from "../build";
+import { PROFICIENCY_MARK, signed } from "../build";
 import { plainValues, useCharacterPatch } from "../sheetEditing";
 
 const props = defineProps<{ character: FullCharacter; editable: boolean }>();
@@ -97,7 +97,6 @@ function editAbility(anchor: HTMLElement, ability: Ability): void {
   });
 }
 
-const PROFICIENCY_MARK: Record<string, string> = { NONE: "○", PROFICIENT: "●", EXPERTISE: "◆" };
 </script>
 
 <template>

@@ -13,7 +13,8 @@ import FormField from "@/components/base/FormField.vue";
 import NumberStepper from "@/components/base/NumberStepper.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import type { SearchAssetType } from "@/core/search/useSearch";
-import { useAppI18n } from "@/core/i18n";
+import { useCampaignEdition } from "@/core/campaign/campaign";
+import { useAppI18n, useGlossary } from "@/core/i18n";
 import { type Ability, LANGUAGES, SKILLS } from "@/core/rules/vocabulary";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
@@ -33,6 +34,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ answer: [values: string[]]; allocate: [points: Partial<Record<Ability, number>>] }>();
 const { t } = useAppI18n();
+const { term: glossary } = useGlossary();
+const edition = useCampaignEdition();
 const text = useChoiceText(() => props.campaignId, () => props.choice.options.flatMap((option) => (option.assetId ? [option.assetId] : [])));
 
 /** A proficiency choice without own options offers any of its kind. */
@@ -42,6 +45,14 @@ const options = computed(() => {
   const any = props.choice.choiceType === "SKILL" ? SKILLS : props.choice.choiceType === "LANGUAGE" ? LANGUAGES : [];
   return any.map((value) => ({ value, label: text.optionLabel(props.choice, { value, label: null, assetId: null }) }));
 });
+/** A class offers only some of the skills, which looks like missing ones without a word about it. */
+const classSkills = computed(
+  () =>
+    props.choice.source === "CLASS" &&
+    props.choice.kind === "PROFICIENCY" &&
+    props.choice.choiceType === "SKILL" &&
+    options.value.length < SKILLS.length,
+);
 const distributed = computed(() => Object.values(props.allocation ?? {}).reduce((sum, value) => sum + (value ?? 0), 0));
 const selected = computed(() => props.selected);
 const open = computed(() =>
@@ -97,6 +108,13 @@ function setPoints(ability: Ability, points: number): void {
         {{ t("characters.choices.done") }}
       </Badge>
     </div>
+
+    <p
+      v-if="classSkills"
+      class="text-[0.875rem] text-ink-2"
+    >
+      {{ t("characters.choices.classSkillsHint", { species: glossary("species", edition) }) }}
+    </p>
 
     <template v-if="choice.allocation">
       <p class="text-[0.875rem] text-ink-2">

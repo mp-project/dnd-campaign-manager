@@ -100,6 +100,7 @@
     "pickOne": "Choice",
     "pickExactly": "Choose one option. | Choose {count} options.",
     "pickBetween": "Choose {min} to {max}.",
+    "classSkillsHint": "These are the skills your class offers. Your background, {species} and feats can add more.",
     "nothingOffered": "There is nothing to choose here.",
     "allocation": "Distribute {total} points, at most {max} on one ability ({done} distributed).",
     "level": "from level {level}",
@@ -174,7 +175,8 @@
     "feats": "Feats",
     "addFeat": "Add feat",
     "removeFeat": "Remove feat",
-    "featsHint": "Feats the character has in addition, such as from a level or their species. The background’s feat doesn’t go here."
+    "featsHint": "Feats the character has in addition, such as from a level or their species. The background’s feat doesn’t go here.",
+    "savingThrowsHint": "The marked abilities add the proficiency bonus ({bonus}). The starting class, which is the first one, and features set them."
   },
   "sheet": {
     "level": "Level",

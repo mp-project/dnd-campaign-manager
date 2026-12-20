@@ -100,6 +100,7 @@
     "pickOne": "Auswahl",
     "pickExactly": "Wähle eine Option. | Wähle {count} Optionen.",
     "pickBetween": "Wähle {min} bis {max}.",
+    "classSkillsHint": "Diese Fertigkeiten bietet deine Klasse an. Weitere bekommst du über Hintergrund, {species} und Talente.",
     "nothingOffered": "Hierfür gibt es nichts zur Auswahl.",
     "allocation": "Verteile {total} Punkte, höchstens {max} auf ein Attribut ({done} verteilt).",
     "level": "ab Stufe {level}",
@@ -174,7 +175,8 @@
     "feats": "Talente",
     "addFeat": "Talent hinzufügen",
     "removeFeat": "Talent entfernen",
-    "featsHint": "Talente, die der Charakter zusätzlich hat, etwa durch einen Stufenaufstieg oder seine Spezies. Das Talent des Hintergrunds gehört nicht hierher."
+    "featsHint": "Talente, die der Charakter zusätzlich hat, etwa durch einen Stufenaufstieg oder seine Spezies. Das Talent des Hintergrunds gehört nicht hierher.",
+    "savingThrowsHint": "Auf die markierten Attribute kommt der Übungsbonus ({bonus}). Sie stehen durch Startklasse und Merkmale fest; die Startklasse ist die erste Klasse."
   },
   "sheet": {
     "level": "Stufe",

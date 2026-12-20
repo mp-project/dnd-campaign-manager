@@ -322,6 +322,9 @@ export function rollAbility(random: () => number = Math.random): number {
 export const modifierOf = (score: number) => Math.floor((score - 10) / 2);
 
 /** A bonus as the sheet writes it: `+2`, `−1`, `+0`. */
+/** How a saving throw or skill shows its proficiency; screen readers get words beside it. */
+export const PROFICIENCY_MARK = { NONE: "○", PROFICIENT: "●", EXPERTISE: "◆" } as const;
+
 export const signed = (value: number) => (value < 0 ? `−${Math.abs(value)}` : `+${value}`);
 
 /** The cantrips or known (spellbook) spells of one class of the build, by its key. */

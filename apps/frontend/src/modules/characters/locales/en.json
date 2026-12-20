@@ -609,5 +609,10 @@
     "emptyTitle": "No character yet",
     "empty": "No character is assigned to you in this campaign yet. Create one or ask the game master to assign one to you.",
     "switch": "Switch character"
+  },
+  "dock": {
+    "label": "Own character",
+    "armorClass": "Armor Class {value}",
+    "sheet": "Character sheet"
   }
 }

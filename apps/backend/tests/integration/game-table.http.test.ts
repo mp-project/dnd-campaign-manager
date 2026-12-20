@@ -5,6 +5,7 @@ import { campaignMemberships, campaigns, eventOutbox, itemInstances, rulesets, u
 import type { DomainEvent } from "#core/events/DomainEvent";
 import type { PushMessage } from "#core/push/index";
 import { appContainerOf } from "#src/app";
+import type { ResponseGameBoardDto } from "#src/modules/game-table/domain/dto/ResponseGameBoardDto";
 import type { ResponseGameTableDto } from "#src/modules/game-table/domain/dto/ResponseGameTableDto";
 import type { ResponseGameTableOpeningDto } from "#src/modules/game-table/domain/dto/ResponseGameTableOpeningDto";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
@@ -166,7 +167,7 @@ describe("game table", () => {
   it("is hidden from players and empty before the first session", async () => {
     expect((await request(PLAYER, "GET", tableUrl)).statusCode).toBe(404);
     expect((await request(PLAYER, "POST", `${tableUrl}/pause`, { paused: true })).statusCode).toBe(404);
-    expect(await table(EDITOR)).toEqual({ session: null, scene: null, visits: [], characters: [], places: [] });
+    expect(await table(EDITOR)).toEqual({ session: null, scene: null, board: null, visits: [], characters: [], places: [] });
     expectRefused(await request(GM, "POST", `${tableUrl}/scene`, { sectionId: null, expectedVisitId: null }), "notRunning");
   });
 
@@ -421,5 +422,94 @@ describe("game table", () => {
       { whole: true, count: 1, characterAssetId: aria.assetId },
       { whole: true, count: 1, characterAssetId: brom.assetId },
     ]);
+  });
+
+  describe("the players' board", () => {
+    const board = async (as: TestActor = PLAYER) => ok<ResponseGameBoardDto>(await request(as, "GET", `${base}/board`));
+    const show = (assetId: string | null, variantKey: string | null = null, as: TestActor = GM) =>
+      request(as, "PUT", `${tableUrl}/board`, { assetId, variantKey });
+    const sharesOf = async (as: TestActor = GM) =>
+      (await ok<{ data: { id: string }[] }>(await request(as, "GET", `${base}/shares`))).data;
+
+    it("is there for members only and empty until something is shown", async () => {
+      const { gate } = await story();
+
+      expect(await board()).toEqual({ session: null, shown: null });
+      expect((await request(actor(ID.stranger), "GET", `${base}/board`)).statusCode).toBe(404);
+      expect((await show(gate.assetId, null, PLAYER)).statusCode).toBe(404);
+      expectRefused(await show(gate.assetId), "notRunning");
+
+      await start(await planSession({ startSectionAssetId: gate.assetId }));
+      expect(await board()).toMatchObject({ session: { name: "Der Überfall", pausedAt: null }, shown: null });
+    });
+
+    it("keeps the session's name from a player who isn't invited", async () => {
+      await start(await planSession({ participantIds: [] }));
+
+      expect((await board()).session?.name).toBeNull();
+      expect((await board(GM)).session?.name).toBe("Der Überfall");
+    });
+
+    it("shows of a scene the text of its variant, never its name, and shares nothing", async () => {
+      const storyline = await create("storylines", { name: "Verrat" });
+      const scene = await create(`storylines/${storyline.id}/sections`, {
+        name: "Der Wirt ist der Verräter",
+        readAloud: "Der Raum ist **warm**.",
+        variants: [{ key: "cold", label: "Nacht", condition: null, readAloud: "Es ist kalt.", description: null, gmNotes: null, steps: null }],
+      });
+
+      await start(await planSession());
+      expect((await ok<ResponseGameTableDto>(await show(scene.assetId))).board).toMatchObject({ assetId: scene.assetId, variantKey: null });
+
+      const shown = await board();
+      expect(shown.shown).toMatchObject({ kind: "SCENE", picture: null, readAloudHtml: expect.stringContaining("<strong>warm</strong>") });
+      expect(JSON.stringify(shown)).not.toContain("Verräter");
+
+      await ok(await show(scene.assetId, "cold"));
+      expect((await board()).shown).toMatchObject({ readAloudHtml: expect.stringContaining("kalt") });
+      expect(await sharesOf()).toHaveLength(0);
+    });
+
+    it("reveals content to all players for good, also what only some saw", async () => {
+      const harbor = await create("locations", { name: "Hafen", type: "CITY" });
+      const [member] = await db.select().from(campaignMemberships).where(eq(campaignMemberships.userId, ID.player));
+
+      await ok(
+        await request(GM, "POST", `${base}/shares`, {
+          assetId: harbor.assetId,
+          audience: "SELECTED_PLAYERS",
+          recipientMemberIds: [member?.id],
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        }),
+        201,
+      );
+      await start(await planSession());
+      await ok(await show(harbor.assetId));
+
+      expect(await sharesOf()).toMatchObject([{ audience: "ALL_PLAYERS", expiresAt: null, version: 2 }]);
+      expect((await board()).shown).toMatchObject({ kind: "CONTENT", asset: { id: harbor.assetId, assetType: "LOCATION", title: "Hafen" } });
+
+      await ok(await show(harbor.assetId));
+      expect(await sharesOf()).toMatchObject([{ version: 2 }]);
+
+      expect((await ok<ResponseGameTableDto>(await show(null))).board).toBeNull();
+      expect((await board()).shown).toBeNull();
+      expect(await sharesOf(PLAYER)).toHaveLength(1);
+    });
+
+    it("stops showing content whose share ended and refuses what can't be shared", async () => {
+      const harbor = await create("locations", { name: "Hafen", type: "CITY" });
+      const { storyline } = await story();
+
+      await start(await planSession());
+      await ok(await show(harbor.assetId));
+      const [share] = await sharesOf();
+      await request(GM, "DELETE", `${base}/shares/${share?.id}`);
+
+      expect((await board()).shown).toBeNull();
+      expect((await table()).board).toBeNull();
+      expect((await show(storyline.assetId)).statusCode).toBe(409);
+      expect((await show(ID.stranger)).statusCode).toBe(404);
+    });
   });
 });

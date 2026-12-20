@@ -61,6 +61,15 @@ const GameTablePlaceSchema = z.strictObject({
   lastVisitedAt: isoDateTimeDto,
 });
 
+/** What the players' board shows, with the name as game master and editors know it. */
+const GameTableBoardSchema = z.strictObject({
+  assetId: uuidDto,
+  assetType: z.string(),
+  name: nameDto,
+  variantKey: z.string().nullable(),
+  shownAt: isoDateTimeDto,
+});
+
 /**
  * The game table of a campaign. `session` is null while none runs; the playthrough, the current
  * scene and where the group is stay from session to session.
@@ -68,6 +77,8 @@ const GameTablePlaceSchema = z.strictObject({
 export const ResponseGameTableSchema = z.strictObject({
   session: GameTableSessionSchema.nullable(),
   scene: GameTableSceneSchema.nullable(),
+  /** Null: nothing is shown to the players. */
+  board: GameTableBoardSchema.nullable(),
   /** Every scene played, in the order it happened; the last one may be the current one. */
   visits: z.array(GameTableVisitSchema),
   characters: z.array(GameTableCharacterSchema),

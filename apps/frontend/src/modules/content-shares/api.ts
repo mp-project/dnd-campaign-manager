@@ -22,9 +22,12 @@ export async function listAllContentShares(campaignId: string): Promise<ContentS
 }
 
 /** What a player learns of a share: the content and since when they see it. */
-export type RevealedShare = Extract<ApiData<"listContentShares">["data"][number], { view: "PLAYER" }>;
+export type RevealedShare = Pick<Extract<ApiData<"listContentShares">["data"][number], { view: "PLAYER" }>, "id" | "asset" | "revealedAt">;
 
-/** The shares that reach the signed-in player, newest reveal first (the server's own order is by share). */
+/**
+ * The shares that reach the signed-in player, newest reveal first (the server's own order is by
+ * share). An administrator playing along gets every share in the full view: those for all players count.
+ */
 export async function listRevealedShares(campaignId: string): Promise<RevealedShare[]> {
   const shares: RevealedShare[] = [];
   let cursor: string | undefined;
@@ -34,7 +37,10 @@ export async function listRevealedShares(campaignId: string): Promise<RevealedSh
         params: { path: { campaignId }, query: { limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
       }),
     );
-    shares.push(...page.data.filter((share): share is RevealedShare => share.view === "PLAYER"));
+    for (const share of page.data) {
+      if (share.view === "PLAYER") shares.push(share);
+      else if (share.audience === "ALL_PLAYERS") shares.push({ id: share.id, asset: share.asset, revealedAt: share.sharedAt });
+    }
     cursor = page.pageInfo.nextCursor ?? undefined;
   } while (cursor);
   return shares.sort((left, right) => right.revealedAt.localeCompare(left.revealedAt));

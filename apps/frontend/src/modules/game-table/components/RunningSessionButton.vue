@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * In the top bars while a session runs the viewer leads: the way back to its game table, from
- * everywhere in the app. With several campaigns the one just open comes first.
+ * In the top bars while a session runs: for who leads it the way back to its game table, for its
+ * players to the board, from everywhere in the app. With several campaigns the one just open comes first.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useQuery } from "@tanstack/vue-query";
@@ -18,16 +18,17 @@ const route = useRoute();
 const { campaignId } = useCurrentCampaign();
 const sessions = useQuery(mySessionsQuery);
 const running = computed(() => {
-  const led = (sessions.data.value?.upcoming ?? []).filter((session) => session.state === "RUNNING" && session.manages);
-  return led.find((session) => session.campaign.id === campaignId.value) ?? led[0];
+  const all = (sessions.data.value?.upcoming ?? []).filter((session) => session.state === "RUNNING");
+  return all.find((session) => session.campaign.id === campaignId.value) ?? all[0];
 });
+const target = computed(() => (running.value?.manages && route.meta.area !== "player" ? "game-table" : "player-board"));
 const label = computed(() => (running.value ? t("game-table.run.backTo", { name: running.value.name, campaign: running.value.campaign.name }) : ""));
 </script>
 
 <template>
   <RouterLink
-    v-if="running && route.name !== 'game-table'"
-    :to="{ name: 'game-table', params: { campaign: toRefSegment(running.campaign.id, running.campaign.slug) } }"
+    v-if="running && route.name !== target"
+    :to="{ name: target, params: { campaign: toRefSegment(running.campaign.id, running.campaign.slug) } }"
     class="shell-chip border-gold! max-md:w-10 max-md:justify-center max-md:px-0!"
     :aria-label="label"
     :title="label"

@@ -2,6 +2,7 @@ import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { editRoutePrefix } from "#core/content/editRoutes";
 import { campaignRoleOf } from "#core/content/viewer";
+import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import type { ActionScope } from "#core/history/types";
@@ -360,6 +361,30 @@ export class StorylinesService {
     const found = (await this.repository.findSectionsByAssetIds(db, [sectionAssetId])).get(sectionAssetId);
 
     return found && found.section.campaignId === campaignId && found.asset.status !== "ARCHIVED" ? found.section.id : null;
+  }
+
+  /**
+   * What players may see of a scene shown to them: its text to read aloud (of the variant, if it has
+   * its own) and its place, never its name, which is the game master's. Null for a scene that is
+   * gone or archived.
+   */
+  async sceneForPlayers(
+    campaignId: string,
+    sectionAssetId: string,
+    variantKey: string | null,
+    db: AppDatabase = this.db,
+  ): Promise<{ readAloudHtml: string | null; locationAssetId: string | null } | null> {
+    const found = (await this.repository.findSectionsByAssetIds(db, [sectionAssetId])).get(sectionAssetId);
+
+    if (!found || found.section.campaignId !== campaignId || found.asset.status === "ARCHIVED") return null;
+
+    const variant = sectionParts(found.section).variants.find((entry) => entry.key === variantKey);
+    const text = variant?.readAloud ?? found.section.readAloud;
+
+    return {
+      readAloudHtml: text.trim() ? renderSafeMarkdown("MARKDOWN", text) : null,
+      locationAssetId: found.section.locationAssetId,
+    };
   }
 
   /** Storylines by id, for naming the storyline of listed scenes. */

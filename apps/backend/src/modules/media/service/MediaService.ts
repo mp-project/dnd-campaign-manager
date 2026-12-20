@@ -53,6 +53,9 @@ type MediaContentTarget = {
   disposition: string;
 };
 
+/** A cover players may see, with a link they can load without reading its content. */
+type PlayerCover = { link: ResponseMediaLinkDto; altText: string | null };
+
 type MediaContentLink = { url: string; expiresAt: Date };
 
 type AssignmentPath = { campaignId: string; assetId: string; assignmentId: string };
@@ -157,6 +160,28 @@ export class MediaService {
       links.set(campaignId, toMediaLinkResponse({ mediaId: file.id, mimeType: target.mimeType, ...(await this.createContentLink(target)) }));
     }
     return links;
+  }
+
+  /**
+   * Links to the display variant of the covers players may see (`WITH_ASSET`), by asset id, for
+   * showing the picture of content they can't read themselves. Who may see it decides the caller.
+   */
+  async playerCoverLinks(assetIds: readonly string[]): Promise<Map<string, PlayerCover>> {
+    const rows = inShownLanguage(await this.repository.listCoversOfAssets(this.db, assetIds)).filter(
+      ({ assignment }) => assignment.visibility === "WITH_ASSET",
+    );
+    const targets = await this.resolveContentTargets(rows.map(({ file }) => file), "DISPLAY", { variantsOnly: true });
+    const covers = new Map<string, PlayerCover>();
+
+    for (const { assignment, file } of rows) {
+      const target = targets.get(file.id);
+      if (!target || covers.has(assignment.assetId)) continue;
+      covers.set(assignment.assetId, {
+        altText: assignment.altText,
+        link: toMediaLinkResponse({ mediaId: file.id, mimeType: target.mimeType, ...(await this.createContentLink(target)) }),
+      });
+    }
+    return covers;
   }
 
   /** The chosen picture file of a campaign, also before its variant is ready; null without one. */

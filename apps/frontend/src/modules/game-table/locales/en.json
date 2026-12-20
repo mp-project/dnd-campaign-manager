@@ -1,6 +1,7 @@
 {
   "nav": {
-    "table": "Game table"
+    "table": "Game table",
+    "board": "Board"
   },
   "search": {
     "keywords": "Game table start session running live game master play"
@@ -182,7 +183,8 @@
     "effectOutcome": "This effect belongs to another outcome.",
     "characterMissing": "Choose who gets the item.",
     "reputationDisabled": "The campaign keeps no reputation. You can turn it on in the settings.",
-    "atLimit": "The reputation is already at its limit."
+    "atLimit": "The reputation is already at its limit.",
+    "notActive": "Only active content can be shown. This is still a draft or archived."
   },
   "chapters": {
     "label": "Chapters",
@@ -224,6 +226,25 @@
     "text": "Text",
     "hint": "Read by the game master and editors. Everything else can be set in its editor later.",
     "save": "Save note",
-    "saved": "Note “{name}” saved."
+    "saved": "Note “{name}” saved.",
+    "hintPrivate": "Only you can read it. Everything else can be set in its editor later."
+  },
+  "board": {
+    "show": "Show on the board",
+    "hide": "Take off the board",
+    "now": "On the board: {name}",
+    "sceneHint": "Players only see the picture and the text to read aloud, not the name of the scene.",
+    "sceneEmpty": "The scene has neither a picture nor a text to read aloud that players could see.",
+    "revealTitle": "Show on the board?",
+    "revealText": "This reveals “{name}” to all players. It stays in their discoveries, even after you take it off the board. What only the game master sees stays hidden.",
+    "reveal": "Reveal and show"
+  },
+  "player": {
+    "nothing": "The game master is showing nothing right now. Whatever they put on the board appears here.",
+    "idleTitle": "No session is running",
+    "idleText": "During a session you see here what the game master shows you.",
+    "session": "Session {number}",
+    "discoveries": "Your discoveries",
+    "note": "Note"
   }
 }

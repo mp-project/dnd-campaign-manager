@@ -21,6 +21,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 import { useStorylineFormat } from "@/modules/storylines/format";
 import { STEP_TYPE_LOOK } from "@/modules/storylines/model";
@@ -32,6 +33,7 @@ import { charactersAtTable, mainSceneBefore } from "../model";
 import { useSceneData } from "../sceneData";
 import ConditionReasons from "./ConditionReasons.vue";
 import OutcomeChoice from "./OutcomeChoice.vue";
+import ShowOnBoardButton from "./ShowOnBoardButton.vue";
 import SceneSuggestions from "./SceneSuggestions.vue";
 import SceneWays from "./SceneWays.vue";
 import SideScenes from "./SideScenes.vue";
@@ -75,6 +77,9 @@ const shown = computed(() => {
     steps: chosen?.steps ?? current.steps,
   };
 });
+const cover = useContentCover(() => props.campaignId, () => section.value?.assetId);
+/** Players see of a scene its picture (or its place's) and the text read aloud. */
+const showable = computed(() => !!shown.value?.readAloudHtml || !!cover.value || !!section.value?.locationAssetId);
 const done = computed(() => new Set(visit.value?.doneStepKeys ?? []));
 const doneCount = computed(() => (shown.value?.steps ?? []).filter((step) => done.value.has(step.key)).length);
 
@@ -210,6 +215,18 @@ const tick = (key: string, value: boolean) =>
             </p>
           </div>
         </header>
+
+        <div class="grid justify-items-start gap-1.5">
+          <ShowOnBoardButton
+            :campaign-id="campaignId"
+            :asset-id="section.assetId"
+            asset-type="STORYLINE_SECTION"
+            :name="section.name"
+            :variant-key="variantKey"
+            :disabled="!showable"
+          />
+          <span class="meta">{{ showable ? t("game-table.board.sceneHint") : t("game-table.board.sceneEmpty") }}</span>
+        </div>
 
         <section
           v-if="section.variants.length"

@@ -1,10 +1,10 @@
 # game-table (backend module)
 
-A session while it is played: the running session, the playthrough of the storylines, where the characters are. `src/modules/game-table`, no content type, live state without history; every change logs `gameTable.changed`. Game masters and editors only (`gameTable.read`/`gameTable.run`, others 404).
+A session while it is played: the running session, the playthrough of the storylines, where the characters are. `src/modules/game-table`, no content type, live state without history; every change logs `gameTable.changed`. Game masters and editors only (`gameTable.read`/`gameTable.run`, others 404); every member reads the board (`gameTable.readBoard`).
 
 ## Tables
 
-- `game_table_runs`: one row per started session (who is at the table, pauses). That a session runs, and since when, is its own state (`sessions`: `RUNNING`, `startedAt`).
+- `game_table_runs`: one row per started session (who is at the table, pauses, what the players' board shows). That a session runs, and since when, is its own state (`sessions`: `RUNNING`, `startedAt`).
 - `game_table_visits`: the playthrough of the campaign **across sessions**, one row per time in a scene. The row without `left_at` is the current scene (unique per campaign); none: free play. `previous_visit_id` is what taking back returns to.
 - `game_table_arrivals`: one row per character and arrival; the newest is where it is (place null: unknown), all of them the places visited.
 
@@ -22,6 +22,8 @@ Under `/campaigns/:campaignId/game-table`; every change answers the whole table.
 - `PATCH /visits/:visitId`: outcome (also without a running session) and steps.
 - `POST /visits/:visitId/effects/:effectKey` (`characterAssetId` for an item): takes over one effect of a scene played.
 - `POST /whereabouts`: characters arrive at a `LOCATION`; those already there get no row.
+- `PUT /board` (`assetId` or null, `variantKey` of a scene): what the players' board shows until something else is shown or the session ends. Story content is shared with all players for good in the same transaction (`ContentSharesService.revealToAll`); a scene isn't shared. Changing the scene shows nothing by itself.
+- `GET /campaigns/:campaignId/board`: the players' view. Of a scene only the text read aloud and a picture (its cover, else its place's if the viewer knows the place; only `WITH_ASSET` ones), **never its name**; content as a reference, only while it is shared with the viewer. The session's name only for those invited.
 - 409 reasons: `notRunning`, `sceneChanged` (another device was faster), `sameScene`, `sceneArchived`, `nothingToTakeBack`, `outcomeMissing`, `stepMissing`, `placeArchived`, `notMember`, `effectApplied`, `effectOutcome` (belongs to another outcome), `characterMissing`, `reputationDisabled`, `atLimit`; from the sessions `running`, `otherRunning`, `played`, `cancelled`.
 
 ## Rules
@@ -34,5 +36,5 @@ Under `/campaigns/:campaignId/game-table`; every change answers the whole table.
 ## Chronicle, realtime, export
 
 - `game-table.scene.entered` (`scene.entered`, GM only) and `game-table.location.entered` (`location.entered`, players; params `whole`, `count`, `characterAssetId`). Taking a scene back leaves its entry.
-- Changes send `game-table` to game master and editors, without ids. Clients also reload on `sessions`, `storylines`, `campaign-state`, `quests`, `reputation`, `characters`, `locations`, which change what the table answers.
+- Changes send `game-table` to game master and editors, without ids; showing, pausing and going on also send `board` to all members. Clients also reload on `sessions`, `storylines`, `campaign-state`, `quests`, `reputation`, `characters`, `locations`, which change what the table answers.
 - `game-table-visits.json` and `game-table-arrivals.json` belong to whole campaigns, never to packages; runs aren't exported.

@@ -8,6 +8,7 @@ import {
   RequestGameTableVisitParamsSchema,
 } from "#src/modules/game-table/domain/dto/RequestGameTableDto";
 import { ResponseGameTableOpeningSchema } from "#src/modules/game-table/domain/dto/ResponseGameTableOpeningDto";
+import { ResponseGameBoardSchema } from "#src/modules/game-table/domain/dto/ResponseGameBoardDto";
 import { ResponseGameTableSchema } from "#src/modules/game-table/domain/dto/ResponseGameTableDto";
 import {
   ApplySceneEffectSchema,
@@ -15,6 +16,7 @@ import {
   ChangeSceneSchema,
   MoveCharactersSchema,
   PauseGameTableSchema,
+  ShowOnBoardSchema,
   StartGameTableSchema,
   TakeSceneBackSchema,
   UpdateGameTableVisitSchema,
@@ -22,10 +24,12 @@ import {
 import type { ApplySceneEffectController } from "#src/modules/game-table/http/controller/ApplySceneEffectController";
 import type { ChangePresentController } from "#src/modules/game-table/http/controller/ChangePresentController";
 import type { ChangeSceneController } from "#src/modules/game-table/http/controller/ChangeSceneController";
+import type { GetGameBoardController } from "#src/modules/game-table/http/controller/GetGameBoardController";
 import type { GetGameTableOpeningController } from "#src/modules/game-table/http/controller/GetGameTableOpeningController";
 import type { GetGameTableController } from "#src/modules/game-table/http/controller/GetGameTableController";
 import type { MoveCharactersController } from "#src/modules/game-table/http/controller/MoveCharactersController";
 import type { PauseGameTableController } from "#src/modules/game-table/http/controller/PauseGameTableController";
+import type { ShowOnBoardController } from "#src/modules/game-table/http/controller/ShowOnBoardController";
 import type { StartGameTableController } from "#src/modules/game-table/http/controller/StartGameTableController";
 import type { TakeSceneBackController } from "#src/modules/game-table/http/controller/TakeSceneBackController";
 import type { UpdateGameTableVisitController } from "#src/modules/game-table/http/controller/UpdateGameTableVisitController";
@@ -44,6 +48,8 @@ type GameTableRouteControllers = {
   updateGameTableVisitController: UpdateGameTableVisitController;
   moveCharactersController: MoveCharactersController;
   applySceneEffectController: ApplySceneEffectController;
+  showOnBoardController: ShowOnBoardController;
+  getGameBoardController: GetGameBoardController;
 };
 
 const security = [{ bearerAuth: [] }] as const;
@@ -51,7 +57,7 @@ const tags = ["Game table"];
 
 const writeErrorResponses = errorResponses(400, 401, 403, 404, 409, 412);
 
-/** The game table of a campaign, for game master and editors; every change answers the whole table. */
+/** The game table of a campaign, for game master and editors (every change answers the whole table), and the players' board. */
 export function registerGameTableRoutes(app: FastifyInstance, controllers: GameTableRouteControllers): void {
   app.get(
     "/campaigns/:campaignId/game-table",
@@ -279,5 +285,46 @@ export function registerGameTableRoutes(app: FastifyInstance, controllers: GameT
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.moveCharactersController.handle(request)),
+  );
+
+  app.put(
+    "/campaigns/:campaignId/game-table/board",
+    {
+      config: { permission: { key: GAME_TABLE_PERMISSIONS.run } },
+      schema: {
+        tags,
+        operationId: "showOnGameBoard",
+        description:
+          "Shows a scene (picture and text to read aloud) or story content on the players' board, or nothing. Story content is shared with all players for good. 409 `notRunning`, `sceneArchived`, or content that can't be shared.",
+        security,
+        params: RequestGameTableParamsSchema,
+        body: ShowOnBoardSchema,
+        response: {
+          200: ResponseGameTableSchema,
+          ...writeErrorResponses,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.showOnBoardController.handle(request)),
+  );
+
+  app.get(
+    "/campaigns/:campaignId/board",
+    {
+      config: { permission: { key: GAME_TABLE_PERMISSIONS.readBoard } },
+      schema: {
+        tags,
+        operationId: "getGameBoard",
+        description:
+          "What the players see of the running session: its clock and what the game master shows. Story content comes as a reference, read like any content shared with the viewer.",
+        security,
+        params: RequestGameTableParamsSchema,
+        response: {
+          200: ResponseGameBoardSchema,
+          ...errorResponses(400, 401, 403, 404),
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.getGameBoardController.handle(request)),
   );
 }

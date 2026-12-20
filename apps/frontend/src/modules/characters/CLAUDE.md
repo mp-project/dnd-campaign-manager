@@ -22,6 +22,7 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
 - `CharacterContent` is also the view of `PLAYER_CHARACTER` for mentions and pinned windows, with "Charakterbogen öffnen" for whoever gets the whole sheet.
 - "Mein Charakter" `…/spiel/charakter` (`MyCharacterView`): on to the sheet of the own character last opened in this browser (`myCharacter.ts`, `localStorage`), else the first by name; without one a note with "Charakter erstellen".
 - On an own sheet the head switches between several own characters (tab kept); on phones the switcher sits on its own line below the head.
+- `CharacterDock`: the own character as a bar (armor class, hit points, sheet, a slot for more) on the players' board; `currentOwnCharacter` picks it like "Mein Charakter".
 - Other players' characters show the group view (search hits still open that page).
 
 ## Portraits

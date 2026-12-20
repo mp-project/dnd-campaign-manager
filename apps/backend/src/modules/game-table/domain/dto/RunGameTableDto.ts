@@ -47,9 +47,19 @@ export const MoveCharactersSchema = z.strictObject({
   locationAssetId: uuidDto.nullable(),
 });
 
+/**
+ * What the players' board shows: story content, which all players see for good from then on, or a
+ * scene (`variantKey`: its variant), of which they see picture and text to read aloud. Null: nothing.
+ */
+export const ShowOnBoardSchema = z.strictObject({
+  assetId: uuidDto.nullable(),
+  variantKey: GameTableVisitBaseSchema.shape.outcomeKey.default(null),
+});
+
 /** Takes over one effect of a scene played; an item goes to the character named here. */
 export const ApplySceneEffectSchema = z.strictObject({ characterAssetId: uuidDto.nullable().default(null) });
 
+export type ShowOnBoardDto = z.infer<typeof ShowOnBoardSchema>;
 export type ApplySceneEffectDto = z.infer<typeof ApplySceneEffectSchema>;
 export type StartGameTableDto = z.infer<typeof StartGameTableSchema>;
 export type PauseGameTableDto = z.infer<typeof PauseGameTableSchema>;

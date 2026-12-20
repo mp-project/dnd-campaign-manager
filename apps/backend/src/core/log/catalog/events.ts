@@ -302,7 +302,7 @@ const gameTable = {
     subject: "session",
     schema: z.object({
       id: id.nullable(),
-      action: z.enum(["PAUSE", "RESUME", "PRESENT", "SCENE", "FREE_PLAY", "SCENE_BACK", "OUTCOME", "STEP", "WHEREABOUTS"]),
+      action: z.enum(["PAUSE", "RESUME", "PRESENT", "SCENE", "FREE_PLAY", "SCENE_BACK", "OUTCOME", "STEP", "WHEREABOUTS", "BOARD"]),
     }),
   }),
 };

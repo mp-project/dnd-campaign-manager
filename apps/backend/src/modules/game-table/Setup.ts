@@ -7,6 +7,8 @@ import { CAMPAIGN_STATE_MODULE_DEPENDENCIES, type CampaignStateModuleDependencie
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import { CHARACTERS_MODULE_DEPENDENCIES, type CharactersModuleDependencies } from "#src/modules/characters/index";
 import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies, tableFile } from "#src/modules/import-export/index";
+import { CONTENT_SHARES_MODULE_DEPENDENCIES, type ContentSharesModuleDependencies } from "#src/modules/content-shares/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { QUESTS_MODULE_DEPENDENCIES, type QuestsModuleDependencies } from "#src/modules/quests/index";
 import { REPUTATION_MODULE_DEPENDENCIES, type ReputationModuleDependencies } from "#src/modules/reputation/index";
 import { SESSIONS_MODULE_DEPENDENCIES, type SessionsModuleDependencies } from "#src/modules/sessions/index";
@@ -26,6 +28,10 @@ import { ChangeSceneController } from "#src/modules/game-table/http/controller/C
 import { TakeSceneBackController } from "#src/modules/game-table/http/controller/TakeSceneBackController";
 import { UpdateGameTableVisitController } from "#src/modules/game-table/http/controller/UpdateGameTableVisitController";
 import { MoveCharactersController } from "#src/modules/game-table/http/controller/MoveCharactersController";
+import { GetGameBoardController } from "#src/modules/game-table/http/controller/GetGameBoardController";
+import { ShowOnBoardController } from "#src/modules/game-table/http/controller/ShowOnBoardController";
+import { GetGameBoardUseCase } from "#src/modules/game-table/useCase/GetGameBoardUseCase";
+import { ShowOnBoardUseCase } from "#src/modules/game-table/useCase/ShowOnBoardUseCase";
 import { GetGameTableUseCase } from "#src/modules/game-table/useCase/GetGameTableUseCase";
 import { GetGameTableOpeningUseCase } from "#src/modules/game-table/useCase/GetGameTableOpeningUseCase";
 import { StartGameTableUseCase } from "#src/modules/game-table/useCase/StartGameTableUseCase";
@@ -52,6 +58,9 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
   const { service: sessions, useCases: sessionUseCases } = require<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES);
   const storylines = require<StorylinesModuleDependencies>(STORYLINES_MODULE_DEPENDENCIES);
   const campaignState = require<CampaignStateModuleDependencies>(CAMPAIGN_STATE_MODULE_DEPENDENCIES);
+  const { service: assets } = require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
+  const { service: contentShares } = require<ContentSharesModuleDependencies>(CONTENT_SHARES_MODULE_DEPENDENCIES);
+  const { service: media } = require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const { realtime, eventBus } = container.ports;
   const service = new GameTableService(
@@ -59,7 +68,7 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
     container.transactionManager,
     new GameTableRepository(),
     {
-      assets: require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES).service,
+      assets,
       sessions,
       storylines: storylines.service,
       campaignState: campaignState.service,
@@ -67,6 +76,7 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
       reputation: require<ReputationModuleDependencies>(REPUTATION_MODULE_DEPENDENCIES).service,
       characters: require<CharactersModuleDependencies>(CHARACTERS_MODULE_DEPENDENCIES).service,
       itemInstances: require<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES).instances,
+      contentShares,
       campaignAccess: campaigns.access,
     },
     eventBus,
@@ -89,6 +99,10 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
       takeSceneBackController: new TakeSceneBackController(new TakeSceneBackUseCase(service, realtime)),
       updateGameTableVisitController: new UpdateGameTableVisitController(new UpdateGameTableVisitUseCase(service, realtime)),
       applySceneEffectController: new ApplySceneEffectController(new ApplySceneEffectUseCase(history, service)),
+      showOnBoardController: new ShowOnBoardController(new ShowOnBoardUseCase(service, realtime, assets, contentShares)),
+      getGameBoardController: new GetGameBoardController(
+        new GetGameBoardUseCase(service, { assets, sessions, storylines: storylines.service, contentShares, media }),
+      ),
       moveCharactersController: new MoveCharactersController(new MoveCharactersUseCase(service, realtime)),
     });
   });
@@ -107,7 +121,7 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
 
 /**
  * The game table: a session while it is played, the playthrough of the campaign's storylines and
- * where its characters are. Players see nothing of it yet.
+ * where its characters are. Players see its board: what the game master shows.
  */
 export const gameTableModule: AppModule = {
   name: "game-table",
@@ -118,6 +132,8 @@ export const gameTableModule: AppModule = {
     "campaigns",
     "import-export",
     "assets",
+    "media",
+    "content-shares",
     "campaign-state",
     "quests",
     "reputation",

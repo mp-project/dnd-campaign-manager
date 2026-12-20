@@ -55,7 +55,7 @@ export function useGameTableActions(campaignId: () => string) {
 export type GameTableActions = ReturnType<typeof useGameTableActions>;
 
 /** The session's clock, ticking while it runs and standing while it is paused. */
-export function useSessionClock(session: () => TableSession | null | undefined) {
+export function useSessionClock(session: () => Pick<TableSession, "startedAt" | "pausedAt" | "pausedMs"> | null | undefined) {
   const elapsed = ref(0);
   let timer: ReturnType<typeof setInterval> | undefined;
   const tick = () => {

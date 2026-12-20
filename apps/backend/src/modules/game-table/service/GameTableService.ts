@@ -15,6 +15,7 @@ import type {
   ApplySceneEffectDto,
   ChangeSceneDto,
   MoveCharactersDto,
+  ShowOnBoardDto,
   TakeSceneBackDto,
   UpdateGameTableVisitDto,
 } from "#src/modules/game-table/domain/dto/RunGameTableDto";
@@ -24,6 +25,7 @@ import type {
   GameTableVisitRow,
 } from "#src/modules/game-table/domain/repository/GameTableRepository";
 import type { QuestsModuleDependencies } from "#src/modules/quests/index";
+import type { ContentSharesModuleDependencies } from "#src/modules/content-shares/index";
 import type { ItemsModuleDependencies } from "#src/modules/items/index";
 import type { ReputationModuleDependencies } from "#src/modules/reputation/index";
 import type { SessionsModuleDependencies } from "#src/modules/sessions/index";
@@ -47,13 +49,20 @@ type GameTableSources = {
   reputation: ReputationModuleDependencies["service"];
   characters: CharactersModuleDependencies["service"];
   itemInstances: ItemsModuleDependencies["instances"];
+  contentShares: ContentSharesModuleDependencies["service"];
   campaignAccess: CampaignAccessPort;
 };
 
 /** A change at the table: who makes it, in which campaign, when. */
 export type TableChange = { campaignId: string; actorId: string | null; now: Date };
 
+/** The share made or widened by showing content; null: all players saw it already. */
+type BoardReveal = { shareId: string; change: "created" | "updated" } | null;
+
 type RunningTable = { sessionId: string; run: GameTableRunRow };
+
+/** The asset type of a scene, the one kind of content shown without a share. */
+export const SCENE_TYPE = "STORYLINE_SECTION";
 
 const FREELY_TAKEN: ConditionCheck = { result: "MET", facts: [] };
 const NEVER_COUNTS: ConditionCheck = { result: "UNMET", facts: [] };
@@ -105,6 +114,7 @@ export class GameTableService {
             }
           : null,
       scene: await this.sceneOf(campaignId, visits, db),
+      board: run ? await this.boardOf(run, db) : null,
       visits: visits.map((visit) => toGameTableVisit(visit, named.get(visit.sectionAssetId)?.title ?? null)),
       characters: group.map((character) => ({
         ...character,
@@ -128,6 +138,27 @@ export class GameTableService {
           : [];
       }),
     };
+  }
+
+  /** What the players' board shows; null also for content archived or hidden from players meanwhile. */
+  private async boardOf(run: GameTableRunRow, db: AppDatabase): Promise<ResponseGameTableDto["board"]> {
+    if (!run.shownAssetId || !run.shownAt) return null;
+
+    const asset = (await this.sources.assets.findMany([run.shownAssetId], db)).get(run.shownAssetId);
+    const stands =
+      asset?.assetType === SCENE_TYPE
+        ? asset.status !== "ARCHIVED"
+        : asset?.status === "ACTIVE" && (await this.sources.contentShares.isShared(run.campaignId, asset.id, db));
+
+    return asset && stands
+      ? {
+          assetId: asset.id,
+          assetType: asset.assetType,
+          name: asset.title,
+          variantKey: run.shownVariantKey,
+          shownAt: run.shownAt.toISOString(),
+        }
+      : null;
   }
 
   /** The current scene's variants, ways and side scenes against the game's state; null in free play. */
@@ -247,6 +278,34 @@ export class GameTableService {
     }
 
     return table;
+  }
+
+  /** Puts a scene or story content on the players' board; content is revealed to all players with it. */
+  async showOnBoard(
+    tx: AppDatabase,
+    change: TableChange & { actorId: string },
+    { assetId, variantKey }: ShowOnBoardDto,
+  ): Promise<RunningTable & { reveal: BoardReveal }> {
+    const table = await this.requireRunning(tx, change.campaignId);
+    let reveal: BoardReveal = null;
+
+    if (assetId) {
+      const asset = (await this.sources.assets.findMany([assetId], tx)).get(assetId);
+
+      if (!asset || asset.campaignId !== change.campaignId) throw new NotFoundError("Content not found");
+      if (asset.assetType !== SCENE_TYPE) {
+        reveal = await this.sources.contentShares.revealToAll(tx, change, assetId);
+      } else if (asset.status === "ARCHIVED") {
+        throw new ConflictError("The scene is archived", { reason: "sceneArchived" });
+      }
+    }
+    await this.repository.updateRun(tx, table.sessionId, {
+      shownAssetId: assetId,
+      shownVariantKey: assetId ? variantKey : null,
+      shownAt: assetId ? change.now : null,
+    });
+
+    return { ...table, reveal };
   }
 
   async changePresent(tx: AppDatabase, change: TableChange, presentUserIds: string[]): Promise<RunningTable> {

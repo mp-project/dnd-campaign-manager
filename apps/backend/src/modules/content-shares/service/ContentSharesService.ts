@@ -299,7 +299,7 @@ export class ContentSharesService {
   /** One share per asset; a second one is a conflict, the existing one can be changed. */
   async createShare(
     tx: AppDatabase,
-    params: { actorId: string; campaignId: string; rulesetId: string },
+    params: { actorId: string; campaignId: string },
     input: CreateContentShareDto,
   ): Promise<ContentShareRow> {
     // Archiving takes a stronger lock on the row and ends the asset's shares, so it either sees
@@ -336,6 +336,39 @@ export class ContentSharesService {
     await this.chronicleReveal(tx, params, share, asset.assetType, recipients);
 
     return share;
+  }
+
+  /**
+   * Makes sure every player sees the content for good: shares it, or widens the share it has.
+   * Answers what changed for `publishChange` after the commit; null when all see it already. Call
+   * `deleteExpired` before the transaction.
+   */
+  async revealToAll(
+    tx: AppDatabase,
+    params: { actorId: string; campaignId: string },
+    assetId: string,
+  ): Promise<{ shareId: string; change: "created" | "updated" } | null> {
+    const current = (await this.repository.findByAsset(tx, assetId)).find((share) => share.campaignId === params.campaignId);
+
+    if (!current) {
+      const share = await this.createShare(tx, params, { assetId, audience: "ALL_PLAYERS" });
+
+      return { shareId: share.id, change: "created" };
+    }
+    if (current.audience === "ALL_PLAYERS" && current.expiresAt === null) return null;
+
+    await this.updateShare(tx, {
+      ...params,
+      shareId: current.id,
+      command: { audience: "ALL_PLAYERS", recipientMemberIds: [], expiresAt: null, expectedVersion: current.version },
+    });
+
+    return { shareId: current.id, change: "updated" };
+  }
+
+  /** Whether any player of the campaign was shown this content. */
+  async isShared(campaignId: string, assetId: string, db: AppDatabase = this.db): Promise<boolean> {
+    return (await this.repository.findByAsset(db, assetId)).some((share) => share.campaignId === campaignId);
   }
 
   /**
@@ -477,7 +510,7 @@ export class ContentSharesService {
     }
 
     if (asset.status !== "ACTIVE") {
-      throw new ConflictError("Only active content can be shared", { status: asset.status });
+      throw new ConflictError("Only active content can be shared", { reason: "notActive", status: asset.status });
     }
 
     await definition.assertShareable?.(asset, db);

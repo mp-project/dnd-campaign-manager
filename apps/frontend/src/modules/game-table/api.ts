@@ -70,6 +70,20 @@ export function applyEffect(campaignId: string, visitId: string, effectKey: stri
   );
 }
 
+/** What the players' board shows of the running session. */
+export type GameBoard = ApiData<"getGameBoard">;
+
+export function getGameBoard(campaignId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/board", { params: { path: { campaignId } } }));
+}
+
+/** Shows a scene (in a variant) or content on the players' board; null takes off what it shows. */
+export function showOnBoard(campaignId: string, assetId: string | null, variantKey: string | null = null) {
+  return unwrap(
+    api.PUT("/api/v1/campaigns/{campaignId}/game-table/board", { params: { path: { campaignId } }, body: { assetId, variantKey } }),
+  );
+}
+
 export function moveCharacters(campaignId: string, characterAssetIds: string[], locationAssetId: string | null) {
   return unwrap(
     api.POST("/api/v1/campaigns/{campaignId}/game-table/whereabouts", {

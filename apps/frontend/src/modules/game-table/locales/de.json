@@ -1,6 +1,7 @@
 {
   "nav": {
-    "table": "Spieltisch"
+    "table": "Spieltisch",
+    "board": "Spielbrett"
   },
   "search": {
     "keywords": "Spieltisch Session starten laufende Session live Spielleitung spielen"
@@ -182,7 +183,8 @@
     "effectOutcome": "Diese Folge gehört zu einem anderen Ausgang.",
     "characterMissing": "Wähle, wer den Gegenstand bekommt.",
     "reputationDisabled": "Die Kampagne führt keinen Ruf. Einschalten lässt er sich in den Einstellungen.",
-    "atLimit": "Der Ruf ist schon am äußersten Wert."
+    "atLimit": "Der Ruf ist schon am äußersten Wert.",
+    "notActive": "Nur aktive Inhalte lassen sich zeigen. Dieser ist noch ein Entwurf oder archiviert."
   },
   "chapters": {
     "label": "Kapitel",
@@ -224,6 +226,25 @@
     "text": "Text",
     "hint": "Lesen können sie die Spielleitung und die Bearbeiter. Mehr lässt sich später im Editor einstellen.",
     "save": "Notiz speichern",
-    "saved": "Notiz „{name}“ gespeichert."
+    "saved": "Notiz „{name}“ gespeichert.",
+    "hintPrivate": "Lesen kannst nur du sie. Mehr lässt sich später im Editor einstellen."
+  },
+  "board": {
+    "show": "Am Spielbrett zeigen",
+    "hide": "Vom Spielbrett nehmen",
+    "now": "Am Spielbrett: {name}",
+    "sceneHint": "Die Spieler sehen nur das Bild und den Vorlesetext, nicht den Namen der Szene.",
+    "sceneEmpty": "Die Szene hat weder Bild noch Vorlesetext, den die Spieler sehen könnten.",
+    "revealTitle": "Am Spielbrett zeigen?",
+    "revealText": "„{name}“ wird damit für alle Spieler freigegeben und bleibt in ihren Entdeckungen, auch wenn du es vom Spielbrett nimmst. Was nur die Spielleitung sieht, bleibt verborgen.",
+    "reveal": "Freigeben und zeigen"
+  },
+  "player": {
+    "nothing": "Gerade zeigt die Spielleitung nichts. Sobald sie etwas auf das Spielbrett legt, erscheint es hier.",
+    "idleTitle": "Gerade läuft keine Session",
+    "idleText": "Während einer Session siehst du hier, was die Spielleitung euch zeigt.",
+    "session": "Session {number}",
+    "discoveries": "Eure Entdeckungen",
+    "note": "Notiz"
   }
 }

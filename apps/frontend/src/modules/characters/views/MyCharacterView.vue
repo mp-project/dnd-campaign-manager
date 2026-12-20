@@ -18,7 +18,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 
-import { rememberedCharacter, useOwnCharacters } from "../myCharacter";
+import { currentOwnCharacter, useOwnCharacters } from "../myCharacter";
 import { newRouteName, sheetRoute } from "../routes";
 
 const { t } = useAppI18n();
@@ -29,8 +29,7 @@ const { characters, own } = useOwnCharacters(campaignId);
 
 const target = computed(() => {
   if (!campaignId.value || characters.isPending.value) return null;
-  const remembered = rememberedCharacter(campaignId.value);
-  return own.value.find((row) => row.id === remembered) ?? own.value[0] ?? null;
+  return currentOwnCharacter(campaignId.value, own.value);
 });
 watch(
   target,

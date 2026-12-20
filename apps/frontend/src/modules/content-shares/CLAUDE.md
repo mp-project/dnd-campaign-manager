@@ -5,7 +5,7 @@ Shares of story content. The module has no page in the campaign area: a content'
 ## Discoveries (player area only)
 
 - `/k/<campaign>/spiel/entdeckungen` lists everything revealed to the player (`useDiscoveries` in `discoveries.ts`):
-  - a player's shares by `revealedAt`;
+  - a player's shares by `revealedAt` (an administrator playing along: those for all players);
   - for game master and editors in the player view every share by `createdAt`.
 - One `DataTable` (`selectable`) with tabs per kind and count (`?art=orte|personen|fraktionen|quests|encounter|monster`, `DISCOVERY_KINDS`), a search by name, sort newest/oldest and client paging.
 - "Entdeckt" names the session by the chronicle's time rule (`sessionAt` in `sessions/model.ts`, mirrors `SessionsRepository.findAt`) and the date.

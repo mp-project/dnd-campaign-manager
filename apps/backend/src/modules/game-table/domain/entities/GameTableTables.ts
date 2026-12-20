@@ -7,7 +7,7 @@ import { sessions } from "../../../sessions/domain/entities/SessionsTable.js";
 import { storylineSections } from "../../../storylines/domain/entities/StorylinesTable.js";
 
 /**
- * A session as it runs at the game table: who is there and how long it paused. Live state without
+ * A session as it runs at the game table: who is there, how long it paused and what the players' board shows. Live state without
  * history; that it runs, and since when, is the session's own state. One row per started session.
  */
 export const gameTableRuns = pgTable(
@@ -25,9 +25,15 @@ export const gameTableRuns = pgTable(
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     /** Length of the pauses that are over. */
     pausedMs: bigint("paused_ms", { mode: "number" }).notNull().default(0),
+    /** What the players' board shows: a scene or revealed story content; null: nothing. */
+    shownAssetId: uuid("shown_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    /** The variant of the shown scene; null: the scene as it is. */
+    shownVariantKey: text("shown_variant_key"),
+    shownAt: timestamp("shown_at", { withTimezone: true }),
   },
   (table) => [
     index("game_table_runs_campaign_idx").on(table.campaignId),
+    index("game_table_runs_shown_idx").on(table.shownAssetId),
     check("game_table_runs_paused_check", sql`${table.pausedMs} >= 0`),
   ],
 );

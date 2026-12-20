@@ -9,7 +9,7 @@ import { charactersQuery } from "./queries";
 const KEY = "questaria.myCharacter.";
 
 /** The own character last opened in a campaign (this browser), for "Mein Charakter". */
-export function rememberedCharacter(campaignId: string): string | null {
+function rememberedCharacter(campaignId: string): string | null {
   try {
     return localStorage.getItem(KEY + campaignId);
   } catch (error) {
@@ -26,6 +26,12 @@ export function rememberCharacter(campaignId: string, characterId: string): void
     // Storage refused: nothing is remembered, the first own character opens next time.
     logger.warn("The own character last opened could not be remembered", { error });
   }
+}
+
+/** The own character last opened here, else the first; null without one. */
+export function currentOwnCharacter<Row extends { id: string }>(campaignId: string, own: readonly Row[]): Row | null {
+  const remembered = rememberedCharacter(campaignId);
+  return own.find((row) => row.id === remembered) ?? own[0] ?? null;
 }
 
 /** The signed-in account's active characters of the campaign, by name. */

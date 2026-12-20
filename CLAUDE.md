@@ -170,7 +170,7 @@ Story content (`STORY`):
 - `actors` (B, F): stat blocks (`actors` table) for monsters and persons; no routes.
 - `reputation` (B, F): the group's reputation accounts and entries; no content type.
 - `chronicle` (B, F): what happened in a campaign; no content type.
-- `game-table` (B, F): the running session, playthrough of the storylines, whereabouts; no content type.
+- `game-table` (B, F): the running session, playthrough of the storylines, whereabouts, the players' board; no content type.
 
 Authored content (`AUTHORED`):
 

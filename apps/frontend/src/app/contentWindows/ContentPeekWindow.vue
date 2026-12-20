@@ -127,6 +127,7 @@ onBeforeUnmount(() => {
       <PeekActions
         :entry="entry"
         :can-pin="canPin"
+        :title="title"
       />
       <BaseButton
         variant="primary"

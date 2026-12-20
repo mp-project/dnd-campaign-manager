@@ -1,6 +1,6 @@
 # game-table (frontend module)
 
-The game table ("Spieltisch"): the running session for game master and editors. Rules, routes and 409 reasons: `apps/backend/src/modules/game-table/CLAUDE.md`.
+The game table ("Spieltisch"): the running session for game master and editors, and the players' board ("Spielbrett"). Rules, routes and 409 reasons: `apps/backend/src/modules/game-table/CLAUDE.md`.
 
 ## Page
 
@@ -20,6 +20,13 @@ The game table ("Spieltisch"): the running session for game master and editors. 
 - Flags and bookmarks ride at the edge of an open content window (`usePeekRide`).
 - Content opened at the table (flags, references, mentions) slides in from the right beside the chapter: the view gives peeks a place (`useContentPeekPlace`, book and scroll view; phones keep the sheet). It starts at the book's fold, so the left page stays readable; other content turns the old over like a page (`ContentPeekWindow`, the list window's effect).
 
+## Players' board
+
+- `/k/<campaign>/spiel/spielbrett` (`BoardView`, nav `player-board`): `BoardStage` in the middle (a scene's picture and text read aloud, revealed content with its player view, else the campaign's picture), the six latest discoveries as tilted cards (`BoardCard`; at both edges from `xl`, else below to swipe), `CharacterDock` of `characters` in `#player-dock` with a private quick note. Without a running session the next one.
+- `gameBoardQuery` (`live`), reloaded by `board`, `sessions`, `content-shares`.
+- `ShowOnBoardButton` shows or takes off: at the current scene (in the variant looked at) and in the head of every content window at the table (`PeekActions`). Content not shared with all players for good asks first, since showing reveals it. `BoardStatus` says above the scene when something else is shown.
+- No fight, dice, music or map with tokens yet.
+
 ## Phones (`mobile/`)
 
 - `TableApp`: the chapter's name on top, content below it, `TableWheel` bottom right: inner ring chapters, outer ring the characters and the same references, turned by finger or focus. Geometry is pure (`wheel.ts`).
@@ -35,6 +42,6 @@ The game table ("Spieltisch"): the running session for game master and editors. 
 
 ## Shared with the sessions
 
-- `RunningSessionButton` (shell part `header`): while a session the viewer leads runs, the top bars of the whole app lead back to its table (`mySessionsQuery`, also from other campaigns and the dashboard).
+- `RunningSessionButton` (shell part `header`): while a session runs, the top bars of the whole app lead whoever runs it to its table, its players (and everyone in the player view) to the board (`mySessionsQuery`, also from other campaigns and the dashboard).
 - `SessionRunBar` (start, or clock with "Zum Spieltisch", pause, end, withdraw) and `SessionStartDialog` are used by the sessions page, the session's view and the campaign overview. Start is offered from 12 h before the planned time (`startsSoon`), in the session's own view always.
 - Ending is the sessions' `SessionCloseDialog`.

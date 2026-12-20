@@ -6,6 +6,7 @@ A GM reveals one `STORY` asset of the campaign to all or selected active players
 
 - Creating and changing a share share-lock its asset (`lockForUse`), so archiving, which ends the asset's shares, never misses one.
 - Changing only `expiresAt`/`audience` keeps stored recipients unchecked (one may have left); recipients named anew are checked.
+- `revealToAll` (game table): shares content with all players without end, or widens the share it has; the caller calls `deleteExpired` before and `publishChange` after its transaction.
 - Expired shares are hidden at once and deleted before the next list/change (outside the transaction).
 
 ## Reading

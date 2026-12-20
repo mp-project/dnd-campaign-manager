@@ -35,6 +35,7 @@ const open = computed({
       <PeekActions
         :entry="entry"
         :can-pin="canPin"
+        :title="title"
       />
     </template>
     <PeekContent

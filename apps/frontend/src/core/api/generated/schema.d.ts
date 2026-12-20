@@ -6285,6 +6285,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/game-table/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Shows a scene (picture and text to read aloud) or story content on the players' board, or nothing. Story content is shared with all players for good. 409 `notRunning`, `sceneArchived`, or content that can't be shared. */
+        put: operations["showOnGameBoard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaignId}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the players see of the running session: its clock and what the game master shows. Story content comes as a reference, read like any content shared with the viewer. */
+        get: operations["getGameBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/packages": {
         parameters: {
             query?: never;
@@ -104971,6 +105005,15 @@ export interface operations {
                                 };
                             }[];
                         } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
                         visits: {
                             /** Format: uuid */
                             id: string;
@@ -105166,6 +105209,15 @@ export interface operations {
                                         }[];
                                     };
                                 }[];
+                            } | null;
+                            board: {
+                                /** Format: uuid */
+                                assetId: string;
+                                assetType: string;
+                                name: string;
+                                variantKey: string | null;
+                                /** Format: date-time */
+                                shownAt: string;
                             } | null;
                             visits: {
                                 /** Format: uuid */
@@ -105820,6 +105872,15 @@ export interface operations {
                                 };
                             }[];
                         } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
                         visits: {
                             /** Format: uuid */
                             id: string;
@@ -106046,6 +106107,15 @@ export interface operations {
                                     }[];
                                 };
                             }[];
+                        } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
                         } | null;
                         visits: {
                             /** Format: uuid */
@@ -106280,6 +106350,15 @@ export interface operations {
                                 };
                             }[];
                         } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
                         visits: {
                             /** Format: uuid */
                             id: string;
@@ -106512,6 +106591,15 @@ export interface operations {
                                     }[];
                                 };
                             }[];
+                        } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
                         } | null;
                         visits: {
                             /** Format: uuid */
@@ -106750,6 +106838,15 @@ export interface operations {
                                 };
                             }[];
                         } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
                         visits: {
                             /** Format: uuid */
                             id: string;
@@ -106983,6 +107080,15 @@ export interface operations {
                                     }[];
                                 };
                             }[];
+                        } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
                         } | null;
                         visits: {
                             /** Format: uuid */
@@ -107221,6 +107327,15 @@ export interface operations {
                                     }[];
                                 };
                             }[];
+                        } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
                         } | null;
                         visits: {
                             /** Format: uuid */
@@ -107461,6 +107576,15 @@ export interface operations {
                                 };
                             }[];
                         } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
                         visits: {
                             /** Format: uuid */
                             id: string;
@@ -107696,6 +107820,15 @@ export interface operations {
                                 };
                             }[];
                         } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
                         visits: {
                             /** Format: uuid */
                             id: string;
@@ -107822,6 +107955,377 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    showOnGameBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    assetId: string | null;
+                    /** @default null */
+                    variantKey?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        session: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            version: number;
+                            name: string;
+                            number: number;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            pausedAt: string | null;
+                            pausedMs: number;
+                            presentUserIds: string[];
+                        } | null;
+                        scene: {
+                            /** Format: uuid */
+                            visitId: string;
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            activeVariantKey: string | null;
+                            variants: {
+                                key: string;
+                                check: {
+                                    /** @enum {string} */
+                                    result: "MET" | "UNMET" | "UNKNOWN";
+                                    facts: {
+                                        path: string;
+                                        /** @enum {string} */
+                                        result: "MET" | "UNMET" | "UNKNOWN";
+                                        actual: string | null;
+                                    }[];
+                                };
+                            }[];
+                            ways: {
+                                key: string;
+                                check: {
+                                    /** @enum {string} */
+                                    result: "MET" | "UNMET" | "UNKNOWN";
+                                    facts: {
+                                        path: string;
+                                        /** @enum {string} */
+                                        result: "MET" | "UNMET" | "UNKNOWN";
+                                        actual: string | null;
+                                    }[];
+                                };
+                            }[];
+                            sideScenes: {
+                                /** Format: uuid */
+                                sectionId: string;
+                                visits: number;
+                                check: {
+                                    /** @enum {string} */
+                                    result: "MET" | "UNMET" | "UNKNOWN";
+                                    facts: {
+                                        path: string;
+                                        /** @enum {string} */
+                                        result: "MET" | "UNMET" | "UNKNOWN";
+                                        actual: string | null;
+                                    }[];
+                                };
+                            }[];
+                        } | null;
+                        board: {
+                            /** Format: uuid */
+                            assetId: string;
+                            assetType: string;
+                            name: string;
+                            variantKey: string | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | null;
+                        visits: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sessionId: string | null;
+                            /** Format: uuid */
+                            storylineId: string;
+                            /** Format: uuid */
+                            sectionId: string;
+                            /** Format: uuid */
+                            sectionAssetId: string;
+                            outcomeKey: string | null;
+                            doneStepKeys: string[];
+                            appliedEffectKeys: string[];
+                            offPlan: boolean;
+                            /** Format: date-time */
+                            enteredAt: string;
+                            /** Format: date-time */
+                            leftAt: string | null;
+                            sectionName: string | null;
+                        }[];
+                        characters: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            /** Format: uuid */
+                            playerId: string | null;
+                            present: boolean;
+                            /** Format: uuid */
+                            locationAssetId: string | null;
+                        }[];
+                        places: {
+                            /** Format: uuid */
+                            assetId: string;
+                            name: string;
+                            visitedBy: string[];
+                            /** Format: date-time */
+                            lastVisitedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getGameBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        session: {
+                            name: string | null;
+                            number: number;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            pausedAt: string | null;
+                            pausedMs: number;
+                        } | null;
+                        shown: ({
+                            /** @enum {string} */
+                            kind: "SCENE";
+                            readAloudHtml: string | null;
+                            picture: {
+                                link: {
+                                    /** Format: uuid */
+                                    mediaId: string;
+                                    url: string;
+                                    /** Format: date-time */
+                                    expiresAt: string;
+                                    expiresInSeconds: number;
+                                    mimeType: string;
+                                };
+                                altText: string | null;
+                            } | null;
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "CONTENT";
+                            asset: {
+                                /** Format: uuid */
+                                id: string;
+                                assetType: string;
+                                title: string;
+                            };
+                            /** Format: date-time */
+                            shownAt: string;
+                        }) | null;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

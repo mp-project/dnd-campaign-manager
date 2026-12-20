@@ -6,13 +6,22 @@ import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
 import { sessionQuery } from "@/modules/sessions/queries";
 import { storylineQuery, storylineSectionQuery } from "@/modules/storylines/queries";
 
-import { type GameTable, getGameTable, getGameTableOpening } from "./api";
+import { type GameTable, getGameBoard, getGameTable, getGameTableOpening } from "./api";
 
 /** The campaign's game table: the running session, the current scene, the playthrough, who is where. */
 export function gameTableQuery(campaignId: string) {
   return queryOptions({
     queryKey: campaignKey(campaignId, "game-table", "table"),
     queryFn: () => getGameTable(campaignId),
+    ...cachePolicy("live"),
+  });
+}
+
+/** The players' board: the running session and what the game master shows. */
+export function gameBoardQuery(campaignId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "game-board"),
+    queryFn: () => getGameBoard(campaignId),
     ...cachePolicy("live"),
   });
 }

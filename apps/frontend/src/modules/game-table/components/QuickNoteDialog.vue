@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A quick note while playing: title and text, read by game master and editors. Everything else in its editor. */
+/** A quick note while playing: title and text, for game master and editors or, for a player, for oneself. Everything else in its editor. */
 import { useQueryClient } from "@tanstack/vue-query";
 import { ref } from "vue";
 
@@ -15,7 +15,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
 import { createNote } from "@/modules/notes/api";
 
-const props = defineProps<{ campaignId: string }>();
+const props = withDefaults(defineProps<{ campaignId: string; visibility?: "GM_ONLY" | "PRIVATE" }>(), { visibility: "GM_ONLY" });
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useAppI18n();
@@ -34,7 +34,7 @@ async function save(): Promise<void> {
   busy.value = true;
   failure.value = "";
   try {
-    await createNote(props.campaignId, { name: title, content: text.value, visibility: "GM_ONLY" });
+    await createNote(props.campaignId, { name: title, content: text.value, visibility: props.visibility });
     await queryClient.invalidateQueries({ queryKey: campaignKey(props.campaignId, "notes") });
     toast.show(t("game-table.notes.saved", { name: title }));
     emit("close");
@@ -77,7 +77,7 @@ async function save(): Promise<void> {
       <FormField
         v-slot="{ id }"
         :label="t('game-table.notes.text')"
-        :hint="t('game-table.notes.hint')"
+        :hint="visibility === 'PRIVATE' ? t('game-table.notes.hintPrivate') : t('game-table.notes.hint')"
       >
         <TextArea
           :id="id"

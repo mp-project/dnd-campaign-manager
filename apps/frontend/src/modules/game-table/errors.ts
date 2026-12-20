@@ -22,6 +22,7 @@ const REASONS = new Set([
   "characterMissing",
   "reputationDisabled",
   "atLimit",
+  "notActive",
 ]);
 
 /** What to tell after a change at the table failed: its reason where the API names one, else the general text. */

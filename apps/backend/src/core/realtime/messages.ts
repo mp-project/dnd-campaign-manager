@@ -40,6 +40,7 @@ export type RealtimeResource =
   /** The game table of a running session: scene, outcomes, who is where (game masters and editors only, no ids). */
   | "game-table"
   /** The chronicle of a campaign (without ids: what a player reads depends on what is shown to them). */
+  | "board"
   | "chronicle"
   /** The group's reputation in a campaign (game master and editors only). */
   | "reputation"

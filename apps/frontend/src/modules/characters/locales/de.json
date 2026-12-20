@@ -609,5 +609,10 @@
     "emptyTitle": "Noch kein Charakter",
     "empty": "Dir ist in dieser Kampagne noch kein Charakter zugeordnet. Lege einen an oder bitte die Spielleitung, dir einen zuzuweisen.",
     "switch": "Charakter wechseln"
+  },
+  "dock": {
+    "label": "Eigener Charakter",
+    "armorClass": "Rüstungsklasse {value}",
+    "sheet": "Charakterbogen"
   }
 }

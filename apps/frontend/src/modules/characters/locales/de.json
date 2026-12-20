@@ -145,9 +145,8 @@
   },
   "wizard": {
     "titleNew": "Neuer Charakter",
-    "titleEdit": "Aufbau von {name}",
     "create": "Charakter erstellen",
-    "saveBuild": "Aufbau speichern",
+    "saveBuild": "Charakter speichern",
     "classes": "Klassen",
     "background": "Hintergrund",
     "abilities": "Attribute",
@@ -281,7 +280,7 @@
     "useComputed": "Berechneten Wert verwenden ({value})",
     "overridden": "eigener Wert, berechnet {value}",
     "savingThrowOf": "Rettungswurf auf {ability}",
-    "changeBuild": "Aufbau ändern",
+    "changeBuild": "Charakter anpassen",
     "choose": "Jetzt wählen",
     "openChoices": "Eine Wahl ist noch offen. | {count} Wahlen sind noch offen.",
     "issues": "Eine gespeicherte Angabe passt nicht mehr zu den Regeln; sie wird übergangen. | {count} gespeicherte Angaben passen nicht mehr zu den Regeln; sie werden übergangen.",
@@ -302,7 +301,8 @@
     "empty": "Noch nichts eingetragen.",
     "tooLong": "Höchstens {max} Zeichen.",
     "activeFeatures": "Einsetzen",
-    "passiveFeatures": "Immer aktiv"
+    "passiveFeatures": "Immer aktiv",
+    "savingThrow": "Rettungswurf"
   },
   "state": {
     "title": "Spielstand",

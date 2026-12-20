@@ -22,6 +22,7 @@ import type { FullCharacter } from "../api";
 import { useChoiceText } from "../choiceText";
 import { sheetFeatures } from "../sheetFeatures";
 import SheetFeatureRow from "./SheetFeatureRow.vue";
+import SheetHeading from "./SheetHeading.vue";
 
 const props = defineProps<{ character: FullCharacter; chooseTo: RouteLocationRaw | null }>();
 const { t } = useAppI18n();
@@ -51,8 +52,8 @@ const listed = useCampaignQuery(
 const groups = computed(() => {
   const { active, passive } = sheetFeatures(props.character, listed.data.value ?? []);
   return [
-    { key: "active", title: t("characters.sheet.activeFeatures"), rows: active },
-    { key: "passive", title: t("characters.sheet.passiveFeatures"), rows: passive },
+    { key: "active", icon: "ui-sparkle" as const, title: t("characters.sheet.activeFeatures"), rows: active },
+    { key: "passive", icon: "ui-shield" as const, title: t("characters.sheet.passiveFeatures"), rows: passive },
   ].filter((group) => group.rows.length > 0);
 });
 
@@ -120,15 +121,17 @@ const proficiencyLines = computed(() =>
         v-for="group in groups"
         :key="group.key"
       >
-        <h3 class="border-b border-line pb-2 text-[1.25rem] font-semibold">
-          {{ group.title }}
-        </h3>
-        <ul>
+        <SheetHeading
+          :icon="group.icon"
+          :title="group.title"
+        />
+        <ul class="mt-3 grid gap-2.5">
           <SheetFeatureRow
             v-for="row in group.rows"
             :key="row.key"
             :campaign-id="campaignId ?? ''"
             :row="row"
+            :active="group.key === 'active'"
             :name="references.nameOf(row.assetId)"
             :source-name="references.nameOf(row.sourceAssetId)"
           />
@@ -143,10 +146,11 @@ const proficiencyLines = computed(() =>
     </p>
 
     <section v-if="proficiencyLines.length">
-      <h3 class="mb-2 font-semibold">
-        {{ t("characters.sheet.proficienciesTitle") }}
-      </h3>
-      <dl class="grid gap-x-6 gap-y-2 @xl:grid-cols-[auto_1fr]">
+      <SheetHeading
+        icon="nav-regelwerk"
+        :title="t('characters.sheet.proficienciesTitle')"
+      />
+      <dl class="card mt-3 grid p-4 gap-x-6 gap-y-2 @xl:grid-cols-[auto_1fr]">
         <template
           v-for="line in proficiencyLines"
           :key="line.key"

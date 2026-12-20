@@ -1,28 +1,21 @@
 <script setup lang="ts">
 /**
  * What a character's player and game master look at all the time: hit points with the combat values,
- * and conditions, then attacks, what is used up, rests and the level. Left half of the sheet and left page at
+ * and conditions, then attacks, what is used up and rests. Left half of the sheet and left page at
  * the game table.
  */
-import type { RouteLocationRaw } from "vue-router";
-
 import type { FullCharacter } from "../api";
-import type { useCharacterProgress } from "../progressEditing";
 import type { useCharacterState } from "../stateEditing";
 import CharacterLiveState from "./CharacterLiveState.vue";
-import CharacterProgress from "./CharacterProgress.vue";
 import CharacterRests from "./CharacterRests.vue";
 import SheetAttacks from "./SheetAttacks.vue";
 import SheetCombatValues from "./SheetCombatValues.vue";
 import SheetResources from "./SheetResources.vue";
 
 defineProps<{
-  campaignId: string;
   character: FullCharacter;
   editable: boolean;
   live: ReturnType<typeof useCharacterState>;
-  progress: ReturnType<typeof useCharacterProgress>;
-  choicesTo: RouteLocationRaw;
 }>();
 </script>
 
@@ -45,12 +38,6 @@ defineProps<{
     <CharacterRests
       :character="character"
       :editing="live"
-    />
-    <CharacterProgress
-      :campaign-id="campaignId"
-      :character="character"
-      :progress="progress"
-      :choices-to="choicesTo"
     />
   </div>
 </template>

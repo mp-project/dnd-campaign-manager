@@ -17,6 +17,7 @@ import { editValues } from "@/core/ui/valueEditor";
 
 import type { FullCharacter } from "../api";
 import { useCharacterPatch } from "../sheetEditing";
+import SheetHeading from "./SheetHeading.vue";
 
 const props = defineProps<{ character: FullCharacter; editable: boolean; seesGmNotes: boolean }>();
 const { t } = useAppI18n();
@@ -26,8 +27,9 @@ const editing = useCharacterPatch(campaignId, toRef(props, "character") as never
 
 type TextKey = "age" | "height" | "weight" | "personality" | "ideals" | "bonds" | "flaws" | "gmNotes";
 type MarkdownKey = "appearance" | "backstory";
+type LongKey = "personality" | "ideals" | "bonds" | "flaws";
 const SHORT: TextKey[] = ["age", "height", "weight"];
-const LONG: TextKey[] = ["personality", "ideals", "bonds", "flaws"];
+const LONG: LongKey[] = ["personality", "ideals", "bonds", "flaws"];
 /** The limits of the API (`CharacterBaseSchema`). */
 const MAX: Record<TextKey | MarkdownKey, number> = {
   age: 60,
@@ -42,6 +44,7 @@ const MAX: Record<TextKey | MarkdownKey, number> = {
   gmNotes: 50000,
 };
 
+const ICONS = { appearance: "ui-user", backstory: "ui-scroll", personality: "ui-message", ideals: "ui-flag", bonds: "ui-heart", flaws: "ui-alert" } as const;
 // i18n-dynamic: characters.fields.*
 const label = (key: string) => t(`characters.fields.${key}` as never);
 
@@ -119,9 +122,11 @@ const htmlOf = computed(() => ({ appearance: props.character.appearanceHtml, bac
       v-for="key in (['appearance', 'backstory'] as const)"
       :key="key"
     >
-      <h3 class="mb-2 font-semibold">
-        {{ label(key) }}
-      </h3>
+      <SheetHeading
+        class="mb-2"
+        :icon="ICONS[key]"
+        :title="label(key)"
+      />
       <RichTextField
         :value="character[key]"
         :html="htmlOf[key]"
@@ -139,9 +144,11 @@ const htmlOf = computed(() => ({ appearance: props.character.appearanceHtml, bac
         :key="key"
         class="card-sunk p-4"
       >
-        <h3 class="mb-1 font-semibold">
-          {{ label(key) }}
-        </h3>
+        <SheetHeading
+          class="mb-1.5"
+          :icon="ICONS[key]"
+          :title="label(key)"
+        />
         <EditableValue
           :editable="editable"
           block

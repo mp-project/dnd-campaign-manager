@@ -15,7 +15,6 @@ import EditableValue from "@/components/base/EditableValue.vue";
 import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import TextInput from "@/components/base/TextInput.vue";
-import HpBar from "@/components/data/HpBar.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
@@ -28,6 +27,8 @@ import ConditionInfo from "@/modules/ruleset/components/ConditionInfo.vue";
 
 import type { CharacterState, FullCharacter, StateCommand } from "../api";
 import { hitPointsBack, type useCharacterState } from "../stateEditing";
+import LifeBar from "./LifeBar.vue";
+import SheetHeading from "./SheetHeading.vue";
 
 type StateAnswer = NonNullable<Awaited<ReturnType<ReturnType<typeof useCharacterState>["send"]>>>;
 
@@ -168,36 +169,28 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
 
 <template>
   <section
-    class="card @container flex flex-col gap-4 p-4"
+    class="card @container flex flex-col gap-4 p-4 shadow-soft"
     :aria-label="t('characters.state.title')"
   >
     <div class="flex flex-col gap-4 @2xl:flex-row @2xl:items-start">
       <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <div class="flex items-baseline justify-between gap-3">
-          <h2 class="font-semibold">
-            {{ t("characters.state.hitPoints") }}
-          </h2>
+        <SheetHeading
+          icon="ui-heart"
+          :title="t('characters.state.hitPoints')"
+        >
           <EditableValue
             v-if="canChange"
             :label="t('characters.state.editHitPoints')"
             @edit="editHitPoints"
           >
-            <span class="text-[1.5rem] font-semibold tabular-nums">{{ state.hitPoints.current }}</span>
-            <span class="text-ink-2"> / {{ state.hitPoints.max }}</span>
+            <span class="meta">{{ t("characters.sheet.edit") }}</span>
           </EditableValue>
-          <span
-            v-else
-            class="tabular-nums"
-          >
-            <span class="text-[1.5rem] font-semibold">{{ state.hitPoints.current }}</span>
-            <span class="text-ink-2"> / {{ state.hitPoints.max }}</span>
-          </span>
-        </div>
-        <HpBar
+        </SheetHeading>
+        <LifeBar
+          class="mt-1"
           :hp="state.hitPoints.current"
           :max="state.hitPoints.max"
           :temp="state.hitPoints.temp"
-          :height="12"
         />
         <p class="flex items-center justify-between gap-3 text-[0.9375rem]">
           <span class="flex items-center gap-1.5 text-ink-2"><Icon
@@ -276,7 +269,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             <span
               v-for="(on, index) in marks(deathSaves.successes)"
               :key="`s${index}`"
-              class="size-3 rounded-full border border-ok"
+              class="size-5 rounded-full border-2 border-ok motion-safe:transition-colors"
               :class="on ? 'bg-ok' : ''"
               aria-hidden="true"
             />
@@ -287,7 +280,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             <span
               v-for="(on, index) in marks(deathSaves.failures)"
               :key="`f${index}`"
-              class="size-3 rounded-full border border-danger"
+              class="size-5 rounded-full border-2 border-danger motion-safe:transition-colors"
               :class="on ? 'bg-danger' : ''"
               aria-hidden="true"
             />

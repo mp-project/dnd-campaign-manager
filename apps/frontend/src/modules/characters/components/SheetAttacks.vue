@@ -8,6 +8,7 @@ import { useDistance } from "@/modules/campaign-settings/distance";
 
 import type { FullCharacter, SheetAttack } from "../api";
 import { signed } from "../build";
+import SheetHeading from "./SheetHeading.vue";
 
 const props = defineProps<{ character: FullCharacter }>();
 const { t } = useAppI18n();
@@ -30,11 +31,12 @@ function damageText(attack: SheetAttack): string {
 <template>
   <section
     v-if="attacks.length"
-    class="card p-4"
+    class="card p-4 shadow-soft"
   >
-    <h3 class="mb-1 font-semibold">
-      {{ t("characters.attacks.title") }}
-    </h3>
+    <SheetHeading
+      icon="ui-swords"
+      :title="t('characters.attacks.title')"
+    />
     <ul class="flex flex-col divide-y divide-line">
       <li
         v-for="attack in attacks"
@@ -42,7 +44,7 @@ function damageText(attack: SheetAttack): string {
         class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2"
       >
         <span class="font-semibold">{{ attack.name ?? t("characters.inventory.unknownItem") }}</span>
-        <span class="font-semibold tabular-nums">
+        <span class="rounded-full bg-navy-900 px-3 py-0.5 font-semibold text-gold-light tabular-nums">
           {{ attack.attackBonus === null ? "–" : t("characters.attacks.toHit", { bonus: signed(attack.attackBonus) }) }}
         </span>
         <span class="col-span-2 flex flex-wrap gap-x-3 text-[0.9375rem] text-ink-2">

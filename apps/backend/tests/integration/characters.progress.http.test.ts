@@ -46,7 +46,7 @@ type Character = {
   milestoneLevel: number | null;
   classes: ClassRow[];
   computed: { sheet: { level: number; hitPoints: { max: { value: number } } } };
-  progress: { mode: string; experience: number; level: number; availableLevel: number; nextLevelAt: number | null; canLevelUp: boolean; rollHitPoints: boolean; classes: { key: string; hitDie: string; fixedHitPoints: number }[] };
+  progress: { mode: string; experience: number; level: number; availableLevel: number; nextLevelAt: number | null; canLevelUp: boolean; rollHitPoints: boolean; classes: { key: string; code: string; hitDie: string; fixedHitPoints: number }[] };
 };
 
 describe("characters: experience, milestones and level-up", () => {
@@ -313,7 +313,7 @@ describe("characters: experience, milestones and level-up", () => {
       canLevelUp: false,
       rollHitPoints: false,
       // Hit die and fixed value per class row, so the level-up needs no catalog read (players may not read an unreleased class).
-      classes: [{ key: expect.any(String), hitDie: "D10", fixedHitPoints: 6 }],
+      classes: [{ key: expect.any(String), code: expect.any(String), hitDie: "D10", fixedHitPoints: 6 }],
     });
 
     // Not yet: no experience.

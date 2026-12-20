@@ -7,7 +7,7 @@
  * the cast dialog.
  */
 import { useQueries } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, toRef } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
@@ -26,7 +26,10 @@ import type { CharacterCasting, FullCharacter } from "../api";
 import { classSpellsQuery } from "../queries";
 import { castable, missingSpells, otherSpells, preparedOf, type SheetSpell, spellsOfCasting } from "../spellBook";
 import type { useCharacterState } from "../stateEditing";
+import { useCharacterPortraits } from "../portraits";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import CastSpellDialog from "./CastSpellDialog.vue";
+import SheetHeading from "./SheetHeading.vue";
 
 const props = defineProps<{ campaignId: string; character: FullCharacter; editing: ReturnType<typeof useCharacterState>; chooseTo: RouteLocationRaw | null }>();
 
@@ -88,6 +91,10 @@ const groups = computed(() =>
   }),
 );
 const others = computed(() => otherSpells(props.character));
+const coverOf = useCharacterPortraits(
+  toRef(props, "campaignId"),
+  computed(() => [...groups.value.flatMap((group) => group.levels.flatMap((level) => level.spells)), ...others.value].map((spell) => spell.spellAssetId)),
+);
 
 const casting = ref<{ spell: SheetSpell; casting: CharacterCasting | null } | null>(null);
 
@@ -173,16 +180,23 @@ const preparationLine = (entry: (typeof groups.value)[number]) =>
         :key="group.level"
         class="flex flex-col gap-1"
       >
-        <h3 class="font-semibold">
-          {{ levelLabel(group.level) }}
-        </h3>
-        <ul class="flex flex-col divide-y divide-line">
+        <SheetHeading
+          :icon="group.level === 0 ? 'ui-sparkle' : 'nav-zauber'"
+          :title="levelLabel(group.level)"
+        />
+        <ul class="mt-1 grid gap-2">
           <li
             v-for="spell in group.spells"
             :key="spell.spellAssetId"
-            class="flex flex-wrap items-center gap-3 py-2"
+            class="card flex flex-wrap items-center gap-3 px-3 py-2 motion-safe:transition-shadow hover:shadow-soft"
             :class="!castable(spell) ? 'text-ink-2' : ''"
           >
+            <ContentPicture
+              :campaign-id="campaignId"
+              :cover="coverOf(spell.spellAssetId)"
+              :size="44"
+              icon="nav-zauber"
+            />
             <CheckBox
               v-if="!spell.alwaysReady && spell.level > 0"
               :model-value="spell.prepared"
@@ -236,12 +250,18 @@ const preparationLine = (entry: (typeof groups.value)[number]) =>
       <h2 class="border-b border-line pb-2 text-[1.25rem] font-semibold">
         {{ t("characters.spells.otherSpells") }}
       </h2>
-      <ul class="flex flex-col divide-y divide-line">
+      <ul class="grid gap-2">
         <li
           v-for="spell in others"
           :key="spell.spellAssetId"
-          class="flex flex-wrap items-center gap-3 py-2"
+          class="card flex flex-wrap items-center gap-3 px-3 py-2 motion-safe:transition-shadow hover:shadow-soft"
         >
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="coverOf(spell.spellAssetId)"
+            :size="44"
+            icon="nav-zauber"
+          />
           <button
             type="button"
             class="min-w-0 flex-1 text-left font-medium underline-offset-2 hover:underline"

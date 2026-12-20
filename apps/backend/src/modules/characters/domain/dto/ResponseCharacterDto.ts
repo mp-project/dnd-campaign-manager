@@ -312,8 +312,8 @@ export const ResponseCharacterFullSchema = baseEntityResponseDto
       nextLevelAt: z.number().int().nullable(),
       canLevelUp: z.boolean(),
       rollHitPoints: z.boolean(),
-      /** Each class row's hit die and fixed hit points per level, so a level-up needs no catalog read. */
-      classes: z.array(z.strictObject({ key: z.string(), hitDie: z.string(), fixedHitPoints: z.number().int() })),
+      /** Each class row's code (the sheet's look follows it), hit die and fixed hit points per level, so a level-up needs no catalog read. */
+      classes: z.array(z.strictObject({ key: z.string(), code: z.string(), hitDie: z.string(), fixedHitPoints: z.number().int() })),
     }),
     appearanceHtml: htmlDto.nullable(),
     backstoryHtml: htmlDto.nullable(),
@@ -458,7 +458,7 @@ export function toCharacterFullResponse(
     inventory: input.inventory,
     progress: {
       ...input.progress,
-      classes: input.computed.classHitPoints.map((entry) => ({ key: entry.key, hitDie: entry.hitDie, fixedHitPoints: entry.fixed })),
+      classes: input.computed.classHitPoints.map((entry) => ({ key: entry.key, code: entry.code, hitDie: entry.hitDie, fixedHitPoints: entry.fixed })),
     },
     appearanceHtml: markdown(character.appearance),
     backstoryHtml: markdown(character.backstory),

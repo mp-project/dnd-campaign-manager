@@ -11,10 +11,10 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
-import EditableValue from "@/components/base/EditableValue.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
-import StatusBadge from "@/components/base/StatusBadge.vue";
+import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
@@ -32,6 +32,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullCharacter } from "../api";
+import CharacterBanner from "../components/CharacterBanner.vue";
 import CharacterCombat from "../components/CharacterCombat.vue";
 import CharacterPortrait from "../components/CharacterPortrait.vue";
 import CharacterTabPanel from "../components/CharacterTabPanel.vue";
@@ -167,83 +168,66 @@ offerPageOptions("action", () =>
   </InfoNote>
   <template v-else>
     <PageHeader
+      v-if="!full"
       :title="character.name"
       :subtitle="subtitle"
       :breadcrumb="breadcrumb"
     >
       <template #icon>
-        <button
-          v-if="editable"
-          type="button"
-          class="shrink-0 cursor-pointer rounded-control hover:ring-2 hover:ring-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-          :aria-label="t('characters.portrait.change')"
-          :title="t('characters.portrait.change')"
-          @click="portraitOpen = true"
-        >
-          <CharacterPortrait
-            :campaign-id="campaignId ?? ''"
-            :name="character.name"
-            :cover="portraitOf(character.assetId)"
-            :size="56"
-          />
-        </button>
         <CharacterPortrait
-          v-else
           :campaign-id="campaignId ?? ''"
           :name="character.name"
           :cover="portraitOf(character.assetId)"
           :size="56"
         />
       </template>
-      <template
-        v-if="full"
-        #title-extra
-      >
-        <EditableValue
-          v-if="editable"
-          :label="t('characters.sheet.editName')"
-          class="ml-1 align-middle"
-          @edit="editName"
-        >
-          <span class="meta">{{ t("characters.sheet.edit") }}</span>
-        </EditableValue>
-        <StatusBadge
-          v-if="full.status !== 'ACTIVE'"
-          :status="full.status"
-          class="ml-2"
-        />
-      </template>
-      <template
-        v-if="editable || (mine && own.length > 1)"
-        #actions
-      >
-        <SelectInput
-          v-if="mine && own.length > 1"
-          v-model="switchTo"
-          :options="switchOptions"
-          icon="nav-mein-charakter"
-          :aria-label="t('characters.mine.switch')"
-          class="hidden w-64 md:block"
-        />
-        <BaseButton
-          v-if="editable"
-          variant="primary"
-          icon="aktion-bearbeiten"
-          :to="at('build')"
-        >
-          {{ t("characters.sheet.changeBuild") }}
-        </BaseButton>
-      </template>
     </PageHeader>
-    <!-- Phones: the switcher on its own line, the head has no room beside the name. -->
-    <SelectInput
-      v-if="mine && own.length > 1"
-      v-model="switchTo"
-      :options="switchOptions"
-      icon="nav-mein-charakter"
-      :aria-label="t('characters.mine.switch')"
-      class="mb-4 md:hidden"
-    />
+    <template v-else>
+      <AppBreadcrumb :items="breadcrumb" />
+      <CharacterBanner
+        class="mb-5"
+        :campaign-id="campaignId ?? ''"
+        :character="full"
+        :cover="portraitOf(full.assetId)"
+        :player="playerName"
+        :progress="progress"
+        :choices-to="choicesTo"
+        :portrait-label="editable ? t('characters.portrait.change') : undefined"
+        @portrait="portraitOpen = true"
+      >
+        <template #name>
+          <IconButton
+            v-if="editable"
+            icon="aktion-bearbeiten"
+            size="sm"
+            class="align-middle text-parchment! hover:bg-navy-800!"
+            :label="t('characters.sheet.editName')"
+            @click="editName($event.currentTarget as HTMLElement)"
+          />
+        </template>
+        <template
+          v-if="editable || (mine && own.length > 1)"
+          #actions
+        >
+          <SelectInput
+            v-if="mine && own.length > 1"
+            v-model="switchTo"
+            :options="switchOptions"
+            icon="nav-mein-charakter"
+            :aria-label="t('characters.mine.switch')"
+            class="w-full @lg:w-64"
+          />
+          <BaseButton
+            v-if="editable"
+            variant="primary"
+            icon="aktion-bearbeiten"
+            :to="at('build')"
+          >
+            {{ t("characters.sheet.changeBuild") }}
+          </BaseButton>
+        </template>
+      </CharacterBanner>
+    </template>
     <ModalDialog
       v-if="editable && campaignId"
       v-model="portraitOpen"
@@ -270,12 +254,9 @@ offerPageOptions("action", () =>
       <div class="@container">
         <div class="grid gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @4xl:items-start">
           <CharacterCombat
-            :campaign-id="campaignId ?? ''"
             :character="full"
             :editable="editable"
             :live="live"
-            :progress="progress"
-            :choices-to="choicesTo"
           />
           <div class="min-w-0">
             <!-- The tabs stay at the top while a long tab scrolls (from md; phones have little height). -->

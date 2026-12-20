@@ -7,12 +7,12 @@ import { flowFor } from "./effects";
 
 /**
  * A new page of the shell comes in. Tabs, dialogs and editors are child routes of the same page, or
- * routes of their own with the same component (the character sheet's tabs), and bring their own movement. `container` is the parchment sheet the page lies on.
+ * routes of their own naming the same `page` (the character sheet's tabs), and bring their own movement. `container` is the parchment sheet the page lies on.
  */
 export function usePageMotion(container: () => HTMLElement | null | undefined): void {
   const route = useRoute();
   watch(
-    () => [route.matched[1]?.components?.default, route.params.campaign],
+    () => [route.meta.page ?? route.matched[1]?.components?.default, route.params.campaign],
     ([page, campaign], [pageBefore, campaignBefore]) => {
       const element = container();
       if (!element || !page || (page === pageBefore && campaign === campaignBefore)) return;

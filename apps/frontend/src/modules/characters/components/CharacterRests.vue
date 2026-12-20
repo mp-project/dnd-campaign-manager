@@ -21,14 +21,16 @@ const rest = ref<"SHORT" | "LONG" | null>(null);
     class="grid grid-cols-2 gap-2"
   >
     <BaseButton
-      icon="ui-hourglass"
+      icon="ui-campfire"
+      variant="dark"
       :disabled="editing.busy.value || character.state.deathSaves.dead"
       @click="rest = 'SHORT'"
     >
       {{ t("characters.state.shortRest") }}
     </BaseButton>
     <BaseButton
-      icon="ui-heart"
+      icon="ui-moon"
+      variant="dark"
       :disabled="editing.busy.value || character.state.deathSaves.dead"
       @click="rest = 'LONG'"
     >

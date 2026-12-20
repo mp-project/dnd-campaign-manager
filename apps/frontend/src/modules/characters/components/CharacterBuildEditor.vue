@@ -28,10 +28,12 @@ import ContentReferenceInput from "@/modules/search/components/ContentReferenceI
 import { type FullCharacter, updateCharacter } from "../api";
 import { buildOf, MAX_LEVEL, totalLevel, withBackground, withSpecies } from "../build";
 import { type BuildState, poolOf, useCharacterBuild } from "../characterBuild";
+import { useCharacterPortraits } from "../portraits";
 import BuildAbilities from "./BuildAbilities.vue";
 import BuildChoices from "./BuildChoices.vue";
 import BuildClasses from "./BuildClasses.vue";
 import BuildFeats from "./BuildFeats.vue";
+import CharacterPortrait from "./CharacterPortrait.vue";
 import WizardSavingThrows from "./WizardSavingThrows.vue";
 import WizardSpells from "./WizardSpells.vue";
 
@@ -53,6 +55,10 @@ const router = useRouter();
 const queryClient = useQueryClient();
 const { role } = useCan();
 const { campaign, campaignId } = useCurrentCampaign();
+const portraitOf = useCharacterPortraits(
+  campaignId,
+  computed(() => [props.character.assetId]),
+);
 const edition = useCampaignEdition();
 
 function stored(): BuildState {
@@ -182,7 +188,8 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
 <template>
   <EditorDrawer
     v-model="section"
-    :title="t('characters.wizard.titleEdit', { name: character.name })"
+    window
+    :title="character.name"
     :sections="sections"
     icon="nav-charaktere"
     :save-label="t('characters.wizard.saveBuild')"
@@ -192,6 +199,18 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
     :ready="!readOnly"
     @save="save"
   >
+    <template
+      v-if="campaignId"
+      #picture
+    >
+      <CharacterPortrait
+        :campaign-id="campaignId"
+        :name="character.name"
+        :cover="portraitOf(character.assetId)"
+        :size="56"
+        class="max-md:size-8!"
+      />
+    </template>
     <template #default="{ section: current }">
       <CampaignReadOnlyNote
         v-if="readOnly"
@@ -380,6 +399,7 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
         v-if="nextSection"
         variant="ghost"
         icon-right="ui-chevron-right"
+        class="max-md:hidden"
         @click="section = nextSection.id"
       >
         {{ t("characters.wizard.next", { step: nextSection.label }) }}
@@ -387,6 +407,7 @@ const readOnly = computed(() => !!campaign.value?.readOnly);
       <Badge
         v-else-if="builder.open.length"
         tone="warn"
+        class="max-md:hidden"
       >
         {{ t("characters.wizard.choicesOpen", builder.open.length, { count: builder.open.length }) }}
       </Badge>

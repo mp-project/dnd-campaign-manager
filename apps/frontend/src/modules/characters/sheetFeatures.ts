@@ -17,7 +17,7 @@ export type SheetFeature = {
   resources: Resource[];
 };
 
-const SOURCE_ORDER: readonly CharacterFeature["source"][] = ["CLASS", "SUBCLASS", "SPECIES", "BACKGROUND", "FEAT"];
+const SOURCE_ORDER: readonly CharacterFeature["source"][] = ["CLASS", "SUBCLASS", "SPECIES", "BACKGROUND", "FEAT", "ITEM"];
 const USED_TYPES: readonly FeatureListItem["featureType"][] = ["ACTIVE", "REACTION", "RESOURCE"];
 
 /**

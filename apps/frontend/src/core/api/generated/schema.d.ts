@@ -94557,6 +94557,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -96386,6 +96387,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -97468,6 +97470,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -98312,6 +98315,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -99100,6 +99104,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -99895,6 +99900,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -100833,6 +100839,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];
@@ -101628,6 +101635,7 @@ export interface operations {
                             rollHitPoints: boolean;
                             classes: {
                                 key: string;
+                                code: string;
                                 hitDie: string;
                                 fixedHitPoints: number;
                             }[];

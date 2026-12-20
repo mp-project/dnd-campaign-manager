@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * What the character uses up and gets back with rests: hit dice, the resources its features
- * declare (Rage, Second Wind …) and spell slots (pact magic apart). Each use is a box: a full one
- * is left, an empty one used; a tap uses one or gives one back. Shown only where there is any.
+ * declare (Rage, Second Wind …) and spell slots (pact magic apart). Each use is a cut stone
+ * (`UseCrystal`): a lit one is left, a dark one used; a tap uses one or gives one back. Shown only where there is any.
  */
 import { computed } from "vue";
 
@@ -14,6 +14,8 @@ import { useToast } from "@/core/ui/toast";
 
 import type { FullCharacter, StateCommand } from "../api";
 import { facesOf, type useCharacterState } from "../stateEditing";
+import SheetHeading from "./SheetHeading.vue";
+import UseCrystal from "./UseCrystal.vue";
 
 const props = defineProps<{ character: FullCharacter; editing: ReturnType<typeof useCharacterState> }>();
 
@@ -73,9 +75,9 @@ const groups = computed(() => {
       : []),
   ];
   return [
-    { key: "hitDice", title: t("characters.state.hitDice"), rows: hitDice },
-    { key: "resources", title: t("characters.state.resources"), rows: resources },
-    { key: "slots", title: t("characters.state.spellSlots"), rows: slots },
+    { key: "hitDice", icon: "orig-wuerfel" as const, tone: "brand" as const, title: t("characters.state.hitDice"), rows: hitDice },
+    { key: "resources", icon: "ui-sparkle" as const, tone: "gold" as const, title: t("characters.state.resources"), rows: resources },
+    { key: "slots", icon: "nav-zauber" as const, tone: "violet" as const, title: t("characters.state.spellSlots"), rows: slots },
   ].filter((group) => group.rows.length > 0);
 });
 
@@ -94,15 +96,16 @@ async function tap(row: Row, index: number): Promise<void> {
 <template>
   <section
     v-if="groups.length"
-    class="card flex flex-col gap-4 p-4"
+    class="card flex flex-col gap-4 p-4 shadow-soft"
   >
     <div
       v-for="group in groups"
       :key="group.key"
     >
-      <h3 class="font-semibold">
-        {{ group.title }}
-      </h3>
+      <SheetHeading
+        :icon="group.icon"
+        :title="group.title"
+      />
       <ul class="divide-y divide-line">
         <li
           v-for="row in group.rows"
@@ -117,19 +120,19 @@ async function tap(row: Row, index: number): Promise<void> {
             >{{ row.hint }}</span>
           </span>
           <span class="flex flex-wrap items-center gap-1.5">
-            <button
+            <UseCrystal
               v-for="index in row.max"
               :key="index"
-              type="button"
-              class="size-6 rounded-[0.25rem] border-2 border-gold motion-safe:transition-colors"
-              :class="index - 1 < row.max - row.spent ? 'bg-gold' : 'bg-transparent'"
+              :lit="index - 1 < row.max - row.spent"
+              :index="index - 1"
+              :tone="group.tone"
               :disabled="!canChange || editing.busy.value"
-              :aria-label="
+              :label="
                 index - 1 < row.max - row.spent
                   ? t('characters.state.useOne', { name: row.label })
                   : t('characters.state.giveBack', { name: row.label })
               "
-              @click="tap(row, index - 1)"
+              @use="tap(row, index - 1)"
             />
             <span class="ml-1 text-[0.875rem] text-ink-2 tabular-nums">{{ t("characters.state.left", { left: row.max - row.spent, max: row.max }) }}</span>
           </span>

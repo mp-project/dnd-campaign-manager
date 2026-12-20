@@ -19,14 +19,13 @@ import type { AssetCover } from "@/modules/media/api";
 
 import type { FullCharacter } from "../api";
 import { useCharacterInventory } from "../inventoryEditing";
-import { classLineOf } from "../model";
 import { useCharacterProgress } from "../progressEditing";
 import { characterQuery } from "../queries";
 import { type SheetTab, sheetRoute } from "../routes";
 import { sheetTabs } from "../sheetTabs";
 import { useCharacterState } from "../stateEditing";
+import CharacterBanner from "./CharacterBanner.vue";
 import CharacterCombat from "./CharacterCombat.vue";
-import CharacterPortrait from "./CharacterPortrait.vue";
 import CharacterTabPanel from "./CharacterTabPanel.vue";
 
 const props = defineProps<{
@@ -58,9 +57,6 @@ const sheetTo = (target?: SheetTab, query?: Record<string, string>) =>
   sheetRoute("campaign", route.params.campaign as string, props.characterId, target, query);
 const choicesTo = computed(() => sheetTo("build", { schritt: "choices" }));
 const spellsTo = computed(() => sheetTo("build", { schritt: "spells" }));
-const line = computed(() =>
-  full.value ? [props.player, full.value.named.species?.name, classLineOf(full.value.named)].filter(Boolean).join(" · ") : props.player,
-);
 </script>
 
 <template>
@@ -70,28 +66,28 @@ const line = computed(() =>
     :aria-label="full?.name"
   >
     <div :class="double && 'scroll-thin-light min-h-0 overflow-x-hidden overflow-y-auto px-10 pb-3'">
-      <header class="mb-3 flex items-center gap-3">
-        <CharacterPortrait
-          :campaign-id="campaignId"
-          :name="full?.name ?? player"
-          :cover="cover"
-          :size="56"
-        />
-        <div class="min-w-0 flex-1">
-          <h1 class="text-[1.5rem] leading-tight">
-            {{ full?.name ?? "…" }}
-          </h1>
-          <p class="text-ink-2">
-            {{ line }}
-          </p>
-        </div>
-        <IconButton
-          icon="aktion-ansehen"
-          :label="t('characters.actions.view')"
-          :to="sheetTo()"
-          data-track="characters.spread.sheet"
-        />
-      </header>
+      <CharacterBanner
+        v-if="full"
+        class="mb-4"
+        compact
+        :campaign-id="campaignId"
+        :character="full"
+        :cover="cover"
+        :player="player"
+        :progress="progress"
+        :choices-to="choicesTo"
+      >
+        <template #name>
+          <IconButton
+            icon="aktion-ansehen"
+            size="sm"
+            class="align-middle text-parchment! hover:bg-navy-800!"
+            :label="t('characters.actions.view')"
+            :to="sheetTo()"
+            data-track="characters.spread.sheet"
+          />
+        </template>
+      </CharacterBanner>
       <InfoNote
         v-if="loaded.isError.value && !full"
         tone="danger"
@@ -105,12 +101,9 @@ const line = computed(() =>
       />
       <CharacterCombat
         v-else
-        :campaign-id="campaignId"
         :character="full"
         :editable="editable"
         :live="live"
-        :progress="progress"
-        :choices-to="choicesTo"
       />
     </div>
     <div

@@ -145,9 +145,8 @@
   },
   "wizard": {
     "titleNew": "New character",
-    "titleEdit": "Build of {name}",
     "create": "Create character",
-    "saveBuild": "Save build",
+    "saveBuild": "Save character",
     "classes": "Classes",
     "background": "Background",
     "abilities": "Abilities",
@@ -281,7 +280,7 @@
     "useComputed": "Use the computed value ({value})",
     "overridden": "own value, computed {value}",
     "savingThrowOf": "{ability} saving throw",
-    "changeBuild": "Change build",
+    "changeBuild": "Adjust character",
     "choose": "Choose now",
     "openChoices": "One choice is still open. | {count} choices are still open.",
     "issues": "One stored detail no longer fits the rules; it is skipped. | {count} stored details no longer fit the rules; they are skipped.",
@@ -302,7 +301,8 @@
     "empty": "Nothing entered yet.",
     "tooLong": "At most {max} characters.",
     "activeFeatures": "To use",
-    "passiveFeatures": "Always active"
+    "passiveFeatures": "Always active",
+    "savingThrow": "Saving throw"
   },
   "state": {
     "title": "Live state",

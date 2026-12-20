@@ -7,6 +7,7 @@ import { computed, ref, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
+import type { IconName } from "@/components/base/iconNames";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import { errorMessageKey } from "@/core/api/errors";
@@ -16,9 +17,17 @@ import { featureQuery } from "@/modules/features/queries";
 
 import type { SheetFeature } from "../sheetFeatures";
 
-const props = defineProps<{ campaignId: string; row: SheetFeature; name: string; sourceName: string }>();
+const props = defineProps<{ campaignId: string; row: SheetFeature; active?: boolean; name: string; sourceName: string }>();
 
 const { t } = useAppI18n();
+const SOURCE_ICONS: Record<SheetFeature["source"], IconName> = {
+  CLASS: "nav-klassen",
+  SUBCLASS: "orig-krone",
+  SPECIES: "nav-spezies",
+  BACKGROUND: "nav-hintergruende",
+  FEAT: "nav-talente",
+  ITEM: "nav-gegenstaende",
+};
 const textId = useId();
 const open = ref(false);
 const feature = computed(() => props.row.feature);
@@ -34,16 +43,29 @@ const origin = computed(() =>
 </script>
 
 <template>
-  <li class="border-b border-line">
+  <li
+    class="card overflow-hidden motion-safe:transition-shadow"
+    :class="[active && 'border-gold', feature && 'hover:shadow-soft']"
+  >
     <component
       :is="feature ? 'button' : 'div'"
       :type="feature ? 'button' : undefined"
-      class="flex w-full flex-wrap items-start gap-x-3 gap-y-0.5 py-2.5 text-left"
+      class="flex w-full flex-wrap items-start gap-x-3 gap-y-1 px-3 py-3 text-left"
+      :class="feature && 'cursor-pointer'"
       :aria-expanded="feature ? open : undefined"
       :aria-controls="feature && open ? textId : undefined"
       @click="feature && (open = !open)"
     >
-      <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-control border border-gold"
+        :class="active ? 'bg-primary text-gold-light' : 'bg-parchment-sunk text-brand'"
+      >
+        <Icon
+          :name="SOURCE_ICONS[row.source]"
+          :size="22"
+        />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col">
         <span class="font-semibold">{{ name }}</span>
         <span class="meta">{{ origin }}</span>
       </span>
@@ -78,7 +100,7 @@ const origin = computed(() =>
     <div
       v-if="open"
       :id="textId"
-      class="flex flex-col gap-3 pb-4"
+      class="flex flex-col gap-3 border-t border-line bg-parchment px-4 py-3"
     >
       <p
         v-if="detail.isError.value"

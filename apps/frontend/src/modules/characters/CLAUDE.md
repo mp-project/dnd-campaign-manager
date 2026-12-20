@@ -27,18 +27,22 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
 
 ## Portraits
 
-- The character asset's cover (`CharacterPortrait`, `useCharacterPortraits`; initials from `@/core/ui/initials` otherwise) in table, cards and the sheet's head, where whoever may change the character changes it (`CoverPicker` in a dialog).
+- The character asset's cover (`CharacterPortrait`, `useCharacterPortraits`, which also serves the pictures of items and spells on the sheet; initials from `@/core/ui/initials` otherwise) in table, cards and the sheet's head, where whoever may change the character changes it (`CoverPicker` in a dialog).
 
 ## Sheet `…/:character`
 
+`CharacterBanner` is its head, and `compact` that of the pages at the game table: navy with the glow and line drawing of the first class (`classLook.ts`, by the class code in `progress.classes`, tokens `--color-class-*`; a copy `wizard-2` keeps its source's, other classes the mountains), portrait, names, level seal with the experience ring (`CharacterProgress`), actions.
+
+The look, kept for new parts: `SheetHeading` (icon, title, gold line), `card`s with a picture or icon tile per entry, `ValueEmblem` (a shape per combat value), `UseCrystal` for what is used up, `LifeBar` (feels changes from anywhere: shake, lost part, rising number, glow). **Things move only when something changes, never at rest**, except the ward of temporary hit points, whose light keeps drifting.
+
 Two halves, beside each other where there is room (container query), else one below the other. Both also make up the character at the game table (`CharacterSpread`: left and right page), so a change to them shows in both places.
 
-Left, `CharacterCombat`, always in view: `CharacterLiveState` with `SheetCombatValues` in it, `SheetAttacks` (to hit, damage with versatile, range), `SheetResources` (hit dice, feature resources with their recovery, spell and pact slots as boxes; a tap uses one or gives one back), `CharacterRests`, `CharacterProgress`.
+Left, `CharacterCombat`, always in view: `CharacterLiveState` (`LifeBar`) with `SheetCombatValues` in it, `SheetAttacks` (to hit, damage with versatile, range), `SheetResources` (hit dice, feature resources with their recovery, spell and pact slots as crystals; a tap uses one or gives one back), `CharacterRests`.
 
 Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL on the sheet (the bar stays at the top while scrolling from `md`), the first one at the sheet's address:
 
 - **Inventar** (first, also below the build) and **Zauber**: below.
-- **Werte** (`SheetValues`): abilities with base score, saving throws, skills.
+- **Werte** (`SheetValues`): a card per ability with crest, saving throw and its skills; the strongest stands out.
 - **Fähigkeiten** (`SheetFeatures`, rules in `sheetFeatures.ts`): open choices leading to the build, issues, features as "Einsetzen" (actions, reactions, anything with a resource) and "Immer aktiv", each with kind and short text, the rules text unfolding in place; proficiencies.
 - **Beschreibung** (`SheetDescription`): fields edited in place, GM notes only for GM/editors.
 - The build tab `…/aufbau?schritt=`: below.
@@ -60,7 +64,7 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 
 ### Stored character: `CharacterBuildEditor`
 
-- An `EditorDrawer` over the sheet (`…/aufbau?schritt=`), its sections in free order, with one section "Wahlen" for all choices. A player's stored character is capped at its level (new levels only through the level-up).
+- "Charakter anpassen" (`…/aufbau?schritt=`): the content window (`EditorDrawer window`) beside the sheet, as for the lists; like every tab its route names the page (`meta.page`), so the sheet stays still behind it, its sections in free order, with one section "Wahlen" for all choices. A player's stored character is capped at its level (new levels only through the level-up).
 
 ## Live state
 

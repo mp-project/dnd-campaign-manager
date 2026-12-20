@@ -56,7 +56,7 @@ export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRa
       ...(tab === "inventory" ? { alias: `${base}/:character/inventar` } : {}),
       name: sheetRouteName(area, tab),
       component: sheet,
-      meta: { nav },
+      meta: { nav, page: `${area}-character-sheet` },
     })),
     {
       path: `${base}/inhalt/:asset`,

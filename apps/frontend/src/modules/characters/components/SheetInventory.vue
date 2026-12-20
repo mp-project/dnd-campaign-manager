@@ -9,10 +9,12 @@
  * when it is added or later. New items come from the compendium (players: what is released to them).
  */
 import BaseItemInput from "@/modules/items/components/BaseItemInput.vue";
-import { ITEM_MAX_QUANTITY } from "@/modules/items/model";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import type { ItemCategory } from "@/modules/items/api";
+import { ITEM_CATEGORY_LOOK, ITEM_MAX_QUANTITY } from "@/modules/items/model";
 import { itemByAssetQuery } from "@/modules/items/queries";
 import { useQuery } from "@tanstack/vue-query";
-import { computed, ref, watch } from "vue";
+import { computed, ref, toRef, watch } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
@@ -32,6 +34,8 @@ import { useToast } from "@/core/ui/toast";
 import { editValues } from "@/core/ui/valueEditor";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
+import { useCharacterPortraits } from "../portraits";
+import SheetHeading from "./SheetHeading.vue";
 import type { FullCharacter, InventoryCommand, InventoryEntry } from "../api";
 import { rowWeight, type useCharacterInventory } from "../inventoryEditing";
 import { charactersQuery } from "../queries";
@@ -73,6 +77,13 @@ const parts = computed(() =>
 const nameOf = (entry: InventoryEntry) => entry.customName ?? entry.name ?? t("characters.inventory.unknownItem");
 const weightText = (pounds: number) => t("characters.inventory.pounds", { weight: format.number(pounds) });
 // i18n-dynamic: items.categories.*
+const COINS: Record<(typeof CURRENCIES)[number], string> = { CP: "var(--color-coin-copper)", SP: "var(--color-coin-silver)", EP: "var(--color-coin-electrum)", GP: "var(--color-coin-gold)", PP: "var(--color-coin-platinum)" };
+const coverOf = useCharacterPortraits(
+  toRef(props, "campaignId"),
+  computed(() => props.character.inventory.flatMap((entry) => (entry.itemAssetId ? [entry.itemAssetId] : []))),
+);
+const iconOf = (entry: InventoryEntry) =>
+  (entry.identified ? ITEM_CATEGORY_LOOK[entry.category as ItemCategory]?.icon : undefined) ?? "orig-gegenstand-truhe";
 const categoryOf = (entry: InventoryEntry) => (entry.identified ? t(`items.categories.${entry.category}` as never) : null);
 
 async function attempt(work: () => Promise<unknown>): Promise<void> {
@@ -282,9 +293,11 @@ function editCoins(anchor: HTMLElement): void {
 <template>
   <section class="@container flex flex-col gap-5">
     <div class="flex items-center justify-between gap-2">
-      <h3 class="font-semibold">
-        {{ t("characters.inventory.items") }}
-      </h3>
+      <SheetHeading
+        class="flex-1"
+        icon="orig-truhe"
+        :title="t('characters.inventory.items')"
+      />
       <BaseButton
         v-if="canChange"
         icon="aktion-hinzufuegen"
@@ -314,13 +327,20 @@ function editCoins(anchor: HTMLElement): void {
         {{ part.title }}
       </h4>
       <ul
-        class="flex flex-col divide-y divide-line"
+        class="mt-2 grid gap-2"
       >
         <li
           v-for="entry in part.entries"
           :key="entry.id"
-          class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+          class="card flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 motion-safe:transition-shadow hover:shadow-soft"
+          :class="entry.equipped && 'border-gold'"
         >
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="entry.itemAssetId ? coverOf(entry.itemAssetId) : null"
+            :size="52"
+            :icon="iconOf(entry)"
+          />
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <p class="flex flex-wrap items-baseline gap-x-2">
               <span
@@ -388,9 +408,11 @@ function editCoins(anchor: HTMLElement): void {
     <div class="grid gap-3 @xl:grid-cols-[minmax(0,1fr)_auto]">
       <div class="card-sunk flex flex-col gap-2 p-4">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-semibold">
-            {{ t("characters.inventory.purse") }}
-          </h3>
+          <SheetHeading
+            class="flex-1"
+            icon="ui-credit-card"
+            :title="t('characters.inventory.purse')"
+          />
           <BaseButton
             v-if="editing.canChange.value"
             size="sm"
@@ -401,25 +423,39 @@ function editCoins(anchor: HTMLElement): void {
             {{ t("characters.inventory.changeCoins") }}
           </BaseButton>
         </div>
-        <dl class="flex flex-wrap gap-x-6 gap-y-1">
+        <dl class="flex flex-wrap gap-x-5 gap-y-2">
           <div
             v-for="code in CURRENCIES"
             :key="code"
-            class="flex items-baseline gap-1.5"
+            class="flex items-center gap-2"
           >
-            <dt class="text-ink-2 text-[0.875rem]">
+            <dt
+              class="coin flex size-9 items-center justify-center rounded-full text-[0.75rem] font-bold text-navy-950"
+              :style="{ '--coin': COINS[code] }"
+            >
               {{ rules.currency(code) }}
             </dt>
-            <dd class="font-semibold tabular-nums">
+            <dd class="text-[1.125rem] font-semibold tabular-nums">
               {{ format.number(coins[code]) }}
             </dd>
           </div>
         </dl>
       </div>
       <div class="card-sunk flex flex-col gap-1 p-4">
-        <h3 class="font-semibold">
-          {{ t("characters.inventory.carrying") }}
-        </h3>
+        <SheetHeading
+          icon="ui-scale"
+          :title="t('characters.inventory.carrying')"
+        />
+        <span
+          class="mt-1 block h-2.5 overflow-hidden rounded-full border border-gold bg-parchment-card"
+          aria-hidden="true"
+        >
+          <span
+            class="block h-full rounded-full motion-safe:transition-[width]"
+            :class="carrying.weight > carrying.capacity ? 'bg-danger' : 'bg-gold'"
+            :style="{ width: `${carrying.capacity ? Math.min(100, (carrying.weight / carrying.capacity) * 100) : 0}%` }"
+          />
+        </span>
         <p
           class="tabular-nums"
           :class="carrying.weight > carrying.capacity ? 'text-danger' : ''"
@@ -575,3 +611,11 @@ function editCoins(anchor: HTMLElement): void {
     </template>
   </ModalDialog>
 </template>
+
+<style scoped>
+.coin {
+  border: 2px solid color-mix(in srgb, var(--coin) 65%, var(--color-navy-950));
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--coin) 55%, var(--color-parchment-card)), var(--coin) 65%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--coin) 75%, var(--color-parchment-card)), var(--shadow-soft);
+}
+</style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * How far a character has come: its level and, by the campaign's setting, its experience towards
+ * How far a character has come, on the dark banner: its level as a seal whose ring fills and, by the campaign's setting, its experience towards
  * the next level or the level released by milestone. "Stufe aufsteigen" opens the level-up once a
  * level is available (game master and editors always); they also give or take experience here.
  */
@@ -8,7 +8,6 @@ import { computed, ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useFormat } from "@/core/i18n/format";
 import { useAppI18n } from "@/core/i18n";
@@ -24,6 +23,8 @@ const props = defineProps<{
   character: FullCharacter;
   progress: ReturnType<typeof useCharacterProgress>;
   choicesTo: RouteLocationRaw;
+  /** A lower row with icon buttons (game table). */
+  compact?: boolean;
 }>();
 
 const { t } = useAppI18n();
@@ -38,6 +39,8 @@ const share = computed(() => {
   if (state.value.mode !== "XP" || next === null || next <= 0) return null;
   return Math.max(0, Math.min(1, state.value.experience / next));
 });
+/** Length of the ring around the seal (radius 27 of a 64 canvas). */
+const RING = 2 * Math.PI * 27;
 const line = computed(() => {
   const value = state.value;
   if (value.mode === "MILESTONE") {
@@ -71,37 +74,72 @@ function award(anchor: HTMLElement): void {
 
 <template>
   <section
-    class="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2"
     :aria-label="t('characters.progress.title')"
   >
-    <div class="flex min-w-48 flex-1 items-center gap-3">
-      <Icon
-        name="ui-star"
-        :size="24"
-        class="shrink-0 text-gold"
-      />
-      <div class="min-w-0 flex-1">
-        <p class="font-semibold">
-          {{ t("characters.sheet.levelOf", { level: state.level }) }}
-          <span class="ml-2 font-normal text-ink-2">{{ line }}</span>
-        </p>
-        <div
-          v-if="share !== null"
-          class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-parchment-sunk"
-          role="progressbar"
-          :aria-valuenow="Math.round(share * 100)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-label="t('characters.progress.towardsNext')"
+    <div class="flex min-w-40 flex-1 items-center gap-3">
+      <span
+        class="relative flex shrink-0 items-center justify-center"
+        :class="[compact ? 'size-12' : 'size-16', state.canLevelUp && 'ready']"
+      >
+        <svg
+          viewBox="0 0 64 64"
+          class="absolute inset-0 size-full -rotate-90"
+          aria-hidden="true"
         >
-          <div
-            class="h-full rounded-full bg-gold transition-[width]"
-            :style="{ width: `${share * 100}%` }"
+          <circle
+            cx="32"
+            cy="32"
+            r="22"
+            fill="var(--color-primary)"
+            stroke="var(--color-gold)"
+            stroke-width="1"
           />
-        </div>
+          <circle
+            cx="32"
+            cy="32"
+            r="27"
+            fill="none"
+            stroke="var(--color-navy-700)"
+            stroke-width="4"
+          />
+          <circle
+            class="ring"
+            cx="32"
+            cy="32"
+            r="27"
+            fill="none"
+            stroke="var(--color-gold-light)"
+            stroke-width="4"
+            stroke-linecap="round"
+            :stroke-dasharray="RING"
+            :stroke-dashoffset="RING * (1 - (state.canLevelUp ? 1 : (share ?? 0)))"
+            :stroke-opacity="state.canLevelUp || share ? 1 : 0"
+          />
+        </svg>
+        <span
+          class="relative font-display leading-none text-parchment-card"
+          :class="compact ? 'text-[1.125rem]' : 'text-[1.375rem]'"
+          aria-hidden="true"
+        >{{ state.level }}</span>
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="font-semibold text-parchment-card">
+          {{ t("characters.sheet.levelOf", { level: state.level }) }}
+        </p>
+        <p
+          class="text-[0.9375rem] text-parchment/80 tabular-nums"
+          :role="share === null ? undefined : 'progressbar'"
+          :aria-valuenow="share === null ? undefined : Math.round(share * 100)"
+          :aria-valuemin="share === null ? undefined : 0"
+          :aria-valuemax="share === null ? undefined : 100"
+          :aria-label="share === null ? undefined : t('characters.progress.towardsNext')"
+        >
+          {{ line }}
+        </p>
         <p
           v-if="state.canLevelUp"
-          class="mt-1 text-[0.875rem] text-ok"
+          class="text-[0.9375rem] font-semibold text-gold-light"
         >
           {{ t("characters.progress.ready", { level: state.availableLevel }) }}
         </p>
@@ -114,21 +152,32 @@ function award(anchor: HTMLElement): void {
       <BaseButton
         v-if="progress.awards.value && state.mode === 'XP'"
         size="sm"
+        :icon-only="compact"
         icon="ui-plus"
+        variant="dark"
         :disabled="progress.busy.value"
+        :aria-label="t('characters.progress.award')"
+        :title="t('characters.progress.award')"
         @click="award($event.currentTarget as HTMLElement)"
       >
-        {{ t("characters.progress.award") }}
+        <template v-if="!compact">
+          {{ t("characters.progress.award") }}
+        </template>
       </BaseButton>
       <BaseButton
         v-if="progress.canLevelUp.value && state.level < 20"
         size="sm"
-        :variant="state.canLevelUp ? 'primary' : 'secondary'"
+        :icon-only="compact"
+        :variant="state.canLevelUp ? 'primary' : 'dark'"
         icon="ui-star"
         :disabled="progress.busy.value"
+        :aria-label="t('characters.progress.levelUp')"
+        :title="t('characters.progress.levelUp')"
         @click="levelingUp = true"
       >
-        {{ t("characters.progress.levelUp") }}
+        <template v-if="!compact">
+          {{ t("characters.progress.levelUp") }}
+        </template>
       </BaseButton>
     </div>
     <LevelUpDialog
@@ -141,3 +190,13 @@ function award(anchor: HTMLElement): void {
     />
   </section>
 </template>
+
+<style scoped>
+.ring {
+  transition: stroke-dashoffset var(--motion-duration-reveal) var(--motion-ease-out);
+}
+.ready {
+  border-radius: 9999px;
+  box-shadow: 0 0 1.25rem color-mix(in srgb, var(--color-gold-bright) 65%, transparent);
+}
+</style>

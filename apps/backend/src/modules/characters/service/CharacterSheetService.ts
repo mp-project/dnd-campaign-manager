@@ -99,8 +99,8 @@ export type ResolvedCharacter = {
   items: HeldItem[];
   /** Experience each level needs, from the campaign's ruleset. */
   levelThresholds: { level: number; experience: number | null }[];
-  /** Hit die and fixed hit points per level of each class row the build resolved (by its key). */
-  classHitPoints: { key: string; hitDie: string; fixed: number }[];
+  /** Code, hit die and fixed hit points per level of each class row the build resolved (by its key). */
+  classHitPoints: { key: string; code: string; hitDie: string; fixed: number }[];
   /** What the background's equipment option asked for gives (only when one was named). */
   backgroundEquipment: { items: { itemAssetId: string; quantity: number; entryKey: string }[]; coins: Record<string, number> } | null;
   /** Attacks of equipped weapons. */
@@ -416,7 +416,7 @@ export class CharacterSheetService {
       }
 
       issues.push(...resolved.issues.map(toSheetIssue));
-      classHitPoints.push({ key: entry.key, hitDie: resolved.hitDie, fixed: resolved.fixedHitPointsPerLevel });
+      classHitPoints.push({ key: entry.key, code: found.characterClass.code, hitDie: resolved.hitDie, fixed: resolved.fixedHitPointsPerLevel });
       classLevels.push({
         hitDie: resolved.hitDie,
         level: resolved.level,

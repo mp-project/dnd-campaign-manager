@@ -154,6 +154,12 @@ declare module "vue-router" {
     area?: RouteArea;
     /** Id of the navigation entry this page belongs to. */
     nav?: string;
+    /**
+     * Routes naming the same page are one page (the character sheet's tabs): changing between them
+     * neither brings a page in nor scrolls up. A lazy component alone can't tell, since each route
+     * holds its own loader until it is first opened.
+     */
+    page?: string;
     /** The page brings its own padding (canvas, board). */
     fullBleed?: boolean;
     /** Public pages with the language in the address (`localizedRoutes`): the page's language. */

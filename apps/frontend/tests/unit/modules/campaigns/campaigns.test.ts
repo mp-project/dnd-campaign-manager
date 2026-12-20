@@ -41,6 +41,7 @@ import DashboardView from "@/modules/campaigns/views/DashboardView.vue";
 import PlayerOverviewView from "@/modules/campaigns/views/PlayerOverviewView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
+import { chooseOption } from "../../helpers/select";
 
 const RULESET = { id: "11111111-1111-4111-8111-111111111111", name: "D&D 5e (2024)", description: "SRD 5.2", status: "ACTIVE" };
 
@@ -138,9 +139,9 @@ describe("dashboard", () => {
     expect(links).toContain(`/k/${toRefSegment(ELARIA.id, ELARIA.slug)}`);
     expect(links).toContain(`/k/${toRefSegment(NORDMARK.id, NORDMARK.slug)}/spiel`);
 
-    await wrapper.find("#dashboard-filter").setValue("joined");
+    await chooseOption(wrapper.find("#dashboard-filter").element, "joined");
     expect(wrapper.find("#dashboard-owned").exists()).toBe(false);
-    await wrapper.find("#dashboard-filter").setValue("all");
+    await chooseOption(wrapper.find("#dashboard-filter").element, "all");
     server.answers["GET /api/v1/campaigns?search=zzz&limit=100"] = { status: 200, body: { data: [], limit: 100, nextCursor: null, total: 0 } };
     await wrapper.find("#dashboard-search").setValue("zzz");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Keine Kampagne passt zu deiner Suche."));

@@ -52,7 +52,7 @@ watch(open, async (isOpen) => {
   if (isOpen) {
     returnFocus = document.activeElement as HTMLElement | null;
     await nextTick();
-    const field = dialog.value?.querySelector<HTMLElement>("input, select, textarea, [autofocus]");
+    const field = dialog.value?.querySelector<HTMLElement>("input, [role=combobox], textarea, [autofocus]");
     // The dialog may still be moving in; focusing must not scroll the page behind it.
     if (field) field.focus({ preventScroll: true });
     else dialog.value?.focus({ preventScroll: true });

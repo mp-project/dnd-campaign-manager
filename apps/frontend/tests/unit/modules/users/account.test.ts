@@ -48,6 +48,7 @@ import ProfileTab from "@/modules/users/views/ProfileTab.vue";
 import SecurityTab from "@/modules/users/views/SecurityTab.vue";
 
 import { mountWithApp } from "../../helpers/mount";
+import { chooseOption } from "../../helpers/select";
 
 const ME: Me = {
   id: "u1",
@@ -83,8 +84,7 @@ describe("profile", () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: { ...ME, settings: { ...ME.settings, timezone: "Europe/London" } } };
     const { wrapper, queryClient } = await open(ProfileTab, "/konto/profil");
 
-    const selects = wrapper.findAll("select");
-    await selects[1]!.setValue("Europe/London");
+    await chooseOption(wrapper.findAll("[role=combobox]")[1]!.element, "Europe/London");
     await flushPromises();
 
     expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { timezone: "Europe/London" } }]);
@@ -127,10 +127,10 @@ describe("profile", () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 503, body: { error: { code: "SERVICE_UNAVAILABLE", message: "-" } } };
     const { wrapper, queryClient } = await open(ProfileTab, "/konto/profil");
 
-    await wrapper.findAll("select")[1]!.setValue("Europe/London");
+    await chooseOption(wrapper.findAll("[role=combobox]")[1]!.element, "Europe/London");
     await flushPromises();
     expect(wrapper.text()).toContain("Nicht gespeichert");
-    expect((wrapper.findAll("select")[1]!.element as HTMLSelectElement).value).toBe("Europe/London");
+    expect(wrapper.findAll("[role=combobox]")[1]!.text()).toContain("London");
 
     await wrapper.find('input[autocomplete="nickname"]').setValue("Ada L.");
     await wrapper.find("form").trigger("submit");

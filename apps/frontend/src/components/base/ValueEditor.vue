@@ -16,6 +16,7 @@ import { closeValueEditor, type ValueField, valueEditor as editor } from "@/core
 import BaseButton from "./BaseButton.vue";
 import Icon from "./Icon.vue";
 import IconButton from "./IconButton.vue";
+import SelectInput from "./SelectInput.vue";
 
 const { t } = useAppI18n();
 const panel = ref<HTMLFormElement>();
@@ -130,7 +131,7 @@ watch(
     measure();
     await nextTick();
     measure(); // the panel's height is known now
-    const first = panel.value?.querySelector<HTMLInputElement>("input:not([type=checkbox]), textarea, select");
+    const first = panel.value?.querySelector<HTMLInputElement>("input:not([type=checkbox]), textarea, [role=combobox]");
     first?.focus();
     if (first?.tagName === "INPUT") first.select();
   },
@@ -277,20 +278,12 @@ onBeforeUnmount(() => {
                   class="flex items-center rounded-r-control border border-l-0 border-line-strong bg-parchment-sunk px-2.5 text-[0.875rem] text-ink-2"
                 >{{ field.unit }}</span>
               </div>
-              <select
+              <SelectInput
                 v-else-if="field.type === 'select'"
                 :id="`ve-${field.key}`"
-                v-model="editor.values[field.key]"
-                class="input"
-              >
-                <option
-                  v-for="option in field.options"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ option.label }}
-                </option>
-              </select>
+                v-model="editor.values[field.key] as string"
+                :options="field.options"
+              />
               <textarea
                 v-else-if="field.type === 'textarea'"
                 :id="`ve-${field.key}`"

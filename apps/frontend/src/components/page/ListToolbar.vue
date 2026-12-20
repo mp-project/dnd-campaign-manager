@@ -10,6 +10,7 @@ import { computed, ref, useId } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
+import SelectInput from "@/components/base/SelectInput.vue";
 import type { Option } from "@/components/base/types";
 import { useAppI18n } from "@/core/i18n";
 
@@ -109,28 +110,15 @@ function reset(): void {
             class="badge badge-burgundy px-2! py-0! text-[0.75rem]"
           >{{ activeCount }}</span>
         </BaseButton>
-        <label
+        <SelectInput
           v-if="sortOptions.length > 0"
-          class="relative"
+          v-model="sort"
+          :options="sortOptions"
+          icon="ui-sort-lines"
+          :aria-label="t('common.list.sortBy')"
+          class="min-w-0"
           :class="!hasFilters && 'col-span-2'"
-        >
-          <span class="sr-only">{{ t("common.list.sortBy") }}</span>
-          <Icon
-            name="ui-sort-lines"
-            :size="20"
-            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
-          />
-          <select
-            v-model="sort"
-            class="input pl-10!"
-          >
-            <option
-              v-for="option in sortOptions"
-              :key="option.value"
-              :value="option.value"
-            >{{ option.label }}</option>
-          </select>
-        </label>
+        />
       </div>
     </div>
     <div

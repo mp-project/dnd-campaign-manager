@@ -5,10 +5,11 @@
  * 12" between previous and next. `loadMore` replaces it on mobile with a "Mehr laden" button
  * (emits `more`).
  */
-import { computed } from "vue";
+import { computed, useId } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
+import SelectInput from "@/components/base/SelectInput.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
@@ -21,6 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{ more: [] }>();
 const { t } = useAppI18n();
 const { number } = useFormat();
+const perPageId = useId();
 
 /** Pages around the current one plus first and last; gaps become "…". */
 type PageEntry = number | "gap";
@@ -55,22 +57,21 @@ function go(target: number): void {
       v-if="range"
       class="num text-[0.96875rem] text-ink"
     >{{ range }}</span>
-    <label
+    <div
       v-if="perPageOptions.length > 0"
       class="hidden items-center gap-2 md:flex"
     >
-      <select
-        v-model.number="perPage"
-        class="input min-h-11! w-20!"
-      >
-        <option
-          v-for="option in perPageOptions"
-          :key="option"
-          :value="option"
-        >{{ option }}</option>
-      </select>
-      <span class="text-ink-2">{{ t("common.pagination.perPage") }}</span>
-    </label>
+      <SelectInput
+        :id="perPageId"
+        v-model="perPage"
+        :options="perPageOptions.map((option) => ({ value: option, label: number(option) }))"
+        class="w-20"
+      />
+      <label
+        :for="perPageId"
+        class="text-ink-2"
+      >{{ t("common.pagination.perPage") }}</label>
+    </div>
     <div class="ml-auto flex items-center gap-1.5 md:gap-2">
       <BaseButton
         bare

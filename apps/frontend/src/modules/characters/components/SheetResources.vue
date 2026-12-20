@@ -94,48 +94,47 @@ async function tap(row: Row, index: number): Promise<void> {
 <template>
   <section
     v-if="groups.length"
-    class="mb-6 grid gap-4 md:grid-cols-3"
+    class="card flex flex-col gap-4 p-4"
   >
     <div
       v-for="group in groups"
       :key="group.key"
-      class="card-sunk flex flex-col gap-3 p-4"
     >
       <h3 class="font-semibold">
         {{ group.title }}
       </h3>
-      <div
-        v-for="row in group.rows"
-        :key="row.id"
-        class="flex flex-col gap-1"
-      >
-        <p class="flex items-baseline justify-between gap-2">
-          <span>{{ row.label }}</span>
-          <span class="text-ink-2 text-[0.875rem] tabular-nums">{{ t("characters.state.left", { left: row.max - row.spent, max: row.max }) }}</span>
-        </p>
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            v-for="index in row.max"
-            :key="index"
-            type="button"
-            class="size-6 rounded-[0.25rem] border-2 border-gold motion-safe:transition-colors"
-            :class="index - 1 < row.max - row.spent ? 'bg-gold' : 'bg-transparent'"
-            :disabled="!canChange || editing.busy.value"
-            :aria-label="
-              index - 1 < row.max - row.spent
-                ? t('characters.state.useOne', { name: row.label })
-                : t('characters.state.giveBack', { name: row.label })
-            "
-            @click="tap(row, index - 1)"
-          />
-        </div>
-        <p
-          v-if="row.hint"
-          class="text-ink-2 text-[0.8125rem]"
+      <ul class="divide-y divide-line">
+        <li
+          v-for="row in group.rows"
+          :key="row.id"
+          class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
         >
-          {{ row.hint }}
-        </p>
-      </div>
+          <span class="min-w-0">
+            {{ row.label }}
+            <span
+              v-if="row.hint"
+              class="block text-[0.8125rem] text-ink-2"
+            >{{ row.hint }}</span>
+          </span>
+          <span class="flex flex-wrap items-center gap-1.5">
+            <button
+              v-for="index in row.max"
+              :key="index"
+              type="button"
+              class="size-6 rounded-[0.25rem] border-2 border-gold motion-safe:transition-colors"
+              :class="index - 1 < row.max - row.spent ? 'bg-gold' : 'bg-transparent'"
+              :disabled="!canChange || editing.busy.value"
+              :aria-label="
+                index - 1 < row.max - row.spent
+                  ? t('characters.state.useOne', { name: row.label })
+                  : t('characters.state.giveBack', { name: row.label })
+              "
+              @click="tap(row, index - 1)"
+            />
+            <span class="ml-1 text-[0.875rem] text-ink-2 tabular-nums">{{ t("characters.state.left", { left: row.max - row.spent, max: row.max }) }}</span>
+          </span>
+        </li>
+      </ul>
     </div>
   </section>
 </template>

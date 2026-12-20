@@ -32,6 +32,7 @@ import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import PendingInvitations from "@/modules/campaign-invitations/components/PendingInvitations.vue";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -360,6 +361,7 @@ function menu(row: CharacterListItem): DropdownItem[] {
           @assign="assigning = { playerId: card.userId, characterId: null }"
         />
       </div>
+      <PendingInvitations list-class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" />
     </SectionCard>
   </template>
 

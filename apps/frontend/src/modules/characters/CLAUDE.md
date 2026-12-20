@@ -21,7 +21,7 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
   - an own character opens its sheet, a fellow player's its short view `CharacterContent` through `useContentOpener`.
 - `CharacterContent` is also the view of `PLAYER_CHARACTER` for mentions and pinned windows, with "Charakterbogen öffnen" for whoever gets the whole sheet.
 - "Mein Charakter" `…/spiel/charakter` (`MyCharacterView`): on to the sheet of the own character last opened in this browser (`myCharacter.ts`, `localStorage`), else the first by name; without one a note with "Charakter erstellen".
-- On an own sheet the head switches between several own characters (tab kept); on phones the switcher sits on its own line below the head and "Aufbau ändern" is an icon.
+- On an own sheet the head switches between several own characters (tab kept); on phones the switcher sits on its own line below the head.
 - Other players' characters show the group view (search hits still open that page).
 
 ## Portraits
@@ -30,14 +30,18 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
 
 ## Sheet `…/:character`
 
-Tabs with own URL; they stay at the top while scrolling (from `md`).
+Two halves, beside each other where there is room (container query), else one below the other. Both also make up the character at the game table (`CharacterSpread`: left and right page), so a change to them shows in both places.
 
-- **Werte** (`SheetValues`): abilities with base score, combat values, saving throws, skills. Computed values change in the value editor as an own value or back to the computed one (`useCharacterPatch` with both versions).
-  - It starts with `SheetResources`: hit dice, feature resources with their recovery, spell and pact slots as boxes; a tap uses one or gives one back.
-  - It lists the attacks (to hit, damage with versatile).
+Left, `CharacterCombat`, always in view: `CharacterLiveState` with `SheetCombatValues` in it, `SheetAttacks` (to hit, damage with versatile, range), `SheetResources` (hit dice, feature resources with their recovery, spell and pact slots as boxes; a tap uses one or gives one back), `CharacterRests`, `CharacterProgress`.
+
+Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL on the sheet (the bar stays at the top while scrolling from `md`), the first one at the sheet's address:
+
+- **Inventar** (first, also below the build) and **Zauber**: below.
+- **Werte** (`SheetValues`): abilities with base score, saving throws, skills.
 - **Merkmale** (`SheetFeatures`): open choices leading to the build, issues, features by source, proficiencies.
 - **Beschreibung** (`SheetDescription`): fields edited in place, GM notes only for GM/editors.
-- **Zauber**, **Inventar** and the build tab `…/aufbau?schritt=`: below.
+- The build tab `…/aufbau?schritt=`: below.
+- Computed values change in the value editor as an own value or back to the computed one (`useValueOverride`).
 
 ## Wizard (build and creation)
 
@@ -50,13 +54,13 @@ Tabs with own URL; they stay at the top while scrolling (from `md`).
 - Step "Ausrüstung" (create only, `WizardEquipment`): options of the starting class and of the background as `RadioCard`s, alternatives as a select, picks through `ContentReferenceInput` or the background's offered items; class and background are found by asset through `startingClassQuery`/`startingBackgroundQuery`.
 - The wizard caps a player's stored character at its level (new levels only through the level-up).
 
-## Live state (the sheet's head)
+## Live state
 
 - `CharacterLiveState`:
   - hit points with an amount and Schaden/Heilen; "Rückgängig" in the toast through `ADJUST_HIT_POINTS` by what the change did (`hitPointChange` of the answer, `hitPointsBack`; none when nothing changed); the damage form is hidden for the dead;
   - hit points set in the value editor;
   - death saves while down; conditions as badges with a menu to add; exhaustion; inspiration (players only use it);
-  - Kurze/Lange Rast through `RestDialog`: hit dice per die, rolled by the server or typed with "Selbst gewürfelt";
+  - Kurze/Lange Rast (`CharacterRests`) through `RestDialog`: hit dice per die, rolled by the server or typed with "Selbst gewürfelt";
   - concentration with "Beenden".
 - `useCharacterState` (`stateEditing.ts`) sends commands one at a time and puts the answer's state into the cached sheet. `canChange` mirrors the API: archived, read-only campaign, the player right from `settingsQuery`.
 - Conditions and exhaustion explain themselves through `ConditionInfo` (`ruleset`).
@@ -66,12 +70,12 @@ Tabs with own URL; they stay at the top while scrolling (from `md`).
 - `SheetSpells`, rules in `spellBook.ts`: per casting class ability, DC, attack and prepared count; spells by level (spellbook spells and, for whole-list casters, the class list via `classSpellsQuery` with a "vorbereitet" box); feat spells apart; the spells of items ("Aus Gegenständen").
 - "Wirken" opens `CastSpellDialog`: slots left of at least the spell's level, pact, ritual; what the spell does at that level through `POST …/catalog/spells/:id/resolve`, nothing rolled.
 
-## Inventory: tab `…/:character/inventar`
+## Inventory: the sheet's first tab
 
 - `SheetInventory`; `inventoryEditing.ts` `useCharacterInventory`: answers replace the cached sheet, `canChange` mirrors the API with `manageInventory`.
 - The purse: value editor with the amounts now, sent as deltas through the live state.
 - Carried weight against the capacity.
-- Items with quantity, weight, charges, badges (unidentified, magical, attuned), an "Ausgerüstet" switch and a menu: attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
+- Items with quantity, weight, charges, badges (unidentified, magical, attuned), apart by worn ("Ausgerüstet") and in the pack, a button to put them on or off, and a menu: attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
 - "Gegenstand hinzufügen" picks an item of the compendium (`ContentReferenceInput`); a magic weapon or armor with an open base (`choosesBase`) also asks for its base (`BaseItemInput` of `items`), which may stay open ("Grundlage offen") and is chosen or changed from the menu.
 
 ## Progress

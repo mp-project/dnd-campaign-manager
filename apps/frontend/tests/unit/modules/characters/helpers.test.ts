@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CharacterListItem, CharacterState } from "@/modules/characters/api";
 import { characterMatches, classLineOf, compareCharacters } from "@/modules/characters/model";
 import { tabOfRoute } from "@/modules/characters/routes";
+import { sheetTabs } from "@/modules/characters/sheetTabs";
 import { facesOf, hitPointsBack } from "@/modules/characters/stateEditing";
 
 const state = (patch: Partial<CharacterState> = {}): CharacterState =>
@@ -67,7 +68,15 @@ describe("character helpers", () => {
 
   it("knows the sheet tab of a route and the faces of a die", () => {
     expect(tabOfRoute("campaign-character-spells")).toBe("spells");
-    expect(tabOfRoute("player-character")).toBe("values");
+    expect(tabOfRoute("player-character")).toBe("inventory");
     expect(facesOf("D10")).toBe(10);
+  });
+});
+
+describe("sheetTabs", () => {
+  const character = (computed: object) => ({ computed: { spellcasting: [], spells: [], itemSpells: [], ...computed } }) as never;
+  it("starts with the inventory and names spells only for whoever has any", () => {
+    expect(sheetTabs(character({})).map((tab) => tab.id)).toEqual(["inventory", "values", "features", "description"]);
+    expect(sheetTabs(character({ itemSpells: [{}] })).map((tab) => tab.id)).toContain("spells");
   });
 });

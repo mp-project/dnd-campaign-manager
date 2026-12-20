@@ -29,6 +29,7 @@ import { editValues } from "@/core/ui/valueEditor";
 import { useCan } from "@/core/permissions/useCan";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import PendingInvitations from "@/modules/campaign-invitations/components/PendingInvitations.vue";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import ActiveQuests from "@/modules/quests/components/ActiveQuests.vue";
 import WorkbenchOverview from "@/modules/official/components/WorkbenchOverview.vue";
@@ -232,6 +233,7 @@ offerPageOptions("action", () =>
               <RoleBadge :role="member.isOwner ? 'OWNER' : member.role" />
             </li>
           </ul>
+          <PendingInvitations />
         </SectionCard>
 
         <SectionCard

@@ -193,6 +193,12 @@
     "notes": "Notizen",
     "chronicle": "Chronik"
   },
+  "characters": {
+    "label": "Charaktere der Spieler",
+    "of": "{name}, gespielt von {player}",
+    "more": "{count} weiterer Charakter | {count} weitere Charaktere",
+    "back": "Zurück zu {chapter}"
+  },
   "flags": {
     "label": "Inhalte der Szene und der Vorbereitung",
     "more": "Keine weiteren Inhalte | Ein weiterer Inhalt | {count} weitere Inhalte",

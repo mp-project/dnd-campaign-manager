@@ -71,10 +71,10 @@ function award(anchor: HTMLElement): void {
 
 <template>
   <section
-    class="card mb-5 flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
+    class="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
     :aria-label="t('characters.progress.title')"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-3">
+    <div class="flex min-w-48 flex-1 items-center gap-3">
       <Icon
         name="ui-star"
         :size="24"
@@ -87,7 +87,7 @@ function award(anchor: HTMLElement): void {
         </p>
         <div
           v-if="share !== null"
-          class="mt-2 h-2 w-full max-w-sm overflow-hidden rounded-full bg-parchment-sunk"
+          class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-parchment-sunk"
           role="progressbar"
           :aria-valuenow="Math.round(share * 100)"
           aria-valuemin="0"
@@ -113,6 +113,7 @@ function award(anchor: HTMLElement): void {
     >
       <BaseButton
         v-if="progress.awards.value && state.mode === 'XP'"
+        size="sm"
         icon="ui-plus"
         :disabled="progress.busy.value"
         @click="award($event.currentTarget as HTMLElement)"
@@ -121,6 +122,7 @@ function award(anchor: HTMLElement): void {
       </BaseButton>
       <BaseButton
         v-if="progress.canLevelUp.value && state.level < 20"
+        size="sm"
         :variant="state.canLevelUp ? 'primary' : 'secondary'"
         icon="ui-star"
         :disabled="progress.busy.value"

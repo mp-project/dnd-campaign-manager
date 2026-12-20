@@ -195,7 +195,6 @@
       "proficiencyBonus": "Proficiency bonus",
       "passivePerception": "Passive perception"
     },
-    "hitDice": "Hit dice",
     "proficient": "proficient",
     "proficiency": {
       "PROFICIENT": "proficient",
@@ -360,6 +359,8 @@
     "carryingOf": "{weight} of {capacity}",
     "overloaded": "More than the capacity (Strength × 15).",
     "pounds": "{weight} lb.",
+    "worn": "Equipped",
+    "pack": "In the pack",
     "items": "Items",
     "add": "Add item",
     "addConfirm": "Add",
@@ -374,7 +375,8 @@
     "magical": "Magical",
     "attuned": "Attuned",
     "notAttuned": "Not attuned",
-    "equipped": "Equipped",
+    "equip": "Equip",
+    "unequip": "Unequip",
     "attune": "Attune",
     "endAttunement": "End attunement",
     "useCharge": "Use one charge",

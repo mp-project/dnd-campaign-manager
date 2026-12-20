@@ -32,6 +32,7 @@ import TableStart from "../components/TableStart.vue";
 import TableApp from "../mobile/TableApp.vue";
 import { openedGameTableQuery } from "../queries";
 import { useTableReferences } from "../references";
+import { useTableCharacters } from "../tableCharacters";
 
 const { t } = useAppI18n();
 const { campaignId } = useCurrentCampaign();
@@ -48,8 +49,17 @@ const session = useCampaignQuery(
 );
 const full = computed(() => (session.data.value?.view === "FULL" ? session.data.value : null));
 const settings = useCampaignQuery(campaignId, settingsQuery);
-const references = useTableReferences(() => campaignId.value, () => table.value, () => full.value);
-const chapters = useTableChapters(() => campaignId.value, () => (table.value?.session ? table.value : null));
+const allReferences = useTableReferences(() => campaignId.value, () => table.value, () => full.value);
+const characters = useTableCharacters(() => campaignId.value, {
+  playing: () => !!table.value?.session,
+  playerName: (userId) => names.members.value.find((member) => member.userId === userId)?.name,
+  chapters: useTableChapters(() => campaignId.value, () => (table.value?.session ? table.value : null)),
+});
+const { chapters } = characters;
+const characterProps = computed(() => {
+  const open = characters.open.value;
+  return open && { campaignId: campaignId.value!, characterId: open.id, cover: open.cover, player: open.player };
+});
 
 // Another arrangement, not only another style; the same breakpoint as the shells (`md`).
 const narrow = window.matchMedia("(max-width: 767px)");
@@ -59,6 +69,12 @@ narrow.addEventListener("change", onNarrow);
 onBeforeUnmount(() => narrow.removeEventListener("change", onNarrow));
 const layout = computed(() => (mobile.value ? "app" : settings.data.value?.gameTable.view === "SCROLL" ? "sheet" : "book"));
 const loading = computed(() => query.isPending.value || (!mobile.value && settings.isPending.value));
+
+/** The players' characters stand at the table themselves. */
+const references = computed(() => {
+  const own = new Set(characters.entries.value.map((entry) => entry.assetId));
+  return allReferences.value.filter((entry) => !own.has(entry.assetId));
+});
 
 /** Where opened content slides in, from the fold of the book, so the left page stays readable; a dialog over the table keeps its references to itself. */
 const beside = useTemplateRef<HTMLElement>("beside");
@@ -118,6 +134,8 @@ async function pick(sectionId: string): Promise<void> {
   <template v-else>
     <TableApp
       v-if="layout === 'app'"
+      :campaign-id="campaignId"
+      :characters="characters"
       :chapters="chapters"
       :references="references"
       :visit-id="table.scene?.visitId ?? null"
@@ -126,9 +144,18 @@ async function pick(sectionId: string): Promise<void> {
         :is="chapter"
         v-bind="chapterProps"
       />
+      <template #character>
+        <component
+          :is="characters.component.value"
+          v-if="characterProps"
+          :key="characterProps.characterId"
+          v-bind="characterProps"
+        />
+      </template>
     </TableApp>
     <TableSheet
       v-else-if="layout === 'sheet'"
+      :characters="characters"
       :campaign-id="campaignId"
       :table="table"
       :session="full"
@@ -140,9 +167,19 @@ async function pick(sectionId: string): Promise<void> {
         :is="chapter"
         v-bind="chapterProps"
       />
+      <template #character>
+        <component
+          :is="characters.component.value"
+          v-if="characterProps"
+          :key="characterProps.characterId"
+          v-bind="characterProps"
+        />
+      </template>
     </TableSheet>
     <TableBook
       v-else
+      :campaign-id="campaignId"
+      :characters="characters"
       :chapters="chapters"
       :references="references"
       :visit-id="table.scene?.visitId ?? null"
@@ -151,6 +188,15 @@ async function pick(sectionId: string): Promise<void> {
         :is="chapter"
         v-bind="chapterProps"
       />
+      <template #character="{ double }">
+        <component
+          :is="characters.component.value"
+          v-if="characterProps"
+          :key="characterProps.characterId"
+          v-bind="characterProps"
+          :double="double"
+        />
+      </template>
     </TableBook>
     <div
       v-if="layout !== 'app'"

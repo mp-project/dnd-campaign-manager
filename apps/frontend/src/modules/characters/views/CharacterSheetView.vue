@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * A character's sheet (`…/charaktere/:character`): the live state at its head (hit points,
- * conditions, rests) and its progress (experience or milestone, level-up), then the tabs Werte (with hit dice, resources and slots, attacks), Zauber, Inventar (purse, items), Merkmale and
- * Beschreibung, each with its own address. Its player, game master and editors get the whole sheet and change
- * single values in place (value editor); species, classes, background and their choices change in
- * the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
+ * A character's sheet (`…/charaktere/:character`): what counts in play on the left (`CharacterCombat`),
+ * beside it the tabs Inventar, Zauber, Werte, Merkmale and Beschreibung, each with its own address; one
+ * below the other where the room is small. Its player, game master and editors get the whole sheet
+ * and change single values in place (value editor); species, classes, background and their choices
+ * change in the wizard over the sheet (`…/aufbau`). Other players see the group's short view.
  */
 import { parseRefSegment } from "@dnd/contracts";
 import { computed, ref, watch } from "vue";
@@ -12,7 +12,6 @@ import { useRoute, useRouter } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
-import IconButton from "@/components/base/IconButton.vue";
 import SelectInput from "@/components/base/SelectInput.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -27,36 +26,29 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useActiveNavEntry } from "@/core/navigation/navigation";
 import { useAppI18n } from "@/core/i18n";
-import { useCan } from "@/core/permissions/useCan";
 import { editValues } from "@/core/ui/valueEditor";
 import { offerPageOptions } from "@/core/ui/pageOptions";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import type { FullCharacter } from "../api";
+import CharacterCombat from "../components/CharacterCombat.vue";
 import CharacterPortrait from "../components/CharacterPortrait.vue";
-import CharacterLiveState from "../components/CharacterLiveState.vue";
-import CharacterProgress from "../components/CharacterProgress.vue";
+import CharacterTabPanel from "../components/CharacterTabPanel.vue";
 import CharacterWizard from "../components/CharacterWizard.vue";
-import SheetDescription from "../components/SheetDescription.vue";
-import SheetFeatures from "../components/SheetFeatures.vue";
-import SheetInventory from "../components/SheetInventory.vue";
-import SheetResources from "../components/SheetResources.vue";
-import SheetSpells from "../components/SheetSpells.vue";
-import SheetValues from "../components/SheetValues.vue";
 import { classLineOf } from "../model";
 import { rememberCharacter, useOwnCharacters } from "../myCharacter";
 import { useCharacterPortraits } from "../portraits";
 import { characterQuery } from "../queries";
 import { listRouteName, sheetRoute, tabOfRoute } from "../routes";
 import { useCharacterPatch } from "../sheetEditing";
+import { sheetTabs } from "../sheetTabs";
 import { useCharacterInventory } from "../inventoryEditing";
 import { useCharacterProgress } from "../progressEditing";
 import { useCharacterState } from "../stateEditing";
 
 const { t } = useAppI18n();
 const route = useRoute();
-const { role } = useCan();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const area = computed(() => (route.meta.area === "player" ? "player" : "campaign"));
@@ -97,15 +89,8 @@ const progress = useCharacterProgress(campaignId, full);
 
 const at = (target: Parameters<typeof sheetRoute>[3], query?: Record<string, string>) =>
   sheetRoute(area.value, segment.value ?? "", characterId.value ?? "", target, query);
-const tabs = computed<TabItem[]>(() => [
-  { id: "values", label: t("characters.tabs.values"), fanIcon: "ui-shield", to: at("values") },
-  ...(full.value && (full.value.computed.spellcasting.length || full.value.computed.spells.length || full.value.computed.itemSpells.length)
-    ? [{ id: "spells", label: t("characters.tabs.spells"), fanIcon: "nav-zauber" as const, to: at("spells") }]
-    : []),
-  { id: "inventory", label: t("characters.tabs.inventory"), fanIcon: "orig-truhe", to: at("inventory") },
-  { id: "features", label: t("characters.tabs.features"), fanIcon: "ui-sparkle", to: at("features") },
-  { id: "description", label: t("characters.tabs.description"), fanIcon: "orig-beschreibung", to: at("description") },
-]);
+const tabs = computed<TabItem[]>(() => sheetTabs(full.value).map((entry) => ({ ...entry, label: t(entry.label), to: at(entry.id) })));
+const choicesTo = computed(() => at("build", { schritt: "choices" }));
 /**
  * In the player view one's own character is "Mein Charakter": the navigation marks it, the browser
  * remembers it for the next visit, and with several own characters the head switches between them.
@@ -125,7 +110,7 @@ watch(
 const switchOptions = computed(() => own.value.map((row) => ({ value: row.id, label: row.name })));
 const switchTo = computed({
   get: () => characterId.value ?? "",
-  set: (id: string) => void router.push(sheetRoute("player", segment.value ?? "", id, tab.value === "build" || tab.value === "spells" ? "values" : tab.value)),
+  set: (id: string) => void router.push(sheetRoute("player", segment.value ?? "", id, tab.value === "build" || tab.value === "spells" ? "inventory" : tab.value)),
 });
 
 const listTo = computed(() => ({ name: listRouteName(area.value), params: { campaign: segment.value ?? "" } }));
@@ -248,18 +233,6 @@ offerPageOptions("action", () =>
           {{ t("characters.sheet.changeBuild") }}
         </BaseButton>
       </template>
-      <template
-        v-if="editable"
-        #mobile-actions
-      >
-        <!-- Phones: the head has no room for the label beside the name. -->
-        <IconButton
-          icon="aktion-bearbeiten"
-          :label="t('characters.sheet.changeBuild')"
-          :to="at('build')"
-          variant="primary"
-        />
-      </template>
     </PageHeader>
     <!-- Phones: the switcher on its own line, the head has no room beside the name. -->
     <SelectInput
@@ -293,58 +266,38 @@ offerPageOptions("action", () =>
     </p>
 
     <template v-if="full">
-      <CharacterLiveState
-        :character="full"
-        :editing="live"
-      />
-      <CharacterProgress
-        :campaign-id="campaignId ?? ''"
-        :character="full"
-        :progress="progress"
-        :choices-to="at('build', { schritt: 'choices' })"
-      />
-      <!-- The tabs stay at the top while a long tab scrolls (from md; phones have little height). -->
-      <!-- -top-1: over the work area's own padding, so nothing shows above the bar. -->
-      <div class="mb-5 bg-parchment md:sticky md:-top-1 md:z-20 md:pt-3">
-        <TabNav
-          :tabs="tabs"
-          :label="t('characters.tabs.label')"
-        />
+      <div class="@container">
+        <div class="grid gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @4xl:items-start">
+          <CharacterCombat
+            :campaign-id="campaignId ?? ''"
+            :character="full"
+            :editable="editable"
+            :live="live"
+            :progress="progress"
+            :choices-to="choicesTo"
+          />
+          <div class="min-w-0">
+            <!-- The tabs stay at the top while a long tab scrolls (from md; phones have little height). -->
+            <!-- -top-1: over the work area's own padding, so nothing shows above the bar. -->
+            <div class="mb-4 bg-parchment md:sticky md:-top-1 md:z-20 md:pt-2">
+              <TabNav
+                :tabs="tabs"
+                :label="t('characters.tabs.label')"
+                variant="compact"
+              />
+            </div>
+            <CharacterTabPanel
+              :tab="tab"
+              :campaign-id="campaignId ?? ''"
+              :character="full"
+              :editable="editable"
+              :live="live"
+              :inventory="inventory"
+              :choices-to="choicesTo"
+            />
+          </div>
+        </div>
       </div>
-      <SheetFeatures
-        v-if="tab === 'features'"
-        :character="full"
-        :choose-to="editable ? at('build', { schritt: 'choices' }) : null"
-      />
-      <SheetSpells
-        v-else-if="tab === 'spells'"
-        :campaign-id="campaignId ?? ''"
-        :character="full"
-        :editing="live"
-      />
-      <SheetInventory
-        v-else-if="tab === 'inventory'"
-        :campaign-id="campaignId ?? ''"
-        :character="full"
-        :inventory="inventory"
-        :editing="live"
-      />
-      <SheetDescription
-        v-else-if="tab === 'description'"
-        :character="full"
-        :editable="editable"
-        :sees-gm-notes="role !== 'PLAYER'"
-      />
-      <template v-else>
-        <SheetResources
-          :character="full"
-          :editing="live"
-        />
-        <SheetValues
-          :character="full"
-          :editable="editable"
-        />
-      </template>
       <InfoNote
         v-if="tab !== 'features' && full.choices.some((choice) => choice.open)"
         class="mt-6"
@@ -352,7 +305,7 @@ offerPageOptions("action", () =>
         {{ t("characters.sheet.openChoices", full.choices.filter((choice) => choice.open).length, { count: full.choices.filter((choice) => choice.open).length }) }}
         <RouterLink
           v-if="editable"
-          :to="at('build', { schritt: 'choices' })"
+          :to="choicesTo"
           class="ml-1 underline"
         >
           {{ t("characters.sheet.choose") }}
@@ -362,8 +315,8 @@ offerPageOptions("action", () =>
         v-if="tab === 'build' && editable"
         :key="full.id"
         :character="full"
-        :close-to="at('values')"
-        :saved-to="() => at('values')"
+        :close-to="at('inventory')"
+        :saved-to="() => at('inventory')"
         :initial-step="typeof route.query.schritt === 'string' ? route.query.schritt : undefined"
       />
     </template>

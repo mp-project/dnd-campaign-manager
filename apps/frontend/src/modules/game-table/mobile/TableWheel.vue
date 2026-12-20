@@ -1,27 +1,36 @@
 <script setup lang="ts">
 /**
  * The wheel of the game table on phones: a button bottom right opens two rings around it, the
- * chapters inside, outside the content of scene and session, which turns under the finger when
- * there is more than fits. A chapter closes the wheel once it is there.
+ * chapters inside, outside the players' characters and the content of scene and session, which turn
+ * under the finger when there is more than fits. A chapter closes the wheel once it is there.
  */
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
+import CharacterPortrait from "@/modules/characters/components/CharacterPortrait.vue";
 import { useOverlay } from "@/core/ui/overlayStack";
 
 import { type ChapterId, TABLE_CHAPTERS, type TableChapters } from "../chapters";
 import ChapterIcon from "../components/ChapterIcon.vue";
 import type { TableReference } from "../references";
+import type { TableCharacter, TableCharacters } from "../tableCharacters";
 import { angleOf, placeOnRing, turnLimit, turnToShow } from "./wheel";
 
-const props = defineProps<{ chapters: TableChapters; references: readonly TableReference[] }>();
+const props = defineProps<{ campaignId: string; characters: TableCharacters; chapters: TableChapters; references: readonly TableReference[] }>();
 
 // i18n-dynamic: game-table.chapters.*
 const { t } = useAppI18n();
 const INNER = { radius: 186, step: 84 / (TABLE_CHAPTERS.length - 1), turned: 0 };
 const OUTER = { radius: 276, step: 15.5 };
 const LANDED_MS = 350;
+
+/** The outer ring: the characters first. */
+const entries = computed(() => [
+  ...props.characters.entries.value.map((character) => ({ assetId: character.assetId, name: character.name, character, reference: null })),
+  ...props.references.map((reference) => ({ assetId: reference.assetId, name: reference.name, character: null, reference })),
+]);
+type Entry = { character: TableCharacter | null; reference: TableReference | null };
 
 const open = ref(false);
 /** The rings fan out from the button the moment after they are there. */
@@ -49,7 +58,7 @@ const styleOf = ({ x, y, visible }: ReturnType<typeof placeOnRing>) => ({
   opacity: spread.value && visible ? 1 : 0,
   pointerEvents: spread.value && visible ? ("auto" as const) : ("none" as const),
 });
-const limit = computed(() => turnLimit(props.references.length, OUTER.step));
+const limit = computed(() => turnLimit(entries.value.length, OUTER.step));
 const more = computed(() => turned.value < limit.value - 1);
 
 async function choose(id: ChapterId): Promise<void> {
@@ -58,10 +67,11 @@ async function choose(id: ChapterId): Promise<void> {
   if (!ready) await new Promise((resolve) => setTimeout(resolve, LANDED_MS));
   if (open.value) close();
 }
-function show(reference: TableReference): void {
+function show({ character, reference }: Entry): void {
   if (dragged) return;
   close();
-  reference.open();
+  if (!character) reference?.open();
+  else if (props.characters.open.value?.id !== character.id) void props.characters.toggle(character.id);
 }
 
 let from: { angle: number; turned: number } | null = null;
@@ -86,7 +96,7 @@ function up(): void {
   setTimeout(() => (dragged = false));
 }
 const focused = (index: number) => {
-  if (!from) turned.value = turnToShow(index, OUTER.step, turned.value, props.references.length);
+  if (!from) turned.value = turnToShow(index, OUTER.step, turned.value, entries.value.length);
 };
 </script>
 
@@ -109,7 +119,7 @@ const focused = (index: number) => {
       />
       <div class="hub absolute size-0">
         <span
-          v-if="references.length"
+          v-if="entries.length"
           class="ring-band ring-outer"
           :class="spread && 'is-spread'"
           aria-hidden="true"
@@ -144,11 +154,11 @@ const focused = (index: number) => {
           </li>
         </ul>
         <ul
-          v-if="references.length"
+          v-if="entries.length"
           :aria-label="t('game-table.flags.label')"
         >
           <li
-            v-for="(entry, index) in references"
+            v-for="(entry, index) in entries"
             :key="entry.assetId"
           >
             <button
@@ -160,8 +170,15 @@ const focused = (index: number) => {
               @focus="focused(index)"
               @click="show(entry)"
             >
-              <span class="flex size-8 items-center justify-center"><Icon
-                :name="entry.icon"
+              <span class="flex size-8 items-center justify-center"><CharacterPortrait
+                v-if="entry.character"
+                :campaign-id="campaignId"
+                :name="entry.name"
+                :cover="entry.character.cover"
+                :size="30"
+              /><Icon
+                v-else-if="entry.reference"
+                :name="entry.reference.icon"
                 :size="22"
                 class="text-brand"
               /></span>

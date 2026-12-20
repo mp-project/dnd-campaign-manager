@@ -3,7 +3,9 @@
  * The game table as an open book on a table: the chapter's content over two pages (one where the
  * room is small), the bookmark with the chapters behind it on the left, the index flags on the
  * right. What doesn't fit goes on overleaf: turned with the corners, Page Up/Down, the arrow keys or
- * the mouse wheel; focus moves to its page. A new chapter or scene turns a leaf too.
+ * the mouse wheel; focus moves to its page. A new chapter or scene turns a leaf too, and so does a
+ * player's character, opened with its bookmark at the top: it lies over both pages (slot `character`), the chapter
+ * stays below where it was.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 
@@ -15,6 +17,8 @@ import { pictureOf } from "@/core/motion/stillPicture";
 
 import { TABLE_CHAPTERS, type TableChapters } from "../chapters";
 import type { TableReference } from "../references";
+import type { TableCharacters } from "../tableCharacters";
+import BookCharacters from "./BookCharacters.vue";
 import BookFlags from "./BookFlags.vue";
 import BookRibbon from "./BookRibbon.vue";
 import { turnLeaf } from "./turnLeaf";
@@ -23,10 +27,12 @@ import { usePagedFlow } from "./usePagedFlow";
 const props = defineProps<{
   chapters: TableChapters;
   references: readonly TableReference[];
+  campaignId: string;
+  characters: TableCharacters;
   /** The visit being played; another one starts on its first page. */
   visitId: string | null;
 }>();
-defineSlots<{ default(): unknown }>();
+defineSlots<{ default(): unknown; character(props: { double: boolean }): unknown }>();
 
 const { t } = useAppI18n();
 const reduced = useReducedMotion();
@@ -52,24 +58,33 @@ function picture(): HTMLElement | null {
   return reduced.value || !paper.value ? null : pictureOf(paper.value);
 }
 
+const openCharacter = computed(() => props.characters.open.value?.id ?? null);
+
 function turnTo(next: number): void {
-  if (next < 0 || next >= spreads.value || next === spread.value) return;
+  if (openCharacter.value || next < 0 || next >= spreads.value || next === spread.value) return;
   const forward = next > spread.value;
   const before = picture();
   show(next);
   void nextTick(() => play(before, forward));
 }
 
+const placeOf = (id: string) => props.characters.entries.value.findIndex((entry) => entry.id === id);
 const orderOf = (id: string) => TABLE_CHAPTERS.findIndex((chapter) => chapter.id === id);
 watch(
-  () => [props.chapters.current.value, props.visitId] as const,
-  async ([chapter], [chapterBefore]) => {
-    if (chapter === chapterBefore && chapter !== "scene") return;
-    const before = picture();
+  () => [props.chapters.current.value, props.visitId, openCharacter.value] as const,
+  async ([chapter, visit, character], [chapterBefore, visitBefore, characterBefore]) => {
+    const chapterTurns = chapter !== chapterBefore || (visit !== visitBefore && chapter === "scene");
+    if (!chapterTurns && character === characterBefore) return;
+    /** A scene changing below the open character shows once the character is closed. */
+    const hidden = character !== null && character === characterBefore;
+    const before = hidden ? null : picture();
     await nextTick();
-    show(0);
-    measure();
-    play(before, orderOf(chapter) >= orderOf(chapterBefore));
+    if (chapterTurns) {
+      show(0);
+      measure();
+    }
+    if (character === characterBefore) play(before, orderOf(chapter) >= orderOf(chapterBefore));
+    else play(before, character !== null && (characterBefore === null || placeOf(character) > placeOf(characterBefore)));
   },
 );
 
@@ -121,7 +136,10 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
     class="table-top @container h-full"
     data-book-room
   >
-    <div class="book-place mx-auto flex h-full max-w-[100rem] items-center py-5 pr-12 pl-22 @6xl:py-7 @6xl:pl-42">
+    <div
+      class="book-place mx-auto flex h-full max-w-[100rem] items-center pr-12 pb-5 pl-22 @6xl:pb-7 @6xl:pl-42"
+      :class="characters.entries.value.length ? 'pt-16' : 'pt-5 @6xl:pt-7'"
+    >
       <div class="relative h-full max-h-[64rem] w-full">
         <BookRibbon :chapters="chapters" />
         <div
@@ -152,6 +170,7 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
             <div
               ref="viewport"
               class="absolute inset-x-0 top-9 bottom-15 overflow-clip"
+              :class="openCharacter && 'invisible'"
             >
               <div
                 ref="flow"
@@ -166,7 +185,21 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
                 />
               </div>
             </div>
-            <div class="absolute inset-x-7 bottom-4 flex h-10 items-center justify-between">
+            <div
+              v-if="openCharacter"
+              :key="openCharacter"
+              class="absolute inset-x-0 top-8 bottom-7"
+              :class="perSpread === 1 && 'scroll-thin-light overflow-x-hidden overflow-y-auto px-10'"
+            >
+              <slot
+                name="character"
+                :double="perSpread === 2"
+              />
+            </div>
+            <div
+              v-show="!openCharacter"
+              class="absolute inset-x-7 bottom-4 flex h-10 items-center justify-between"
+            >
               <IconButton
                 icon="ui-chevron-left"
                 size="md"
@@ -198,6 +231,11 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
             </div>
           </div>
         </div>
+        <BookCharacters
+          :campaign-id="campaignId"
+          :characters="characters"
+          :width="size.width"
+        />
         <BookFlags
           :references="references"
           :height="size.height"

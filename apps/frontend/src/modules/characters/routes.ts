@@ -1,13 +1,13 @@
 import { toRefSegment } from "@dnd/contracts";
 import type { RouteLocationRaw, RouteRecordRaw } from "vue-router";
 
-/** The sheet's tabs, each with its own address; `build` lies over the values (the wizard). */
+/** The sheet's tabs, each with its own address; `build` lies over the inventory, the first one (the wizard). */
 export type SheetTab = "values" | "spells" | "inventory" | "features" | "description" | "build";
 
 const TAB_PATHS: Record<SheetTab, string> = {
-  values: "",
+  inventory: "",
   spells: "/zauber",
-  inventory: "/inventar",
+  values: "/werte",
   features: "/merkmale",
   description: "/beschreibung",
   build: "/aufbau",
@@ -18,16 +18,16 @@ type Area = "campaign" | "player";
 export const listRouteName = (area: Area) => `${area}-characters`;
 export const newRouteName = (area: Area) => `${area}-characters-new`;
 export const inviteRouteName = "campaign-characters-invite";
-const sheetRouteName = (area: Area, tab: SheetTab) => (tab === "values" ? `${area}-character` : `${area}-character-${tab}`);
+const sheetRouteName = (area: Area, tab: SheetTab) => (tab === "inventory" ? `${area}-character` : `${area}-character-${tab}`);
 
 /** The tab a sheet route shows. */
 export function tabOfRoute(name: unknown): SheetTab {
   const text = typeof name === "string" ? name : "";
-  return (["spells", "inventory", "features", "description", "build"] as const).find((tab) => text.endsWith(`-character-${tab}`)) ?? "values";
+  return (["spells", "values", "features", "description", "build"] as const).find((tab) => text.endsWith(`-character-${tab}`)) ?? "inventory";
 }
 
 /** The sheet of a character at one tab, in the area the page is in. */
-export function sheetRoute(area: Area, campaign: string, characterId: string, tab: SheetTab = "values", query?: Record<string, string>): RouteLocationRaw {
+export function sheetRoute(area: Area, campaign: string, characterId: string, tab: SheetTab = "inventory", query?: Record<string, string>): RouteLocationRaw {
   return { name: sheetRouteName(area, tab), params: { campaign, character: toRefSegment(characterId) }, ...(query ? { query } : {}) };
 }
 
@@ -52,6 +52,8 @@ export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRa
     },
     ...(Object.keys(TAB_PATHS) as SheetTab[]).map((tab) => ({
       path: `${base}/:character${TAB_PATHS[tab]}`,
+      // The inventory had an address of its own before it became the first tab.
+      ...(tab === "inventory" ? { alias: `${base}/:character/inventar` } : {}),
       name: sheetRouteName(area, tab),
       component: sheet,
       meta: { nav },

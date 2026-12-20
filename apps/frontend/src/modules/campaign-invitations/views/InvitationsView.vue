@@ -25,6 +25,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import RoleBadge from "@/modules/campaigns/components/RoleBadge.vue";
 
 import { type CampaignInvitation, revokeInvitation } from "../api";
+import { invitationTarget } from "../model";
 import { invitationsQuery } from "../queries";
 
 const { t } = useAppI18n();
@@ -44,9 +45,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "expires", label: t("campaign-invitations.list.columns.expires") },
 ]);
 
-/** By user tag the account (its address stays private); by email the address it went to. */
-const target = (invitation: CampaignInvitation) =>
-  invitation.userTag ?? invitation.email ?? t("campaign-invitations.list.accountGone");
+const target = (invitation: CampaignInvitation) => invitationTarget(invitation) ?? t("campaign-invitations.list.accountGone");
 
 function menu(invitation: CampaignInvitation): DropdownItem[] {
   return can("campaignInvitations.revoke")

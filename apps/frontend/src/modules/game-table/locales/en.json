@@ -193,6 +193,12 @@
     "notes": "Notes",
     "chronicle": "Chronicle"
   },
+  "characters": {
+    "label": "Players' characters",
+    "of": "{name}, played by {player}",
+    "more": "{count} more character | {count} more characters",
+    "back": "Back to {chapter}"
+  },
   "flags": {
     "label": "Content of the scene and the preparation",
     "more": "No more content | One more | {count} more",

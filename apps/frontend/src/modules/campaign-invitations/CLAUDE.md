@@ -8,6 +8,7 @@ The sharing pages of a campaign. This file also covers the members page of `camp
   - A 412 on a role change reloads the list; changing one's own role reloads the campaign.
 - `…/freigaben/einladungen`: invitations, GM only; invite drawer `…/neu`, also `…/einladen` over the overview.
   - A read-only campaign shows `CampaignReadOnlyNote` there instead of "Spieler einladen" and the form.
+- `PendingInvitations` lists the pending ones below the members on the campaign overview and the characters page (game master only, nothing while none is pending).
 - The characters page opens the same invite drawer below its list (`…/charaktere/einladen`, see `characters`).
 
 ## Accepting (`/invitations/accept`, bare)

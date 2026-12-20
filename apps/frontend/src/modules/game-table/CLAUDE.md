@@ -16,11 +16,13 @@ The game table ("Spieltisch"): the running session for game master and editors. 
 - For chapters: grid wrappers carry `flow-block` (grids don't break over columns); `data-book-break` marks where the right page may start (the last mark whose preceding content still fits on the left page wins); a heading that isn't `h1`–`h3` or `.label` gets `flow-head` so it never ends a page alone.
 - `turnLeaf` turns clones of the pages in 3D on a change of chapter, scene or spread; none with reduced motion.
 - `BookRibbon`: the bookmark with the chapters, behind the book, slides out with the names on hover, focus and touch. `BookFlags`: index flags with `useTableReferences` (content of the scene, then the prepared one), opening the content; several of a kind share one flag with their number (`FlagTray`: round pictures with names, scene apart from prepared, pictures loaded on first opening); what doesn't fit stands behind "+n". While a window is open they ride at its left edge (`peek-window-rider`, same timing as the window).
+- `BookCharacters`: the players' characters (`useTableCharacters`: active and with a player) as bookmarks with their portraits at the top right. They rise with the name when pointed at, open the character over both pages (`CharacterSpread` of `characters`, each page scrolls for itself) and close it again; the chapter stays laid out below, where it was. Opening a chapter closes it, in one turn of the leaf. The scroll view has the portraits in its chapter bar, phones in the wheel's outer ring (first) with the way back in the bar above.
+- Flags and bookmarks ride at the edge of an open content window (`usePeekRide`).
 - Content opened at the table (flags, references, mentions) slides in from the right beside the chapter: the view gives peeks a place (`useContentPeekPlace`, book and scroll view; phones keep the sheet). It starts at the book's fold, so the left page stays readable; other content turns the old over like a page (`ContentPeekWindow`, the list window's effect).
 
 ## Phones (`mobile/`)
 
-- `TableApp`: the chapter's name on top, content below it, `TableWheel` bottom right: inner ring chapters, outer ring the same references, turned by finger or focus. Geometry is pure (`wheel.ts`).
+- `TableApp`: the chapter's name on top, content below it, `TableWheel` bottom right: inner ring chapters, outer ring the characters and the same references, turned by finger or focus. Geometry is pure (`wheel.ts`).
 
 ## Data
 

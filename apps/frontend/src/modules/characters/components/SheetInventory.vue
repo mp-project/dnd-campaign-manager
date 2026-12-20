@@ -2,7 +2,7 @@
 /**
  * What the character carries: the coin purse (changed in the value editor, live state like hit
  * points), the carried weight against the capacity, and every item with its quantity, weight,
- * charges and whether it is equipped or attuned. Equipping is a switch at the row; the menu uses
+ * charges and whether it is equipped or attuned. What is worn stands apart, with a button at each row to put it on or off; the menu uses
  * charges, changes the quantity or name, gives the item to another character and drops it. Items
  * the player doesn't know yet show as unknown until the game master identifies them for them.
  * A magic weapon or armor whose base is open ("Weapon +1") names what the piece is made of, chosen
@@ -19,7 +19,6 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import FormField from "@/components/base/FormField.vue";
 import NumberStepper from "@/components/base/NumberStepper.vue";
-import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import EmptyState from "@/components/page/EmptyState.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
@@ -64,6 +63,13 @@ const receivers = computed(() =>
   (others.data.value ?? []).filter((row) => row.id !== props.character.id).map((row) => ({ value: row.id, label: row.name })),
 );
 
+/** What is worn and held first, the rest in the pack. */
+const parts = computed(() =>
+  [
+    { id: "equipped", title: t("characters.inventory.worn"), entries: props.character.inventory.filter((entry) => entry.equipped) },
+    { id: "pack", title: t("characters.inventory.pack"), entries: props.character.inventory.filter((entry) => !entry.equipped) },
+  ].filter((part) => part.entries.length),
+);
 const nameOf = (entry: InventoryEntry) => entry.customName ?? entry.name ?? t("characters.inventory.unknownItem");
 const weightText = (pounds: number) => t("characters.inventory.pounds", { weight: format.number(pounds) });
 // i18n-dynamic: items.categories.*
@@ -274,8 +280,112 @@ function editCoins(anchor: HTMLElement): void {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
-    <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+  <section class="@container flex flex-col gap-5">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="font-semibold">
+        {{ t("characters.inventory.items") }}
+      </h3>
+      <BaseButton
+        v-if="canChange"
+        icon="aktion-hinzufuegen"
+        :disabled="busy"
+        @click="openAdd"
+      >
+        {{ t("characters.inventory.add") }}
+      </BaseButton>
+    </div>
+
+    <EmptyState
+      v-if="character.inventory.length === 0"
+      compact
+      icon="orig-gegenstand-truhe"
+      :text="t('characters.inventory.empty')"
+    />
+    <section
+      v-for="part in parts"
+      v-else
+      :key="part.id"
+      :aria-labelledby="`inventory-${part.id}`"
+    >
+      <h4
+        :id="`inventory-${part.id}`"
+        class="label border-b border-gold/60 pb-1"
+      >
+        {{ part.title }}
+      </h4>
+      <ul
+        class="flex flex-col divide-y divide-line"
+      >
+        <li
+          v-for="entry in part.entries"
+          :key="entry.id"
+          class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
+        >
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <p class="flex flex-wrap items-baseline gap-x-2">
+              <span
+                class="font-semibold"
+                :class="entry.identified ? '' : 'italic'"
+              >{{ nameOf(entry) }}</span>
+              <span
+                v-if="entry.quantity > 1"
+                class="tabular-nums text-ink-2"
+              >× {{ format.number(entry.quantity) }}</span>
+              <span
+                v-if="entry.customName && entry.name"
+                class="text-ink-2 text-[0.875rem]"
+              >({{ entry.name }})</span>
+            </p>
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 text-[0.875rem]">
+              <span v-if="categoryOf(entry)">{{ categoryOf(entry) }}</span>
+              <span v-if="entry.baseItem">{{ entry.baseItem.name }}</span>
+              <Badge
+                v-else-if="entry.choosesBase"
+                tone="outline"
+              >
+                {{ t("characters.inventory.baseOpen") }}
+              </Badge>
+              <span v-if="rowWeight(entry) !== null">{{ weightText(rowWeight(entry) ?? 0) }}</span>
+              <span v-if="entry.chargesMaximum !== null">
+                {{ t("characters.inventory.chargesLeft", { current: entry.currentCharges ?? 0, max: entry.chargesMaximum }) }}
+              </span>
+              <Badge
+                v-if="!entry.identified"
+                tone="neutral"
+              >
+                {{ t("characters.inventory.unidentified") }}
+              </Badge>
+              <Badge
+                v-if="entry.magical"
+                tone="gold"
+              >
+                {{ t("characters.inventory.magical") }}
+              </Badge>
+              <Badge
+                v-if="entry.attunementRequired"
+                :tone="entry.attuned ? 'ok' : 'neutral'"
+              >
+                {{ entry.attuned ? t("characters.inventory.attuned") : t("characters.inventory.notAttuned") }}
+              </Badge>
+            </p>
+          </div>
+          <BaseButton
+            v-if="canChange"
+            size="sm"
+            :disabled="busy"
+            @click="equip(entry, !entry.equipped)"
+          >
+            {{ entry.equipped ? t("characters.inventory.unequip") : t("characters.inventory.equip") }}
+          </BaseButton>
+          <DropdownMenu
+            v-if="canChange"
+            :items="menu(entry)"
+            :label="t('characters.inventory.menu', { name: nameOf(entry) })"
+          />
+        </li>
+      </ul>
+    </section>
+    <div class="grid gap-3 @xl:grid-cols-[minmax(0,1fr)_auto]">
       <div class="card-sunk flex flex-col gap-2 p-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="font-semibold">
@@ -324,97 +434,6 @@ function editCoins(anchor: HTMLElement): void {
         </p>
       </div>
     </div>
-
-    <div class="flex items-center justify-between gap-2">
-      <h3 class="font-semibold">
-        {{ t("characters.inventory.items") }}
-      </h3>
-      <BaseButton
-        v-if="canChange"
-        icon="aktion-hinzufuegen"
-        :disabled="busy"
-        @click="openAdd"
-      >
-        {{ t("characters.inventory.add") }}
-      </BaseButton>
-    </div>
-
-    <EmptyState
-      v-if="character.inventory.length === 0"
-      compact
-      icon="orig-gegenstand-truhe"
-      :text="t('characters.inventory.empty')"
-    />
-    <ul
-      v-else
-      class="flex flex-col divide-y divide-line"
-    >
-      <li
-        v-for="entry in character.inventory"
-        :key="entry.id"
-        class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"
-      >
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <p class="flex flex-wrap items-baseline gap-x-2">
-            <span
-              class="font-semibold"
-              :class="entry.identified ? '' : 'italic'"
-            >{{ nameOf(entry) }}</span>
-            <span
-              v-if="entry.quantity > 1"
-              class="tabular-nums text-ink-2"
-            >× {{ format.number(entry.quantity) }}</span>
-            <span
-              v-if="entry.customName && entry.name"
-              class="text-ink-2 text-[0.875rem]"
-            >({{ entry.name }})</span>
-          </p>
-          <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 text-[0.875rem]">
-            <span v-if="categoryOf(entry)">{{ categoryOf(entry) }}</span>
-            <span v-if="entry.baseItem">{{ entry.baseItem.name }}</span>
-            <Badge
-              v-else-if="entry.choosesBase"
-              tone="outline"
-            >
-              {{ t("characters.inventory.baseOpen") }}
-            </Badge>
-            <span v-if="rowWeight(entry) !== null">{{ weightText(rowWeight(entry) ?? 0) }}</span>
-            <span v-if="entry.chargesMaximum !== null">
-              {{ t("characters.inventory.chargesLeft", { current: entry.currentCharges ?? 0, max: entry.chargesMaximum }) }}
-            </span>
-            <Badge
-              v-if="!entry.identified"
-              tone="neutral"
-            >
-              {{ t("characters.inventory.unidentified") }}
-            </Badge>
-            <Badge
-              v-if="entry.magical"
-              tone="gold"
-            >
-              {{ t("characters.inventory.magical") }}
-            </Badge>
-            <Badge
-              v-if="entry.attunementRequired"
-              :tone="entry.attuned ? 'ok' : 'neutral'"
-            >
-              {{ entry.attuned ? t("characters.inventory.attuned") : t("characters.inventory.notAttuned") }}
-            </Badge>
-          </p>
-        </div>
-        <ToggleSwitch
-          :model-value="entry.equipped"
-          :label="t('characters.inventory.equipped')"
-          :disabled="!canChange || busy"
-          @update:model-value="equip(entry, $event)"
-        />
-        <DropdownMenu
-          v-if="canChange"
-          :items="menu(entry)"
-          :label="t('characters.inventory.menu', { name: nameOf(entry) })"
-        />
-      </li>
-    </ul>
   </section>
 
   <ModalDialog

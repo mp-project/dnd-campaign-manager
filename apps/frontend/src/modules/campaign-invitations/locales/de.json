@@ -18,6 +18,10 @@
     "accountGone": "Konto nicht mehr vorhanden",
     "character": "Mit Charakter „{name}“"
   },
+  "pending": {
+    "title": "Ausstehende Einladungen ({count})",
+    "manage": "Verwalten"
+  },
   "invite": {
     "title": "Spieler einladen",
     "section": "Einladung",

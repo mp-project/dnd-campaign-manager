@@ -4,6 +4,7 @@
  * tab's path or below it and the address has the tab's query values; the longest path wins, on the
  * same path the tab naming more of the query), without `to` they switch `v-model`.
  * Tabs with `to` also stand in the fan of the mobile bottom bar.
+ * `compact` is for half a page (the character sheet), narrower than `plain`.
  * When the tabs don't fit, the strip scrolls horizontally in one line and keeps the active tab in view.
  * A sign on the top right corner marks a tab whose input isn't stored: `unsaved` (changed, not
  * saved yet) or `conflict` (somebody else changed the same meanwhile). Set by hand (`mark`) or,
@@ -28,7 +29,7 @@ import { type UnsavedMark, useUnsavedMarks } from "@/core/ui/unsavedMarks";
 export type TabItem = { id: string; label: string; icon?: IconName; fanIcon?: IconName; to?: RouteLocationRaw; mark?: UnsavedMark };
 
 const model = defineModel<string>();
-const props = withDefaults(defineProps<{ tabs: TabItem[]; label: string; variant?: "boxed" | "plain" }>(), {
+const props = withDefaults(defineProps<{ tabs: TabItem[]; label: string; variant?: "boxed" | "plain" | "compact" }>(), {
   variant: "boxed",
 });
 const route = useRoute();
@@ -191,7 +192,8 @@ function setSign(id: string, element: unknown): void {
       ref="strip"
       role="tablist"
       :aria-label="label"
-      class="no-scrollbar relative -mt-2.5 flex gap-3 overflow-x-auto pt-2.5 pr-2.5 pb-2 [contain:inline-size] md:pb-3"
+      class="no-scrollbar relative -mt-2.5 flex overflow-x-auto pt-2.5 pr-2.5 pb-2 [contain:inline-size] md:pb-3"
+      :class="variant === 'compact' ? 'gap-1' : 'gap-3'"
     >
       <GlideMarker
         class="rounded-control bg-primary shadow-primary"
@@ -302,6 +304,11 @@ function setSign(id: string, element: unknown): void {
 }
 .tab-plain {
   padding: 0 14px;
+}
+.tab-compact {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 1rem;
 }
 .tab.is-active {
   background: var(--color-primary);

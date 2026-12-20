@@ -18,6 +18,10 @@
     "accountGone": "Account no longer exists",
     "character": "With character “{name}”"
   },
+  "pending": {
+    "title": "Pending invitations ({count})",
+    "manage": "Manage"
+  },
   "invite": {
     "title": "Invite players",
     "section": "Invitation",

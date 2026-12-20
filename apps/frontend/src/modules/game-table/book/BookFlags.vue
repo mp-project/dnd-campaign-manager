@@ -5,17 +5,18 @@
  * ride at that window's edge, the open one framed. Several of a kind share a flag (`FlagTray`). Those
  * without room stand behind the last one.
  */
-import { computed, ref, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef } from "vue";
 
 import DropdownMenu from "@/components/base/DropdownMenu.vue";
 import Icon from "@/components/base/Icon.vue";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
-import { closeContentPeek, contentPeekPlace, contentPeeks } from "@/core/content/contentPeek";
+import { closeContentPeek, contentPeeks } from "@/core/content/contentPeek";
 import { useAppI18n } from "@/core/i18n";
 
 import type { TableReference } from "../references";
 import { flagsOf } from "./flagGroups";
 import FlagTray from "./FlagTray.vue";
+import { usePeekRide } from "./peekRide";
 
 const props = defineProps<{ references: readonly TableReference[]; height: number; width: number }>();
 
@@ -41,15 +42,7 @@ function openOrClose(reference: TableReference): void {
 const flags = useTemplateRef<HTMLElement>("flags");
 const REST_OUTSIDE = 32;
 /** How far the flags ride to stand at the window's edge. */
-const ride = ref(0);
-watch(
-  () => [openId.value !== null, contentPeekPlace.value, props.height, props.width, props.references.length] as const,
-  ([isOpen, place]) => {
-    const book = flags.value?.offsetParent?.getBoundingClientRect();
-    ride.value = isOpen && place && book ? place.getBoundingClientRect().left - (book.right + REST_OUTSIDE) : 0;
-  },
-  { flush: "post" },
-);
+const ride = usePeekRide(flags, REST_OUTSIDE, () => [props.height, props.width, props.references.length]);
 
 const TONES: Record<string, string> = {
   NPC: "rose",

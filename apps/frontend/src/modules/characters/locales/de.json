@@ -195,7 +195,6 @@
       "proficiencyBonus": "Übungsbonus",
       "passivePerception": "Passive Wahrnehmung"
     },
-    "hitDice": "Trefferwürfel",
     "proficient": "geübt",
     "proficiency": {
       "PROFICIENT": "geübt",
@@ -360,6 +359,8 @@
     "carryingOf": "{weight} von {capacity}",
     "overloaded": "Mehr als die Traglast (Stärke × 15).",
     "pounds": "{weight} Pfd.",
+    "worn": "Ausgerüstet",
+    "pack": "Im Gepäck",
     "items": "Gegenstände",
     "add": "Gegenstand hinzufügen",
     "addConfirm": "Hinzufügen",
@@ -374,7 +375,8 @@
     "magical": "Magisch",
     "attuned": "Eingestimmt",
     "notAttuned": "Nicht eingestimmt",
-    "equipped": "Ausgerüstet",
+    "equip": "Anlegen",
+    "unequip": "Ablegen",
     "attune": "Einstimmen",
     "endAttunement": "Einstimmung beenden",
     "useCharge": "Eine Ladung verbrauchen",

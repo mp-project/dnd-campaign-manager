@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * The live state at the head of the sheet: hit points with damage and healing, temporary hit
- * points, death saves while down, conditions, exhaustion and inspiration, and the rests. Every
+ * points, death saves while down, conditions, exhaustion and inspiration. Every
  * change is a command with a delta (`useCharacterState`); damage and healing offer "Rückgängig"
- * in their toast, rests say what they did. Who may not change it reads the same values.
+ * in their toast. Who may not change it reads the same values. The slot
+ * stands between hit points and conditions (the combat values).
  */
 import { computed, ref } from "vue";
 
@@ -26,9 +27,9 @@ import ConditionInfo from "@/modules/ruleset/components/ConditionInfo.vue";
 
 import type { CharacterState, FullCharacter, StateCommand } from "../api";
 import { hitPointsBack, type useCharacterState } from "../stateEditing";
-import RestDialog from "./RestDialog.vue";
 
 const props = defineProps<{ character: FullCharacter; editing: ReturnType<typeof useCharacterState> }>();
+defineSlots<{ default?(): unknown }>();
 
 const { t } = useAppI18n();
 const rules = useRuleLabels();
@@ -44,7 +45,6 @@ const amountValue = computed(() => {
   const value = Number(String(amount.value).trim());
   return Number.isInteger(value) && value > 0 && value <= 9999 ? value : null;
 });
-const rest = ref<"SHORT" | "LONG" | null>(null);
 
 async function run(command: StateCommand): Promise<CharacterState | null> {
   try {
@@ -131,7 +131,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
 
 <template>
   <section
-    class="card mb-5 flex flex-col gap-4 p-4 @container"
+    class="card @container flex flex-col gap-4 p-4"
     :aria-label="t('characters.state.title')"
   >
     <div class="flex flex-col gap-4 @2xl:flex-row @2xl:items-start">
@@ -172,7 +172,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
         />
         <form
           v-if="canChange && !deathSaves.dead"
-          class="mt-1 flex flex-wrap items-center gap-2"
+          class="mt-1 flex items-center gap-2"
           novalidate
           @submit.prevent="hit('DAMAGE')"
         >
@@ -180,12 +180,13 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             v-model="amount"
             type="number"
             inputmode="numeric"
-            class="w-28"
+            class="max-w-40 min-w-16 flex-1"
             :aria-label="t('characters.state.amount')"
             :placeholder="t('characters.state.amount')"
           />
           <BaseButton
             type="submit"
+            size="sm"
             variant="danger"
             icon="ui-minus"
             :disabled="amountValue === null || busy"
@@ -193,6 +194,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
             {{ t("characters.state.damage") }}
           </BaseButton>
           <BaseButton
+            size="sm"
             icon="ui-plus"
             :disabled="amountValue === null || busy"
             @click="hit('HEAL')"
@@ -276,6 +278,8 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
       </div>
     </div>
 
+    <slot />
+
     <div class="flex flex-wrap items-center gap-2">
       <Badge
         v-for="condition in state.conditions"
@@ -330,7 +334,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
           @click="run({ action: 'END_CONCENTRATION' })"
         />
       </Badge>
-      <span class="ml-auto flex flex-wrap items-center gap-2">
+      <span class="flex flex-wrap items-center gap-2">
         <span class="flex items-center gap-1">
           <IconButton
             v-if="canChange"
@@ -367,32 +371,5 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
         >{{ t("characters.state.inspiration") }}</Badge>
       </span>
     </div>
-
-    <div
-      v-if="canChange"
-      class="flex flex-wrap gap-2 border-t border-line pt-3"
-    >
-      <BaseButton
-        icon="ui-hourglass"
-        :disabled="busy || deathSaves.dead"
-        @click="rest = 'SHORT'"
-      >
-        {{ t("characters.state.shortRest") }}
-      </BaseButton>
-      <BaseButton
-        icon="ui-heart"
-        :disabled="busy || deathSaves.dead"
-        @click="rest = 'LONG'"
-      >
-        {{ t("characters.state.longRest") }}
-      </BaseButton>
-    </div>
-    <RestDialog
-      v-if="rest"
-      :kind="rest"
-      :character="character"
-      :editing="editing"
-      @close="rest = null"
-    />
   </section>
 </template>

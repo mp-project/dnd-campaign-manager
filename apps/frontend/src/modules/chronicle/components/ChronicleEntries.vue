@@ -2,7 +2,7 @@
 /**
  * Chronicle entries, newest first, under a heading per session (or "between sessions") when
  * `grouped`: time, the kind's sign, a recorded entry's sentence (its subject opening where the
- * reader may) or a written entry's text with mentions, and badges for who reads it and open
+ * reader may) or a written entry's text with mentions and what it is about, and badges for who reads it and open
  * threads. Game master and editors change an entry in `ChronicleEntryDialog`, resolve or reopen a
  * thread at once and delete one after asking. Shared by the chronicle page and the session dialog.
  */
@@ -201,6 +201,22 @@ defineExpose({ openNew: () => openDialog(null) });
               :class="entry.resolvedAt && 'text-ink-2'"
               :html="entry.textHtml"
             />
+            <p
+              v-if="!entry.code && sentences.subjectOf(entry)"
+              class="mt-0.5 flex items-center gap-1.5 text-[0.875rem] text-ink-2"
+              :title="t('chronicle.dialog.subject')"
+            >
+              <Icon
+                name="ui-link"
+                :size="16"
+                class="shrink-0"
+              />
+              <span class="sr-only">{{ t("chronicle.dialog.subject") }}:</span>
+              <ReferenceName
+                :name="sentences.subjectOf(entry)?.name ?? ''"
+                :open="sentences.subjectOf(entry)?.open"
+              />
+            </p>
             <span
               v-if="entry.visibility === 'GM_ONLY' || entry.visibleTo?.length || entry.openThread"
               class="mt-1 flex flex-wrap gap-1"

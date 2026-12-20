@@ -138,10 +138,12 @@ export function useChronicleSentences(campaignId: MaybeRefOrGetter<string | null
   function sentenceOf(entry: ChronicleEntry): ChronicleSentence {
     const { key, values } = partsOf(entry);
     const { before, after } = aroundName(t(key as never, { ...values, name: NAME_MARK }));
-    const subject = entry.subjectAssetId
-      ? { name: references.inlineNameOf(entry.subjectAssetId), open: references.openerOf(entry.subjectAssetId) }
-      : null;
-    return { before, after, subject };
+    return { before, after, subject: subjectOf(entry) };
+  }
+
+  /** What an entry is about, by its current name; null without one. */
+  function subjectOf({ subjectAssetId }: ChronicleEntry): ChronicleSentence["subject"] {
+    return subjectAssetId ? { name: references.inlineNameOf(subjectAssetId), open: references.openerOf(subjectAssetId) } : null;
   }
 
   /**
@@ -158,5 +160,5 @@ export function useChronicleSentences(campaignId: MaybeRefOrGetter<string | null
     return `${before}${name}${after}`;
   }
 
-  return { sentenceOf, markdownOf };
+  return { sentenceOf, subjectOf, markdownOf };
 }

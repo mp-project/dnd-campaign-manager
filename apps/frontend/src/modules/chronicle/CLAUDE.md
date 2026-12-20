@@ -13,7 +13,7 @@ What happened in a campaign: one page for every member plus parts the session di
 
 - `ChronicleEntries` (shared with the session dialog): time, the kind's sign, then
   - a recorded entry's sentence (`sentence.ts`, `useChronicleSentences`: `chronicle.codes.*` with names by current name, the subject opening through `ReferenceName`), or
-  - a written entry's `textHtml`;
+  - a written entry's `textHtml` with what it is about below;
   - badges open thread / resolved / "Nur SL" / chosen readers.
 - Menu: edit, resolve/reopen at once, delete after asking.
 - `ChronicleEntryDialog` (`useVersionedForm`, `entryEditing.ts`: only changed fields):

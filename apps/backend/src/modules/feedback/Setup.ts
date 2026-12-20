@@ -12,6 +12,7 @@ import { feedbackPermissionDefinitions } from "#src/modules/feedback/permissions
 import { FeedbackService } from "#src/modules/feedback/service/FeedbackService";
 import { CreateFeedbackReportUseCase } from "#src/modules/feedback/useCase/CreateFeedbackReportUseCase";
 import { UploadFeedbackScreenshotUseCase } from "#src/modules/feedback/useCase/UploadFeedbackScreenshotUseCase";
+import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies } from "#src/modules/import-export/index";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
 
 const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -30,6 +31,12 @@ async function registerFeedbackModule(app: FastifyInstance, container: AppContai
     container.dependencies.require<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES).service,
   );
 
+  container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES).exports.exclude({
+    module: "feedback",
+    tables: ["feedback_reports"],
+    reason: "reports belong to the account that sent them and to the team",
+  });
+
   container.ports.eventBus.register(new NotifyTeamHandler(service, container.ports.emailPort, container.config.CONTACT_EMAIL_TO));
   container.schedules.register({ name: "feedback.cleanup", intervalMs: CLEANUP_INTERVAL_MS, run: (now) => service.cleanup(now) });
 
@@ -44,6 +51,6 @@ async function registerFeedbackModule(app: FastifyInstance, container: AppContai
 
 export const feedbackModule: AppModule = {
   name: "feedback",
-  dependencies: ["system", "auth", "users", "campaigns"],
+  dependencies: ["system", "auth", "users", "campaigns", "import-export"],
   register: registerFeedbackModule,
 };

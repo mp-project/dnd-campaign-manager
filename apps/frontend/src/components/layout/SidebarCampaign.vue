@@ -37,7 +37,7 @@ const subline = computed(() => {
 });
 
 function expand(): void {
-  shell.setNavCollapsed(false);
+  shell.expandNav();
   choosing.value = true;
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Desktop sidebar. Collapses to a column of symbols (76 px), remembered per browser. `headerHeight`
+ * Desktop sidebar. Collapses to a column of symbols (76 px at the normal text size, like all sizes here), remembered per browser. `headerHeight`
  * matches the brand area to the shell's top bar (AppShell 76 px, PlayerShell 64 px). With motion the
  * folding plays on the expanded markup first (`compact` follows when it is done), so the toggle can
  * turn it around at any moment.
@@ -58,13 +58,13 @@ watch(
   <aside
     ref="aside"
     class="relative hidden shrink-0 flex-col bg-navy-950 md:flex"
-    :class="[compact ? 'w-19' : 'w-69', !flow && 'transition-[width] duration-200', folding && 'overflow-hidden']"
+    :class="[compact ? 'w-19' : 'w-(--sidebar-width)', !flow && 'transition-[width] duration-200', folding && 'overflow-hidden']"
     :data-folding="folding || undefined"
     :aria-label="t('common.shell.sidebar')"
   >
     <div
       class="flex shrink-0 items-center border-b border-navy-line"
-      :style="{ height: `${headerHeight}px` }"
+      :style="{ height: `${headerHeight / 16}rem` }"
       :class="compact ? 'justify-center' : 'px-4'"
     >
       <RouterLink
@@ -100,7 +100,7 @@ watch(
     </div>
     <div
       v-if="!compact"
-      class="shrink-0 border-t border-navy-line/50"
+      class="nav-vignette shrink-0 border-t border-navy-line/50"
       data-fold="away"
     >
       <NavFooter />

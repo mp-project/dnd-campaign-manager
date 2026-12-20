@@ -55,4 +55,26 @@ describe("saveSidebarPreference", () => {
 
     expect(calls).toEqual([]);
   });
+
+  it("starts collapsed in a narrow window and never saves opening it there", async () => {
+    const original = window.matchMedia;
+    let changed: (event: { matches: boolean }) => void = () => {};
+    window.matchMedia = () => ({ matches: true, addEventListener: (_: string, run: typeof changed) => (changed = run) }) as never;
+    const narrow = useShellStore(createPinia());
+    window.matchMedia = original;
+    saveSidebarPreference(narrow, queryClient);
+    queryClient.setQueryData(meQuery.queryKey, { settings: { sidebarCollapsed: false } } as never);
+    narrow.setNavCollapsed(false);
+    expect(narrow.navCollapsed).toBe(true);
+
+    narrow.toggleNavCollapsed();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(narrow.navCollapsed).toBe(false);
+    expect(calls).toEqual([]);
+
+    changed({ matches: false });
+    expect(narrow.navCollapsed).toBe(false);
+    changed({ matches: true });
+    expect(narrow.navCollapsed).toBe(true);
+  });
 });

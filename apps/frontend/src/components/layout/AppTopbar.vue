@@ -94,7 +94,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
       />
       <span
         v-if="campaign.role && campaign.kind !== 'LIBRARY'"
-        class="shell-chip hidden! xl:inline-flex!"
+        class="shell-chip hidden! 2xl:inline-flex!"
         :title="t('common.shell.role')"
       ><Icon
         name="orig-krone"

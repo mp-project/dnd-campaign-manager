@@ -18,7 +18,7 @@ export function saveSidebarPreference(shell: ReturnType<typeof useShellStore>, q
 
   async function save(): Promise<void> {
     const me = queryClient.getQueryData(meQuery.queryKey);
-    const collapsed = shell.navCollapsed;
+    const collapsed = shell.navPreference;
     if (!me || me.settings.sidebarCollapsed === collapsed) return;
 
     try {

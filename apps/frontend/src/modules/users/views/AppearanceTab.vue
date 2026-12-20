@@ -19,7 +19,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { type Me, meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
-import { FONT_SCALE } from "@/core/ui/fontScale";
+import { FONT_SCALE, previewFontSize } from "@/core/ui/fontScale";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 
@@ -55,7 +55,7 @@ const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 /** The page already shows the saved size, so the preview scales relative to it. */
 const previewSize = computed(() => {
   const current = me.data.value?.settings.fontScale ?? FONT_SCALE.default;
-  return `${form.fontScale / current}rem`;
+  return previewFontSize(form.fontScale, current);
 });
 
 async function save(): Promise<void> {

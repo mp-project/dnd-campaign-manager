@@ -3,8 +3,7 @@ import { spring } from "./spring";
 
 export type Fold = { turn: (collapsed: boolean) => void };
 
-const WIDE = 276;
-const NARROW = 76;
+const NARROW = "4.75rem";
 
 /**
  * Folds the sidebar to its symbols and back on one timeline whose progress is moved, so the toggle
@@ -14,6 +13,7 @@ const NARROW = 76;
  * beside it has to give way.
  */
 export function fold(aside: HTMLElement, collapsed: boolean, onDone: (collapsed: boolean) => void): Fold {
+  const wide = getComputedStyle(aside).getPropertyValue("--sidebar-width").trim() || "17.25rem";
   const all = <T extends HTMLElement>(selector: string) => [...aside.querySelectorAll<T>(selector)];
   const labels = all('.nav-label, .eyebrow, [data-fold="fade"], [data-fold="away"]');
   const away = all('.eyebrow, [data-fold="away"]');
@@ -28,10 +28,10 @@ export function fold(aside: HTMLElement, collapsed: boolean, onDone: (collapsed:
     .timeline({ paused: true })
     .set([...labels, ...closed], { whiteSpace: "nowrap" }, 0)
     .set([...away, ...closed], { overflow: "hidden" }, 0)
-    .fromTo(aside, { width: WIDE }, { width: NARROW, duration, ease }, 0)
+    .fromTo(aside, { width: wide }, { width: NARROW, duration, ease }, 0)
     .fromTo(labels, { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "none" }, 0)
     .to(away, { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, duration, ease }, 0)
-    .to(entries, { paddingLeft: 28, marginLeft: 0, duration, ease }, 0)
+    .to(entries, { paddingLeft: "1.75rem", marginLeft: 0, duration, ease }, 0)
     .fromTo(closed, { height: 0 }, { height: "auto", duration, ease }, 0);
   if (symbol.length > 0) {
     timeline.fromTo(symbol, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.3, ease: spring(0.3) }, 0.14);

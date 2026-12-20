@@ -45,7 +45,7 @@
     "previewTitle": "Vorschau",
     "previewText": "Der Nebel über Grauhafen lichtet sich, als die Gruppe das Nordtor erreicht.",
     "sidebarCollapsed": "Seitenleiste eingeklappt",
-    "sidebarCollapsedHint": "Gilt auf größeren Bildschirmen. Der Knopf unten in der Seitenleiste ändert das ebenfalls.",
+    "sidebarCollapsedHint": "Gilt auf größeren Bildschirmen; auf schmalen Tablets ist sie anfangs immer eingeklappt. Der Knopf unten in der Seitenleiste ändert das ebenfalls.",
     "save": "Darstellung speichern",
     "saved": "Deine Darstellung ist gespeichert."
   },

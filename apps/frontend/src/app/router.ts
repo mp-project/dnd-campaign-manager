@@ -134,3 +134,10 @@ if (typeof window !== "undefined") {
     { passive: true },
   );
 }
+
+/** Areas of the signed-in app, whose pages are drawn a step larger in wide windows (`data-app`, `main.css`). */
+const APP_AREAS: readonly unknown[] = ["account", "campaign", "player"];
+
+router.afterEach((to) => {
+  if (typeof document !== "undefined") document.documentElement.toggleAttribute("data-app", APP_AREAS.includes(to.meta.area));
+});

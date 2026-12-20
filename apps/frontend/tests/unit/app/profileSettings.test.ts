@@ -28,7 +28,7 @@ describe("applyProfileSettings", () => {
   beforeEach(() => {
     queryClient = new QueryClient();
     setNavCollapsed = vi.fn<(collapsed: boolean) => void>();
-    document.documentElement.style.fontSize = "";
+    document.documentElement.style.removeProperty("--text-scale");
     applyProfileSettings(queryClient, createAppI18n(), {
       keepLocale: true,
       after: Promise.resolve(),
@@ -52,14 +52,14 @@ describe("applyProfileSettings", () => {
 
   it("scales the text by the account's setting and back to the browser's when the profile is gone", () => {
     queryClient.setQueryData(meQuery.queryKey, profile({ fontScale: 115 }) as never);
-    expect(document.documentElement.style.fontSize).toBe("115%");
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("1.15");
 
     queryClient.setQueryData(meQuery.queryKey, profile({ fontScale: 100 }) as never);
-    expect(document.documentElement.style.fontSize).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("");
 
     queryClient.setQueryData(meQuery.queryKey, profile({ fontScale: 90 }) as never);
     queryClient.clear();
-    expect(document.documentElement.style.fontSize).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("");
   });
 
   it("applies the account's sidebar only when that setting changes", () => {

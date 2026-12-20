@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Shell of the account pages and of the campaign area (game master, editors).
- * Desktop: sidebar 276 px, top bar 76 px, parchment work surface scrolling on its own.
+ * Desktop: sidebar `--sidebar-width`, top bar 4.75rem, parchment work surface scrolling on its own.
  * Mobile (< 768 px): top bar with the campaign context, content, bottom bar in a campaign; both
  * bars give way while an editor drawer is open.
  * Drawers and mobile editor pages teleport to `#overlay-host` above the work surface.

@@ -279,13 +279,12 @@ offerPageOptions("action", () =>
           <div class="min-w-0">
             <!-- The tabs stay at the top while a long tab scrolls (from md; phones have little height). -->
             <!-- -top-1: over the work area's own padding, so nothing shows above the bar. -->
-            <div class="mb-4 bg-parchment md:sticky md:-top-1 md:z-20 md:pt-2">
-              <TabNav
-                :tabs="tabs"
-                :label="t('characters.tabs.label')"
-                variant="compact"
-              />
-            </div>
+            <TabNav
+              :tabs="tabs"
+              :label="t('characters.tabs.label')"
+              variant="compact"
+              class="bg-parchment md:sticky md:-top-1 md:z-20 md:pt-2"
+            />
             <CharacterTabPanel
               :tab="tab"
               :campaign-id="campaignId ?? ''"

@@ -15,7 +15,7 @@ The game master's plot plans: `STORYLINE` and its scenes `STORYLINE_SECTION` (`s
 
 ## Conditions
 
-- `domain/StorylineCondition.ts`: recursive, OpenAPI component `StorylineCondition`, at most 4 deep, only stored (the game table evaluates later).
+- `domain/StorylineCondition.ts`: recursive, OpenAPI component `StorylineCondition`, at most 4 deep, evaluated at the game table (`evaluateCondition`).
 - Kinds:
   - `ALL`/`ANY` of 1..20, `NOT`
   - `OUTCOME` (a scene of the storyline ended with one of its outcomes)
@@ -38,7 +38,7 @@ The game master's plot plans: `STORYLINE` and its scenes `STORYLINE_SECTION` (`s
 - Other fields: `actKey`, `locationAssetId`, `description`, `readAloud`, `gmNotes`, `outcomes` (rows `key`, `label`).
 - `variants` (at most 10, in order of priority): `key`, `label`, `condition` (null: never counts yet), and `readAloud`, `description`, `gmNotes`, `steps` of their own (null = like the scene). The first whose condition holds counts at the table; outcomes, ways and effects are the scene's.
 - `steps` (type, duration, place, person, encounter): content named anew must be active content of the campaign of the right kind (`REFERENCE_MISSING`/`REFERENCE_ARCHIVED`); no references.
-- `effects` (suggestions nobody applies yet, at most 20): `key`, `outcomeKey`, `note`, and one of
+- `effects` (suggestions taken over one by one at the game table, at most 20): `key`, `outcomeKey`, `note`, and one of
   - `FLAG` (`flagId`, `set`)
   - `QUEST_STATE` (`questAssetId`, `state`)
   - `REPUTATION` (`subjectAssetId`, `delta` ±1..100)
@@ -78,5 +78,6 @@ The game master's plot plans: `STORYLINE` and its scenes `STORYLINE_SECTION` (`s
 
 ## Other modules and realtime
 
+- `STORYLINES_MODULE_DEPENDENCIES` gives the game table a storyline as played (`playedGraphOf`, `playableSectionId`); `evaluateCondition` checks a condition against the game's state with three values and a reason per single condition.
 - Registers a flag usage with `campaign-state`: non-archived storylines whose conditions or non-archived scenes' effects, variant or entry conditions name the flag.
 - Changes send `storylines` to GMs/editors (`PublishStorylineChangesHandler`, also for names of places, persons, encounters, quests, factions, items).

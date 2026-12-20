@@ -3,7 +3,8 @@
  * "Nächste Session" on the campaign's overview (game master and player view alike): the next session
  * that isn't called off, with day, time, place and the participants' answers; a player who is
  * invited answers right here. Players see only sessions they are invited to (the server's rule).
- * With `all` (the player view) it is "Geplante Sessions": every session ahead, each answered alike.
+ * Game master and editors start the session here once its evening has come, and reach the game table
+ * while it runs (`SessionRunBar`). With `all` (the player view) it is "Geplante Sessions": every session ahead, each answered alike.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { computed } from "vue";
@@ -22,13 +23,17 @@ import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 
+import SessionRunBar from "@/modules/game-table/components/SessionRunBar.vue";
+import SessionStartDialog from "@/modules/game-table/components/SessionStartDialog.vue";
+
 import { useSessionActions } from "../actions";
 import type { SessionListItem } from "../api";
 import { useSessionFormat } from "../format";
-import { ANSWER_LOOK, answerCounts, canAnswer, isUpcoming, STATE_LOOK } from "../model";
+import { aheadOf, ANSWER_LOOK, answerCounts, canAnswer, STATE_LOOK } from "../model";
 import { useParticipantNames } from "../participants";
 import { sessionsQuery } from "../queries";
 import SessionAnswerButtons from "./SessionAnswerButtons.vue";
+import SessionCloseDialog from "./SessionCloseDialog.vue";
 import SessionDateSheet from "./SessionDateSheet.vue";
 
 const props = defineProps<{
@@ -49,11 +54,9 @@ const actions = useSessionActions(() => props.campaignId);
 const names = useParticipantNames(() => props.campaignId);
 const sessions = useCampaignQuery(() => props.campaignId, (id) => sessionsQuery(id));
 
-/** The sessions ahead, soonest first; one that started meanwhile counts as ahead until the page loads again. */
+/** The running session and those still to be played, soonest first. */
 const shown = computed(() => {
-  const ahead = (sessions.data.value ?? [])
-    .filter((session) => session.state !== "CANCELLED" && session.state !== "PLAYED" && isUpcoming(session))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const ahead = aheadOf(sessions.data.value ?? []);
   return props.all ? ahead : ahead.slice(0, 1);
 });
 const answersOf = (session: SessionListItem) =>
@@ -129,7 +132,7 @@ const viewRoute = (sessionId: string) => ({
       >
         <SessionDateSheet
           :starts-at="next.startsAt"
-          :highlight="next.state === 'INVITED'"
+          :highlight="next.state === 'INVITED' || next.state === 'RUNNING'"
         />
         <div class="flex min-w-0 flex-1 flex-col gap-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -178,8 +181,27 @@ const viewRoute = (sessionId: string) => ({
             :busy="actions.busy.value"
             @answer="(response) => actions.answer(next, response)"
           />
+          <SessionRunBar
+            v-if="canPlan && !player && next.view === 'FULL'"
+            :campaign-id="campaignId"
+            :session="next"
+            @start="actions.starting.value = next"
+            @end="actions.closing.value = next"
+          />
         </div>
       </li>
     </ul>
+    <SessionStartDialog
+      v-if="actions.starting.value"
+      :campaign-id="campaignId"
+      :session="actions.starting.value"
+      @close="actions.starting.value = null"
+    />
+    <SessionCloseDialog
+      v-if="actions.closing.value"
+      :campaign-id="campaignId"
+      :session="actions.closing.value"
+      @close="actions.closing.value = null"
+    />
   </SectionCard>
 </template>

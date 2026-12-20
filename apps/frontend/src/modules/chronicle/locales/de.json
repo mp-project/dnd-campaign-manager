@@ -159,6 +159,14 @@
     },
     "npc": {
       "attitude": "Haltung von {name}: {from} → {to}"
+    },
+    "scene": {
+      "entered": "Szene {name}"
+    },
+    "location": {
+      "entered": "{character} erreicht {name}",
+      "some": "{count} Charaktere erreichen {name}",
+      "group": "Die Gruppe erreicht {name}"
     }
   },
   "protocolDraft": {

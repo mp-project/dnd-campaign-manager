@@ -1,0 +1,223 @@
+{
+  "nav": {
+    "table": "Spieltisch"
+  },
+  "search": {
+    "keywords": "Spieltisch Session starten laufende Session live Spielleitung spielen"
+  },
+  "run": {
+    "label": "Laufende Session",
+    "live": "Läuft",
+    "paused": "Pausiert",
+    "clock": "Laufzeit",
+    "present": "Am Tisch: {names}",
+    "open": "Zum Spieltisch",
+    "start": "Session starten",
+    "startHint": "Geht es los? Der Start öffnet den Spieltisch und sagt den Eingeladenen Bescheid.",
+    "pause": "Pause",
+    "resume": "Fortsetzen",
+    "end": "Session beenden",
+    "withdraw": "Start zurücknehmen",
+    "toTable": "Laufende Session",
+    "backTo": "Zur laufenden Session „{name}“ ({campaign})"
+  },
+  "start": {
+    "title": "„{name}“ starten",
+    "scene": "Los geht es mit der Szene „{name}“.",
+    "noScene": "Es ist keine Startszene geplant. Der Spieltisch beginnt mit freiem Spiel, eine Szene kannst du dort wählen.",
+    "present": "Wer ist da?",
+    "presentHint": "Lässt sich während der Session ändern.",
+    "told": "Die Eingeladenen sehen, dass die Session läuft. Wer Push eingeschaltet hat, bekommt eine Nachricht."
+  },
+  "present": {
+    "title": "Wer sitzt am Tisch?",
+    "change": "Anwesende ändern"
+  },
+  "withdraw": {
+    "title": "Start zurücknehmen?",
+    "text": "Die Session ist danach wieder geplant wie vorher. Gespielte Szenen, Ausgänge und Aufenthaltsorte bleiben erhalten."
+  },
+  "head": {
+    "back": "Zurück zur Kampagne",
+    "session": "Session {number} · {name}",
+    "menu": "Weitere Aktionen zur Session"
+  },
+  "idle": {
+    "title": "Spieltisch",
+    "text": "Hier leitest du die laufende Session: aktuelle Szene, Ausgänge, wie es weitergeht und wo die Gruppe ist. Starte eine Session, um zu beginnen.",
+    "none": "Es ist keine Session geplant. Plane eine, dann kannst du sie hier starten."
+  },
+  "free": {
+    "title": "Freies Spiel",
+    "text": "Gerade läuft keine Szene. Die Gruppe macht, was sie will; mit einer Szene geht es jederzeit weiter.",
+    "begin": "Mit „{name}“ beginnen",
+    "resume": "Zurück zu „{name}“",
+    "pick": "Szene wählen"
+  },
+  "path": {
+    "label": "Gespielte Szenen",
+    "now": "Jetzt",
+    "earlier": "{count} frühere | {count} frühere | {count} frühere",
+    "open": "Noch kein Ausgang festgehalten",
+    "entered": "Gespielt ab {date}",
+    "view": "Szene ansehen",
+    "takeBack": "Wechsel zurücknehmen",
+    "none": "Es wurde noch keine Szene gespielt."
+  },
+  "scene": {
+    "groupThere": "Gruppe ist dort",
+    "partThere": "Ein Teil der Gruppe ist dort",
+    "involved": "In dieser Szene"
+  },
+  "variant": {
+    "title": "Variante der Szene",
+    "shown": "Variante: {name}",
+    "fits": "passt zum bisherigen Verlauf",
+    "noneFits": "keine Variante trifft zu",
+    "onlyViewed": "nur angesehen, gilt gerade nicht"
+  },
+  "steps": {
+    "title": "Schritte · {done} von {total}"
+  },
+  "outcome": {
+    "title": "Wie geht die Szene aus?",
+    "hint": "Halte fest, was die Gruppe getan hat. Spätere Szenen können sich darauf beziehen.",
+    "takeBack": "Nochmal antippen nimmt den Ausgang zurück.",
+    "none": "Diese Szene hat keine Ausgänge."
+  },
+  "effects": {
+    "title": "Vorschläge",
+    "apply": "Übernehmen",
+    "applied": "Übernommen",
+    "receiver": "Wer bekommt es?",
+    "stale": "Bei einem anderen Ausgang übernommen. Die Änderung bleibt bestehen.",
+    "waiting": "Alle Folgen sind möglich. | Eine weitere Folge hängt vom Ausgang ab. | {count} weitere Folgen hängen vom Ausgang ab."
+  },
+  "ways": {
+    "title": "Wie geht es weiter?",
+    "go": "Hierhin wechseln",
+    "goAnyway": "Trotzdem wechseln",
+    "none": "Von hier ist kein Weg geplant.",
+    "noneAtOutcome": "Für diesen Ausgang ist kein Weg geplant.",
+    "afterSide": "Das ist ein Nebenschauplatz. Danach geht es in der Hauptgeschichte weiter.",
+    "backTo": "Zurück zu „{name}“",
+    "end": "Die Storyline endet hier.",
+    "nextStoryline": "Weiter mit „{name}“",
+    "other": "Andere Szene wählen",
+    "free": "Freies Spiel"
+  },
+  "check": {
+    "MET": "Erfüllt",
+    "UNMET": "Nicht erfüllt",
+    "UNKNOWN": "Nicht bekannt",
+    "actual": "gerade: {value}"
+  },
+  "side": {
+    "label": "Gruppe und Vorbereitung",
+    "title": "Nebenschauplätze",
+    "play": "Spielen",
+    "played": "Schon gespielt",
+    "visits": "Noch nie gespielt | 1-mal gespielt | {count}-mal gespielt",
+    "results": {
+      "MET": "Möglich",
+      "UNMET": "Noch nicht möglich",
+      "UNKNOWN": "Du entscheidest"
+    }
+  },
+  "picker": {
+    "title": "Szene wählen",
+    "search": "Szene suchen …",
+    "storyline": "Storyline",
+    "all": "Alle Storylines",
+    "empty": "Keine Szene gefunden."
+  },
+  "group": {
+    "title": "Wo ist die Gruppe?",
+    "empty": "Die Kampagne hat noch keine Charaktere.",
+    "nowhere": "Ort unbekannt",
+    "absent": "nicht am Tisch",
+    "places": "Besuchte Orte",
+    "noPlaces": "Die Gruppe hat noch keinen Ort betreten."
+  },
+  "place": {
+    "title": "Ort betreten",
+    "titleOf": "„{name}“ betreten",
+    "search": "Ort suchen …",
+    "hits": "Treffer",
+    "noHits": "Kein Ort gefunden.",
+    "none": "Die Kampagne hat noch keine Orte.",
+    "ofScene": "Schauplatz der Szene",
+    "near": "In der Nähe",
+    "visitedBefore": "Bereits besucht",
+    "all": "Alle Orte",
+    "visited": "Bereits besucht",
+    "firstTime": "Noch nie besucht",
+    "other": "Anderer Ort",
+    "who": "Wer geht hin?",
+    "alreadyHere": "ist schon hier",
+    "split": "Alle kommen mit. | Die Gruppe teilt sich auf: eine Person bleibt zurück. | Die Gruppe teilt sich auf: {count} bleiben zurück.",
+    "enter": "Ort betreten",
+    "entered": "Jetzt bei „{name}“: {names}"
+  },
+  "preparation": {
+    "content": "Vorbereitete Inhalte",
+    "agenda": "Ablauf",
+    "empty": "Für diese Session ist nichts vorbereitet. Ablauf und Inhalte trägst du in der Session ein."
+  },
+  "errors": {
+    "notRunning": "Es läuft keine Session mehr.",
+    "sceneChanged": "Die Szene wurde inzwischen gewechselt.",
+    "sameScene": "Ihr seid schon in dieser Szene.",
+    "sceneArchived": "Diese Szene ist archiviert.",
+    "nothingToTakeBack": "Es gibt keinen Wechsel, der sich zurücknehmen lässt.",
+    "outcomeMissing": "Diesen Ausgang gibt es nicht mehr.",
+    "stepMissing": "Diesen Schritt gibt es nicht mehr.",
+    "placeArchived": "Dieser Ort ist archiviert.",
+    "notMember": "Nicht alle Genannten gehören zur Kampagne.",
+    "running": "Die Session läuft schon.",
+    "otherRunning": "In dieser Kampagne läuft schon eine andere Session.",
+    "played": "Die Session ist schon abgeschlossen.",
+    "cancelled": "Die Session wurde abgesagt.",
+    "effectApplied": "Diese Folge wurde schon übernommen.",
+    "effectOutcome": "Diese Folge gehört zu einem anderen Ausgang.",
+    "characterMissing": "Wähle, wer den Gegenstand bekommt.",
+    "reputationDisabled": "Die Kampagne führt keinen Ruf. Einschalten lässt er sich in den Einstellungen.",
+    "atLimit": "Der Ruf ist schon am äußersten Wert."
+  },
+  "chapters": {
+    "label": "Kapitel",
+    "scene": "Szene",
+    "group": "Gruppe",
+    "story": "Verlauf",
+    "preparation": "Plan",
+    "notes": "Notizen",
+    "chronicle": "Chronik"
+  },
+  "flags": {
+    "label": "Inhalte der Szene und der Vorbereitung",
+    "more": "Keine weiteren Inhalte | Ein weiterer Inhalt | {count} weitere Inhalte",
+    "inScene": "In der Szene",
+    "prepared": "Vorbereitet",
+    "group": "{kind}: {count} Inhalte"
+  },
+  "book": {
+    "back": "Zurückblättern",
+    "on": "Weiterblättern",
+    "spread": "Doppelseite {spread} von {spreads}"
+  },
+  "wheel": {
+    "label": "Kapitel und Inhalte",
+    "open": "Kapitel und Inhalte öffnen"
+  },
+  "notes": {
+    "create": "Notiz schreiben",
+    "empty": "Noch keine Notizen in dieser Kampagne.",
+    "noText": "Diese Notiz hat keinen Text.",
+    "name": "Titel",
+    "nameMissing": "Gib der Notiz einen Titel.",
+    "text": "Text",
+    "hint": "Lesen können sie die Spielleitung und die Bearbeiter. Mehr lässt sich später im Editor einstellen.",
+    "save": "Notiz speichern",
+    "saved": "Notiz „{name}“ gespeichert."
+  }
+}

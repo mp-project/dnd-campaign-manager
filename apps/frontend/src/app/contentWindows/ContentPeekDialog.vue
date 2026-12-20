@@ -1,47 +1,21 @@
 <script setup lang="ts">
-/**
- * One peek: the kind's body (`ContentView.body`, the same building block its list dialog wraps) in
- * a dialog over what is open, titled by the content's current name. Inside, the chain it was
- * opened from holds (`provideContentChain`), so nothing links back to what is already open.
- * Content the viewer can't use (any more) closes the peek with a note. The arrow up and out in the
- * head pins it as a window (`usePinnedContent`; the peek closes), for the campaign of the page.
- */
-import { computed, watch } from "vue";
+/** One peek as a dialog over what is open, titled by the content's current name. */
+import { computed } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
-import IconButton from "@/components/base/IconButton.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
-import { provideContentChain } from "@/core/content/contentChain";
-import { type ContentView, type PeekEntry, useContentOfAsset } from "@/core/content/contentPeek";
-import { usePinnedContent } from "@/core/content/pinnedContent";
-import { useReferences } from "@/core/content/references";
+import type { ContentView, PeekEntry } from "@/core/content/contentPeek";
 import { useAppI18n } from "@/core/i18n";
-import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
-import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
-import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
+
+import PeekActions from "./PeekActions.vue";
+import PeekContent from "./PeekContent.vue";
+import { usePeekFrame } from "./peekFrame";
 
 const props = defineProps<{ entry: PeekEntry; view: ContentView }>();
 const emit = defineEmits<{ close: []; missing: [] }>();
 
 const { t } = useAppI18n();
-const pins = usePinnedContent();
-/** Pinning is offered where the windows show: on the pages of this peek's campaign. */
-const canPin = computed(() => pins.campaignId === props.entry.campaignId);
-provideContentChain(() => props.entry.chain);
-const found = useContentOfAsset(() => props.entry.campaignId, () => props.entry.assetId, () => props.view);
-const references = useReferences(() => props.entry.campaignId, () => [props.entry.assetId]);
-const title = computed(() => {
-  const state = references.get(props.entry.assetId);
-  return state?.available ? state.name : "…";
-});
-
-watch(
-  () => found.data.value === null || found.isError.value,
-  (missing) => {
-    if (missing) emit("missing");
-  },
-  { immediate: true },
-);
+const { content, title, canPin } = usePeekFrame(() => props.entry, () => props.view, () => emit("missing"));
 const open = computed({
   get: () => true,
   set: (value: boolean) => {
@@ -52,36 +26,21 @@ const open = computed({
 
 <template>
   <ModalDialog
-    v-if="found.data.value"
+    v-if="content"
     v-model="open"
     :title="title"
     :width="view.width ?? '720px'"
   >
     <template #actions>
-      <ContentLanguageToggle
-        :campaign-id="entry.campaignId"
-        :asset-id="entry.assetId"
-      />
-      <IconButton
-        v-if="canPin"
-        icon="ui-herausloesen"
-        :label="pins.isPinned(entry.assetId) ? t('common.pinned.showPinned') : t('common.pinned.pin')"
-        data-track="pinned.peek.pin"
-        @click="pins.pin(entry, entry.key)"
+      <PeekActions
+        :entry="entry"
+        :can-pin="canPin"
       />
     </template>
-    <ContentOriginNote
-      :campaign-id="entry.campaignId"
-      :asset-id="entry.assetId"
-    />
-    <component
-      :is="view.body"
-      :campaign-id="entry.campaignId"
-      v-bind="{ [view.idProp]: found.data.value.id }"
-    />
-    <ContentLicenseNote
-      :campaign-id="entry.campaignId"
-      :asset-id="entry.assetId"
+    <PeekContent
+      :entry="entry"
+      :view="view"
+      :content-id="content.id"
     />
     <template #footer>
       <span />

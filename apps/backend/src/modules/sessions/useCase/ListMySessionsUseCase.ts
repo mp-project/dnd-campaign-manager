@@ -7,12 +7,12 @@ import type { ResponseMySessionsDto, UpcomingSessionDto } from "#src/modules/ses
 import type { SessionsService } from "#src/modules/sessions/service/SessionsService";
 
 const UPCOMING_LIMIT = 20;
-/** A session without an end counts as running this long after its start. */
-const OPEN_END_MS = 4 * 60 * 60 * 1000;
+/** A session not closed yet is still to be played until a day after its planned start (or its end, if later). */
+const DUE_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The dashboard's sessions across the viewer's campaigns (active, not archived): those still to
- * come (game master and editors also their drafts), soonest first, and per campaign when it is
+ * come or running (game master and editors also their drafts), soonest first, and per campaign when it is
  * played next and was played last. Each campaign's sessions are read by its own rule, as its list
  * reads them.
  */
@@ -35,12 +35,16 @@ export class ListMySessionsUseCase {
       const rows = await this.service.list(access, { campaignId: campaign.id });
       const manages = access.isFullView;
       const coming = rows
-        .filter(({ session }) => (session.state === "INVITED" || (manages && session.state === "DRAFT")) && endOf(session) >= now.getTime())
+        .filter(
+          ({ session }) =>
+            session.state === "RUNNING" ||
+            ((session.state === "INVITED" || (manages && session.state === "DRAFT")) && dueUntil(session) >= now.getTime()),
+        )
         .sort((a, b) => a.session.startsAt.getTime() - b.session.startsAt.getTime());
       const played = rows
         .flatMap(({ session }) => (session.state === "PLAYED" && session.playedAt ? [session.playedAt.getTime()] : []))
         .sort((a, b) => b - a);
-      const invited = coming.find(({ session }) => session.state === "INVITED");
+      const invited = coming.find(({ session }) => session.state !== "DRAFT");
       const extras = await this.service.extrasOf(coming, { actorId, full: manages });
 
       perCampaign.push({
@@ -58,8 +62,8 @@ export class ListMySessionsUseCase {
   }
 }
 
-function endOf(session: SessionWithAsset["session"]): number {
-  return session.endsAt?.getTime() ?? session.startsAt.getTime() + OPEN_END_MS;
+function dueUntil(session: SessionWithAsset["session"]): number {
+  return Math.max(session.endsAt?.getTime() ?? 0, session.startsAt.getTime() + DUE_MS);
 }
 
 function toUpcoming(
@@ -79,7 +83,7 @@ function toUpcoming(
     assetId: asset.id,
     name: asset.title,
     number: session.number,
-    state: session.state as "DRAFT" | "INVITED",
+    state: session.state as "DRAFT" | "INVITED" | "RUNNING",
     startsAt: session.startsAt.toISOString(),
     endsAt: session.endsAt?.toISOString() ?? null,
     mode: session.mode,

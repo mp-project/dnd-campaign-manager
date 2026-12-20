@@ -26,6 +26,7 @@ import {
 import { GetSessionCalendarUseCase } from "#src/modules/sessions/useCase/GetSessionCalendarUseCase";
 import { RemindSessionUseCase } from "#src/modules/sessions/useCase/RemindSessionUseCase";
 import { InformSessionParticipantsHandler } from "#src/modules/sessions/events/InformSessionParticipantsHandler";
+import { NotifySessionStartedHandler } from "#src/modules/sessions/events/NotifySessionStartedHandler";
 import { PublishSessionChangesHandler } from "#src/modules/sessions/events/PublishSessionChangesHandler";
 import { SESSION_ASSET_ACTIONS } from "#src/modules/sessions/history/TrackedSession";
 import { CancelSessionController } from "#src/modules/sessions/http/controller/CancelSessionController";
@@ -67,7 +68,7 @@ import { registerSessionImport } from "#src/modules/sessions/imports/sessionImpo
 
 export const SESSIONS_MODULE_DEPENDENCIES = "sessions.module.dependencies";
 
-/** For the chronicle: which session a moment belongs to, and whether a session is the campaign's. */
+/** For the chronicle (which session a moment belongs to) and the game table (starting one, which runs). */
 export type SessionsModuleDependencies = {
   service: PublicService<SessionsService>;
 };
@@ -126,6 +127,11 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
       container.config.FRONTEND_ORIGIN,
     ),
   );
+  container.ports.eventBus.register(new NotifySessionStartedHandler(service, campaigns, notifications.service));
+  assetsService.registerArchiveGuard({
+    name: "sessions.running",
+    assertCanArchive: (asset, db) => service.assertNotRunning(asset, db),
+  });
   campaigns.purge.register({ module: "sessions", purge: purgeCampaignSessions });
   container.dependencies.set<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES, { service });
   // Reminders before the start and before the answers are due (run by the worker).

@@ -549,7 +549,7 @@
   },
   "effects": {
     "title": "Effects",
-    "hint": "What should follow the scene, per outcome or at every one: set or unset a story flag, move a quest to a state, change the group’s reputation or hand out an item. These are suggestions for the game table; nothing is applied yet.",
+    "hint": "What should follow the scene, per outcome or at every one: set or unset a story flag, move a quest to a state, change the group’s reputation or hand out an item. These are suggestions: at the game table you take over each one with a click.",
     "atOutcome": "At “{outcome}”",
     "atEvery": "At every outcome",
     "atEnd": "At the end",

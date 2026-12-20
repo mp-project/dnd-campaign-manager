@@ -187,6 +187,38 @@
   }
 
   /* Fine golden double frame (work surface, editor) */
+  /* The window beside a page (`ContentPeekWindow`) and what rides at its edge move as one. */
+  .peek-window-enter-active,
+  .peek-window-leave-active,
+  .peek-window-rider {
+    transition: transform 460ms var(--motion-ease-out);
+  }
+  .peek-window-enter-from,
+  .peek-window-leave-to {
+    transform: translateX(103%);
+  }
+  :root[data-reduced-motion] :is(.peek-window-enter-active, .peek-window-leave-active, .peek-window-rider) {
+    transition: none;
+  }
+  /* A dialog's head stays while its contents scroll, over the dialog's padding; it draws the frame's top line it covers. */
+  .dialog-head {
+    position: sticky;
+    top: -1.25rem;
+    z-index: 20;
+  }
+  @media (min-width: 768px) {
+    .dialog-head {
+      top: -1.5rem;
+    }
+  }
+  .dialog-head.is-over {
+    background: var(--color-parchment-card);
+    box-shadow:
+      inset 0 3px 0 var(--color-parchment),
+      inset 0 4px 0 var(--color-gold-soft),
+      0 1px 0 var(--color-line);
+  }
+
   .frame-double {
     position: relative;
     border: 1px solid var(--color-gold);

@@ -5,7 +5,7 @@ Game evenings of a campaign: `SESSION`, kind `STORY` but never shared, `src/modu
 ## Fields
 
 - `number`: next free per campaign under an advisory lock, never handed out twice while active.
-- `state` `DRAFT`/`INVITED`/`CANCELLED` (`PLAYED` through closing): one history group with `invitedAt`/`cancelledAt`, not revertible.
+- `state` `DRAFT`/`INVITED`/`CANCELLED` (`RUNNING` through the game table, `PLAYED` through closing): one history group with `invitedAt`/`cancelledAt`/`startedAt`, not revertible.
 - `startsAt`, `endsAt` (after the start), `mode` `ONLINE`/`IN_PERSON`, `place`.
 - `announcement` (Markdown, for players), `agenda` (Markdown, GM/editors).
 - `startSectionAssetId` (an active scene of the campaign), `preparedAssetIds` (≤30 assets of the campaign, no sessions): both no references, issue codes `REFERENCE_MISSING`/`REFERENCE_ARCHIVED` for values named anew.
@@ -44,13 +44,20 @@ Game evenings of a campaign: `SESSION`, kind `STORY` but never shared, `src/modu
 - `GET …/:sessionId/calendar` (every reader, `text/calendar`, `domain/SessionCalendar.ts`): uid per session, `SEQUENCE` its version, UTC times, the announcement as description, never the agenda; always `METHOD:PUBLISH`, a cancelled one `STATUS:CANCELLED`.
 - Every session mail carries the same file (`EmailMessage.attachments`).
 
+## Running
+
+- `start`/`withdrawStart` are called by `game-table` (no route here): any draft or invited session, also before its time; one per campaign (unique index, 409 `otherRunning`).
+- A running session isn't cancelled or archived (409 `running`) and takes no answers (`started`); closing ends it.
+- Participants read it, also from a draft, and get a push (`NotifySessionStartedHandler`, no letter, no mail) per their `sessions` setting.
+- `sessionIdAt` (chronicle): the session that ran then comes before the planned times.
+
 ## Closing
 
 - `POST …/:sessionId/close` (`sessions.close`, GM/editors):
   - `expectedVersion`, `playedMinutes` 1..1440
   - `attendeeIds` (participants, earlier attendees or members, else 409 `notMember`)
   - `recap` ≤2000, `protocol` ≤50000 (Markdown, mentions), `protocolShared`
-- Turns a started (409 `notStarted`), not cancelled draft or invited session into `PLAYED` (`playedAt`, in the state's history group, not undone).
+- Turns a running or started (409 `notStarted`), not cancelled draft or invited session into `PLAYED` (`playedAt`, in the state's history group, not undone).
 - A played session isn't closed again or cancelled (409 `played`); answers end (`notInvited`).
 - Review fields change through `PATCH` only once played (409 `notPlayed`).
 - Answers carry `played` (`minutes`, `attendeeIds`, `recapHtml`; full and detail also `protocolHtml`): the full view always, players only while `protocolShared`.
@@ -59,6 +66,6 @@ Game evenings of a campaign: `SESSION`, kind `STORY` but never shared, `src/modu
 ## Dashboard and realtime
 
 - `GET /me/sessions` (dashboard, `private`) answers across the account's campaigns:
-  - `upcoming`: the sessions to come (invited ones it reads, drafts for game master and editors, until their end) with `manages`, `isParticipant`, `ownResponse`, `answers` counted
+  - `upcoming`: the sessions to come (invited ones it reads, drafts for game master and editors, until their planned end, at least 24 h after the start; a running one until it is closed) with `manages`, `isParticipant`, `ownResponse`, `answers` counted
   - per campaign `nextStartsAt`/`lastPlayedAt`
 - Changes send `sessions` to the members (`PublishSessionChangesHandler`, also for scene names).

@@ -133,6 +133,8 @@ export const CAMPAIGN_ORDER = [
   "reputation-accounts",
   "reputation-entries",
   "chronicle-entries",
+  "game-table-visits",
+  "game-table-arrivals",
   "asset-links",
   "location-positions",
   "location-markers",

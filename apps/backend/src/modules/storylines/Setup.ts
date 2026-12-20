@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
 import { ConflictError } from "#core/error/http/index";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -79,6 +80,13 @@ const notShared = {
   },
 };
 
+export const STORYLINES_MODULE_DEPENDENCIES = "storylines.module.dependencies";
+
+/** For the game table: a storyline's scenes and ways as they are played. */
+export type StorylinesModuleDependencies = {
+  service: PublicService<StorylinesService>;
+};
+
 async function registerStorylinesModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("storylines", storylinesPermissionDefinitions);
 
@@ -134,6 +142,7 @@ async function registerStorylinesModule(app: FastifyInstance, container: AppCont
   // A flag a storyline's conditions or a scene's effects name can't be deleted.
   campaignState.service.registerFlagUsage((tx, campaignId, flagId) => service.storylinesNamingFlag(tx, campaignId, flagId));
   container.ports.eventBus.register(new PublishStorylineChangesHandler(container.ports.realtime));
+  container.dependencies.set<StorylinesModuleDependencies>(STORYLINES_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "storylines", purge: purgeCampaignStorylines });
   audio.service.registerMusicUsage((db, input) => service.repository.listNamingMusic(db, input));
 

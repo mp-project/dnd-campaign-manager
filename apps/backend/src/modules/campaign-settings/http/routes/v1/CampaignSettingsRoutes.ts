@@ -10,6 +10,7 @@ import { UpdateReputationSettingsSchema } from "#src/modules/campaign-settings/d
 import { UpdatePartySchema } from "#src/modules/campaign-settings/domain/dto/UpdatePartyDto";
 import { UpdateProgressionSchema } from "#src/modules/campaign-settings/domain/dto/UpdateProgressionDto";
 import { UpdateContentFilterSchema } from "#src/modules/campaign-settings/domain/dto/UpdateContentFilterDto";
+import { UpdateGameTableSettingsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateGameTableSettingsDto";
 import { UpdateUnitsSchema } from "#src/modules/campaign-settings/domain/dto/UpdateUnitsDto";
 import type { GetCampaignSettingsController } from "#src/modules/campaign-settings/http/controller/GetCampaignSettingsController";
 import type { UpdatePlayerRightsController } from "#src/modules/campaign-settings/http/controller/UpdatePlayerRightsController";
@@ -18,6 +19,7 @@ import type { UpdateReputationSettingsController } from "#src/modules/campaign-s
 import type { UpdatePartyController } from "#src/modules/campaign-settings/http/controller/UpdatePartyController";
 import type { UpdateProgressionController } from "#src/modules/campaign-settings/http/controller/UpdateProgressionController";
 import type { UpdateContentFilterController } from "#src/modules/campaign-settings/http/controller/UpdateContentFilterController";
+import type { UpdateGameTableSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateGameTableSettingsController";
 import type { UpdateUnitsController } from "#src/modules/campaign-settings/http/controller/UpdateUnitsController";
 import { CAMPAIGN_SETTINGS_PERMISSIONS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
 
@@ -25,6 +27,7 @@ type CampaignSettingsRouteControllers = {
   getCampaignSettingsController: GetCampaignSettingsController;
   updateTableRulesController: UpdateTableRulesController;
   updatePlayerRightsController: UpdatePlayerRightsController;
+  updateGameTableSettingsController: UpdateGameTableSettingsController;
   updateUnitsController: UpdateUnitsController;
   updateContentFilterController: UpdateContentFilterController;
   updatePartyController: UpdatePartyController;
@@ -110,6 +113,33 @@ export function registerCampaignSettingsRoutes(app: FastifyInstance, controllers
     },
     async (request, reply) =>
       sendHttpResponse(reply, await controllers.updatePlayerRightsController.handle(request)),
+  );
+
+  app.patch(
+    "/campaigns/:campaignId/settings/game-table",
+    {
+      config: { permission: { key: CAMPAIGN_SETTINGS_PERMISSIONS.update } },
+      schema: {
+        tags,
+        operationId: "updateCampaignGameTableSettings",
+        description:
+          "Chooses how the game table shows the running session (game master): an open book or one sheet to scroll. `expectedVersion` is the settings' version, 0 while nothing was stored.",
+        security,
+        params: RequestCampaignSettingsParamsSchema,
+        body: UpdateGameTableSettingsSchema,
+        response: {
+          200: ResponseCampaignSettingsSchema,
+          400: errorResponseDto,
+          401: errorResponseDto,
+          403: errorResponseDto,
+          404: errorResponseDto,
+          409: errorResponseDto,
+          412: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) =>
+      sendHttpResponse(reply, await controllers.updateGameTableSettingsController.handle(request)),
   );
 
   app.patch(

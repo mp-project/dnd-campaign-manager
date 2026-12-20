@@ -57,6 +57,8 @@ export const GAME_STATE_FILES: ReadonlySet<string> = new Set([
   "reputation-accounts",
   "reputation-entries",
   "chronicle-entries",
+  "game-table-visits",
+  "game-table-arrivals",
 ]);
 
 /** Links people set between content; a content package keeps those whose both ends it holds. */

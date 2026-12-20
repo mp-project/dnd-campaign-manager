@@ -27,7 +27,8 @@
     "DRAFT": "Entwurf",
     "INVITED": "Eingeladen",
     "CANCELLED": "Abgesagt",
-    "PLAYED": "Gespielt"
+    "PLAYED": "Gespielt",
+    "RUNNING": "Läuft"
   },
   "modes": {
     "ONLINE": "Online",
@@ -216,8 +217,10 @@
     "title": "„{name}“ abschließen",
     "attendees": "Dabei waren",
     "attendeesHint": "Wer am Tisch saß. Vorausgewählt: alle, die zugesagt haben.",
+    "attendeesPlayedHint": "Wer am Tisch saß. Vorausgewählt: alle, die beim Spieltisch als anwesend gelten.",
     "duration": "Gespielt",
     "durationHint": "Optional. Vorgefüllt mit der geplanten Dauer.",
+    "durationPlayedHint": "Vorgefüllt mit der gespielten Zeit ohne Pausen.",
     "hours": "Stunden",
     "minutes": "Minuten",
     "hoursUnit": "Std.",
@@ -246,7 +249,8 @@
     "notInvited": "Die Session nimmt keine Antworten mehr an.",
     "notDraft": "Die Einladung ist schon verschickt.",
     "cancelled": "Die Session wurde abgesagt.",
-    "notMember": "Nicht alle Genannten gehören zur Kampagne."
+    "notMember": "Nicht alle Genannten gehören zur Kampagne.",
+    "running": "Die Session läuft gerade. Schließe sie ab oder nimm den Start zurück."
   },
   "next": {
     "title": "Nächste Session",

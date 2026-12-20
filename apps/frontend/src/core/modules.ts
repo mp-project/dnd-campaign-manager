@@ -17,7 +17,13 @@ import type { SearchAssetType } from "@/core/search/useSearch";
  * - `player`: the player view in the PlayerShell under `/k/<campaign>/spiel/...`
  * - `bare`: pages without navigation (sign-in)
  */
-export type RouteArea = "account" | "campaign" | "player" | "bare";
+type RouteArea = "account" | "campaign" | "player" | "bare";
+
+/**
+ * Where a module lists its routes: an area, or `table`, the pages of the campaign area in the shell
+ * of the game table (`/k/<campaign>/spieltisch/...`, without the app's navigation).
+ */
+export type RouteGroup = RouteArea | "table";
 
 /**
  * Sections of the campaign navigation, in this order. `world`, `adventure` and `compendium` are
@@ -62,7 +68,7 @@ export type NavItem = {
  */
 export type FrontendModule = {
   name: string;
-  routes?: Partial<Record<RouteArea, RouteRecordRaw[]>>;
+  routes?: Partial<Record<RouteGroup, RouteRecordRaw[]>>;
   nav?: NavItem[];
   /** What the module loads again when the realtime channel says one of its resources changed. */
   realtime?: RealtimeHandler[];

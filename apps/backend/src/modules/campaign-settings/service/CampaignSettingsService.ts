@@ -51,7 +51,7 @@ export class CampaignSettingsService {
     input: {
       campaignId: string;
       expectedVersion: number;
-      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "contentFilter" | "reputation" | "party" | "progression">>;
+      section: (stored: CampaignSettingsRow | null) => Partial<Pick<CampaignSettingsRow, "tableRules" | "playerRights" | "units" | "contentFilter" | "reputation" | "party" | "progression" | "gameTable">>;
     },
   ): Promise<CampaignSettingsRow> {
     // The first write creates the row, which no guard sees: check (and lock) the campaign here; the

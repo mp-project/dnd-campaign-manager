@@ -11,7 +11,7 @@ import { useReputationPoints } from "@/modules/reputation/points";
 import type { ChronicleEntry } from "./api";
 
 /** Params naming content besides the subject; their names are looked up with the subject's. */
-const NAMED_PARAMS = ["itemAssetId", "toAssetId", "spellAssetId", "classAssetId", "sourceAssetId"] as const;
+const NAMED_PARAMS = ["itemAssetId", "toAssetId", "characterAssetId", "spellAssetId", "classAssetId", "sourceAssetId"] as const;
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const count = (value: unknown): number => (typeof value === "number" ? value : 0);
@@ -87,6 +87,12 @@ export function useChronicleSentences(campaignId: MaybeRefOrGetter<string | null
         return { key: p.temporary ? "chronicle.codes.content.sharedTemporary" : "chronicle.codes.content.shared", values: {} };
       case "content.secretRevealed":
         return { key: "chronicle.codes.content.secretRevealed", values: {} };
+      case "scene.entered":
+        return { key: "chronicle.codes.scene.entered", values: {} };
+      case "location.entered":
+        return p.characterAssetId && !p.whole
+          ? { key: "chronicle.codes.location.entered", values: { character: named(p.characterAssetId) } }
+          : { key: p.whole ? "chronicle.codes.location.group" : "chronicle.codes.location.some", values: { count: format.number(count(p.count)) } };
       case "npc.attitude":
         return {
           key: "chronicle.codes.npc.attitude",

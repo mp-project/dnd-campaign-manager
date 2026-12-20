@@ -5,6 +5,7 @@ export type TableRules = CampaignSettings["tableRules"];
 export type SafetyTool = TableRules["safetyTools"][number];
 export type PlayerRights = CampaignSettings["playerRights"];
 export type Units = CampaignSettings["units"];
+export type GameTableSettings = CampaignSettings["gameTable"];
 export type ReputationSettings = CampaignSettings["reputation"];
 
 export function getCampaignSettings(campaignId: string) {
@@ -31,6 +32,11 @@ export function updatePlayerRights(campaignId: string, body: Partial<PlayerRight
 /** Changes the units distances are shown in (game master); `expectedVersion` as for the table rules. */
 export function updateUnits(campaignId: string, body: Partial<Units> & { expectedVersion: number }) {
   return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/settings/units", { params: { path: { campaignId } }, body }));
+}
+
+/** Chooses how the game table looks (game master); `expectedVersion` as for the table rules. */
+export function updateGameTableSettings(campaignId: string, body: Partial<GameTableSettings> & { expectedVersion: number }) {
+  return unwrap(api.PATCH("/api/v1/campaigns/{campaignId}/settings/game-table", { params: { path: { campaignId } }, body }));
 }
 
 /** Chooses the language content lists and pickers start with (game master), null for every one; `expectedVersion` as for the table rules. */

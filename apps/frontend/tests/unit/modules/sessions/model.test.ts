@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answerCounts, canAnswer, instantOfZonedInput, sessionAt, zonedInputOf } from "@/modules/sessions/model";
+import { aheadOf, answerCounts, canAnswer, instantOfZonedInput, nextChangeOf, sessionAt, zonedInputOf } from "@/modules/sessions/model";
 import { blankSessionForm, changesOf, checkSession, movesSchedule } from "@/modules/sessions/sessionEditing";
 
 describe("session times in the account's time zone", () => {
@@ -45,9 +45,9 @@ describe("answers", () => {
 });
 
 describe("the session of an instant", () => {
-  const evening = { id: "a", state: "PLAYED" as const, startsAt: "2026-12-10T18:00:00Z", endsAt: "2026-12-10T22:00:00Z" };
-  const open = { id: "b", state: "INVITED" as const, startsAt: "2026-12-12T18:00:00Z", endsAt: null };
-  const off = { id: "c", state: "CANCELLED" as const, startsAt: "2026-12-14T18:00:00Z", endsAt: null };
+  const evening = { id: "a", state: "PLAYED" as const, startsAt: "2026-12-10T18:00:00Z", endsAt: "2026-12-10T22:00:00Z", startedAt: null, playedAt: null };
+  const open = { id: "b", state: "INVITED" as const, startsAt: "2026-12-12T18:00:00Z", endsAt: null, startedAt: null, playedAt: null };
+  const off = { id: "c", state: "CANCELLED" as const, startsAt: "2026-12-14T18:00:00Z", endsAt: null, startedAt: null, playedAt: null };
 
   it("takes the session from an hour before its start to two hours after its end", () => {
     expect(sessionAt([evening, open], "2026-12-10T17:00:00Z")?.id).toBe("a");
@@ -61,8 +61,48 @@ describe("the session of an instant", () => {
   });
 });
 
+describe("a session at the game table", () => {
+  const planned = { id: "a", state: "INVITED" as const, startsAt: "2026-12-12T18:00:00Z", endsAt: null, startedAt: null, playedAt: null };
+  const running = { ...planned, id: "b", state: "RUNNING" as const, startsAt: "2026-12-20T18:00:00Z", startedAt: "2026-12-12T17:30:00Z" };
+
+  it("holds an instant by when it ran, before any plan", () => {
+    expect(sessionAt([planned, running], "2026-12-12T18:00:00Z")?.id).toBe("b");
+    expect(sessionAt([{ ...running, state: "PLAYED" as const, playedAt: "2026-12-12T20:00:00Z" }], "2026-12-20T18:00:00Z")).toBeNull();
+  });
+
+  it("stands before the sessions to come", () => {
+    const now = new Date("2026-12-12T17:00:00Z").getTime();
+    expect(aheadOf([planned, running, { ...planned, id: "c", state: "PLAYED" as const }], now).map(({ id }) => id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("a session of today", () => {
+  const today = { id: "a", state: "INVITED" as const, startsAt: "2026-12-20T08:00:00Z", endsAt: null };
+  const at = (iso: string) => new Date(iso).getTime();
+
+  it("is still to be played until a day after its start", () => {
+    expect(aheadOf([today], at("2026-12-20T20:00:00Z"))).toHaveLength(1);
+    expect(aheadOf([today], at("2026-12-21T08:00:01Z"))).toHaveLength(0);
+  });
+
+  it("lasts until its planned end if that is later", () => {
+    const weekend = { ...today, endsAt: "2026-12-22T18:00:00Z" };
+    expect(aheadOf([weekend], at("2026-12-22T17:00:00Z"))).toHaveLength(1);
+    expect(nextChangeOf([weekend], at("2026-12-20T09:00:00Z"))).toBe(at("2026-12-22T18:00:00Z"));
+  });
+
+  it("changes next with its start, a running one never", () => {
+    expect(nextChangeOf([today], at("2026-12-20T07:00:00Z"))).toBe(at("2026-12-20T08:00:00Z"));
+    expect(nextChangeOf([{ ...today, state: "RUNNING" as const }], at("2026-12-20T07:00:00Z"))).toBeNull();
+  });
+});
+
 describe("session editing", () => {
   const zone = "Europe/Berlin";
+
+  it("plans a new session with an open end", () => {
+    expect(blankSessionForm(zone, new Date("2026-12-13T10:00:00Z"))).toMatchObject({ startsAt: "2026-12-20T19:00", endsAt: "" });
+  });
 
   it("checks the times like the API", () => {
     const form = { ...blankSessionForm(zone), name: "Test", startsAt: "2026-12-18T19:00", endsAt: "2026-12-18T18:00", replyBy: "2026-12-19T10:00" };

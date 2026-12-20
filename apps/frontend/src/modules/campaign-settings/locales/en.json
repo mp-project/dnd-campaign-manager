@@ -142,6 +142,14 @@
     "decimalSeparator": ".",
     "saved": "The units are saved."
   },
+  "gameTable": {
+    "title": "Game table",
+    "intro": "How the running session looks for you and the editors: an open book to leaf through or one page to scroll. Phones always show the mobile view.",
+    "view": "Display",
+    "BOOK": "Book",
+    "SCROLL": "Scroll",
+    "saved": "Display saved."
+  },
   "reputation": {
     "title": "The group's reputation",
     "subtitle": "Whether the campaign records how factions, persons and places regard the group.",

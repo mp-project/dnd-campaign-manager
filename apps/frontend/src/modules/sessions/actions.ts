@@ -49,6 +49,8 @@ export function useSessionActions(campaignId: Ref<string | null> | (() => string
   const asking = ref<{ question: SessionQuestion; session: AnySession } | null>(null);
   /** The session being closed as played (`SessionCloseDialog`). */
   const closing = ref<FullItem | null>(null);
+  /** The session being started at the game table (`SessionStartDialog`). */
+  const starting = ref<FullItem | null>(null);
   /** The text sent with the invitation (only asked when inviting). */
   const message = ref("");
 
@@ -134,8 +136,8 @@ export function useSessionActions(campaignId: Ref<string | null> | (() => string
     }
   }
 
-  /** The menu of a session for game master and editors (`edit` where its editor opens). */
-  function menu(session: AnySession, options: { edit?: RouteLocationRaw; view?: RouteLocationRaw; writable: boolean }): DropdownItem[] {
+  /** The menu of a session for game master and editors (`edit` where its editor opens, `table` the game table). */
+  function menu(session: AnySession, options: { edit?: RouteLocationRaw; view?: RouteLocationRaw; table?: RouteLocationRaw; writable: boolean }): DropdownItem[] {
     const items: DropdownItem[] = [
       ...(options.view ? [{ label: t("sessions.actions.view"), icon: "aktion-ansehen" as const, to: options.view }] : []),
       { label: t("sessions.actions.calendar"), icon: "ui-calendar", action: () => void download(session) },
@@ -149,6 +151,12 @@ export function useSessionActions(campaignId: Ref<string | null> | (() => string
     const upcoming = isUpcoming(session);
     const open = answerCounts(session).OPEN;
     return [
+      ...(options.table && can("gameTable.run") && session.state === "RUNNING"
+        ? [{ label: t("game-table.run.open"), icon: "nav-spielbrett" as const, to: options.table }]
+        : []),
+      ...(can("gameTable.run") && (session.state === "DRAFT" || session.state === "INVITED") && session.view === "FULL"
+        ? [{ label: t("game-table.run.start"), icon: "ui-play" as const, action: () => (starting.value = session as FullItem) }]
+        : []),
       ...items,
       ...(can("sessions.update") && session.state !== "CANCELLED" && options.edit
         ? [{ label: t("sessions.actions.edit"), icon: "aktion-bearbeiten" as const, to: options.edit }]
@@ -162,10 +170,10 @@ export function useSessionActions(campaignId: Ref<string | null> | (() => string
       ...(can("sessions.invite") && session.state === "INVITED" && upcoming && open > 0
         ? [{ label: t("sessions.actions.remind", { count: open }), icon: "aktion-benachrichtigungen" as const, action: () => void remind(session) }]
         : []),
-      ...(can("sessions.invite") && session.state !== "CANCELLED" && session.state !== "PLAYED"
+      ...(can("sessions.invite") && !["CANCELLED", "PLAYED", "RUNNING"].includes(session.state)
         ? [{ divider: true } as const, { label: t("sessions.actions.cancel"), icon: "aktion-schliessen" as const, danger: true, action: () => ask("cancel", session) }]
         : []),
-      ...(can("sessions.delete")
+      ...(can("sessions.delete") && session.state !== "RUNNING"
         ? [{ label: t("sessions.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => ask("archive", session) }]
         : []),
     ];
@@ -179,7 +187,7 @@ export function useSessionActions(campaignId: Ref<string | null> | (() => string
     message.value = text;
   }
 
-  return { busy, asking, closing, message, ask, dismiss, setMessage, confirm, remind, answer, download, restore, menu, open: computed(() => asking.value !== null) };
+  return { busy, asking, closing, starting, message, ask, dismiss, setMessage, confirm, remind, answer, download, restore, menu, open: computed(() => asking.value !== null) };
 }
 
 export type SessionActions = ReturnType<typeof useSessionActions>;

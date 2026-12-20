@@ -1,0 +1,1 @@
+ALTER TABLE "game_table_visits" ADD COLUMN "applied_effect_keys" text[] DEFAULT '{}'::text[] NOT NULL;

@@ -201,6 +201,16 @@ export class CharactersService {
     });
   }
 
+  /** For the game table: the campaign's active characters by name, with the account playing each. */
+  async groupOf(
+    campaignId: string,
+    db: AppDatabase = this.db,
+  ): Promise<{ id: string; assetId: string; name: string; playerId: string | null }[]> {
+    const rows = await this.repository.listActive(db, campaignId);
+
+    return rows.map(({ character, asset }) => ({ id: character.id, assetId: asset.id, name: asset.title, playerId: character.playerId }));
+  }
+
   /** Whether the viewer sees the whole character: its player, game master, editors, administrators. */
   seesWhole(access: ContentAccess, found: CharacterWithAsset): boolean {
     return access.isFullView || found.character.playerId === access.viewer.actorId;

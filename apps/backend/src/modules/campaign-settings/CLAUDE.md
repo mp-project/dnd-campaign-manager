@@ -21,3 +21,4 @@ Table `campaign_settings`, one row per campaign, tracked `campaignSettings`, his
 - `reputation` (`PATCH …/settings/reputation`; read via `CampaignSettingsModuleDependencies.service.reputation`): `enabled`, default false; `sharePercent` 0/10/25/50, default 25.
 - `party` (`PATCH …/settings/party`; read via `CampaignSettingsModuleDependencies.service.party`): the group encounters are planned for until characters exist: `size` 1..10, `level` 1..20, default 4 × 1.
 - `progression` (`PATCH …/settings/progression`; read via `CampaignSettingsModuleDependencies.service.progression`): how characters advance: `mode` `XP` (default, the ruleset's experience thresholds) or `MILESTONE`; `rollHitPoints` default false.
+- `gameTable` (`PATCH …/settings/game-table`): `view` `BOOK` (default) or `SCROLL`, how the game table looks to game master and editors; only the frontend reads it.

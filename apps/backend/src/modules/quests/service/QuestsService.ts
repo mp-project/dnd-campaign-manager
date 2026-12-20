@@ -105,6 +105,15 @@ export class QuestsService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** For conditions at the game table: the state of each of these quests, by asset; unknown ones are missing. */
+  async statesOf(campaignId: string, assetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, QuestRow["state"]>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+
+    return new Map(
+      [...found].flatMap(([assetId, { quest }]) => (quest.campaignId === campaignId ? [[assetId, quest.state] as const] : [])),
+    );
+  }
+
   async requireQuest(db: AppDatabase, questId: string): Promise<QuestWithAsset> {
     const found = await this.repository.findById(db, questId);
 
@@ -376,6 +385,16 @@ export class QuestsService {
     this.chronicleState(scope, quest, command.state, quest.run);
 
     return this.settleReputation(scope, quest, quest.state, command.state);
+  }
+
+  /** Moves the quest of an asset to a state whatever its version, as a scene's effect does. */
+  async moveTo(scope: ActionScope, campaignId: string, questAssetId: string, state: QuestRow["state"]): Promise<void> {
+    const found = (await this.repository.findByAssetIds(scope.tx, [questAssetId])).get(questAssetId);
+
+    if (!found || found.quest.campaignId !== campaignId) {
+      throw new NotFoundError("Quest not found");
+    }
+    await this.changeState(scope, found, { state, expectedVersion: found.quest.version });
   }
 
   /** The next run of a finished repeatable quest: offered again, every goal open. */

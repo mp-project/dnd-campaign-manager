@@ -89,21 +89,23 @@ export class SessionsRepository {
 
   /**
    * Assets of the sessions an account reads, for the visibility provider: those it was invited to
-   * (the invitation went out, so a draft called off or closed without one stays hidden) and played
-   * ones it attended. A select of `id`, run by the content access together with the others.
+   * (the invitation went out, so a draft called off or closed without one stays hidden), running ones
+   * it takes part in and played ones it attended. A select of `id`, run by the content access together with the others.
    */
   invitedAssetIdsQuery(campaignId: string, userId: string): SQL {
     return sql`select ${sessions.assetId} as id from ${sessions}
       where ${sessions.campaignId} = ${campaignId} and ${sessions.deletedAt} is null
-        and ((${sessions.invitedAt} is not null and ${sessions.participantIds} @> array[${userId}]::uuid[])
+        and (((${sessions.invitedAt} is not null or ${sessions.state} = 'RUNNING') and ${sessions.participantIds} @> array[${userId}]::uuid[])
           or (${sessions.state} = 'PLAYED' and ${sessions.attendeeIds} @> array[${userId}]::uuid[]))`;
   }
 
   /**
-   * The session a moment belongs to: not called off, from an hour before its start until two hours
-   * after its end (four hours after the start without an end); the one starting nearest if several.
+   * The session a moment belongs to: the one running at the game table then, else by plan: not called
+   * off, from an hour before its start until two hours after its end (four hours after the start
+   * without an end); the one starting nearest if several.
    */
   async findAt(db: AppDatabase, campaignId: string, at: Date): Promise<SessionRow | null> {
+    const ranThen = sql`(${sessions.startedAt} is not null and ${sessions.startedAt} <= ${at} and coalesce(${sessions.playedAt}, 'infinity') >= ${at})`;
     const [row] = await db
       .select()
       .from(sessions)
@@ -112,12 +114,21 @@ export class SessionsRepository {
           eq(sessions.campaignId, campaignId),
           isNull(sessions.deletedAt),
           sql`${sessions.state} <> 'CANCELLED'`,
-          sql`${sessions.startsAt} - interval '1 hour' <= ${at}`,
-          sql`coalesce(${sessions.endsAt}, ${sessions.startsAt} + interval '4 hours') + interval '2 hours' >= ${at}`,
+          sql`(${ranThen} or (${sessions.startedAt} is null and ${sessions.startsAt} - interval '1 hour' <= ${at}
+            and coalesce(${sessions.endsAt}, ${sessions.startsAt} + interval '4 hours') + interval '2 hours' >= ${at}))`,
         ),
       )
-      .orderBy(sql`abs(extract(epoch from ${sessions.startsAt} - ${at}::timestamptz))`)
+      .orderBy(sql`${ranThen} desc`, sql`abs(extract(epoch from ${sessions.startsAt} - ${at}::timestamptz))`)
       .limit(1);
+
+    return row ?? null;
+  }
+
+  /** The campaign's session running at the game table; at most one. */
+  async findRunning(db: AppDatabase, campaignId: string): Promise<SessionWithAsset | null> {
+    const [row] = await this.selectWithAsset(db).where(
+      and(eq(sessions.campaignId, campaignId), eq(sessions.state, "RUNNING"), isNull(sessions.deletedAt)),
+    );
 
     return row ?? null;
   }

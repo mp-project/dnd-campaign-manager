@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * Closes a session that took place: who was at the table (the participants who said yes come
- * chosen), how long (from the planned times), a recap and the protocol (Markdown with mentions), and
+ * chosen), how long (from the planned times; for a session that ran at the game table who sat there and
+ * how long it ran), a recap and the protocol (Markdown with mentions), and
  * whether the participants read it. Afterwards, when asked for, the experience of the evening goes to
  * the characters of those who came, through the characters' award (`GroupProgressDialog`, by the
  * campaign's progression: experience or a milestone).
  */
 import { useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import CheckBox from "@/components/base/CheckBox.vue";
@@ -27,6 +28,8 @@ import { useToast } from "@/core/ui/toast";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import GroupProgressDialog from "@/modules/characters/components/GroupProgressDialog.vue";
 import { charactersQuery } from "@/modules/characters/queries";
+import { elapsedMs } from "@/modules/game-table/model";
+import { gameTableQuery } from "@/modules/game-table/queries";
 import ProtocolDraftButton from "@/modules/chronicle/components/ProtocolDraftButton.vue";
 
 import { closeSession, type SessionListItem } from "../api";
@@ -35,7 +38,7 @@ import { hoursAndMinutes } from "../model";
 import { useParticipantNames } from "../participants";
 import { playedMinutesOf } from "../sessionEditing";
 
-type Closable = Pick<Extract<SessionListItem, { view: "FULL" }>, "id" | "name" | "version" | "startsAt" | "endsAt" | "answers" | "participantIds">;
+type Closable = Pick<Extract<SessionListItem, { view: "FULL" }>, "id" | "name" | "state" | "version" | "startsAt" | "endsAt" | "answers" | "participantIds">;
 
 const props = defineProps<{ campaignId: string; session: Closable }>();
 const emit = defineEmits<{ close: [] }>();
@@ -72,6 +75,21 @@ const form = reactive({
   experience: can("characters.award"),
 });
 const errors = reactive<Record<string, string>>({});
+
+const table = useCampaignQuery(() => props.campaignId, gameTableQuery, () => props.session.state === "RUNNING");
+/** Takes over what the game table knows, once; afterwards the form is the game master's. */
+const stopFilling = watch(
+  () => table.data.value?.session,
+  (running) => {
+    if (running?.id !== props.session.id) return;
+    const ran = hoursAndMinutes(Math.min(Math.max(Math.round(elapsedMs(running, Date.now()) / 60_000), 1), 1440));
+    if (running.presentUserIds.length) form.attendeeIds = [...running.presentUserIds];
+    form.hours = String(ran.hours);
+    form.minutes = String(ran.minutes);
+    void nextTick(() => stopFilling());
+  },
+  { immediate: true },
+);
 
 /** Members to choose from: the participants first, then the other members of the campaign. */
 const people = computed(() => {
@@ -164,7 +182,7 @@ function dismiss(value: boolean): void {
       </InfoNote>
       <FormField
         :label="t('sessions.close.attendees')"
-        :hint="t('sessions.close.attendeesHint')"
+        :hint="session.state === 'RUNNING' ? t('sessions.close.attendeesPlayedHint') : t('sessions.close.attendeesHint')"
       >
         <div class="grid gap-x-4 md:grid-cols-2">
           <CheckBox
@@ -179,7 +197,7 @@ function dismiss(value: boolean): void {
       <FormField
         :label="t('sessions.close.duration')"
         name="duration"
-        :hint="t('sessions.close.durationHint')"
+        :hint="session.state === 'RUNNING' ? t('sessions.close.durationPlayedHint') : t('sessions.close.durationHint')"
         :error="errors.duration ?? ''"
       >
         <template #default="f">

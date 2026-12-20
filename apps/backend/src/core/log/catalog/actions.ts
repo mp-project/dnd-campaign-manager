@@ -60,11 +60,14 @@ const storyline = {
   restoreSection: defineActionEvent({ type: "storylineSection.restored", action: "storyline.section.restore", subject: "storylineSection" }),
   purgeSection: defineActionEvent({ type: "storylineSection.deleted", action: "storyline.section.purge", subject: "storylineSection" }),
 };
-/** Game sessions: their planning, the invitation of the participants, calling them off and closing played ones. */
+/** Game sessions: their planning, the invitation of the participants, calling them off, starting them at the game table and closing played ones. */
 const session = {
   ...contentActions("session"),
   invite: defineActionEvent({ type: "session.invited", action: "session.invite", subject: "session" }),
   cancel: defineActionEvent({ type: "session.cancelled", action: "session.cancel", subject: "session" }),
+  start: defineActionEvent({ type: "session.started", action: "session.start", subject: "session" }),
+  applySceneEffect: defineActionEvent({ type: "session.sceneEffectApplied", action: "session.applySceneEffect", subject: "session" }),
+  withdrawStart: defineActionEvent({ type: "session.startWithdrawn", action: "session.withdrawStart", subject: "session" }),
   close: defineActionEvent({ type: "session.closed", action: "session.close", subject: "session" }),
 };
 const monster = {
@@ -217,6 +220,11 @@ const campaignSettings = {
   updatePlayerRights: defineActionEvent({
     type: "campaignSettings.playerRightsChanged",
     action: "campaignSettings.updatePlayerRights",
+    subject: "campaignSettings",
+  }),
+  updateGameTable: defineActionEvent({
+    type: "campaignSettings.gameTableChanged",
+    action: "campaignSettings.updateGameTable",
     subject: "campaignSettings",
   }),
   updateUnits: defineActionEvent({

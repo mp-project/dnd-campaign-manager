@@ -5,7 +5,7 @@ import { SessionBaseSchema } from "#src/modules/sessions/domain/dto/BaseSessionD
 
 const SessionCampaignSchema = z.strictObject({ id: uuidDto, slug: z.string(), name: z.string() });
 
-/** A planned or invited session of one of the viewer's campaigns that hasn't ended yet. */
+/** A planned, invited or running session of one of the viewer's campaigns. */
 const UpcomingSessionSchema = z.strictObject({
   campaign: SessionCampaignSchema,
   id: uuidDto,
@@ -13,7 +13,7 @@ const UpcomingSessionSchema = z.strictObject({
   name: z.string(),
   number: SessionBaseSchema.shape.number,
   /** `DRAFT` only for game master and editors, who plan it. */
-  state: z.enum(["DRAFT", "INVITED"]),
+  state: z.enum(["DRAFT", "INVITED", "RUNNING"]),
   startsAt: isoDateTimeDto,
   endsAt: isoDateTimeDto.nullable(),
   mode: SessionBaseSchema.shape.mode,

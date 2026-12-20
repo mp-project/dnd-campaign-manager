@@ -56,7 +56,7 @@ const effectBase = {
 /**
  * What should follow when the scene ends (with an outcome): a story flag set or unset, a quest moved
  * to a state, the group's reputation with a faction, person or place changed, an item handed out.
- * Only suggestions for now; nobody applies them until the game table does.
+ * Only suggestions: the game master takes each over at the game table.
  */
 const StorylineEffectSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...effectBase, type: z.literal("FLAG"), flagId: uuidDto, set: z.boolean() }),

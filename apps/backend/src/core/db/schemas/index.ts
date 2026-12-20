@@ -283,3 +283,4 @@ export {
   feedbackReports,
   feedbackStatusEnum,
 } from "../../../modules/feedback/domain/entities/FeedbackReportsTable.js";
+export { gameTableArrivals, gameTableRuns, gameTableVisits } from "../../../modules/game-table/domain/entities/GameTableTables.js";

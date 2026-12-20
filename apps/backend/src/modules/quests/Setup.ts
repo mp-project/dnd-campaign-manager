@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
@@ -44,6 +45,13 @@ import {
 } from "#src/modules/import-export/index";
 import { quests } from "#src/modules/quests/domain/entities/QuestsTable";
 
+export const QUESTS_MODULE_DEPENDENCIES = "quests.module.dependencies";
+
+/** For the game table: the states conditions ask for. */
+export type QuestsModuleDependencies = {
+  service: PublicService<QuestsService>;
+};
+
 async function registerQuestsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("quests", questsPermissionDefinitions);
 
@@ -80,6 +88,7 @@ async function registerQuestsModule(app: FastifyInstance, container: AppContaine
     usesContent: true,
   });
   container.ports.eventBus.register(new PublishQuestChangesHandler(container.ports.realtime));
+  container.dependencies.set<QuestsModuleDependencies>(QUESTS_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "quests", purge: purgeCampaignQuests });
 
   const createQuestUseCase = new CreateQuestUseCase(history, service.writer, service);

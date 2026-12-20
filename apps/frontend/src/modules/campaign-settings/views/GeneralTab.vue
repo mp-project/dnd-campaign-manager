@@ -36,6 +36,7 @@ import PurgeCampaignDialog from "@/modules/campaigns/components/PurgeCampaignDia
 import { archivedCampaignsQuery, rulesetsQuery } from "@/modules/campaigns/queries";
 import CampaignPictureField from "@/modules/media/components/CampaignPictureField.vue";
 import ContentLanguageCard from "../components/ContentLanguageCard.vue";
+import GameTableCard from "../components/GameTableCard.vue";
 import UnitsCard from "../components/UnitsCard.vue";
 
 const STATUSES: CampaignStatus[] = ["PREPARING", "ACTIVE", "PAUSED", "COMPLETED"];
@@ -328,6 +329,8 @@ const confirmPurge = ref(false);
     </section>
 
     <UnitsCard />
+
+    <GameTableCard />
 
     <ContentLanguageCard />
 

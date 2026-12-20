@@ -590,7 +590,9 @@
       "asset-links": "Links: relationships of persons (NPC_RELATIONSHIP), members and relationships of factions (MEMBER_OF, FACTION_RELATIONSHIP), else RELATED_TO. “metadata” depends on the relation: members need “role”, relationships need “kind”",
       "location-positions": "Places of locations on atlas and board, as shares of width and height (0 to 1)",
       "location-markers": "Numbered markers on maps of locations",
-      "storyline-section-positions": "Places of the scenes on the canvas"
+      "storyline-section-positions": "Places of the scenes on the canvas",
+      "game-table-visits": "Scenes played in their order, with outcome and steps done",
+      "game-table-arrivals": "Which characters arrived at which place, and when"
     },
     "zip": {
       "title": "Questaria: import format",

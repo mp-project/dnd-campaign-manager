@@ -34,6 +34,7 @@ import { actorsModule } from "#src/modules/actors/index";
 import { monstersModule } from "#src/modules/monsters/index";
 import { audioModule } from "#src/modules/audio/index";
 import { sessionsModule } from "#src/modules/sessions/index";
+import { gameTableModule } from "#src/modules/game-table/index";
 import { chronicleModule } from "#src/modules/chronicle/index";
 import { featuresModule } from "#src/modules/features/index";
 import { classesModule } from "#src/modules/classes/index";
@@ -103,6 +104,7 @@ export const defaultAppModules: readonly AppModule[] = [
   charactersModule,
   sessionsModule,
   chronicleModule,
+  gameTableModule,
   marketplaceModule,
   officialModule,
 ];

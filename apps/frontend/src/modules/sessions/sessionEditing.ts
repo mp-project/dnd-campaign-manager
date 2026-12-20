@@ -72,14 +72,14 @@ function sessionFormOf(session: FullSession, zone: string): SessionForm {
   };
 }
 
-/** A new session: next week at the usual evening hour, three hours, online, nobody invited yet. */
+/** A new session: next week at the usual evening hour, open end, online, nobody invited yet. */
 export function blankSessionForm(zone: string, now = new Date()): SessionForm {
   const day = zonedInputOf(new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString(), zone).slice(0, 10);
   return {
     name: "",
     summary: "",
     startsAt: `${day}T19:00`,
-    endsAt: `${day}T22:00`,
+    endsAt: "",
     mode: "ONLINE",
     place: "",
     replyBy: "",

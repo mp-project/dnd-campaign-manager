@@ -27,7 +27,8 @@
     "DRAFT": "Draft",
     "INVITED": "Invited",
     "CANCELLED": "Cancelled",
-    "PLAYED": "Played"
+    "PLAYED": "Played",
+    "RUNNING": "Running"
   },
   "modes": {
     "ONLINE": "Online",
@@ -216,8 +217,10 @@
     "title": "Close “{name}”",
     "attendees": "Who was there",
     "attendeesHint": "Who sat at the table. Preselected: everyone who said yes.",
+    "attendeesPlayedHint": "Who sat at the table. Preselected: everyone noted as present at the game table.",
     "duration": "Played",
     "durationHint": "Optional. Prefilled with the planned duration.",
+    "durationPlayedHint": "Prefilled with the time played, without breaks.",
     "hours": "Hours",
     "minutes": "Minutes",
     "hoursUnit": "h",
@@ -246,7 +249,8 @@
     "notInvited": "The session no longer takes answers.",
     "notDraft": "The invitation has already been sent.",
     "cancelled": "The session was called off.",
-    "notMember": "Not everyone named belongs to the campaign."
+    "notMember": "Not everyone named belongs to the campaign.",
+    "running": "The session is running. Close it or take back its start."
   },
   "next": {
     "title": "Next session",

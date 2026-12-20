@@ -549,7 +549,7 @@
   },
   "effects": {
     "title": "Folgen",
-    "hint": "Was nach der Szene geschehen soll, je Ausgang oder bei jedem: einen Story-Merker setzen oder zurücksetzen, eine Quest in einen Zustand bringen, den Ruf der Gruppe ändern oder einen Gegenstand aushändigen. Das sind Vorschläge für den Spieltisch; angewendet wird noch nichts.",
+    "hint": "Was nach der Szene geschehen soll, je Ausgang oder bei jedem: einen Story-Merker setzen oder zurücksetzen, eine Quest in einen Zustand bringen, den Ruf der Gruppe ändern oder einen Gegenstand aushändigen. Das sind Vorschläge: Am Spieltisch übernimmst du jede Folge mit einem Klick.",
     "atOutcome": "Bei „{outcome}“",
     "atEvery": "Bei jedem Ausgang",
     "atEnd": "Am Ende",

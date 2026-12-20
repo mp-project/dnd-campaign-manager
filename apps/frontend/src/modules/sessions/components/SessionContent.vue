@@ -3,7 +3,8 @@
  * One session to look at, in the view the viewer gets: number, state, day and time, place, the reply
  * date; for an invited participant their own answer; the game master's message and the announcement;
  * who is invited with their answers; for game master and editors the agenda, the scene it starts
- * at and the prepared content (each opening its own view). The calendar file for everybody. Shared
+ * at and the prepared content (each opening its own view), starting it and, while it runs, the game
+ * table (`SessionRunBar`). The calendar file for everybody. Shared
  * by the list's dialog, peeks and pinned windows.
  */
 import { computed, ref, useId } from "vue";
@@ -28,10 +29,12 @@ import { useCan } from "@/core/permissions/useCan";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 
 import SessionChronicle from "@/modules/chronicle/components/SessionChronicle.vue";
+import SessionRunBar from "@/modules/game-table/components/SessionRunBar.vue";
+import SessionStartDialog from "@/modules/game-table/components/SessionStartDialog.vue";
 
 import { useSessionActions } from "../actions";
 import { useSessionFormat } from "../format";
-import { ANSWER_LOOK, answerCounts, answersOf, canAnswer, canClose, isUpcoming, STATE_LOOK } from "../model";
+import { ANSWER_LOOK, answerCounts, answersOf, canAnswer, canClose, dueUntil, isUpcoming, STATE_LOOK } from "../model";
 import { sessionQuery } from "../queries";
 import { useParticipantNames } from "../participants";
 import SessionAnswerButtons from "./SessionAnswerButtons.vue";
@@ -77,6 +80,8 @@ const closable = computed(
   () => !!full.value && full.value.status !== "ARCHIVED" && !campaign.value?.readOnly && can("sessions.close") && canClose(full.value),
 );
 const closing = ref(false);
+/** While the session can still be started at the game table, starting it is the main action. */
+const startable = computed(() => !!full.value && can("gameTable.run") && dueUntil(full.value) > Date.now());
 /** A draft still to be sent: the toast after saving asks for exactly that, so it is offered right here. */
 const invitable = computed(
   () => !!full.value && full.value.state === "DRAFT" && full.value.participantIds.length > 0 && full.value.status !== "ARCHIVED" && !campaign.value?.readOnly && can("sessions.invite") && isUpcoming(full.value),
@@ -113,7 +118,7 @@ const prepared = computed(() => (full.value?.preparedAssetIds ?? []).map(refOf).
         <div class="flex items-start gap-4">
           <SessionDateSheet
             :starts-at="session.startsAt"
-            :highlight="session.state === 'INVITED'"
+            :highlight="session.state === 'INVITED' || session.state === 'RUNNING'"
           />
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <p class="eyebrow flex flex-wrap items-center gap-1.5 text-gold">
@@ -208,19 +213,28 @@ const prepared = computed(() => (full.value?.preparedAssetIds ?? []).map(refOf).
           </p>
         </section>
         <SessionChronicle
-          v-if="session.state !== 'CANCELLED' && !isUpcoming(session)"
+          v-if="session.state !== 'CANCELLED' && (session.state === 'RUNNING' || !isUpcoming(session))"
           :campaign-id="campaignId"
           :session-id="session.id"
         />
+        <SessionRunBar
+          v-if="full && full.status !== 'ARCHIVED' && !campaign?.readOnly"
+          :campaign-id="campaignId"
+          :session="full"
+          always
+          :quiet="invitable"
+          @start="actions.starting.value = full"
+          @end="closing = true"
+        />
         <div
-          v-if="closable"
+          v-if="closable && full?.state !== 'RUNNING'"
           class="flex flex-wrap items-center gap-3 rounded-control bg-parchment-sunk p-3"
         >
           <p class="flex-1">
             {{ t("sessions.dialog.closeHint") }}
           </p>
           <BaseButton
-            variant="primary"
+            :variant="startable ? 'secondary' : 'primary'"
             icon="ui-check-circle"
             @click="closing = true"
           >
@@ -243,6 +257,12 @@ const prepared = computed(() => (full.value?.preparedAssetIds ?? []).map(refOf).
           </BaseButton>
         </div>
         <SessionConfirmDialog :actions="actions" />
+        <SessionStartDialog
+          v-if="actions.starting.value"
+          :campaign-id="campaignId"
+          :session="actions.starting.value"
+          @close="actions.starting.value = null"
+        />
         <SessionCloseDialog
           v-if="closing && full"
           :campaign-id="campaignId"

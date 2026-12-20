@@ -7,6 +7,7 @@
  * result or error of the action stays in view.
  * `fullOnMobile`: on mobile a full-screen page anchored at the top instead of a bottom sheet, as tall
  * as the room above the on-screen keyboard (search palette).
+ * The head with the close button stays in view while the contents scroll.
  * `stickyFooter`: the footer stays in view while a long content scrolls.
  */
 import { computed, nextTick, ref, watch } from "vue";
@@ -25,6 +26,8 @@ const props = withDefaults(
 defineSlots<{ default(): unknown; footer?(): unknown; actions?(): unknown }>();
 
 const dialog = ref<HTMLElement>();
+/** Contents run below the head, which then needs a ground of its own. */
+const scrolled = ref(false);
 let returnFocus: HTMLElement | null = null;
 
 function close(): void {
@@ -92,6 +95,7 @@ watch(open, async (isOpen) => {
           class="parchment on-parchment frame-double relative w-full overflow-y-auto p-5 md:max-h-[92dvh] md:rounded-card md:p-6"
           :class="fullOnMobile ? 'h-(--modal-height) md:h-auto' : 'max-h-[92dvh] rounded-t-card'"
           :style="dialogStyle"
+          @scroll.passive="scrolled = ($event.target as HTMLElement).scrollTop > 4"
         >
           <div
             v-if="dragging && !fullOnMobile"
@@ -102,8 +106,8 @@ watch(open, async (isOpen) => {
             <span class="h-1.5 w-11 rounded-full bg-line-strong/60" />
           </div>
           <div
-            class="mb-4 flex items-start gap-3"
-            :class="dragging && !fullOnMobile && 'max-md:touch-none'"
+            class="dialog-head -mx-[calc(1.25rem-4px)] mb-1 flex items-start gap-3 px-[calc(1.25rem-4px)] pt-5 pb-3 md:-mx-[calc(1.5rem-4px)] md:-mt-6 md:px-[calc(1.5rem-4px)] md:pt-6"
+            :class="[dragging && !fullOnMobile ? 'max-md:touch-none max-md:pt-2' : '-mt-5', scrolled && 'is-over']"
             @pointerdown="pull"
           >
             <h2 class="section-title flex-1 text-[1.5rem]!">{{ title }}</h2>

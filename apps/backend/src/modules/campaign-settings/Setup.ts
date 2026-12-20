@@ -11,6 +11,7 @@ import { UpdatePartyController } from "#src/modules/campaign-settings/http/contr
 import { UpdateProgressionController } from "#src/modules/campaign-settings/http/controller/UpdateProgressionController";
 import { UpdateReputationSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateReputationSettingsController";
 import { UpdateContentFilterController } from "#src/modules/campaign-settings/http/controller/UpdateContentFilterController";
+import { UpdateGameTableSettingsController } from "#src/modules/campaign-settings/http/controller/UpdateGameTableSettingsController";
 import { UpdateUnitsController } from "#src/modules/campaign-settings/http/controller/UpdateUnitsController";
 import { UpdateTableRulesController } from "#src/modules/campaign-settings/http/controller/UpdateTableRulesController";
 import { registerCampaignSettingsRoutes } from "#src/modules/campaign-settings/http/routes/v1/CampaignSettingsRoutes";
@@ -22,6 +23,7 @@ import { UpdatePartyUseCase } from "#src/modules/campaign-settings/useCase/Updat
 import { UpdateProgressionUseCase } from "#src/modules/campaign-settings/useCase/UpdateProgressionUseCase";
 import { UpdateReputationSettingsUseCase } from "#src/modules/campaign-settings/useCase/UpdateReputationSettingsUseCase";
 import { UpdateContentFilterUseCase } from "#src/modules/campaign-settings/useCase/UpdateContentFilterUseCase";
+import { UpdateGameTableSettingsUseCase } from "#src/modules/campaign-settings/useCase/UpdateGameTableSettingsUseCase";
 import { UpdateUnitsUseCase } from "#src/modules/campaign-settings/useCase/UpdateUnitsUseCase";
 import { UpdateTableRulesUseCase } from "#src/modules/campaign-settings/useCase/UpdateTableRulesUseCase";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
@@ -67,6 +69,7 @@ async function registerCampaignSettingsModule(app: FastifyInstance, container: A
     reputation: new UpdateReputationSettingsUseCase(history, service),
     party: new UpdatePartyUseCase(history, service),
     progression: new UpdateProgressionUseCase(history, service),
+    gameTable: new UpdateGameTableSettingsUseCase(history, service),
   };
 
   app.register(async (settingsApp) => {
@@ -81,6 +84,7 @@ async function registerCampaignSettingsModule(app: FastifyInstance, container: A
       ),
       updatePartyController: new UpdatePartyController(useCases.party),
       updateProgressionController: new UpdateProgressionController(useCases.progression),
+      updateGameTableSettingsController: new UpdateGameTableSettingsController(useCases.gameTable),
     });
   });
 

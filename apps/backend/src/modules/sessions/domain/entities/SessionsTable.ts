@@ -10,6 +10,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -20,9 +21,10 @@ import { users } from "../../../users/domain/entities/UsersTable.js";
 
 /**
  * Where a session stands: planned by the game master without telling anybody, invited (the
- * participants were told and answer), called off, or played (closed with who came and what happened).
+ * participants were told and answer), running at the game table, called off, or played (closed with who
+ * came and what happened).
  */
-export const SESSION_STATES = ["DRAFT", "INVITED", "CANCELLED", "PLAYED"] as const;
+export const SESSION_STATES = ["DRAFT", "INVITED", "RUNNING", "CANCELLED", "PLAYED"] as const;
 
 /** Whether the group meets online or at a place. */
 export const SESSION_MODES = ["ONLINE", "IN_PERSON"] as const;
@@ -58,6 +60,8 @@ export const sessionResponseEnum = pgEnum("session_response", SESSION_RESPONSES)
  * the asset). Numbered per campaign in the order they were planned. The participants it names read
  * it once they are invited (agenda, start and prepared content stay with game master and editors).
  * Start scene and prepared content name assets without a reference, so they stay archivable.
+ * At most one session of a campaign runs, which the unique index tells by its times: an index can't
+ * use an enum value added in the same migration.
  */
 export const sessions = pgTable(
   "sessions",
@@ -92,6 +96,8 @@ export const sessions = pgTable(
     invitationMessage: text("invitation_message"),
     invitedAt: timestamp("invited_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** When it was started at the game table; null: never, so its planned times count. */
+    startedAt: timestamp("started_at", { withTimezone: true }),
     /** When the session was closed as played. */
     playedAt: timestamp("played_at", { withTimezone: true }),
     /** How long the group played; null: not noted. */
@@ -113,6 +119,9 @@ export const sessions = pgTable(
     }).onDelete("restrict"),
     uniqueActiveIndex("sessions_asset_active_unique_idx", [table.assetId], table.deletedAt),
     uniqueActiveIndex("sessions_campaign_number_unique_idx", [table.campaignId, table.number], table.deletedAt),
+    uniqueIndex("sessions_campaign_running_unique_idx")
+      .on(table.campaignId)
+      .where(sql`${table.startedAt} is not null and ${table.playedAt} is null and ${table.deletedAt} is null`),
     index("sessions_campaign_starts_idx").on(table.campaignId, table.startsAt),
     index("sessions_participants_idx").using("gin", table.participantIds),
     check("sessions_number_check", sql`${table.number} >= 1`),
@@ -137,6 +146,10 @@ export const sessions = pgTable(
     check(
       "sessions_state_dates_check",
       sql`(${table.state} = 'CANCELLED') = (${table.cancelledAt} is not null) and (${table.state}::text = 'PLAYED') = (${table.playedAt} is not null) and (${table.state} <> 'DRAFT' or ${table.invitedAt} is null) and (${table.state} <> 'INVITED' or ${table.invitedAt} is not null)`,
+    ),
+    check(
+      "sessions_running_check",
+      sql`(${table.state}::text = 'RUNNING') = (${table.startedAt} is not null and ${table.playedAt} is null)`,
     ),
     check(
       "sessions_played_minutes_check",

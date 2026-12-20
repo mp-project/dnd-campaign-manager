@@ -11,7 +11,7 @@ type SectionUseCase = {
 };
 
 /** The settings sections of `settings.json`, each through its own use case (and rules). */
-const SECTIONS = ["tableRules", "playerRights", "units", "contentFilter", "reputation", "party", "progression"] as const;
+const SECTIONS = ["tableRules", "playerRights", "units", "contentFilter", "reputation", "party", "progression", "gameTable"] as const;
 
 /** The one record of the file: each section optional, and each setting within it. */
 const SettingsRecordSchema = z.strictObject({
@@ -22,6 +22,7 @@ const SettingsRecordSchema = z.strictObject({
   reputation: CampaignSettingsBaseSchema.shape.reputation.partial().optional(),
   party: CampaignSettingsBaseSchema.shape.party.partial().optional(),
   progression: CampaignSettingsBaseSchema.shape.progression.partial().optional(),
+  gameTable: CampaignSettingsBaseSchema.shape.gameTable.partial().optional(),
 });
 
 /**

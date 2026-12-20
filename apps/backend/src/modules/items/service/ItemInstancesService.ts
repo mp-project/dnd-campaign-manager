@@ -210,6 +210,28 @@ export class ItemInstancesService {
     return scope.create(this.trackedInstance, values);
   }
 
+  /** Hands pieces of an item to a character: one stack where the item stacks, else each piece by itself. */
+  async handOut(
+    scope: ActionScope,
+    campaignId: string,
+    piece: { itemAssetId: string; quantity: number; characterAssetId: string },
+  ): Promise<void> {
+    const { item } = await this.definitionOf(scope.tx, { itemAssetId: piece.itemAssetId });
+    const stacks = item.isStackable ? [piece.quantity] : Array.from({ length: piece.quantity }, () => 1);
+
+    for (const quantity of stacks) {
+      await this.create(scope, { campaignId }, {
+        itemDefinitionAssetId: piece.itemAssetId,
+        quantity,
+        customName: null,
+        baseItemAssetId: null,
+        ownerType: "ACTOR",
+        ownerAssetId: piece.characterAssetId,
+        state: { condition: "PRISTINE", notes: null },
+      });
+    }
+  }
+
   async update(scope: ActionScope, path: InstancePath, command: UpdateItemInstanceDto): Promise<ItemInstanceRow> {
     const { expectedVersion, ...fields } = command;
     const set = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));

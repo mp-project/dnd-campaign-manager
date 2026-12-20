@@ -6,6 +6,7 @@ The settings page of a campaign. Settings pages save choices at once (see Conven
 
 - `/k/<campaign>/einstellungen` with the tabs Allgemein, Tischregeln, Spielerrechte, Ruf; players read the table rules at `/k/<campaign>/spiel/tischregeln` (the rules lookup of `ruleset` shows them as a chapter).
 - Archived campaigns are read-only.
+- `GameTableCard` in "Allgemein" chooses how `game-table` shows the running session (book or one page to scroll).
 - "Allgemein" ends with a danger zone: delete for good through `PurgeCampaignDialog` from `campaigns` (the name must be typed); the dashboard's archived campaigns offer the same.
 
 ## Tabs described elsewhere

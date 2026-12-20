@@ -52,6 +52,7 @@ import {
   type TrackedStorylineSection,
 } from "#src/modules/storylines/history/TrackedStorylineSection";
 import { conditionLeaves, type StorylineCondition } from "#src/modules/storylines/domain/StorylineCondition";
+import type { PlayedStoryline } from "#src/modules/storylines/domain/PlayedStoryline";
 
 const STORYLINE_NOT_FOUND = "Storyline not found";
 const SECTION_NOT_FOUND = "Scene not found";
@@ -315,6 +316,50 @@ export class StorylinesService {
       involvedAssetId: input.involvedAssetId,
       where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
+  }
+
+  /**
+   * For the game table: the storyline of a scene of the campaign with its scenes and the ways between
+   * them, as played (conditions, outcomes, variants); null when the scene is gone.
+   */
+  async playedGraphOf(campaignId: string, sectionId: string, db: AppDatabase = this.db): Promise<PlayedStoryline | null> {
+    const found = await this.repository.findSectionById(db, sectionId);
+
+    if (!found || found.section.campaignId !== campaignId) return null;
+
+    const storyline = await this.requireStoryline(db, found.section.storylineId);
+    const rows = await this.repository.listSectionsOf(db, [storyline.storyline.id]);
+
+    return {
+      id: storyline.storyline.id,
+      assetId: storyline.asset.id,
+      connections: storylineParts(storyline.storyline).connections,
+      sections: rows.map(({ section, asset }) => {
+        const { outcomes, steps, variants, entryCondition, effects } = sectionParts(section);
+
+        return {
+          id: section.id,
+          assetId: asset.id,
+          name: asset.title,
+          active: asset.status !== "ARCHIVED",
+          kind: section.kind,
+          repeatable: section.repeatable,
+          nextStorylineAssetId: section.nextStorylineAssetId,
+          outcomeKeys: outcomes.map((outcome) => outcome.key),
+          effects,
+          stepKeys: [...new Set([...steps, ...variants.flatMap((variant) => variant.steps ?? [])].map((step) => step.key))],
+          variants: variants.map(({ key, condition }) => ({ key, condition })),
+          entryCondition,
+        };
+      }),
+    };
+  }
+
+  /** For the game table: the scene whose asset this is, of the campaign and not archived; else null. */
+  async playableSectionId(campaignId: string, sectionAssetId: string, db: AppDatabase = this.db): Promise<string | null> {
+    const found = (await this.repository.findSectionsByAssetIds(db, [sectionAssetId])).get(sectionAssetId);
+
+    return found && found.section.campaignId === campaignId && found.asset.status !== "ARCHIVED" ? found.section.id : null;
   }
 
   /** Storylines by id, for naming the storyline of listed scenes. */

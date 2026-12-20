@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * What should follow a scene, grouped by the outcome it follows ("Bei „Bestechen“", "Bei jedem
- * Ausgang", for an end "Am Ende"), each in words with its note. Only suggestions: nobody applies them
- * until the game table does. Used by the scene's view and the canvas's side panel.
+ * Ausgang", for an end "Am Ende"), each in words with its note. Only suggestions: the game master
+ * takes each over at the game table. Used by the scene's view and the canvas's side panel.
  */
 import { computed } from "vue";
 

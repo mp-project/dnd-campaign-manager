@@ -42,6 +42,7 @@ export const EXAMPLE_CAMPAIGN: { manifest: { campaign: ImportRecord }; files: Re
         reputation: { enabled: true, sharePercent: 25 },
         party: { size: 4, level: 2 },
         progression: { mode: "XP", rollHitPoints: false },
+        gameTable: { view: "BOOK" },
       },
     ],
     features: [
@@ -441,6 +442,13 @@ export const EXAMPLE_CAMPAIGN: { manifest: { campaign: ImportRecord }; files: Re
         openThread: true,
         resolvedAt: null,
       },
+    ],
+    "game-table-visits": [
+      { sequence: 1, sessionId: "session-1", sectionId: "szene-taverne", outcomeKey: null, doneStepKeys: [], offPlan: false, enteredAt: "2026-01-10T18:10:00.000Z", leftAt: "2026-01-10T19:30:00.000Z" },
+      { sequence: 2, sessionId: "session-1", sectionId: "szene-turm", outcomeKey: null, doneStepKeys: [], offPlan: false, enteredAt: "2026-01-10T19:30:00.000Z", leftAt: null },
+    ],
+    "game-table-arrivals": [
+      { sequence: 1, sessionId: "session-1", characterAssetId: "charakter-mira", locationAssetId: "ort-leuchtturm", arrivedAt: "2026-01-10T19:30:00.000Z" },
     ],
     "asset-links": [
       { sourceAssetId: "person-silas", targetAssetId: "fraktion-nebelbund", relationType: "MEMBER_OF", label: "Lampenwärter", sortOrder: 0, metadata: { role: "MEMBER" } },

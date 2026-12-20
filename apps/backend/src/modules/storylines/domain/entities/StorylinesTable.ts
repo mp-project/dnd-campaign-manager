@@ -23,7 +23,7 @@ export const STORYLINE_STRUCTURES = ["LINEAR", "BRANCHING"] as const;
 
 /**
  * Where the storyline stands in the game (the asset's status is about the content). Set freely by
- * the game master until the game table sets it.
+ * the game master; playing its scenes doesn't move it.
  */
 export const STORYLINE_STATES = ["PLANNED", "RUNNING", "COMPLETED", "ABANDONED"] as const;
 

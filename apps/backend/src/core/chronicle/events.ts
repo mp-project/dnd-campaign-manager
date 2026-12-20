@@ -20,6 +20,8 @@ export const CHRONICLED_EVENTS = {
   contentShared: "content-shares.share.revealed",
   secretRevealed: "content.secret.revealed",
   attitudeChanged: "npcs.npc.attitudeChanged",
+  sceneEntered: "game-table.scene.entered",
+  locationEntered: "game-table.location.entered",
 } as const;
 
 export const CHRONICLED_EVENT_NAMES = [
@@ -34,6 +36,8 @@ export const CHRONICLED_EVENT_NAMES = [
   CHRONICLED_EVENTS.contentShared,
   CHRONICLED_EVENTS.secretRevealed,
   CHRONICLED_EVENTS.attitudeChanged,
+  CHRONICLED_EVENTS.sceneEntered,
+  CHRONICLED_EVENTS.locationEntered,
 ] as const;
 
 type ChronicledEventName = (typeof CHRONICLED_EVENT_NAMES)[number];

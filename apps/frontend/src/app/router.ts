@@ -3,15 +3,16 @@ import { createRouter, createWebHistory, type RouteRecordRaw, START_LOCATION } f
 import { libraryHistory } from "@/core/campaign/library";
 
 import { frontendModules } from "@/app/modules";
-import type { FrontendModule, RouteArea } from "@/core/modules";
+import type { FrontendModule, RouteGroup } from "@/core/modules";
 import BareLayout from "@/layouts/BareLayout.vue";
 
 
 const AppShell = () => import("@/layouts/AppShell.vue");
 const PlayerShell = () => import("@/layouts/PlayerShell.vue");
+const TableShell = () => import("@/layouts/TableShell.vue");
 
-function routesOf(modules: readonly FrontendModule[], area: RouteArea): RouteRecordRaw[] {
-  return modules.flatMap((module) => module.routes?.[area] ?? []);
+function routesOf(modules: readonly FrontendModule[], group: RouteGroup): RouteRecordRaw[] {
+  return modules.flatMap((module) => module.routes?.[group] ?? []);
 }
 
 /**
@@ -51,6 +52,12 @@ export function buildRoutes(modules: readonly FrontendModule[]): RouteRecordRaw[
       component: PlayerShell,
       meta: { area: "player" },
       children: routesOf(modules, "player"),
+    },
+    {
+      path: "/k/:campaign/spieltisch",
+      component: TableShell,
+      meta: { area: "campaign" },
+      children: routesOf(modules, "table"),
     },
     {
       path: "/k/:campaign",

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, assetTranslations, playlists, sounds, characters, characterStates, chronicleEntries, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, assetTranslations, playlists, sounds, characters, characterStates, chronicleEntries, gameTableArrivals, gameTableRuns, gameTableVisits, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
@@ -813,6 +813,22 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     playerId: ID.player,
     abilities: { str: 10, dex: 12, con: 14, int: 8, wis: 13, cha: 15 },
     createdBy: ID.player,
+  });
+  await db.insert(gameTableRuns).values({ sessionId: ID.session, campaignId: ID.campaign, presentUserIds: [ID.player] });
+  await db.insert(gameTableVisits).values({
+    campaignId: ID.campaign,
+    sessionId: ID.session,
+    sectionId: ID.startSection,
+    storylineId: ID.storyline,
+    sectionAssetId: ID.startSectionAsset,
+    enteredAt: new Date(),
+  });
+  await db.insert(gameTableArrivals).values({
+    campaignId: ID.campaign,
+    sessionId: ID.session,
+    characterAssetId: ID.characterAsset,
+    locationAssetId: ID.locationAsset,
+    arrivedAt: new Date(),
   });
   await db.insert(characterStates).values({
     characterId: ID.character,

@@ -46,10 +46,11 @@ export function createTrackedSession(deps: TrackedSessionDeps) {
       resolveRole: deps.resolveRole,
     }),
     // The state and the times it changed only make sense together.
-    groups: [["state", "invitedAt", "cancelledAt", "playedAt"]],
+    groups: [["state", "invitedAt", "startedAt", "cancelledAt", "playedAt"]],
     fields: {
       state: field.value({ revertible: false }),
       invitedAt: field.value({ revertible: false }),
+      startedAt: field.value({ revertible: false, addedLater: true }),
       cancelledAt: field.value({ revertible: false }),
       playedAt: field.value({ revertible: false }),
       // Sharing decides what the participants read.

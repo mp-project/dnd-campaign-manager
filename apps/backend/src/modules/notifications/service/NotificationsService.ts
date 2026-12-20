@@ -206,7 +206,7 @@ export class NotificationsService {
    */
   async pushHint(
     userId: string,
-    preference: "reputationTierChanged",
+    preference: "reputationTierChanged" | "sessions",
     message: (locale: MessageLocale) => { title: string; body: string },
     path: string,
   ): Promise<void> {

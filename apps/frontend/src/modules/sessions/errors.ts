@@ -19,6 +19,7 @@ const REASONS = new Set([
   "notDraft",
   "cancelled",
   "notMember",
+  "running",
 ]);
 
 /** What to tell after a session action failed: its reason where the API names one, else the general text. */

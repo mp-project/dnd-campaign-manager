@@ -142,6 +142,14 @@
     "decimalSeparator": ",",
     "saved": "Die Maßeinheiten sind gespeichert."
   },
+  "gameTable": {
+    "title": "Spieltisch",
+    "intro": "So erscheint die laufende Session für dich und die Bearbeiter: als aufgeschlagenes Buch zum Blättern oder als eine Seite zum Scrollen. Auf dem Handy gilt immer die mobile Ansicht.",
+    "view": "Darstellung",
+    "BOOK": "Buch",
+    "SCROLL": "Scrollen",
+    "saved": "Darstellung gespeichert."
+  },
   "reputation": {
     "title": "Ruf der Gruppe",
     "subtitle": "Ob die Kampagne festhält, wie Fraktionen, Personen und Orte zur Gruppe stehen.",

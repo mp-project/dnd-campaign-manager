@@ -269,7 +269,9 @@ describe("letters", () => {
     expect(wrapper.find("article").text()).toContain("D&D 5e 2024");
     expect(dialog()).toBeNull();
 
-    await wrapper.findAll("li button").find((entry) => entry.text() === "Ablehnen")!.trigger("click");
+    const decline = () => wrapper.findAll("li button").find((entry) => entry.text() === "Ablehnen");
+    await vi.waitFor(() => expect(decline()).toBeDefined());
+    await decline()!.trigger("click");
     await flushPromises();
     expect(called("POST", `/api/v1/me/invitations/${INVITATION_ID}/decline`)).toBe(true);
     wrapper.unmount();

@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { PublicService } from "#core/app/publicService";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
   type AssetLinksModuleDependencies,
@@ -86,6 +87,13 @@ import { registerCharacterImport } from "#src/modules/characters/imports/charact
 import { registerCharacterStatePart } from "#src/modules/characters/imports/characterStatePart";
 import { TakeOverCharacterProgressUseCase } from "#src/modules/characters/useCase/TakeOverCharacterProgressUseCase";
 
+export const CHARACTERS_MODULE_DEPENDENCIES = "characters.module.dependencies";
+
+/** For the game table: who plays which character. */
+export type CharactersModuleDependencies = {
+  service: PublicService<CharactersService>;
+};
+
 async function registerCharactersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("characters", charactersPermissionDefinitions);
 
@@ -163,6 +171,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
     visibleIds: (input) => service.assignedContentIds(input),
   });
   container.ports.eventBus.register(new PublishCharacterChangesHandler(container.ports.realtime));
+  container.dependencies.set<CharactersModuleDependencies>(CHARACTERS_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "characters", purge: purgeCampaignCharacters });
 
   const characterUseCases = {

@@ -291,6 +291,22 @@ const session = {
   }),
 };
 
+/**
+ * What happens at the game table (the scene played, its outcome, where characters are, pauses, who is
+ * there) has no history of its own: each change is one line naming what was done, never content.
+ */
+const gameTable = {
+  changed: defineLogEvent({
+    type: "gameTable.changed",
+    category: "change",
+    subject: "session",
+    schema: z.object({
+      id: id.nullable(),
+      action: z.enum(["PAUSE", "RESUME", "PRESENT", "SCENE", "FREE_PLAY", "SCENE_BACK", "OUTCOME", "STEP", "WHEREABOUTS"]),
+    }),
+  }),
+};
+
 /** Chronicle entries have no history: these lines are the record of written ones (recorded ones aren't logged). */
 const chronicle = {
   entryCreated: defineLogEvent({
@@ -615,6 +631,7 @@ export const LOG_EVENTS = {
   campaignImport,
   character,
   chronicle,
+  gameTable,
   campaignInvitation,
   contentShare,
   contentUpdate,

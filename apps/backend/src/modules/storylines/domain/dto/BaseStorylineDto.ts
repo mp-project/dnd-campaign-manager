@@ -43,7 +43,7 @@ const StorylineRouteSchema = z.strictObject({
 /**
  * A way from one scene to another, taken at the named outcomes of the scene it starts from (none:
  * at every outcome). Several connections at one outcome: the game master picks at the table.
- * `condition` (stored only, evaluated later at the game table) says when it may be taken,
+ * `condition` (evaluated at the game table) says when it may be taken,
  * `routeKey` names the route of the storyline it belongs to; both null when left out.
  */
 const StorylineConnectionSchema = z

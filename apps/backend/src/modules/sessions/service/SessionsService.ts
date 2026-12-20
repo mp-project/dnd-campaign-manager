@@ -34,6 +34,7 @@ import {
   SESSION_CANCELLED_EVENT,
   SESSION_INVITED_EVENT,
   SESSION_RESCHEDULED_EVENT,
+  SESSION_STARTED_EVENT,
 } from "#src/modules/sessions/events/SessionEvents";
 import { createTrackedSession, type TrackedSession } from "#src/modules/sessions/history/TrackedSession";
 
@@ -50,6 +51,9 @@ const SCHEDULE_FIELDS = ["startsAt", "endsAt", "mode", "place"] as const;
 const TIME_FIELDS = new Set(["startsAt", "endsAt", "replyBy"]);
 /** What only a played session has: changed after closing, never before. */
 const PLAYED_FIELDS = ["playedMinutes", "attendeeIds", "recap", "protocol", "protocolShared"] as const;
+
+/** Why a session that isn't invited takes no answer. */
+const NO_ANSWER_REASONS = { DRAFT: "notInvited", RUNNING: "started", PLAYED: "notInvited", CANCELLED: "cancelled" } as const;
 
 /** Content that can't be prepared for a session. */
 const NOT_PREPARABLE = new Set<string>(["SESSION"]);
@@ -124,6 +128,11 @@ export class SessionsService {
     const found = await this.repository.findById(db, sessionId);
 
     return found?.session.campaignId === campaignId;
+  }
+
+  /** The session running at the campaign's game table, or null. */
+  running(campaignId: string, db: AppDatabase = this.db): Promise<SessionWithAsset | null> {
+    return this.repository.findRunning(db, campaignId);
   }
 
   // ---------------------------------------------------------------------------
@@ -388,7 +397,67 @@ export class SessionsService {
   }
 
   /**
-   * Closes a session that took place (its start lies behind): who came, how long, what happened.
+   * Starts a planned session at the game table, whenever the group meets: at most one of the campaign
+   * runs (409 `otherRunning`). The participants are told by a push message; the event names them.
+   */
+  async start(scope: ActionScope, path: SessionPath, expectedVersion: number, now: Date): Promise<SessionWithAsset> {
+    const found = await this.lockRead(scope.tx, await this.requireCampaignSession(scope.tx, path));
+    const { session } = found;
+
+    if (session.state === "RUNNING") {
+      throw new ConflictError("The session runs already", { reason: "running" });
+    }
+    if (session.state === "CANCELLED" || session.state === "PLAYED") {
+      throw new ConflictError("The session is over", { reason: session.state === "PLAYED" ? "played" : "cancelled" });
+    }
+    this.assertChangeableNow(found, expectedVersion);
+    await lockForKey(scope.tx, `sessions.running:${session.campaignId}`);
+    const running = await this.repository.findRunning(scope.tx, session.campaignId);
+
+    if (running) {
+      throw new ConflictError("Another session of the campaign runs", { reason: "otherRunning", sessionId: running.session.id });
+    }
+
+    await scope.change(this.trackedSession, session.id, () => ({
+      set: { state: "RUNNING", startedAt: now },
+      baseVersion: expectedVersion,
+    }));
+    scope.emit({
+      name: SESSION_STARTED_EVENT,
+      campaignId: session.campaignId,
+      payload: { sessionId: session.id, userIds: [...session.participantIds] },
+    });
+
+    return this.requireSession(scope.tx, session.id);
+  }
+
+  /** Takes back the start of a running session: it is planned or invited again, as it was before. */
+  async withdrawStart(scope: ActionScope, path: SessionPath): Promise<SessionWithAsset> {
+    const { session } = await this.lockRead(scope.tx, await this.requireCampaignSession(scope.tx, path));
+
+    if (session.state !== "RUNNING") {
+      throw new ConflictError("The session doesn't run", { reason: "notRunning" });
+    }
+
+    await scope.change(this.trackedSession, session.id, () => ({
+      set: { state: session.invitedAt ? "INVITED" : "DRAFT", startedAt: null },
+      baseVersion: session.version,
+    }));
+
+    return this.requireSession(scope.tx, session.id);
+  }
+
+  /** A running session can't be archived: it is closed or its start taken back first. */
+  async assertNotRunning(asset: AssetRow, db: AppDatabase): Promise<void> {
+    if (asset.assetType !== "SESSION") return;
+
+    if ((await this.repository.findByAssetIds(db, [asset.id])).get(asset.id)?.session.state === "RUNNING") {
+      throw new ConflictError("A running session isn't archived", { reason: "running" });
+    }
+  }
+
+  /**
+   * Closes a session that took place (it runs, or its start lies behind): who came, how long, what happened.
    * Nobody is told; the participants read it once `protocolShared` is set.
    */
   async close(scope: ActionScope, read: SessionWithAsset, command: CloseSessionDto, now: Date): Promise<void> {
@@ -402,7 +471,7 @@ export class SessionsService {
       throw new ConflictError("The session is closed already", { reason: "played" });
     }
     this.assertChangeableNow(found, command.expectedVersion);
-    if (session.startsAt.getTime() > now.getTime()) {
+    if (session.state !== "RUNNING" && session.startsAt.getTime() > now.getTime()) {
       throw new ConflictError("The session hasn't started yet", { reason: "notStarted" });
     }
     await this.assertAttendees(scope.tx, session, command.attendeeIds);
@@ -431,6 +500,9 @@ export class SessionsService {
     }
     if (session.state === "PLAYED") {
       throw new ConflictError("A played session isn't called off", { reason: "played" });
+    }
+    if (session.state === "RUNNING") {
+      throw new ConflictError("A running session isn't called off", { reason: "running" });
     }
     this.assertChangeableNow(found, command.expectedVersion);
 
@@ -471,7 +543,7 @@ export class SessionsService {
       throw new ForbiddenError("Only participants answer", { reason: "notParticipant" });
     }
     if (session.state !== "INVITED") {
-      throw new ConflictError("The session takes no answers", { reason: session.state === "CANCELLED" ? "cancelled" : "notInvited" });
+      throw new ConflictError("The session takes no answers", { reason: NO_ANSWER_REASONS[session.state] });
     }
     if (session.startsAt.getTime() <= now.getTime()) {
       throw new ConflictError("The session has started already", { reason: "started" });

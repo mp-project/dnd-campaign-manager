@@ -20,6 +20,7 @@ import { useToast } from "@/core/ui/toast";
 import { answerSession, type SessionAnswer, type UpcomingSession } from "../api";
 import { useSessionErrorText } from "../errors";
 import { mySessionsQuery } from "../queries";
+import { isUpcoming, STATE_LOOK } from "../model";
 import SessionAnswerButtons from "./SessionAnswerButtons.vue";
 import SessionDateSheet from "./SessionDateSheet.vue";
 
@@ -110,12 +111,20 @@ function routeOf(session: UpcomingSession) {
             </div>
           </div>
           <SessionAnswerButtons
-            v-if="session.isParticipant && session.state === 'INVITED'"
+            v-if="session.isParticipant && session.state === 'INVITED' && isUpcoming(session)"
             :current="session.ownResponse"
             :busy="answer.isPending.value"
             size="sm"
             @answer="answer.mutate({ session, response: $event })"
           />
+          <p v-else-if="session.state === 'RUNNING'">
+            <Badge
+              :tone="STATE_LOOK.RUNNING.tone"
+              :icon="STATE_LOOK.RUNNING.icon"
+            >
+              {{ t("sessions.states.RUNNING") }}
+            </Badge>
+          </p>
           <p
             v-else-if="session.manages"
             class="flex flex-wrap items-center gap-1.5 text-[0.9375rem] text-ink-2"

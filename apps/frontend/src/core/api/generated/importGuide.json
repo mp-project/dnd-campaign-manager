@@ -18648,6 +18648,8 @@
       "reputation-accounts",
       "reputation-entries",
       "chronicle-entries",
+      "game-table-visits",
+      "game-table-arrivals",
       "asset-links",
       "location-positions",
       "location-markers",
@@ -18816,6 +18818,19 @@
                 }
               },
               "additionalProperties": false
+            },
+            "gameTable": {
+              "type": "object",
+              "properties": {
+                "view": {
+                  "type": "string",
+                  "enum": [
+                    "BOOK",
+                    "SCROLL"
+                  ]
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false
@@ -18858,6 +18873,9 @@
             "progression": {
               "mode": "XP",
               "rollHitPoints": false
+            },
+            "gameTable": {
+              "view": "BOOK"
             }
           }
         ]
@@ -30503,6 +30521,7 @@
               "enum": [
                 "DRAFT",
                 "INVITED",
+                "RUNNING",
                 "CANCELLED",
                 "PLAYED"
               ]
@@ -30919,6 +30938,231 @@
             "visibility": "PLAYERS",
             "openThread": true,
             "resolvedAt": null
+          }
+        ]
+      },
+      {
+        "contentType": "game-table-visits",
+        "assetType": null,
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "x-reference": true,
+              "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The order the scenes were played in"
+            },
+            "sessionId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sectionId": {
+              "type": "string",
+              "x-reference": true,
+              "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+            },
+            "outcomeKey": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "`key` of the scene's outcome"
+            },
+            "doneStepKeys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "`key` of each step of the scene that is done"
+            },
+            "appliedEffectKeys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "`key` of each effect of the scene taken over already"
+            },
+            "offPlan": {
+              "type": "boolean",
+              "description": "The group came here by no way of the storyline"
+            },
+            "previousVisitId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The `id` of the record the group came from"
+            },
+            "enteredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "leftAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Left out for the scene the group is in, at most one"
+            }
+          },
+          "required": [
+            "sequence",
+            "sectionId",
+            "enteredAt"
+          ],
+          "additionalProperties": false
+        },
+        "references": [
+          {
+            "path": "sectionId",
+            "names": "ROW",
+            "file": "storyline-sections",
+            "types": []
+          },
+          {
+            "path": "sessionId",
+            "names": "ROW",
+            "file": "sessions",
+            "types": []
+          }
+        ],
+        "example": [
+          {
+            "sequence": 1,
+            "sessionId": "session-1",
+            "sectionId": "szene-taverne",
+            "outcomeKey": null,
+            "doneStepKeys": [],
+            "offPlan": false,
+            "enteredAt": "2026-01-10T18:10:00.000Z",
+            "leftAt": "2026-01-10T19:30:00.000Z"
+          },
+          {
+            "sequence": 2,
+            "sessionId": "session-1",
+            "sectionId": "szene-turm",
+            "outcomeKey": null,
+            "doneStepKeys": [],
+            "offPlan": false,
+            "enteredAt": "2026-01-10T19:30:00.000Z",
+            "leftAt": null
+          }
+        ]
+      },
+      {
+        "contentType": "game-table-arrivals",
+        "assetType": null,
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "sequence": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The order of the arrivals; the last one of a character is where it is"
+            },
+            "sessionId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "characterAssetId": {
+              "type": "string",
+              "x-reference": true,
+              "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+            },
+            "locationAssetId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "x-reference": true,
+                  "description": "The `id` of an entry of the file (any kind), or the id of content the campaign already has"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`null`: where the character is isn't known any more"
+            },
+            "arrivedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            }
+          },
+          "required": [
+            "sequence",
+            "characterAssetId",
+            "locationAssetId",
+            "arrivedAt"
+          ],
+          "additionalProperties": false
+        },
+        "references": [
+          {
+            "path": "characterAssetId",
+            "names": "ASSET",
+            "types": [
+              "PLAYER_CHARACTER"
+            ]
+          },
+          {
+            "path": "locationAssetId",
+            "names": "ASSET",
+            "types": [
+              "LOCATION"
+            ]
+          },
+          {
+            "path": "sessionId",
+            "names": "ROW",
+            "file": "sessions",
+            "types": []
+          }
+        ],
+        "example": [
+          {
+            "sequence": 1,
+            "sessionId": "session-1",
+            "characterAssetId": "charakter-mira",
+            "locationAssetId": "ort-leuchtturm",
+            "arrivedAt": "2026-01-10T19:30:00.000Z"
           }
         ]
       },
@@ -32309,6 +32553,9 @@
             "progression": {
               "mode": "XP",
               "rollHitPoints": false
+            },
+            "gameTable": {
+              "view": "BOOK"
             }
           }
         ],
@@ -33048,6 +33295,37 @@
             "visibility": "PLAYERS",
             "openThread": true,
             "resolvedAt": null
+          }
+        ],
+        "game-table-visits": [
+          {
+            "sequence": 1,
+            "sessionId": "session-1",
+            "sectionId": "szene-taverne",
+            "outcomeKey": null,
+            "doneStepKeys": [],
+            "offPlan": false,
+            "enteredAt": "2026-01-10T18:10:00.000Z",
+            "leftAt": "2026-01-10T19:30:00.000Z"
+          },
+          {
+            "sequence": 2,
+            "sessionId": "session-1",
+            "sectionId": "szene-turm",
+            "outcomeKey": null,
+            "doneStepKeys": [],
+            "offPlan": false,
+            "enteredAt": "2026-01-10T19:30:00.000Z",
+            "leftAt": null
+          }
+        ],
+        "game-table-arrivals": [
+          {
+            "sequence": 1,
+            "sessionId": "session-1",
+            "characterAssetId": "charakter-mira",
+            "locationAssetId": "ort-leuchtturm",
+            "arrivedAt": "2026-01-10T19:30:00.000Z"
           }
         ],
         "asset-links": [

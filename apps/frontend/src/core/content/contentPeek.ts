@@ -1,6 +1,6 @@
 import { isApiError } from "@/core/api/errors";
 import { useQuery } from "@tanstack/vue-query";
-import { type Component, computed, type MaybeRefOrGetter, shallowReactive, toValue } from "vue";
+import { type Component, computed, type MaybeRefOrGetter, onScopeDispose, shallowReactive, shallowRef, toValue } from "vue";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
@@ -20,16 +20,45 @@ export type PeekEntry = {
   facet?: string | null;
   /** The open content it was opened from, ending with its own asset. */
   chain: readonly string[];
+  /** Shows in the window the page has for peeks (`useContentPeekPlace`) instead of a dialog. */
+  beside: boolean;
 };
+
+type Place = { element: HTMLElement; usable: () => boolean };
+
+const place = shallowRef<Place | null>(null);
+
+/** Where the page shows peeks; null: as dialogs. */
+export const contentPeekPlace = computed(() => place.value?.element ?? null);
+
+/**
+ * A page with room for peeks of its own (the game table): what is opened there slides into `element`
+ * beside the work, one window for all, until the calling scope ends. While `usable` says no (a dialog
+ * lies over the page) peeks open as dialogs, as everywhere else.
+ */
+export function useContentPeekPlace(): (element: HTMLElement | null, usable?: () => boolean) => void {
+  let own: Place | null = null;
+  const set = (element: HTMLElement | null, usable: () => boolean = () => true) => {
+    if (own && place.value === own) place.value = null;
+    own = element ? { element, usable } : null;
+    if (own) place.value = own;
+  };
+  onScopeDispose(() => set(null));
+  return set;
+}
 
 const stack = shallowReactive<PeekEntry[]>([]);
 let next = 0;
 
 export const contentPeeks: readonly PeekEntry[] = stack;
 
-export function openContentPeek(entry: Omit<PeekEntry, "key" | "chain"> & { chain?: readonly string[] }): void {
+/** Beside the page, content opened from the window's own goes on from there, any other takes its place. */
+export function openContentPeek(entry: Omit<PeekEntry, "key" | "chain" | "beside"> & { chain?: readonly string[] }): void {
   const from = (entry.chain ?? []).filter((id) => id !== entry.assetId);
-  stack.push({ ...entry, chain: [...from, entry.assetId], key: next++ });
+  const beside = !!place.value?.usable();
+  const top = stack.at(-1);
+  if (beside && top && !from.includes(top.assetId)) stack.splice(0);
+  stack.push({ ...entry, chain: [...from, entry.assetId], key: next++, beside });
 }
 
 export function closeContentPeek(key: number): void {

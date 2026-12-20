@@ -55,6 +55,11 @@ export class CharactersRepository {
     return new Map(rows.map((row) => [row.assetId, row.id]));
   }
 
+  /** The active characters of the campaign, by name. */
+  listActive(db: AppDatabase, campaignId: string): Promise<CharacterWithAsset[]> {
+    return this.list(db, campaignId, { where: eq(assets.status, "ACTIVE") });
+  }
+
   /** Every character of the campaign the filter lets through, by name. */
   async list(db: AppDatabase, campaignId: string, filter: CharacterListFilter): Promise<CharacterWithAsset[]> {
     return this.selectWithAsset(db)

@@ -50,6 +50,7 @@ const SessionCommonSchema = SessionBaseSchema.pick({
   participantIds: true,
   replyBy: true,
   invitedAt: true,
+  startedAt: true,
   cancelledAt: true,
   playedAt: true,
 }).extend({
@@ -199,6 +200,7 @@ function common({ session, asset }: SessionWithAsset, extras: SessionExtras) {
     participantIds: session.participantIds,
     replyBy: iso(session.replyBy),
     invitedAt: iso(session.invitedAt),
+    startedAt: iso(session.startedAt),
     cancelledAt: iso(session.cancelledAt),
     playedAt: iso(session.playedAt),
     updatedAt: session.updatedAt.toISOString(),

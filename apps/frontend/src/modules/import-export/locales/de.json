@@ -590,7 +590,9 @@
       "asset-links": "Verknüpfungen: Beziehungen von Personen (NPC_RELATIONSHIP), Mitglieder und Verhältnisse von Fraktionen (MEMBER_OF, FACTION_RELATIONSHIP), sonst RELATED_TO. „metadata“ hängt von der Art ab: bei Mitgliedern „role“, bei Verhältnissen und Beziehungen „kind“ als Pflicht",
       "location-positions": "Plätze der Orte auf Atlas und Board, als Anteil der Breite und Höhe (0 bis 1)",
       "location-markers": "Nummerierte Marker auf Karten von Orten",
-      "storyline-section-positions": "Plätze der Szenen auf dem Canvas"
+      "storyline-section-positions": "Plätze der Szenen auf dem Canvas",
+      "game-table-visits": "Gespielte Szenen in ihrer Reihenfolge, mit Ausgang und erledigten Schritten",
+      "game-table-arrivals": "Welche Charaktere wann welchen Ort erreicht haben"
     },
     "zip": {
       "title": "Questaria: Importformat",

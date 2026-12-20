@@ -4,7 +4,7 @@
  * (an end has only "Am Ende"), each with its effects and "Folge hinzufügen". An effect sets or unsets
  * a story flag (a missing one is created right here), moves a quest to a state, changes the group's
  * reputation with a faction, person or place, or hands out an item; each with a note. Only
- * suggestions: nobody applies them until the game table does.
+ * suggestions: the game master takes each over at the game table.
  */
 import { computed, ref } from "vue";
 

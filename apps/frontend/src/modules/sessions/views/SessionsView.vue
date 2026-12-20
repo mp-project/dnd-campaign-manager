@@ -5,7 +5,7 @@
  * ones, calendar, call off, archive; archived ones behind "Archivierte anzeigen", restorable).
  * Players (`/k/<campaign>/spiel/sessions`): the sessions they are invited to, answering right on the
  * card. Upcoming sessions come first, soonest first, as cards with a calendar sheet, time, place and
- * the answers; past, played and called-off ones below as a chronicle, newest first (a played one
+ * the answers and, once the evening is here, the way to start it or to the game table; past, played and called-off ones below as a chronicle, newest first (a played one
  * with duration, recap and who came; players read that only once the game master shared it).
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -34,6 +34,9 @@ import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
+import SessionRunBar from "@/modules/game-table/components/SessionRunBar.vue";
+import SessionStartDialog from "@/modules/game-table/components/SessionStartDialog.vue";
+
 import { useSessionActions } from "../actions";
 import type { SessionListItem } from "../api";
 import SessionAnswerButtons from "../components/SessionAnswerButtons.vue";
@@ -41,7 +44,7 @@ import SessionCloseDialog from "../components/SessionCloseDialog.vue";
 import SessionConfirmDialog from "../components/SessionConfirmDialog.vue";
 import SessionDateSheet from "../components/SessionDateSheet.vue";
 import { useSessionFormat } from "../format";
-import { ANSWER_LOOK, answerCounts, canAnswer, isUpcoming, STATE_LOOK } from "../model";
+import { aheadOf, ANSWER_LOOK, answerCounts, canAnswer, nextChangeOf, STATE_LOOK } from "../model";
 import { useParticipantNames } from "../participants";
 import { sessionsQuery } from "../queries";
 
@@ -64,28 +67,24 @@ const archived = ref(false);
 const sessions = useCampaignQuery(campaignId, (id) => sessionsQuery(id, archived.value));
 
 const now = ref(Date.now());
-const upcoming = computed(() =>
-  (sessions.data.value ?? [])
-    .filter((session) => session.state !== "CANCELLED" && isUpcoming(session, now.value))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-);
+const upcoming = computed(() => aheadOf(sessions.data.value ?? [], now.value));
 
-// A session starting while the page is open moves to the past ones (no more answers, "Abschließen"):
-// one timer up to the next start, since nothing from the server says that time came. Capped at a
-// day, which the browser's timers can't exceed anyway.
-let startTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Looks at the sessions again when the next one starts (no more answers, "Abschließen") or stops
+ * being due: nothing from the server says that time came. At most a day, the longest wait needed.
+ */
+let changeTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
   upcoming,
   (sessionsAhead) => {
-    clearTimeout(startTimer);
-    const next = sessionsAhead[0];
-    if (!next) return;
-    const wait = Math.min(new Date(next.startsAt).getTime() - Date.now(), 24 * 60 * 60 * 1000);
-    startTimer = setTimeout(() => (now.value = Date.now()), Math.max(wait, 0) + 1000);
+    clearTimeout(changeTimer);
+    const next = nextChangeOf(sessionsAhead, Date.now());
+    if (next === null) return;
+    changeTimer = setTimeout(() => (now.value = Date.now()), Math.min(next - Date.now(), 24 * 60 * 60 * 1000) + 1000);
   },
   { immediate: true },
 );
-onBeforeUnmount(() => clearTimeout(startTimer));
+onBeforeUnmount(() => clearTimeout(changeTimer));
 const past = computed(() => (sessions.data.value ?? []).filter((session) => !upcoming.value.includes(session)));
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -97,6 +96,7 @@ const editRoute = (session: { id: string }) => ({
   name: "campaign-sessions-edit",
   params: { ...params.value, session: toRefSegment(session.id) },
 });
+const tableRoute = computed(() => ({ name: "game-table", params: params.value }));
 const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
@@ -104,7 +104,7 @@ const breadcrumb = computed(() => [
 ]);
 
 const menu = (session: SessionListItem) =>
-  actions.menu(session, { view: viewRoute(session), edit: editRoute(session), writable: writable.value });
+  actions.menu(session, { view: viewRoute(session), edit: editRoute(session), table: tableRoute.value, writable: writable.value });
 const answerable = (session: SessionListItem) => canAnswer(session, me.data.value?.id ?? null, !!campaign.value?.readOnly);
 </script>
 
@@ -169,7 +169,7 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
           >
             <SessionDateSheet
               :starts-at="session.startsAt"
-              :highlight="index === 0 && session.state === 'INVITED'"
+              :highlight="index === 0 && (session.state === 'INVITED' || session.state === 'RUNNING')"
             />
             <div class="flex min-w-0 flex-1 flex-col gap-2">
               <div class="flex flex-wrap items-center gap-2">
@@ -223,6 +223,13 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
                 :current="session.ownResponse"
                 :busy="actions.busy.value"
                 @answer="(response) => actions.answer(session, response)"
+              />
+              <SessionRunBar
+                v-if="writable && session.view === 'FULL'"
+                :campaign-id="campaignId!"
+                :session="session"
+                @start="actions.starting.value = session"
+                @end="actions.closing.value = session"
               />
             </div>
             <!-- Phones: in the card's corner beside the date sheet, not alone below the buttons. -->
@@ -334,6 +341,13 @@ const answerable = (session: SessionListItem) => canAnswer(session, me.data.valu
     :campaign-id="campaignId"
     :session="actions.closing.value"
     @close="actions.closing.value = null"
+  />
+
+  <SessionStartDialog
+    v-if="actions.starting.value && campaignId"
+    :campaign-id="campaignId"
+    :session="actions.starting.value"
+    @close="actions.starting.value = null"
   />
 
   <RouterView :key="$route.fullPath" />

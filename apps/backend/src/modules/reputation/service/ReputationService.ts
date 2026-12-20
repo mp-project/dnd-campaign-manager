@@ -31,6 +31,7 @@ import {
   REPUTATION_LOCATION_TYPES,
   REPUTATION_SUBJECT_TYPES,
   type ReputationSubjectType,
+  type ReputationTier,
   tierOf,
 } from "#src/modules/reputation/domain/ReputationTiers";
 import { REPUTATION_CONTENT_SOURCES } from "#src/modules/reputation/domain/entities/ReputationTable";
@@ -153,6 +154,23 @@ export class ReputationService {
     );
   }
 
+  /**
+   * For conditions at the game table: how these subjects stand to the group, by asset. A subject of
+   * the campaign nobody opened an account for is neutral; nothing while the campaign keeps no reputation.
+   */
+  async tiersOf(campaignId: string, subjectAssetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, ReputationTier>> {
+    if (subjectAssetIds.length === 0 || !(await this.isEnabled(campaignId, db))) return new Map();
+
+    const subjects = [...(await this.assets.findMany(subjectAssetIds, db)).values()].filter((asset) => asset.campaignId === campaignId);
+    const accounts = new Map((await this.repository.listAccounts(db, { campaignId })).map((account) => [account.subjectAssetId, account.id]));
+    const newest = await this.repository.listNewestEntries(
+      db,
+      subjects.flatMap(({ id }) => accounts.get(id) ?? []),
+    );
+
+    return new Map(subjects.map(({ id }) => [id, tierOf(newest.get(accounts.get(id) ?? "")?.newest[0]?.pointsAfter ?? 0)]));
+  }
+
   async toAccountResponses(
     accounts: readonly ReputationAccountRow[],
     db: AppDatabase = this.db,
@@ -248,6 +266,27 @@ export class ReputationService {
     }
 
     return account;
+  }
+
+  /**
+   * Changes the reputation with a subject as a scene's effect does, opening its account when there
+   * is none yet; 409 `reputationDisabled` while the campaign keeps no reputation.
+   */
+  async adjustSubject(
+    scope: ActionScope,
+    campaignId: string,
+    change: { subjectAssetId: string; delta: number; note: string },
+  ): Promise<void> {
+    if (!(await this.isEnabled(campaignId, scope.tx))) {
+      throw conflict("reputationDisabled", "The campaign doesn't keep a reputation");
+    }
+    const account =
+      (await this.repository.findAccountBySubject(scope.tx, change.subjectAssetId)) ??
+      (await this.createAccount(scope, campaignId, { subjectAssetId: change.subjectAssetId, points: 0 }));
+
+    if (account.campaignId !== campaignId) throw new NotFoundError("Reputation account not found");
+
+    await this.book(scope, account, { delta: change.delta, source: "MANUAL", note: change.note });
   }
 
   /**

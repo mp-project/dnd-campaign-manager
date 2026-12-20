@@ -100,6 +100,7 @@ describe("campaign settings and archive over HTTP", () => {
         reputation: { enabled: false, sharePercent: 25 },
         party: { size: 4, level: 1 },
         progression: { mode: "XP", rollHitPoints: false },
+        gameTable: { view: "BOOK" },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);
@@ -173,6 +174,17 @@ describe("campaign settings and archive over HTTP", () => {
     expect((await writeUnits(GM, { expectedVersion: 1 })).statusCode).toBe(400);
     // Another section keeps them.
     expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES" });
+  });
+
+  it("lets only the game master choose how the game table looks, a book until then", async () => {
+    const write = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/game-table`, payload });
+
+    expect((await read(EDITOR)).json().gameTable).toEqual({ view: "BOOK" });
+    expect((await write(GM, { view: "SCROLL", expectedVersion: 0 })).json().gameTable).toEqual({ view: "SCROLL" });
+    expect((await read(EDITOR)).json().gameTable).toEqual({ view: "SCROLL" });
+    expect((await write(EDITOR, { view: "BOOK", expectedVersion: 1 })).statusCode).toBe(403);
+    expect((await write(GM, { view: "SCROLLS", expectedVersion: 1 })).statusCode).toBe(400);
   });
 
   it("lets only the game master choose the language content lists start with, the owner's until then", async () => {

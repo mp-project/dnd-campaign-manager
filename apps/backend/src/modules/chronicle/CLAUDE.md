@@ -5,7 +5,7 @@ What happened in a campaign: `src/modules/chronicle`, no content type, table `ch
 ## Entries
 
 - `kind`: `STORY`, `NPC`, `LOCATION`, `ITEM`, `QUEST`, `COMBAT`, `REWARD`, `REPUTATION`, `NOTE`, `CHARACTER`, `OTHER`.
-- `occurredAt`, `sessionId`. Without one given, the session of its time (`SessionsModuleDependencies.service.sessionIdAt`): not cancelled, from an hour before the start to two hours after the end (start + 4 h without end), nearest start; else "between sessions".
+- `occurredAt`, `sessionId`. Without one given, the session of its time (`SessionsModuleDependencies.service.sessionIdAt`): not cancelled, from an hour before the start to two hours after the end (start + 4 h without end), nearest start, the one that ran at the game table then before all; else "between sessions".
 - Either `text` (written; Markdown with mentions, ≤4000, `textHtml`) or `code` + `params` (recorded; the frontend writes the sentence in the reader's language, names by current name).
 - `subjectAssetId`, `visibility` `GM_ONLY`/`PLAYERS` with optional `visibleTo` (user ids), `openThread` with `resolvedAt`, `sourceEventId` (unique).
 
@@ -38,6 +38,7 @@ Under `/campaigns/:campaignId/chronicle`:
   - share reveals (`content.shared`, to the share's players)
   - revealed secrets of places, persons, factions (`content.secretRevealed`)
   - a person's attitude (`npc.attitude`, GM only)
+  - scenes entered (`scene.entered`, GM only) and places reached (`location.entered`) at the game table
 - A new source adds its event name there.
 
 ## Realtime

@@ -1,0 +1,1 @@
+ALTER TABLE "campaign_settings" ADD COLUMN "game_table" jsonb DEFAULT '{}'::jsonb NOT NULL;

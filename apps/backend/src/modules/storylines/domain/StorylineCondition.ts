@@ -25,7 +25,7 @@ type StorylineReputationTier = (typeof STORYLINE_REPUTATION_TIERS)[number];
  * When a connection may be taken, as a tree: all or any of several conditions, the opposite of one,
  * or a fact of the game (a scene of the storyline played or ending with one of its outcomes, a
  * story flag set, a quest in one of the states, the group's reputation with a faction, person or
- * place at least at a tier). Only stored for now; the game table evaluates them later.
+ * place at least at a tier). Evaluated at the game table (`evaluateCondition`).
  */
 export type StorylineCondition =
   | { type: "ALL" | "ANY"; conditions: StorylineCondition[] }

@@ -62,6 +62,8 @@ export const SessionBaseSchema = z.strictObject({
   invitationMessage: optionalText(SESSION_MESSAGE_MAX_LENGTH),
   invitedAt: isoDateTimeDto.nullable(),
   cancelledAt: isoDateTimeDto.nullable(),
+  /** When it was started at the game table; null: not yet, or it was played without. */
+  startedAt: isoDateTimeDto.nullable(),
   playedAt: isoDateTimeDto.nullable(),
   /** How long the group played, in minutes; null: not noted. */
   playedMinutes: z.number().int().min(1).max(SESSION_PLAYED_MINUTES_MAX).nullable(),

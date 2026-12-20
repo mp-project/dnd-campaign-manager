@@ -132,6 +132,15 @@ export class CampaignStateService {
     return result.row;
   }
 
+  /** Sets or unsets a flag whatever its version, as a scene's effect does; the same state again changes nothing. */
+  async setFlag(scope: ActionScope, input: { campaignId: string; flagId: string; isSet: boolean }): Promise<void> {
+    const flag = await this.requireFlag(scope.tx, input.campaignId, input.flagId, { lock: true });
+
+    if (flag.isSet === input.isSet) return;
+
+    await this.updateFlag(scope, { ...input, command: { expectedVersion: flag.version, isSet: input.isSet } });
+  }
+
   /**
    * Deletes a flag (soft, no undo) at the version the client saw (412 otherwise), only while nothing
    * names it: 409 `flagInUse` with the content that does (`usages`).

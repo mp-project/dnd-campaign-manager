@@ -206,25 +206,6 @@ function reset(): void {
         {{ t("campaigns.create.action") }}
       </BaseButton>
     </template>
-    <template
-      v-if="canCreate"
-      #mobile-actions
-    >
-      <BaseButton
-        v-if="canImport"
-        icon="aktion-import"
-        icon-only
-        :label="t('import-export.campaignImport.action')"
-        @click="openImport()"
-      />
-      <BaseButton
-        variant="primary"
-        icon="aktion-hinzufuegen"
-        icon-only
-        :label="t('campaigns.create.action')"
-        @click="createOpen = true"
-      />
-    </template>
   </PageHeader>
 
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">

@@ -46,15 +46,15 @@ const kinds = computed(() =>
       >
         <RouterLink
           :to="`/k/${LIBRARY_SEGMENT}/${kind.path}`"
-          class="card flex items-center gap-3 p-4 text-ink hover:border-gold"
+          class="card flex h-full items-center gap-2 px-3 py-4 text-ink sm:gap-3 sm:px-4 hover:border-gold"
           :data-track="`marketplace.library.contents.${kind.slug}`"
         >
           <Icon
             :name="kind.icon"
             :size="24"
-            class="text-primary"
+            class="shrink-0 text-primary"
           />
-          <span class="font-semibold">{{ kind.label }}</span>
+          <span class="min-w-0 font-semibold hyphens-auto wrap-anywhere">{{ kind.label }}</span>
         </RouterLink>
       </li>
     </ul>

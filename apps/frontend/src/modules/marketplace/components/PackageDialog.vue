@@ -9,7 +9,7 @@
  * the dialog that names and builds it). „Melden“ tells the reviewers about a problem, once.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
@@ -33,6 +33,7 @@ import { campaignSegment, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useCan } from "@/core/permissions/useCan";
+import { useReducedMotion } from "@/core/motion/reducedMotion";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 
@@ -184,6 +185,17 @@ const listed = computed(() => {
   const contents = entry.value?.version.contents ?? [];
   return contents.find((part) => part.file === listedFile.value) ?? contents[0];
 });
+/** The list lies below the tiles, on phones out of view: a kind without pictures to open scrolls to it. */
+const contents = ref<HTMLElement>();
+const reducedMotion = useReducedMotion();
+async function showList(smooth = true): Promise<void> {
+  await nextTick();
+  contents.value?.scrollIntoView({ block: "start", behavior: smooth && !reducedMotion.value ? "smooth" : "auto" });
+}
+watch(contents, (section) => {
+  const part = props.initialPart;
+  if (section && part && openPart.value === part && !entry.value?.pictures.some((picture) => picture.file === part)) void showList(false);
+});
 const partOptions = computed(() => (entry.value?.version.contents ?? []).map((part) => ({ value: part.file, label: partLabel(part.file, part.count) })));
 /** Its pieces with their preview; versions without previews only name them. */
 const listedPieces = computed<{ name: string; entry: PackageEntry | null }[]>(() =>
@@ -266,6 +278,7 @@ const title = computed(() => {
           :parts="entry.version.contents"
           :pictures="entry.pictures"
           :kind="entry.kind"
+          @list="showList()"
         />
         <PackageGallery
           v-else
@@ -377,7 +390,11 @@ const title = computed(() => {
           :overview="entry.version.overview"
         />
 
-        <section v-if="entry.version.contents.length">
+        <section
+          v-if="entry.version.contents.length"
+          ref="contents"
+          class="scroll-mt-20"
+        >
           <div class="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h3 class="section-title">
               {{ t("marketplace.dialog.contents") }}

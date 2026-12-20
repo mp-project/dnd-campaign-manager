@@ -2,8 +2,8 @@
 /**
  * The head of a package's page: a tile per kind of content it holds with three fanned pictures
  * (content without a picture shows its kind's sign on a card, so no tile is empty), two rows per page of a slider. A tile with
- * pictures opens over the others as a slider of them; a tile without only becomes the chosen one
- * (a second click lets it go). `v-model` is the chosen kind (null: every kind), whose content the
+ * pictures opens over the others as a slider of them; a tile without only becomes the chosen one and
+ * asks for the list (`list`). `v-model` is the chosen kind (null: every kind), whose content the
  * dialog lists below.
  */
 import { computed } from "vue";
@@ -21,6 +21,8 @@ import PackageGallery from "./PackageGallery.vue";
 const open = defineModel<string | null>({ default: null });
 const props = defineProps<{ parts: readonly PackagePart[]; pictures: readonly PackagePicture[]; kind: PackageKind }>();
 
+const emit = defineEmits<{ list: [] }>();
+
 const { t } = useAppI18n();
 const partLabel = usePartLabel();
 
@@ -29,7 +31,8 @@ const picturesOf = (file: string) => props.pictures.filter((picture) => picture.
 const openPart = computed(() => props.parts.find((part) => part.file === open.value && picturesOf(part.file).length > 0));
 
 function choose(file: string): void {
-  open.value = open.value === file && picturesOf(file).length === 0 ? null : file;
+  open.value = file;
+  if (picturesOf(file).length === 0) emit("list");
 }
 
 /** Three cards per tile: the first pictures, filled up with the kind's sign. */

@@ -14,7 +14,7 @@ Packages others adopt (look of the clickdummy's marketplace), publishing, and th
 ## Package page
 
 - `/marktplatz/:package` (`PackageView`, short id) opens `PackageDialog`:
-  - on top a tile per kind of content with three fanned pictures (`PackageCategories`, kinds without pictures show their sign); a tile opens over the others as a slider of its pictures (`PackageGallery`: arrows, diamonds or a counter, captions; one kind: the slider directly, without pictures the crest);
+  - on top a tile per kind of content with three fanned pictures (`PackageCategories`, kinds without pictures show their sign); a tile opens over the others as a slider of its pictures (`PackageGallery`: arrows, diamonds or a counter, captions; a tile without pictures scrolls to the contents below, also when opened from the shelf; one kind: the slider directly, without pictures the crest);
   - badges (adopted before, own), „Bereits genutzt in …“, author, version with date, size;
   - for a campaign package „Auf einen Blick“ (`PackageOverview`);
   - the contents of one kind at a time (the tile opened last or the select beside the heading, else the first; eight per page of a `PagedSlider`) with a thumbnail and a short line of its main values per piece (`usePackageFacts` in `facts.ts` words the preview's `facts` with the content modules' own formatters; `usePartLabel` in `parts.ts`, `contentFileIcon` in `model.ts`; versions without previews list names);

@@ -21,11 +21,7 @@ import { useClassFormat } from "@/modules/classes/format";
 import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
 
 import { startingBackgroundQuery, startingClassQuery } from "../queries";
-
-export type StartingChoice = {
-  class: { optionCode: string; alternatives: Record<string, number>; picks: Record<string, string[]> } | null;
-  background: { optionCode: string; itemChoices: Record<string, string> } | null;
-};
+import { alternativeGroups, pickEntriesOf, type StartingChoice } from "../startingEquipment";
 
 const props = defineProps<{ campaignId: string; classAssetId: string | null; backgroundAssetId: string | null }>();
 const model = defineModel<StartingChoice>({ required: true });
@@ -71,14 +67,7 @@ const entryText = (entry: ClassEntry) =>
     ? t("classes.equipment.item", { count: number(entry.quantity), name: nameOf(entry.itemAssetId) })
     : t("characters.equipment.pickCount", entry.choiceCount ?? 1, { count: number(entry.choiceCount ?? 1) });
 
-/** Groups of alternatives of the chosen option (a group of one entry is no choice). */
-const groups = computed(() => {
-  const found = new Map<string, { index: number; entry: ClassEntry }[]>();
-  chosenClassOption.value?.entries.forEach((entry, index) => {
-    if (entry.choiceGroup) found.set(entry.choiceGroup, [...(found.get(entry.choiceGroup) ?? []), { index, entry }]);
-  });
-  return [...found].filter(([, members]) => members.length > 1).map(([group, members]) => ({ group, members }));
-});
+const groups = computed(() => alternativeGroups(chosenClassOption.value));
 
 const alternativeOf = (group: string) => {
   const taken = model.value.class?.alternatives[group];
@@ -91,23 +80,13 @@ function setAlternative(group: string, value: string): void {
   if (value === "") delete alternatives[group];
   else alternatives[group] = Number(value);
   // Picks of an alternative no longer taken go.
-  const picks = Object.fromEntries(Object.entries(current.picks).filter(([index]) => taken(Number(index), alternatives)));
+  const kept = new Set(pickEntriesOf(chosenClassOption.value, alternatives).map((row) => String(row.index)));
+  const picks = Object.fromEntries(Object.entries(current.picks).filter(([index]) => kept.has(index)));
   model.value = { ...model.value, class: { ...current, alternatives, picks } };
 }
 
-function taken(index: number, alternatives: Record<string, number>): boolean {
-  const entry = chosenClassOption.value?.entries[index];
-  if (!entry?.choiceGroup) return true;
-  const group = groups.value.find((row) => row.group === entry.choiceGroup);
-  return !group || alternatives[entry.choiceGroup] === index;
-}
-
 /** The choice entries of the chosen option that are taken, each with as many fields as it lets choose. */
-const pickEntries = computed(() =>
-  (chosenClassOption.value?.entries ?? []).flatMap((entry, index) =>
-    entry.entryType !== "FIXED_ITEM" && taken(index, model.value.class?.alternatives ?? {}) ? [{ index, entry }] : [],
-  ),
-);
+const pickEntries = computed(() => pickEntriesOf(chosenClassOption.value, model.value.class?.alternatives ?? {}));
 const pickOf = (index: number, slot: number) => model.value.class?.picks[String(index)]?.[slot] ?? null;
 function setPick(index: number, slot: number, count: number, itemAssetId: string | null): void {
   const current = model.value.class;

@@ -22,6 +22,7 @@ import { usePinnedContent } from "@/core/content/pinnedContent";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { usePageMotion } from "@/core/motion/usePageMotion";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
@@ -115,16 +116,18 @@ usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchm
         class="shrink-0 bg-backdrop empty:hidden"
       />
 
-      <BottomNav
-        v-if="nav.playerBottom.value.length > 1"
-        :targets="nav.playerBottom.value"
-        :active="nav.activeId.value"
-        :label="t('common.shell.playerNavigation')"
-      >
-        <template #more>
-          <PageMenuButton />
-        </template>
-      </BottomNav>
+      <MotionPresence effect="bar">
+        <BottomNav
+          v-if="!shell.editorOpen && nav.playerBottom.value.length > 1"
+          :targets="nav.playerBottom.value"
+          :active="nav.activeId.value"
+          :label="t('common.shell.playerNavigation')"
+        >
+          <template #more>
+            <PageMenuButton />
+          </template>
+        </BottomNav>
+      </MotionPresence>
     </div>
     <MobileNavPanel />
   </div>

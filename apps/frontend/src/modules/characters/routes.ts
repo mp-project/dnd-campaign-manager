@@ -1,7 +1,7 @@
 import { toRefSegment } from "@dnd/contracts";
 import type { RouteLocationRaw, RouteRecordRaw } from "vue-router";
 
-/** The sheet's tabs, each with its own address; `build` lies over the inventory, the first one (the wizard). */
+/** The sheet's tabs, each with its own address; `build` lies over the inventory, the first one (the build editor). */
 export type SheetTab = "values" | "spells" | "inventory" | "features" | "description" | "build";
 
 const TAB_PATHS: Record<SheetTab, string> = {
@@ -31,7 +31,7 @@ export function sheetRoute(area: Area, campaign: string, characterId: string, ta
   return { name: sheetRouteName(area, tab), params: { campaign, character: toRefSegment(characterId) }, ...(query ? { query } : {}) };
 }
 
-/** The routes of one area: the list (the wizard over it at `neu`), the sheet with its tabs, a search hit. */
+/** The routes of one area: the list, the wizard (`neu`), the sheet with its tabs, a search hit. */
 export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRaw[] {
   // Players see the group; game master and editors manage every character.
   const list = area === "player" ? () => import("./views/GroupView.vue") : () => import("./views/CharactersView.vue");
@@ -43,13 +43,13 @@ export function areaRoutes(area: Area, base: string, nav: string): RouteRecordRa
       component: list,
       meta: { nav },
       children: [
-        { path: "neu", name: newRouteName(area), component: () => import("./views/CharacterWizardView.vue") },
         // Game master: inviting a player right from the group, also for a prepared character (`?charakter=`).
         ...(area === "campaign"
           ? [{ path: "einladen", name: inviteRouteName, component: () => import("@/modules/campaign-invitations/views/InviteView.vue") }]
           : []),
       ],
     },
+    { path: `${base}/neu`, name: newRouteName(area), component: () => import("./views/CharacterWizardView.vue"), meta: { nav } },
     ...(Object.keys(TAB_PATHS) as SheetTab[]).map((tab) => ({
       path: `${base}/:character${TAB_PATHS[tab]}`,
       // The inventory had an address of its own before it became the first tab.

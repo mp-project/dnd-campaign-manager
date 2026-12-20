@@ -15,7 +15,7 @@ const reloadCharacters: RealtimeHandler["invalidate"] = (message, queryClient) =
  * The player characters of a campaign. Game master and editors: `/k/<campaign>/charaktere`;
  * players: `/k/<campaign>/spiel/charaktere`. Every member creates characters in the wizard
  * (`…/neu`); a character opens as its sheet (`…/:character`, tabs `merkmale`, `beschreibung`), its
- * build changes in the wizard over the sheet (`…/:character/aufbau`). Other players' characters
+ * build changes in an editor over the sheet (`…/:character/aufbau`). Other players' characters
  * show only the group's short view.
  */
 export const charactersModule = defineFrontendModule({

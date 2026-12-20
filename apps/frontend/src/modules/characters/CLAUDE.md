@@ -1,6 +1,6 @@
 # characters (frontend module)
 
-Player characters: the game master's overview, the players' group page, the sheet with its tabs, the build wizard, live state, spells, inventory and progress. Follows the list page and view patterns in `apps/frontend/CLAUDE.md` (Content module patterns); the editor is the wizard.
+Player characters: the game master's overview, the players' group page, the sheet with its tabs, the wizard for a new one, the build editor, live state, spells, inventory and progress. Follows the list page and view patterns in `apps/frontend/CLAUDE.md` (Content module patterns); the editors are the wizard and the build editor.
 
 Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `characters`, `campaign-settings` and the rule modules' resources.
 
@@ -43,16 +43,22 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 - The build tab `…/aufbau?schritt=`: below.
 - Computed values change in the value editor as an own value or back to the computed one (`useValueOverride`).
 
-## Wizard (build and creation)
+## Building a character
 
-- `CharacterWizard` in an `EditorDrawer`: `…/neu`, and the tab `…/aufbau?schritt=` of the sheet.
-- Steps: Spezies, Klassen (level steppers, more classes behind "Klasse hinzufügen"), Hintergrund, Talente (feats beside the background's, each with its choices; the server checks none of their prerequisites), Attribute (standard array, 4d6 drop lowest, free), Wahlen; Name & Spieler only on create.
-- Every change asks `POST …/preview` (debounced, `keepPreviousData`) and renders the server's `choices` generically (`ChoiceField`: allocation steppers, a select, checkboxes, compendium picks).
-- Answers go to the choice's `path` and are read from the build as edited (`build.ts`: `answerChoice`, `answersOf`; `pruneAnswers` drops answers no choice asks any more before saving).
-- Classes and Wahlen also show `WizardSavingThrows`: the saving throws with the proficiency bonus, from the preview's sheet; nothing to choose.
-- Step "Zauber" (`WizardSpells`, only while the preview names a casting): picks cantrips and known/spellbook spells from the class list.
-- Step "Ausrüstung" (create only, `WizardEquipment`): options of the starting class and of the background as `RadioCard`s, alternatives as a select, picks through `ContentReferenceInput` or the background's offered items; class and background are found by asset through `startingClassQuery`/`startingBackgroundQuery`.
-- The wizard caps a player's stored character at its level (new levels only through the level-up).
+`useCharacterBuild` (`characterBuild.ts`) holds the edited build for both places below. Every change asks `POST …/preview` (debounced, `keepPreviousData`); the server's `choices` are rendered generically (`BuildChoices` → `ChoiceField`: allocation steppers, a select, checkboxes, compendium picks). Answers go to the choice's `path` and are read from the build as edited (`build.ts`: `answerChoice`, `answersOf`; `pruneAnswers` drops answers no choice asks any more before saving). Shared parts: `BuildClasses`, `BuildFeats` (feats beside the background's; the server checks none of their prerequisites), `BuildAbilities` (standard array, 4d6 drop lowest, free), `WizardSpells` (cantrips and known/spellbook spells from the class list), `WizardSavingThrows`.
+
+### New character: the wizard `…/charaktere/neu` (`CharacterWizardView`)
+
+- A page of its own, one step at a time (`wizardSteps.ts`, `?schritt=` in the address): species, class, background, abilities, feats (only from level 4), spells (only casters), equipment, name (with player for GM/editors), summary. Choices are answered in the step of the part they belong to.
+- "Weiter" settles the preview first, then names what is missing and scrolls there. Required: species, class, rolled scores, a name, equipment begun but not complete (the server refuses it). The rest goes on with "Später wählen" and stays marked open in `WizardProgress` and the summary.
+- `OptionPicker`: cards with picture from `useBuildOptions` (all pages of the catalog); once chosen only the choice with its features and choices.
+- `WizardCharacter` grows beside the step, behind a button in the foot where there is no room. On phones the wizard counts as an open editor (`shell.editorOpened`): the campaign's bars give way.
+- Draft in `localStorage` per account and campaign (`characterDraft.ts`, raise `VERSION` when its shape changes): offered when the wizard opens again, taken up at once on a reload, dropped once created. Only if the browser refuses to keep it does leaving ask.
+- Equipment (`WizardEquipment`, rules in `startingEquipment.ts`): options of the starting class and of the background as `RadioCard`s, alternatives as a select, picks through `ContentReferenceInput` or the background's offered items; another class or background starts it anew.
+
+### Stored character: `CharacterBuildEditor`
+
+- An `EditorDrawer` over the sheet (`…/aufbau?schritt=`), its sections in free order, with one section "Wahlen" for all choices. A player's stored character is capped at its level (new levels only through the level-up).
 
 ## Live state
 

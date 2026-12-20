@@ -35,7 +35,7 @@ import type { FullCharacter } from "../api";
 import CharacterCombat from "../components/CharacterCombat.vue";
 import CharacterPortrait from "../components/CharacterPortrait.vue";
 import CharacterTabPanel from "../components/CharacterTabPanel.vue";
-import CharacterWizard from "../components/CharacterWizard.vue";
+import CharacterBuildEditor from "../components/CharacterBuildEditor.vue";
 import { classLineOf } from "../model";
 import { rememberCharacter, useOwnCharacters } from "../myCharacter";
 import { useCharacterPortraits } from "../portraits";
@@ -310,12 +310,12 @@ offerPageOptions("action", () =>
           {{ t("characters.sheet.choose") }}
         </RouterLink>
       </InfoNote>
-      <CharacterWizard
+      <CharacterBuildEditor
         v-if="tab === 'build' && editable"
         :key="full.id"
         :character="full"
         :close-to="at('inventory')"
-        :saved-to="() => at('inventory')"
+        :saved-to="at('inventory')"
         :initial-step="typeof route.query.schritt === 'string' ? route.query.schritt : undefined"
       />
     </template>

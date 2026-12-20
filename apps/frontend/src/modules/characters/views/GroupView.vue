@@ -343,6 +343,4 @@ const leaderNote = (member: Member) => (member.isOwner ? t("characters.group.gam
       </SectionCard>
     </div>
   </SkeletonSwitch>
-
-  <RouterView :key="$route.fullPath" />
 </template>

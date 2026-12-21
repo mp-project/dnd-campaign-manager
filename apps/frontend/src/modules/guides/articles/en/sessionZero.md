@@ -82,6 +82,8 @@ Settle three more things:
 
 > **Example:** Cancel by Wednesday evening. We play with three or more. Absent characters come along, but stay in the background and can't die.
 
+There's more on that, including last-minute cancellations, in the [guide to scheduling sessions](guide:schedule).
+
 ## How do you build a party that stays together?
 
 First ask why these characters travel together, and only then build them. That saves you the scene where four strangers sit in a tavern and none of them has a reason to talk to the others.

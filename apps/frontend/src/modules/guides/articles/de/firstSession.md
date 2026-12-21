@@ -96,7 +96,7 @@ So behältst du den Überblick:
 
 Fällt ein Charakter auf 0 Trefferpunkte, ist er nicht sofort tot. Zu Beginn jedes seiner Züge würfelt er einen Todesrettungswurf: ein W20 ohne Modifikator, ab 10 ein Erfolg. Bei drei Erfolgen ist er stabil, bei drei Fehlschlägen stirbt er. Jede Heilung bringt ihn zurück ins Bewusstsein. Halte für den ersten Abend einen Heiltrank bereit.
 
-Ob dein Kampf zur Gruppe passt, sagt dir der [Encounter-Rechner](tool:encounter) in wenigen Sekunden.
+Ob dein Kampf zur Gruppe passt, sagt dir der [Encounter-Rechner](tool:encounter) in wenigen Sekunden. Wie du ihn mit Gelände und Zielen spannend machst, steht in der [Anleitung zum Ausbalancieren](guide:encounters).
 
 ## Was tust du, wenn du nicht weiterweißt?
 
@@ -114,7 +114,7 @@ Hör an einer Stelle auf, an der alle wissen wollen, wie es weitergeht. Eine neu
 
 > **Beispiel:** Ihr steht am Kai und zählt noch einmal nach. Kein Schiff liegt im Hafen. Trotzdem hört ihr sie alle: eine Schiffsglocke, draußen im Nebel. Hier machen wir Schluss.
 
-Nimm dir danach fünf Minuten für zwei Fragen: „Was hat euch gefallen?“ und „Wovon möchtet ihr mehr?“ Schreib dir noch am selben Abend auf, was die Gruppe entschieden hat, welche Namen gefallen sind und mit welchem Bild ihr aufgehört habt. Damit beginnst du beim nächsten Mal.
+Nimm dir danach fünf Minuten für zwei Fragen: „Was hat euch gefallen?“ und „Wovon möchtet ihr mehr?“ Schreib dir noch am selben Abend auf, was die Gruppe entschieden hat, welche Namen gefallen sind und mit welchem Bild ihr aufgehört habt. Damit beginnst du beim nächsten Mal. Ausführlich steht das in der [Anleitung zum Abschluss einer Session](guide:closing).
 
 === faq
 

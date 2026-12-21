@@ -1177,11 +1177,11 @@
   "articlesHub": {
     "meta": {
       "title": "Guides for Dungeon Masters – Learn to Run D&D",
-      "description": "Guides for new D&D Dungeon Masters: plan a campaign, hold a session zero, run your first session and write NPCs. With examples and free templates."
+      "description": "Guides for D&D Dungeon Masters: plan a campaign and side quests, run your first session, balance encounters, find dates. With examples and free templates."
     },
     "eyebrow": "Free · no sign-up",
     "title": "Guides for Dungeon Masters",
-    "lead": "You want to run a D&D game and wonder where to start? These guides are written mainly for beginners and take you from the first idea to the first evening of play. If you have run campaigns before, you will find ideas on planning further ahead and steering your party. All examples come from the same small campaign, “The Mist Pact” in the port town of Greyhaven.",
+    "lead": "You want to run a D&D game and wonder where to start? These guides are written mainly for beginners and take you from the first idea through the first evening of play to a campaign that holds together. If you have run campaigns before, you will find ideas on planning further ahead and steering your party. All examples come from the same small campaign, “The Mist Pact” in the port town of Greyhaven.",
     "open": "Read"
   },
   "articlePage": {
@@ -1206,6 +1206,22 @@
     "npcs": {
       "name": "Write great NPCs",
       "card": "Characters your players still remember three weeks later."
+    },
+    "encounters": {
+      "name": "Balance encounters",
+      "card": "Fights that are exciting and still fair, by the 2014 and 2024 rules."
+    },
+    "closing": {
+      "name": "End a session",
+      "card": "Closing image, XP and a recap people enjoy reading."
+    },
+    "threads": {
+      "name": "Plot threads and side quests",
+      "card": "How single evenings turn into one connected story."
+    },
+    "schedule": {
+      "name": "Scheduling and your group",
+      "card": "So your campaign doesn't fail because of the calendar."
     }
   }
 }

@@ -419,6 +419,22 @@
       "npcs": {
         "question": "Wie schreibe ich gute NPCs?",
         "answer": "Gib jedem wichtigen NPC einen Wunsch, ein Geheimnis und eine erkennbare Art zu sprechen. Der Wunsch bestimmt, wie die Figur handelt, das Geheimnis macht sie interessant, und an der Stimme erkennen deine Spieler sie wieder. Für Randfiguren genügen ein Name und eine Eigenart."
+      },
+      "encounters": {
+        "question": "Wie balanciere ich einen D&D-Encounter?",
+        "answer": "Zähl die XP aller Gegner zusammen und vergleiche sie mit den Werten deiner Gruppe, je nach Regelwerk von 2014 oder 2024. Für den Anfang passen etwa so viele Gegner wie Charaktere. Überleg dir außerdem vorher, was den Kampf leichter oder schwerer macht, zum Beispiel Verstärkung oder Flucht."
+      },
+      "closing": {
+        "question": "Wie beende ich eine D&D-Session?",
+        "answer": "Hör mit einem Bild und einer offenen Frage auf, solange alle wissen wollen, wie es weitergeht. Danach folgen eine kurze Runde am Tisch, die XP oder der Stufenaufstieg und deine Notizen. Eine stimmungsvolle Zusammenfassung am nächsten Tag hält die Vorfreude wach."
+      },
+      "threads": {
+        "question": "Wie plane ich Nebenquests für D&D?",
+        "answer": "Eine gute Nebenquest dreht sich um einen Menschen, passt in ein bis zwei Abende und verändert danach etwas in der Welt. Verknüpfe sie über Personen und Orte mit der Haupthandlung und halte nur zwei bis vier Handlungsfäden gleichzeitig offen."
+      },
+      "schedule": {
+        "question": "Wie findet eine D&D-Gruppe regelmäßig Termine?",
+        "answer": "Am besten hält ein fester Rhythmus, etwa jeder zweite Donnerstag. Legt dazu fest, bis wann man absagt und ab wie vielen Leuten ihr trotzdem spielt. Eine kurze Einladung ein paar Tage vorher weckt die Vorfreude."
       }
     },
     "links": {
@@ -429,7 +445,11 @@
       "guideSessionZero": "Anleitung: Session Zero",
       "guideFirstSession": "Anleitung: Die erste Session leiten",
       "guideNpcs": "Anleitung: Gute NPCs schreiben",
-      "guides": "Alle Anleitungen"
+      "guides": "Alle Anleitungen",
+      "guideEncounters": "Anleitung: Encounter ausbalancieren",
+      "guideClosing": "Anleitung: Eine Session abschließen",
+      "guideThreads": "Anleitung: Handlungsfäden und Nebenquests",
+      "guideSchedule": "Anleitung: Termine und Gruppe"
     },
     "contact": {
       "title": "Deine Frage ist nicht dabei?",

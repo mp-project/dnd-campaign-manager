@@ -82,6 +82,8 @@ Legt drei weitere Dinge fest:
 
 > **Beispiel:** Absagen bis Mittwochabend. Wir spielen ab drei Leuten. Fehlende Charaktere sind dabei, halten sich aber im Hintergrund und können nicht sterben.
 
+Mehr dazu, auch für kurzfristige Absagen, steht in der [Anleitung zu Terminen und Gruppe](guide:schedule).
+
 ## Wie entsteht eine Gruppe, die zusammenbleibt?
 
 Stellt zuerst die Frage, warum diese Charaktere miteinander reisen, und baut sie danach. Das verhindert die Szene, in der vier Fremde in einer Taverne sitzen und keiner einen Grund hat, die anderen anzusprechen.

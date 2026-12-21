@@ -1177,11 +1177,11 @@
   "articlesHub": {
     "meta": {
       "title": "Anleitungen für Spielleiter – D&D leiten lernen",
-      "description": "Anleitungen für D&D-Spielleiter (DM): Kampagne planen, Session Zero führen, die erste Session leiten und NPCs schreiben. Mit Beispielen und kostenlosen Vorlagen."
+      "description": "Anleitungen für D&D-Spielleiter (DM): Kampagne und Nebenquests planen, erste Session leiten, Encounter ausbalancieren, Termine finden. Mit Beispielen und Vorlagen."
     },
     "eyebrow": "Kostenlos · ohne Anmeldung",
     "title": "Anleitungen für Spielleiter",
-    "lead": "Du willst eine D&D-Runde leiten und fragst dich, womit du anfangen sollst? Diese Anleitungen richten sich vor allem an Einsteiger und führen dich von der ersten Idee bis zum ersten Spielabend. Wer schon Kampagnen geleitet hat, findet Anregungen, wie man weiter vorausplant und die Gruppe lenkt. Alle Beispiele stammen aus derselben kleinen Kampagne, dem „Nebelpakt“ in der Hafenstadt Grauhafen.",
+    "lead": "Du willst eine D&D-Runde leiten und fragst dich, womit du anfangen sollst? Diese Anleitungen richten sich vor allem an Einsteiger und führen dich von der ersten Idee über den ersten Spielabend bis zu einer Kampagne, die zusammenhält. Wer schon Kampagnen geleitet hat, findet Anregungen, wie man weiter vorausplant und die Gruppe lenkt. Alle Beispiele stammen aus derselben kleinen Kampagne, dem „Nebelpakt“ in der Hafenstadt Grauhafen.",
     "open": "Lesen"
   },
   "articlePage": {
@@ -1206,6 +1206,22 @@
     "npcs": {
       "name": "Gute NPCs schreiben",
       "card": "Figuren, an die sich deine Spieler nach drei Wochen noch erinnern."
+    },
+    "encounters": {
+      "name": "Encounter ausbalancieren",
+      "card": "Kämpfe, die spannend sind und trotzdem fair bleiben, nach 2014 und 2024."
+    },
+    "closing": {
+      "name": "Eine Session abschließen",
+      "card": "Schlussbild, XP und eine Zusammenfassung, die gern gelesen wird."
+    },
+    "threads": {
+      "name": "Handlungsfäden und Nebenquests",
+      "card": "Wie aus einzelnen Abenden eine zusammenhängende Geschichte wird."
+    },
+    "schedule": {
+      "name": "Termine und Gruppe",
+      "card": "Damit eure Kampagne nicht am Kalender scheitert."
     }
   }
 }

@@ -97,7 +97,7 @@ Three acts are enough of a frame. For each, write down one question it answers a
 | 2 | Who is breaking the seals, and who is helping? | Somebody in town has betrayed the party. |
 | 3 | Will the last seal hold? | The pact breaks, or the mist stays. |
 
-In your first campaign, flesh out only act one. For the others, one table row each will do until the party gets there. By then the question will probably read a little differently, and that's a good sign.
+In your first campaign, flesh out only act one. For the others, one table row each will do until the party gets there. By then the question will probably read a little differently, and that's a good sign. How to weave side quests in between is covered in the [guide to plot threads](guide:threads).
 
 ## Step 7: How do you tie the characters into the story?
 

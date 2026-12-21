@@ -69,12 +69,12 @@ describe("FAQ page", () => {
       "Spielleiter werden",
       "Konto und Sicherheit",
     ]);
-    expect(questions(wrapper)).toHaveLength(24);
+    expect(questions(wrapper)).toHaveLength(28);
     // Prerendering and search engines need the answers in the HTML, also while closed.
-    expect(wrapper.findAll("[role=region]")).toHaveLength(24);
+    expect(wrapper.findAll("[role=region]")).toHaveLength(28);
     expect(wrapper.text()).toContain("Questaria ist eine Kampagnenverwaltung für D&D 5E (Dungeons & Dragons, 5. Edition).");
     expect(openAnswers(wrapper)).toEqual([]);
-    expect(wrapper.find("[aria-live=polite]").text()).toBe("24 Fragen");
+    expect(wrapper.find("[aria-live=polite]").text()).toBe("28 Fragen");
     // Like the start page it costs the API nothing.
     expect(fetchSpy).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -94,7 +94,7 @@ describe("FAQ page", () => {
 
     const all = wrapper.findAll("button").find((entry) => entry.text() === "Alle aufklappen")!;
     await all.trigger("click");
-    expect(openAnswers(wrapper)).toHaveLength(24);
+    expect(openAnswers(wrapper)).toHaveLength(28);
     expect(all.text()).toBe("Alle zuklappen");
     await all.trigger("click");
     expect(openAnswers(wrapper)).toEqual([]);
@@ -130,7 +130,7 @@ describe("FAQ page", () => {
     expect(visible(wrapper)).toEqual([]);
     expect(wrapper.text()).toContain("Zu „Drachenhort“ haben wir keine Frage gefunden.");
     await wrapper.findAll("button").find((entry) => entry.text() === "Suche zurücksetzen")!.trigger("click");
-    expect(visible(wrapper)).toHaveLength(24);
+    expect(visible(wrapper)).toHaveLength(28);
     expect(openAnswers(wrapper)).toEqual([]);
     wrapper.unmount();
   });
@@ -144,7 +144,7 @@ describe("FAQ page", () => {
 
     const [faq, breadcrumbs] = structuredData();
     expect(faq).toMatchObject({ "@context": "https://schema.org", "@type": "FAQPage", inLanguage: "en", url: "https://questaria.example/en/faq" });
-    expect(faq.mainEntity).toHaveLength(24);
+    expect(faq.mainEntity).toHaveLength(28);
     expect(faq.mainEntity[0]).toEqual({
       "@type": "Question",
       name: "What is Questaria?",
@@ -230,7 +230,7 @@ describe("FAQ search", () => {
   });
 
   it("finds questions that contain every word, and all of them without a query", () => {
-    expect(matchingQuestions(FAQ_GROUPS, "", text).size).toBe(24);
+    expect(matchingQuestions(FAQ_GROUPS, "", text).size).toBe(28);
     expect([...matchingQuestions(FAQ_GROUPS, "  was QUESTARIA ", text)]).toEqual(["what"]);
     expect(matchingQuestions(FAQ_GROUPS, "was drache", text).size).toBe(0);
   });

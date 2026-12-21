@@ -96,7 +96,7 @@ This keeps things clear:
 
 A character who drops to 0 hit points isn't dead right away. At the start of each of their turns, they make a death saving throw: a d20 with no modifier, and 10 or higher is a success. Three successes and they're stable, three failures and they die. Any healing brings them back to consciousness. Keep a healing potion handy for the first evening.
 
-The [encounter calculator](tool:encounter) tells you in seconds whether your fight suits the party.
+The [encounter calculator](tool:encounter) tells you in seconds whether your fight suits the party. How to make it exciting with terrain and goals is covered in the [guide to balancing encounters](guide:encounters).
 
 ## What do you do when you're stuck?
 
@@ -114,7 +114,7 @@ Stop at a point where everybody wants to know what happens next. A new question 
 
 > **Example:** You stand on the quay and count again. There is no ship in the harbor. And yet you all hear it: a ship's bell, out in the mist. That's where we'll stop.
 
-Then take five minutes for two questions: “What did you enjoy?” and “What would you like more of?” Before you go to bed, write down what the party decided, which names came up and which image you ended on. That's where you'll begin next time.
+Then take five minutes for two questions: “What did you enjoy?” and “What would you like more of?” Before you go to bed, write down what the party decided, which names came up and which image you ended on. That's where you'll begin next time. There's more on that in the [guide to ending a session](guide:closing).
 
 === faq
 

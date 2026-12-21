@@ -419,6 +419,22 @@
       "npcs": {
         "question": "How do I write good NPCs?",
         "answer": "Give every important NPC a want, a secret and a recognizable way of speaking. The want decides how they act, the secret makes them interesting, and the voice is how your players know them again. For minor characters, a name and one quirk are enough."
+      },
+      "encounters": {
+        "question": "How do I balance a D&D encounter?",
+        "answer": "Add up the XP of all enemies and compare the total with your party's values, by the 2014 or 2024 rules. To begin with, aim for about as many enemies as characters. Also decide beforehand what would make the fight easier or harder, such as reinforcements or retreat."
+      },
+      "closing": {
+        "question": "How do I end a D&D session?",
+        "answer": "Stop with an image and an open question while everybody wants to know what happens next. Then come a short round at the table, the XP or level-up, and your notes. A recap with atmosphere the next day keeps people looking forward to more."
+      },
+      "threads": {
+        "question": "How do I plan side quests for D&D?",
+        "answer": "A good side quest is about a person, fits into one or two evenings and leaves something in the world changed. Connect it with the main plot through people and places, and keep only two to four plot threads open at a time."
+      },
+      "schedule": {
+        "question": "How does a D&D group find regular dates?",
+        "answer": "A fixed rhythm lasts best, such as every other Thursday. Also agree on how late people can cancel and how many of you it takes to play anyway. A short invitation a few days ahead gets everybody looking forward to it."
       }
     },
     "links": {
@@ -429,7 +445,11 @@
       "guideSessionZero": "Guide: Session zero",
       "guideFirstSession": "Guide: Run your first session",
       "guideNpcs": "Guide: Write great NPCs",
-      "guides": "All guides"
+      "guides": "All guides",
+      "guideEncounters": "Guide: Balance encounters",
+      "guideClosing": "Guide: End a session",
+      "guideThreads": "Guide: Plot threads and side quests",
+      "guideSchedule": "Guide: Scheduling and your group"
     },
     "contact": {
       "title": "Your question isn't here?",

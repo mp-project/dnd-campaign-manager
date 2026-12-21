@@ -23,6 +23,10 @@ export const ARTICLES = [
   { id: "sessionZero", route: "guides-article-session-zero", icon: "ui-users", picture: "session-zero-titel", published: "2026-12-21", modified: "2026-12-21" },
   { id: "firstSession", route: "guides-article-first-session", icon: "orig-wuerfel", picture: "erste-session-titel", published: "2026-12-21", modified: "2026-12-21", srd: true },
   { id: "npcs", route: "guides-article-npcs", icon: "orig-person", picture: "npcs-schreiben-titel", published: "2026-12-21", modified: "2026-12-21" },
+  { id: "encounters", route: "guides-article-encounters", icon: "nav-encounter", picture: "encounter-ausbalancieren-titel", published: "2026-12-21", modified: "2026-12-21", srd: true },
+  { id: "closing", route: "guides-article-closing", icon: "ui-scroll", picture: "session-abschliessen-titel", published: "2026-12-21", modified: "2026-12-21" },
+  { id: "threads", route: "guides-article-threads", icon: "nav-storylines", picture: "handlungsfaeden-titel", published: "2026-12-21", modified: "2026-12-21" },
+  { id: "schedule", route: "guides-article-schedule", icon: "ui-calendar", picture: "termine-titel", published: "2026-12-21", modified: "2026-12-21" },
 ] as const satisfies readonly ArticleEntry[];
 
 export type ArticleId = (typeof ARTICLES)[number]["id"];
@@ -31,31 +35,35 @@ export const articleOf = (id: ArticleId): ArticleEntry => ARTICLES.find((article
 
 /** The other guides, the templates and the tools a guide links to at its end. */
 export const ARTICLE_RELATED: Record<ArticleId, { articles: readonly ArticleId[]; templates: readonly TemplateId[]; tools: readonly ToolId[] }> = {
-  campaign: { articles: ["sessionZero", "npcs"], templates: ["campaign", "npc"], tools: ["names", "encounter"] },
-  sessionZero: { articles: ["firstSession", "campaign"], templates: ["sessionZero", "backstory"], tools: ["pointBuy", "dice"] },
-  firstSession: { articles: ["npcs", "sessionZero"], templates: ["dmScreen", "sessionNotes"], tools: ["encounter", "names"] },
-  npcs: { articles: ["campaign", "firstSession"], templates: ["npc", "campaign"], tools: ["names", "dice"] },
+  campaign: { articles: ["sessionZero", "npcs", "threads"], templates: ["campaign", "npc"], tools: ["names", "encounter"] },
+  sessionZero: { articles: ["firstSession", "campaign", "schedule"], templates: ["sessionZero", "backstory"], tools: ["pointBuy", "dice"] },
+  firstSession: { articles: ["npcs", "encounters", "closing"], templates: ["dmScreen", "sessionNotes"], tools: ["encounter", "names"] },
+  npcs: { articles: ["campaign", "firstSession", "threads"], templates: ["npc", "campaign"], tools: ["names", "dice"] },
+  encounters: { articles: ["firstSession", "closing", "threads"], templates: ["encounter", "dmScreen"], tools: ["encounter", "dice"] },
+  closing: { articles: ["threads", "firstSession", "schedule"], templates: ["sessionNotes", "campaign"], tools: ["xp", "names"] },
+  threads: { articles: ["campaign", "npcs", "closing"], templates: ["campaign", "backstory"], tools: ["names", "encounter"] },
+  schedule: { articles: ["sessionZero", "closing", "firstSession"], templates: ["sessionZero", "sessionNotes"], tools: ["dice", "pointBuy"] },
 };
 
 /** The guides a tool page links to. */
 export const TOOL_ARTICLES: Record<ToolId, readonly ArticleId[]> = {
-  encounter: ["firstSession", "campaign"],
-  xp: ["sessionZero", "campaign"],
+  encounter: ["encounters", "firstSession"],
+  xp: ["closing", "encounters"],
   pointBuy: ["sessionZero"],
-  dice: ["firstSession"],
+  dice: ["firstSession", "encounters"],
   names: ["npcs", "firstSession"],
 };
 
 /** The guides a template page links to. */
 export const TEMPLATE_ARTICLES: Record<TemplateId, readonly ArticleId[]> = {
   characterSheet: ["sessionZero"],
-  sessionZero: ["sessionZero", "campaign"],
-  sessionNotes: ["firstSession"],
+  sessionZero: ["sessionZero", "schedule"],
+  sessionNotes: ["closing", "threads"],
   npc: ["npcs", "campaign"],
-  campaign: ["campaign", "sessionZero"],
-  encounter: ["firstSession"],
-  backstory: ["sessionZero"],
-  dmScreen: ["firstSession"],
+  campaign: ["campaign", "threads"],
+  encounter: ["encounters", "firstSession"],
+  backstory: ["sessionZero", "threads"],
+  dmScreen: ["firstSession", "encounters"],
 };
 
 // i18n-dynamic: guides.articles.*

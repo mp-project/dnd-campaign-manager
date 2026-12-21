@@ -9,6 +9,10 @@ export const FAQ_PAGES = {
   guideSessionZero: "guides-article-session-zero",
   guideFirstSession: "guides-article-first-session",
   guideNpcs: "guides-article-npcs",
+  guideEncounters: "guides-article-encounters",
+  guideClosing: "guides-article-closing",
+  guideThreads: "guides-article-threads",
+  guideSchedule: "guides-article-schedule",
   guides: "guides-articles",
 } as const;
 
@@ -67,6 +71,10 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
     question("planCampaign", ["guideCampaign"]),
     question("sessionZero", ["guideSessionZero"]),
     question("npcs", ["guideNpcs"]),
+    question("encounters", ["guideEncounters"]),
+    question("closing", ["guideClosing"]),
+    question("threads", ["guideThreads"]),
+    question("schedule", ["guideSchedule"]),
   ]),
   group("account", "ui-shield", [question("signIn", ["register"]), question("devices"), question("privacy", ["privacy"]), question("motion")]),
 ];

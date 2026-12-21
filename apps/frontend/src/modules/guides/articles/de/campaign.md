@@ -97,7 +97,7 @@ Drei Akte reichen als Gerüst. Schreib zu jedem eine Frage auf, die er beantwort
 | 2 | Wer bricht die Siegel, und wer hilft dabei? | Jemand aus der Stadt hat die Gruppe verraten. |
 | 3 | Hält das letzte Siegel? | Der Pakt zerbricht, oder der Nebel bleibt. |
 
-Arbeite bei deiner ersten Kampagne nur den ersten Akt aus. Für die anderen genügt je eine Tabellenzeile, bis die Gruppe dort ankommt. Wahrscheinlich lautet die Frage dann ein wenig anders, und das ist ein gutes Zeichen.
+Arbeite bei deiner ersten Kampagne nur den ersten Akt aus. Für die anderen genügt je eine Tabellenzeile, bis die Gruppe dort ankommt. Wahrscheinlich lautet die Frage dann ein wenig anders, und das ist ein gutes Zeichen. Wie du Nebenquests dazwischen verknüpfst, zeigt die [Anleitung zu Handlungsfäden](guide:threads).
 
 ## Schritt 7: Wie holst du die Charaktere in die Geschichte?
 

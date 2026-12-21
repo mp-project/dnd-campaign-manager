@@ -780,7 +780,9 @@
         "q2": "Braucht ein NPC Spielwerte?",
         "a2": "Nur, wenn ein Kampf wahrscheinlich ist. Dann reicht meist ein passender Wertekasten aus dem Regelwerk.",
         "q3": "Wie viele NPCs soll ich vorbereiten?",
-        "a3": "Zwei bis drei ausgearbeitete je Ort genügen. Für spontane Begegnungen hilft eine Liste mit Namen, zum Beispiel aus dem Namensgenerator."
+        "a3": "Zwei bis drei ausgearbeitete je Ort genügen. Für spontane Begegnungen hilft eine Liste mit Namen, zum Beispiel aus dem Namensgenerator.",
+        "q4": "Kann ich den ausgefüllten Steckbrief in Questaria übernehmen?",
+        "a4": "Ja. Speichere das ausgefüllte PDF und wähle in deiner Kampagne unter „Personen“ im Menü „Übernehmen“ den Punkt „Aus PDF-Steckbrief …“. Questaria füllt eine neue Person damit aus, und du prüfst sie vor dem Speichern. Handschriftliche oder gescannte Bögen lassen sich nicht einlesen."
       },
       "bridge": "In Questaria hängt jede Person an Orten, Fraktionen und anderen Personen. Das Geheimnis bleibt verborgen, bis du es für die Spieler aufdeckst."
     },

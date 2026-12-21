@@ -82,8 +82,9 @@ export function useOfficialContent() {
  * (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`, empty otherwise): the kind from the
  * ruleset's official content, „Importieren …“ for kinds a file brings on their own, „Aus meiner
  * Bibliothek …“ (the library with this campaign as where its entries go) and the translation files.
+ * `more` are the module's own ways to import, below „Importieren …“.
  */
-export function useImportMenu(contentType: ImportContentType | OfficialContentKind) {
+export function useImportMenu(contentType: ImportContentType | OfficialContentKind, more: () => readonly DropdownItem[] = () => []) {
   const { t } = useAppI18n();
   const { can } = useCan();
   const route = useRoute();
@@ -123,6 +124,7 @@ export function useImportMenu(contentType: ImportContentType | OfficialContentKi
           to: { name: `${kind.list}-import`, params: route.params },
           track: `import-export.open.${contentType}`,
         },
+        ...more(),
       ]);
     }
     if (assetType && open.kind === "CAMPAIGN" && can("marketplace.adopt")) {

@@ -780,7 +780,9 @@
         "q2": "Does an NPC need stats?",
         "a2": "Only if a fight is likely. In that case a fitting stat block from the rules usually does the job.",
         "q3": "How many NPCs should I prepare?",
-        "a3": "Two or three detailed ones per place are plenty. For spontaneous encounters, keep a list of names, for example from the name generator."
+        "a3": "Two or three detailed ones per place are plenty. For spontaneous encounters, keep a list of names, for example from the name generator.",
+        "q4": "Can I bring the filled-in template into Questaria?",
+        "a4": "Yes. Save the filled-in PDF, open “People” in your campaign and choose “From PDF template …” in the “Bring in” menu. Questaria fills in a new person with it, and you check it before saving. Handwritten or scanned sheets can't be read."
       },
       "bridge": "In Questaria every person is linked to places, factions and other people. The secret stays hidden until you reveal it to the players."
     },

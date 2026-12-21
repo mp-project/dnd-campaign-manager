@@ -45,6 +45,7 @@ import NpcFields from "../components/NpcFields.vue";
 import NpcRelationshipsField from "../components/NpcRelationshipsField.vue";
 import NpcStatBlockSection from "../components/NpcStatBlockSection.vue";
 import { NPC_FIELD_SECTIONS, type NpcErrorField, statBlockSectionOf, useNpcEditing } from "../npcEditing";
+import { takeNpcTemplateDraft } from "../npcTemplateImport";
 import { editableNpcQuery } from "../queries";
 
 type Section =
@@ -83,6 +84,11 @@ const players = computed(() =>
 );
 
 const editing = useNpcEditing({ campaignId, npc, share, key: () => npcId.value ?? "new" });
+
+/** The values of a filled NPC sheet this editor was opened with, and what is left to choose by hand. */
+// i18n-dynamic: npcs.template.open.*
+const template = npcId.value ? null : takeNpcTemplateDraft();
+if (template) Object.assign(editing.form, template.form);
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
@@ -224,6 +230,23 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
       </InfoNote>
       <CampaignReadOnlyNote v-else-if="campaign?.readOnly" />
       <template v-else-if="campaignId">
+        <InfoNote
+          v-if="template && !npc"
+          class="mb-4"
+        >
+          <p>{{ t("npcs.template.filled") }}</p>
+          <ul
+            v-if="template.open.length"
+            class="mt-1 list-disc pl-5"
+          >
+            <li
+              v-for="entry in template.open"
+              :key="entry.field"
+            >
+              {{ t(`npcs.template.open.${entry.field}`, { text: entry.text }) }}
+            </li>
+          </ul>
+        </InfoNote>
         <VersionConflictNote
           v-if="editing.conflict.value"
           class="mb-4"

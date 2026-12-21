@@ -255,5 +255,28 @@
       "tooLong": "At most {max} characters."
     }
   },
-  "hasStatBlock": "Has a stat block"
+  "hasStatBlock": "Has a stat block",
+  "template": {
+    "menu": "From PDF template …",
+    "filled": "Taken over from your PDF. Check the details and save the person. You can add the portrait afterwards.",
+    "open": {
+      "place": "The campaign has no single place called “{text}”. Choose it under “Attitude & whereabouts”.",
+      "attitude": "Attitude in the PDF: “{text}”. Choose the matching one under “Attitude & whereabouts”."
+    },
+    "headings": {
+      "wants": "Wants:",
+      "offers": "What the party gets:",
+      "otherwise": "What happens if the party does nothing:",
+      "connections": "Connections:",
+      "notes": "Notes:"
+    },
+    "errors": {
+      "unreadable": "This file can't be read as a PDF.",
+      "noFields": "This PDF has no fillable fields. Save the filled-in template instead of printing it to PDF or scanning it.",
+      "foreign": "This isn't a Questaria template. Only our NPC template can be taken over.",
+      "newer": "This template is newer than the open page. Reload the page.",
+      "empty": "Nothing is filled in in this PDF.",
+      "other": "This is the template “{template}”. Only the NPC template can be taken over here."
+    }
+  }
 }

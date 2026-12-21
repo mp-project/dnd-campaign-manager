@@ -14,8 +14,9 @@ import type { MessageKey } from "@/core/i18n/keys";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import RuleText from "@/modules/ruleset/components/RuleText.vue";
 
+import { TEMPLATE_ARTICLES } from "../articles/catalog";
 import GuidePage from "../components/GuidePage.vue";
-import { type GuideLinks, useGuideLinks } from "../guidePages";
+import { type GuideLinks, useGuideContent, useGuideLinks } from "../guidePages";
 import { TEMPLATE_EDITIONS, TEMPLATE_RELATED, type TemplateEdition, templateFile, type TemplateId, templateKey, templateOf } from "../templates/catalog";
 import { sectionsOf, type SheetSection, SHEETS } from "../templates/sheets";
 
@@ -23,7 +24,7 @@ const props = defineProps<{ template: TemplateId }>();
 
 const { t } = useAppI18n();
 const rules = useRuleLabels();
-const { language, toolLinks, templateLinks } = useGuideLinks();
+const { language, toolLinks, templateLinks, articleLinks } = useGuideLinks();
 
 const edition = ref<TemplateEdition>("2024");
 const { t: ruleText } = useEditionI18n(() => edition.value);
@@ -64,9 +65,14 @@ const ruleEntries = computed(() =>
   }),
 );
 
+const content = useGuideContent(
+  () => `guides.templates.${props.template}`,
+  () => entry.value.questions,
+);
 const related = computed<GuideLinks[]>(() => [
   { title: t("guides.templatePage.related"), links: templateLinks(TEMPLATE_RELATED[props.template].templates) },
   { title: t("guides.templatePage.tools"), links: toolLinks(TEMPLATE_RELATED[props.template].tools) },
+  { title: t("guides.page.relatedArticles"), links: articleLinks(TEMPLATE_ARTICLES[props.template]) },
 ]);
 </script>
 
@@ -74,9 +80,8 @@ const related = computed<GuideLinks[]>(() => [
   <GuidePage
     :id="template"
     area="templates"
-    :texts="`guides.templates.${template}`"
+    :content="content"
     :page="entry.route"
-    :questions="entry.questions"
     :related="related"
     :image="file"
     :srd="entry.editions"

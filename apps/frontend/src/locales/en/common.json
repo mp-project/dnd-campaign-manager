@@ -399,7 +399,8 @@
       "close": "Close menu",
       "contents": "Contents",
       "chapter": "Chapter {number}"
-    }
+    },
+    "guides": "Guides"
   },
   "signIn": {
     "loading": "Loading sign-in …",

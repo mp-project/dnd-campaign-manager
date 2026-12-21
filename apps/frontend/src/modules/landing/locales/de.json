@@ -604,11 +604,13 @@
   },
   "tools": {
     "eyebrow": "Kostenlos · ohne Anmeldung",
-    "title": "Werkzeuge und Vorlagen für jede Runde",
-    "text": "Encounter berechnen, würfeln, NPC-Namen finden oder einen Charakterbogen als PDF ausfüllen – unsere kostenlosen Werkzeuge und Vorlagen helfen schon heute, auch ohne Konto.",
+    "title": "Werkzeuge, Vorlagen und Anleitungen für jede Runde",
+    "text": "Encounter berechnen, einen Charakterbogen als PDF ausfüllen oder nachlesen, wie man eine Kampagne plant – das alles hilft schon heute, kostenlos und ohne Konto.",
     "tools": "Werkzeuge",
     "templates": "Vorlagen als PDF",
     "allTools": "Alle Werkzeuge",
-    "allTemplates": "Alle Vorlagen"
+    "allTemplates": "Alle Vorlagen",
+    "articles": "Anleitungen für Spielleiter",
+    "allArticles": "Alle Anleitungen"
   }
 }

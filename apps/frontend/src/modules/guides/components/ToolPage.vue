@@ -4,7 +4,8 @@ import { computed } from "vue";
 
 import { useAppI18n } from "@/core/i18n";
 
-import { type GuideLinks, useGuideLinks } from "../guidePages";
+import { TOOL_ARTICLES } from "../articles/catalog";
+import { type GuideLinks, useGuideContent, useGuideLinks } from "../guidePages";
 import { RELATED, RELATED_TEMPLATES, type ToolId, toolKey, TOOLS } from "../tools/catalog";
 import GuidePage from "./GuidePage.vue";
 
@@ -19,11 +20,16 @@ const props = defineProps<{
 defineSlots<{ default(): unknown }>();
 
 const { t } = useAppI18n();
-const { toolLinks, templateLinks } = useGuideLinks();
+const { toolLinks, templateLinks, articleLinks } = useGuideLinks();
 const page = computed(() => TOOLS.find((tool) => tool.id === props.tool)!.route);
+const content = useGuideContent(
+  () => `guides.tools.${props.tool}`,
+  () => props.questions,
+);
 const related = computed<GuideLinks[]>(() => [
   { title: t("guides.page.related"), links: toolLinks(RELATED[props.tool]) },
   { title: t("guides.page.relatedTemplates"), links: templateLinks(RELATED_TEMPLATES[props.tool]) },
+  { title: t("guides.page.relatedArticles"), links: articleLinks(TOOL_ARTICLES[props.tool]) },
 ]);
 </script>
 
@@ -31,9 +37,8 @@ const related = computed<GuideLinks[]>(() => [
   <GuidePage
     :id="tool"
     area="tools"
-    :texts="`guides.tools.${tool}`"
+    :content="content"
     :page="page"
-    :questions="questions"
     :related="related"
     :srd="srd"
   >

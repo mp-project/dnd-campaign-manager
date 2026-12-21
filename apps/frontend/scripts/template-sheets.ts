@@ -84,14 +84,15 @@ const npc: Layout = (texts) => {
 };
 
 const campaign: Layout = (texts) => {
-  const { openingWith, next, row, band, step, panel, grid, table, single, written, rowsOf, slot, text } = common(texts);
+  const { opening, next, row, band, step, panel, grid, table, single, written, rowsOf, slot, text } = common(texts);
   const { sheet } = texts;
   const cell = (section: string, number: string, column: string) =>
     `<div class="stack fill" style="gap:0.6mm"><span class="tiny">${text(`${section}.fields.${column}`)}</span>${slot(`${section}.${number}.${column}`, `${number}: ${sheet(`${section}.fields.${column}`)}`, { size: 9, className: "tint fill" }, "area")}</div>`;
   const faction = (number: string) =>
     `<div class="card fill" data-frame="notch" style="padding:2.6mm 3mm">${slot(`factions.${number}.name`, `${number}: ${sheet("factions.fields.name")}`, { size: 11, className: "lined", style: "height:7mm;flex:none" })}<span class="tiny">${text("factions.fields.name")}</span>${["wants", "has", "fears"].map((column) => cell("factions", number, column)).join("")}</div>`;
   return [
-    `${openingWith("premise.name", "premise.tone", "premise.text")}
+    `${opening("premise.name", [["premise.tone", 12]])}
+    ${single("premise.text", "", "flex:3 1 0")}
     <div class="panel" data-frame="villain" style="flex:3 1 0"><p class="caption">${text("villain.title")}</p>${grid("villain")}</div>
     ${band("plan", `<div class="steps">${[1, 2, 3, 4].map((number) => step(number, written(`plan.step${number}`, "flex:1"))).join("")}</div>`, "", "flex:5 1 0")}
     ${panel("opening", grid("opening"), "", "flex:4 1 0")}`,

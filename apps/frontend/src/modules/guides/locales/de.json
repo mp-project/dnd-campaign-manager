@@ -8,12 +8,7 @@
     "eyebrow": "Kostenlos · ohne Anmeldung",
     "title": "Werkzeuge für Spielleiter und Spieler",
     "lead": "Kleine Helfer für die Vorbereitung und den Spieltisch – kostenlos, ohne Anmeldung, nach den Regeln von 2014 und 2024. Alles, was du hier ausrechnest, kann Questaria auch für deine ganze Kampagne festhalten.",
-    "open": "Öffnen",
-    "other": {
-      "title": "Vorlagen als PDF",
-      "text": "Bögen zum Ausfüllen am Bildschirm oder zum Ausdrucken, vom Charakterbogen bis zum Spielleiterschirm.",
-      "all": "Alle Vorlagen"
-    }
+    "open": "Öffnen"
   },
   "page": {
     "howItWorks": "So funktioniert's",
@@ -28,7 +23,8 @@
       "2014": "2014",
       "2024": "2024"
     },
-    "relatedTemplates": "Passende Vorlagen"
+    "relatedTemplates": "Passende Vorlagen",
+    "relatedArticles": "Passende Anleitungen"
   },
   "tools": {
     "encounter": {
@@ -271,12 +267,7 @@
     "eyebrow": "Kostenlos · ohne Anmeldung",
     "title": "Vorlagen für deine D&D-Runde",
     "lead": "Acht Bögen für Vorbereitung und Spieltisch, als PDF zum Ausfüllen am Bildschirm oder zum Ausdrucken. Zu jedem gibt es eine kurze Anleitung.",
-    "open": "Zur Vorlage",
-    "other": {
-      "title": "Passende Werkzeuge",
-      "text": "Kleine Rechner und Helfer, die dir beim Ausfüllen Arbeit abnehmen.",
-      "all": "Alle Werkzeuge"
-    }
+    "open": "Zur Vorlage"
   },
   "templatePage": {
     "download": "PDF herunterladen",
@@ -544,7 +535,7 @@
             "players": "Mitspielende und Charaktere",
             "rules": "Regeln (2014 / 2024)",
             "startLevel": "Startstufe",
-            "premise": "Prämisse in zwei Sätzen"
+            "premise": "Prämisse: Was ist los, und was macht neugierig?"
           }
         },
         "tone": {
@@ -803,7 +794,7 @@
           "fields": {
             "name": "Name der Kampagne",
             "tone": "Ton",
-            "text": "Prämisse in zwei Sätzen"
+            "text": "Prämisse: Was ist los, und was macht neugierig?"
           }
         },
         "villain": {
@@ -1163,6 +1154,58 @@
         "a4": "Bis zur Hälfte zurück",
         "b4": "Alle zurück"
       }
+    }
+  },
+  "areas": {
+    "tools": {
+      "title": "Passende Werkzeuge",
+      "text": "Kleine Rechner und Helfer, die dir bei der Vorbereitung Arbeit abnehmen.",
+      "all": "Alle Werkzeuge"
+    },
+    "templates": {
+      "title": "Vorlagen als PDF",
+      "text": "Bögen zum Ausfüllen am Bildschirm oder zum Ausdrucken, vom Charakterbogen bis zum Spielleiterschirm.",
+      "all": "Alle Vorlagen"
+    },
+    "articles": {
+      "title": "Anleitungen für Spielleiter",
+      "text": "Von der ersten Idee für eine Kampagne bis zum ersten Spielabend, mit durchgehendem Beispiel.",
+      "all": "Alle Anleitungen"
+    }
+  },
+  "articlesBreadcrumb": "Anleitungen",
+  "articlesHub": {
+    "meta": {
+      "title": "Anleitungen für Spielleiter – D&D leiten lernen",
+      "description": "Anleitungen für D&D-Spielleiter (DM): Kampagne planen, Session Zero führen, die erste Session leiten und NPCs schreiben. Mit Beispielen und kostenlosen Vorlagen."
+    },
+    "eyebrow": "Kostenlos · ohne Anmeldung",
+    "title": "Anleitungen für Spielleiter",
+    "lead": "Du willst eine D&D-Runde leiten und fragst dich, womit du anfangen sollst? Diese Anleitungen richten sich vor allem an Einsteiger und führen dich von der ersten Idee bis zum ersten Spielabend. Wer schon Kampagnen geleitet hat, findet Anregungen, wie man weiter vorausplant und die Gruppe lenkt. Alle Beispiele stammen aus derselben kleinen Kampagne, dem „Nebelpakt“ in der Hafenstadt Grauhafen.",
+    "open": "Lesen"
+  },
+  "articlePage": {
+    "audience": "Für wen ist das?",
+    "contents": "Inhalt",
+    "related": "Weitere Anleitungen",
+    "updated": "Zuletzt aktualisiert am {date}"
+  },
+  "articles": {
+    "campaign": {
+      "name": "Kampagne planen",
+      "card": "Eine Einladung, die Lust aufs Abenteuer macht, dazu Gegenspieler, Ort und erste Szene."
+    },
+    "sessionZero": {
+      "name": "Session Zero",
+      "card": "Worüber ihr sprecht, bevor das Abenteuer beginnt."
+    },
+    "firstSession": {
+      "name": "Die erste Session leiten",
+      "card": "Vorbereitung, Ablauf und Hilfe für den Moment, in dem du nicht weiterweißt."
+    },
+    "npcs": {
+      "name": "Gute NPCs schreiben",
+      "card": "Figuren, an die sich deine Spieler nach drei Wochen noch erinnern."
     }
   }
 }

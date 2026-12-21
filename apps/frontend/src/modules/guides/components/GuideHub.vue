@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * The overview of the tools or the templates (`/werkzeuge`, `/vorlagen`): a navy head and one card
- * per page on parchment, below them the pages of the other area. Like the pages it asks the API nothing and is prerendered.
+ * The overview of the tools, templates or guides (`/werkzeuge`, `/vorlagen`, `/anleitungen`): a navy
+ * head and one card per page on parchment, below them pages of the other areas. Like the pages it asks the API nothing and is prerendered.
  */
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import PublicHeader from "@/components/layout/PublicHeader.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { useAppI18n } from "@/core/i18n";
-import { useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import { localizedRouteName, useHomePath } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 import { absoluteUrl } from "@/core/seo/site";
@@ -19,20 +19,25 @@ import GuideLinkCard from "./GuideLinkCard.vue";
 const props = defineProps<{
   area: GuideArea;
   /** Key prefix of the overview's texts. */
-  texts: "guides.hub" | "guides.templatesHub";
+  texts: "guides.hub" | "guides.templatesHub" | "guides.articlesHub";
   cards: readonly GuideLink[];
-  /** The pages of the other area. */
-  other: readonly GuideLink[];
+  /** Pages of the other areas. */
+  others: readonly { area: GuideArea; links: readonly GuideLink[] }[];
+  /** The cards are best read in their order and show it. */
+  numbered?: boolean;
 }>();
 
 const { t } = useAppI18n();
 const homePath = useHomePath();
-const otherHub = useLocalizedPage(HUBS[props.area === "tools" ? "templates" : "tools"].route);
 const { language } = useGuideLinks();
 const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((page) => page.name === name)!, language.value));
 
-// i18n-dynamic: guides.hub.*, guides.templatesHub.*
-const text = (rest: "meta.title" | "meta.description" | "eyebrow" | "title" | "lead" | "open" | "other.title" | "other.text" | "other.all") => t(`${props.texts}.${rest}`);
+const hubOf = (area: GuideArea) => ({ name: localizedRouteName(HUBS[area].route, language.value) });
+
+// i18n-dynamic: guides.hub.*, guides.templatesHub.*, guides.articlesHub.*
+const text = (rest: "meta.title" | "meta.description" | "eyebrow" | "title" | "lead" | "open") => t(`${props.texts}.${rest}`);
+// i18n-dynamic: guides.areas.*
+const areaText = (area: GuideArea, rest: "title" | "text" | "all") => t(`guides.areas.${area}.${rest}`);
 
 usePageMeta({
   title: () => text("meta.title"),
@@ -117,9 +122,12 @@ usePageMeta({
         :aria-label="text('title')"
       >
         <div class="mx-auto max-w-300 px-4 pt-12 pb-40 md:px-10 md:pt-16 md:pb-56">
-          <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul
+            class="grid gap-5 sm:grid-cols-2"
+            :class="numbered ? 'lg:grid-cols-4' : 'lg:grid-cols-3'"
+          >
             <li
-              v-for="card in cards"
+              v-for="(card, index) in cards"
               :key="card.id"
             >
               <RouterLink
@@ -129,7 +137,12 @@ usePageMeta({
                 class="hub-card card flex h-full flex-col gap-3 px-5 py-5"
               >
                 <span class="flex size-12 items-center justify-center rounded-full border border-gold bg-parchment text-brand shadow-soft">
+                  <span
+                    v-if="numbered"
+                    class="font-heading text-[1.25rem] font-bold"
+                  >{{ index + 1 }}</span>
                   <Icon
+                    v-else
                     :name="card.icon"
                     :size="24"
                   />
@@ -152,21 +165,23 @@ usePageMeta({
           </ul>
 
           <nav
+            v-for="other in others"
+            :key="other.area"
             class="mt-14"
-            aria-labelledby="hub-other"
+            :aria-labelledby="`hub-${other.area}`"
           >
             <h2
-              id="hub-other"
+              :id="`hub-${other.area}`"
               class="section-title"
             >
-              {{ text("other.title") }}
+              {{ areaText(other.area, "title") }}
             </h2>
             <p class="mt-2 max-w-170 text-ink-2">
-              {{ text("other.text") }}
+              {{ areaText(other.area, "text") }}
             </p>
             <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <li
-                v-for="link in other"
+                v-for="link in other.links"
                 :key="link.id"
               >
                 <GuideLinkCard
@@ -178,12 +193,13 @@ usePageMeta({
             </ul>
             <BaseButton
               :data-track="`${area}.hub.otherAll`"
-              :to="otherHub"
+              :data-track-detail="other.area"
+              :to="hubOf(other.area)"
               variant="secondary"
               icon-right="aktion-weiter"
               class="mt-6"
             >
-              {{ text("other.all") }}
+              {{ areaText(other.area, "all") }}
             </BaseButton>
           </nav>
         </div>

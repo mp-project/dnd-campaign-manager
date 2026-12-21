@@ -211,7 +211,8 @@ const inventory: FeatureRowData = {
 const route = useRoute();
 const toolsHub = useLocalizedPage("guides");
 const templatesHub = useLocalizedPage("guides-templates");
-const { toolLinks, templateLinks } = useGuideLinks();
+const articlesHub = useLocalizedPage("guides-articles");
+const { toolLinks, templateLinks, articleLinks } = useGuideLinks();
 usePageMeta({
   title: () => t("landing.meta.title"),
   description: () => t("landing.meta.description"),
@@ -638,7 +639,7 @@ const reputationPoints: MessageKey[] = [
         </div>
       </section>
 
-      <!-- Free tools and templates: the way to their public pages -->
+      <!-- Free tools, templates and guides: the way to their public pages -->
       <section
         class="parchment on-parchment relative text-ink"
         aria-labelledby="landing-tools"
@@ -706,6 +707,30 @@ const reputationPoints: MessageKey[] = [
             class="mt-5"
           >
             {{ t("landing.tools.allTemplates") }}
+          </BaseButton>
+          <h3 class="section-title mt-8">
+            {{ t("landing.tools.articles") }}
+          </h3>
+          <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li
+              v-for="link in articleLinks()"
+              :key="link.id"
+            >
+              <GuideLinkCard
+                data-track="landing.articles.card"
+                :data-track-detail="link.id"
+                :link="link"
+              />
+            </li>
+          </ul>
+          <BaseButton
+            data-track="landing.articles.all"
+            :to="articlesHub"
+            variant="secondary"
+            icon-right="aktion-weiter"
+            class="mt-5"
+          >
+            {{ t("landing.tools.allArticles") }}
           </BaseButton>
         </div>
       </section>

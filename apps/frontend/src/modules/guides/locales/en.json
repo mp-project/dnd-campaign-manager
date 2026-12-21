@@ -8,12 +8,7 @@
     "eyebrow": "Free · no sign-up",
     "title": "Tools for DMs and players",
     "lead": "Small helpers for prep and for the table – free, no sign-up, for the 2014 and 2024 rules. Whatever you work out here, Questaria can keep for your whole campaign.",
-    "open": "Open",
-    "other": {
-      "title": "Templates as PDF",
-      "text": "Sheets to fill in on screen or print, from the character sheet to the DM screen.",
-      "all": "All templates"
-    }
+    "open": "Open"
   },
   "page": {
     "howItWorks": "How it works",
@@ -28,7 +23,8 @@
       "2014": "2014",
       "2024": "2024"
     },
-    "relatedTemplates": "Matching templates"
+    "relatedTemplates": "Matching templates",
+    "relatedArticles": "Matching guides"
   },
   "tools": {
     "encounter": {
@@ -271,12 +267,7 @@
     "eyebrow": "Free · no sign-up",
     "title": "Templates for your D&D group",
     "lead": "Eight sheets for prep and play, as PDFs to fill in on screen or print. Each comes with a short guide.",
-    "open": "Open template",
-    "other": {
-      "title": "Matching tools",
-      "text": "Small calculators and helpers that save you work while filling them in.",
-      "all": "All tools"
-    }
+    "open": "Open template"
   },
   "templatePage": {
     "download": "Download PDF",
@@ -544,7 +535,7 @@
             "players": "Players and characters",
             "rules": "Rules (2014 / 2024)",
             "startLevel": "Starting level",
-            "premise": "Premise in two sentences"
+            "premise": "Premise: what is going on, and what makes them curious?"
           }
         },
         "tone": {
@@ -803,7 +794,7 @@
           "fields": {
             "name": "Campaign name",
             "tone": "Tone",
-            "text": "Premise in two sentences"
+            "text": "Premise: what is going on, and what makes them curious?"
           }
         },
         "villain": {
@@ -1163,6 +1154,58 @@
         "a4": "Up to half come back",
         "b4": "All come back"
       }
+    }
+  },
+  "areas": {
+    "tools": {
+      "title": "Matching tools",
+      "text": "Small calculators and helpers that save you work on your prep.",
+      "all": "All tools"
+    },
+    "templates": {
+      "title": "Templates as PDF",
+      "text": "Sheets to fill in on screen or print, from the character sheet to the DM screen.",
+      "all": "All templates"
+    },
+    "articles": {
+      "title": "Guides for Dungeon Masters",
+      "text": "From the first idea for a campaign to the first evening of play, with one running example.",
+      "all": "All guides"
+    }
+  },
+  "articlesBreadcrumb": "Guides",
+  "articlesHub": {
+    "meta": {
+      "title": "Guides for Dungeon Masters – Learn to Run D&D",
+      "description": "Guides for new D&D Dungeon Masters: plan a campaign, hold a session zero, run your first session and write NPCs. With examples and free templates."
+    },
+    "eyebrow": "Free · no sign-up",
+    "title": "Guides for Dungeon Masters",
+    "lead": "You want to run a D&D game and wonder where to start? These guides are written mainly for beginners and take you from the first idea to the first evening of play. If you have run campaigns before, you will find ideas on planning further ahead and steering your party. All examples come from the same small campaign, “The Mist Pact” in the port town of Greyhaven.",
+    "open": "Read"
+  },
+  "articlePage": {
+    "audience": "Who is this for?",
+    "contents": "Contents",
+    "related": "More guides",
+    "updated": "Last updated on {date}"
+  },
+  "articles": {
+    "campaign": {
+      "name": "Plan a campaign",
+      "card": "An invitation that makes people want to play, plus villain, place and first scene."
+    },
+    "sessionZero": {
+      "name": "Session zero",
+      "card": "What to talk about before the adventure begins."
+    },
+    "firstSession": {
+      "name": "Run your first session",
+      "card": "Prep, running order and help for the moment you get stuck."
+    },
+    "npcs": {
+      "name": "Write great NPCs",
+      "card": "Characters your players still remember three weeks later."
     }
   }
 }

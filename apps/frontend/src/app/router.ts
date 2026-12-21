@@ -103,8 +103,11 @@ export const router = createRouter({
     }
     if (to.hash) {
       // By id, not as a selector: a hash like "#1-intro" is no valid selector.
-      await when(() => document.getElementById(decodeURIComponent(to.hash.slice(1))) !== null);
-      return { el: to.hash };
+      const target = () => document.getElementById(decodeURIComponent(to.hash.slice(1)));
+      await when(() => target() !== null);
+      const element = target();
+      // Vue Router ignores `scroll-margin-top`, which keeps the place clear of the sticky header.
+      return { el: to.hash, top: element ? Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0 : 0 };
     }
     if (from === START_LOCATION || to.path !== from.path) return { top: 0 };
     return false;

@@ -604,11 +604,13 @@
   },
   "tools": {
     "eyebrow": "Free · no sign-up",
-    "title": "Tools and templates for every group",
-    "text": "Calculate encounters, roll dice, find NPC names or fill in a character sheet as PDF: our free tools and templates help you today, no account needed.",
+    "title": "Tools, templates and guides for every group",
+    "text": "Calculate encounters, fill in a character sheet as PDF or read how to plan a campaign: it all helps you today, free and with no account.",
     "tools": "Tools",
     "templates": "Templates as PDF",
     "allTools": "All tools",
-    "allTemplates": "All templates"
+    "allTemplates": "All templates",
+    "articles": "Guides for Dungeon Masters",
+    "allArticles": "All guides"
   }
 }

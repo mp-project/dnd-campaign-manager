@@ -5,9 +5,12 @@ import { computed } from "vue";
 import GuideHub from "../components/GuideHub.vue";
 import { useGuideLinks } from "../guidePages";
 
-const { toolLinks, templateLinks } = useGuideLinks();
+const { toolLinks, templateLinks, articleLinks } = useGuideLinks();
 const cards = computed(() => toolLinks());
-const templates = computed(() => templateLinks());
+const others = computed(() => [
+  { area: "articles" as const, links: articleLinks() },
+  { area: "templates" as const, links: templateLinks() },
+]);
 </script>
 
 <template>
@@ -15,6 +18,6 @@ const templates = computed(() => templateLinks());
     area="tools"
     texts="guides.hub"
     :cards="cards"
-    :other="templates"
+    :others="others"
   />
 </template>

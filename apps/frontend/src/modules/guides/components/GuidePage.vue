@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
- * The frame of every tool and template page: navy head with breadcrumb (start page › overview ›
+ * The frame of every tool, template and guide page: navy head with breadcrumb (start page › overview ›
  * page), title, subline and the answer first; then on parchment the page's own content (default
  * slot), the questions (all in the page, also as `FAQPage` JSON-LD), the way into Questaria, the
- * related pages and, for pages with SRD values, the licence note. Texts lie below `texts`
- * (`name`, `subline`, `lead`, `meta`, `faq`, `bridge`). Sets the page's head.
+ * related pages and, for pages with SRD values, the licence note. Sets the page's head.
  */
 import { DEFAULT_LOCALE, type Locale } from "@dnd/i18n";
 import { computed } from "vue";
@@ -16,28 +15,27 @@ import PublicHeader from "@/components/layout/PublicHeader.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
-import type { MessageKey } from "@/core/i18n/keys";
 import { useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 import { absoluteUrl } from "@/core/seo/site";
 
-import { type GuideArea, type GuideLinks, HUBS } from "../guidePages";
+import { type GuideArea, type GuideContent, type GuideLinks, HUBS } from "../guidePages";
 import GuideLinkCard from "./GuideLinkCard.vue";
 
 const props = defineProps<{
   area: GuideArea;
   /** The page's id, named in its tracking marks. */
   id: string;
-  /** Key prefix of the page's texts. */
-  texts: string;
+  content: GuideContent;
   /** Base name of the page's route. */
   page: string;
-  questions: number;
   /** Lists of pages to go on with, each under its own heading. */
   related: readonly GuideLinks[];
   /** Name of the link preview's picture in `/downloads`, else the site's own. */
   image?: string;
+  /** JSON-LD of the page beyond its questions and breadcrumb. */
+  structuredData?: readonly object[];
   /** The page shows values of the SRD and names its licence. */
   srd?: boolean;
 }>();
@@ -50,20 +48,11 @@ const hub = useLocalizedPage(HUBS[props.area].route);
 const waitlist = useLocalizedPage("auth-waitlist");
 const demo = demoUrl();
 const language = computed<Locale>(() => (route.meta.locale as Locale | undefined) ?? DEFAULT_LOCALE);
-// i18n-dynamic: guides.tools.*, guides.templates.*
-const text = (rest: string) => t(`${props.texts}.${rest}` as MessageKey);
-
-const faq = computed(() =>
-  Array.from({ length: props.questions }, (_, index) => ({
-    question: text(`faq.q${index + 1}`),
-    answer: text(`faq.a${index + 1}`),
-  })),
-);
 const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((page) => page.name === name)!, language.value));
 
 usePageMeta({
-  title: () => text("meta.title"),
-  description: () => text("meta.description"),
+  title: () => props.content.meta.title,
+  description: () => props.content.meta.description,
   image: () => (props.image ? `/downloads/${props.image}-og.jpg` : undefined),
   structuredData: () => {
     const url = addressOf(props.page);
@@ -73,9 +62,9 @@ usePageMeta({
         "@type": "FAQPage",
         "@id": `${url}#faq`,
         url,
-        name: text("name"),
+        name: props.content.name,
         inLanguage: String(locale.value),
-        mainEntity: faq.value.map((item) => ({
+        mainEntity: props.content.faq.map((item) => ({
           "@type": "Question",
           name: item.question,
           acceptedAnswer: { "@type": "Answer", text: item.answer },
@@ -87,9 +76,10 @@ usePageMeta({
         itemListElement: [
           { "@type": "ListItem", position: 1, name: t("common.publicNav.home"), item: addressOf("landing") },
           { "@type": "ListItem", position: 2, name: t(HUBS[props.area].label), item: addressOf(HUBS[props.area].route) },
-          { "@type": "ListItem", position: 3, name: text("name"), item: url },
+          { "@type": "ListItem", position: 3, name: props.content.crumb ?? props.content.name, item: url },
         ],
       },
+      ...(props.structuredData ?? []),
     ];
   },
 });
@@ -140,22 +130,22 @@ usePageMeta({
                   :size="16"
                   aria-hidden="true"
                 />
-                {{ text("name") }}
+                {{ content.crumb ?? content.name }}
               </li>
             </ol>
           </nav>
           <div class="mt-4 max-w-170">
             <p class="eyebrow text-gold-light">
-              {{ text("subline") }}
+              {{ content.subline }}
             </p>
             <h1
               id="guide-title"
               class="mt-3 font-display text-[2.125rem] leading-tight font-bold text-parchment md:text-[3rem]"
             >
-              {{ text("name") }}
+              {{ content.name }}
             </h1>
             <p class="mt-5 text-[1.125rem] text-parchment/85">
-              {{ text("lead") }}
+              {{ content.lead }}
             </p>
           </div>
         </div>
@@ -163,7 +153,7 @@ usePageMeta({
 
       <section
         class="parchment on-parchment relative text-ink"
-        :aria-label="text('name')"
+        :aria-label="content.name"
       >
         <div class="mx-auto flex max-w-240 flex-col gap-8 px-4 pt-12 pb-40 md:px-10 md:pt-16 md:pb-56">
           <slot />
@@ -177,7 +167,7 @@ usePageMeta({
             </h2>
             <dl class="mt-2 flex flex-col divide-y divide-line">
               <div
-                v-for="item in faq"
+                v-for="item in content.faq"
                 :key="item.question"
                 class="py-4"
               >
@@ -196,7 +186,7 @@ usePageMeta({
               {{ t("guides.page.bridgeTitle") }}
             </h2>
             <p class="mt-3 text-ink-2">
-              {{ text("bridge") }}
+              {{ content.bridge }}
             </p>
             <div class="mt-5 flex flex-wrap gap-2">
               <BaseButton

@@ -166,7 +166,7 @@ export type ResponseMonsterListDto = z.infer<typeof ResponseMonsterListSchema>;
 export type MonsterView = MonsterWithAsset & { statBlock: ResponseStatBlockDto; itemNames: ReadonlyMap<string, string> };
 
 /** The experience a defeated monster is worth. */
-function experienceOf(monster: MonsterWithAsset["monster"]): number {
+export function experienceOf(monster: MonsterWithAsset["monster"]): number {
   return monster.experiencePoints ?? CHALLENGE_RATINGS[monster.challengeRating as ChallengeRating].experience;
 }
 

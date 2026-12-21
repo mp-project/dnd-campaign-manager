@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Appearance: the app's text size and whether the sidebar starts collapsed, saved to the account and
- * applied on every device (`app/profileSettings`). The sidebar switch saves at once; the text size
- * saves with the button (the page would change size under the slider while it is being dragged), and
- * the preview shows the chosen size before. The button also sends a switch that didn't go through.
+ * Appearance: the app's text size, whether the sidebar starts collapsed and whether seasonal
+ * decoration shows, saved to the account and applied on every device (`app/profileSettings`).
+ * The switches save at once; the text size saves with the button (the page would change size under
+ * the slider while it is being dragged), and the preview shows the chosen size before. The button also sends a switch that didn't go through.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -19,7 +19,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { type Me, meQuery, useMe } from "@/core/auth/session";
 import { useAppI18n } from "@/core/i18n";
-import { FONT_SCALE } from "@/core/ui/fontScale";
+import { FONT_SCALE, previewFontSize } from "@/core/ui/fontScale";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 
@@ -32,16 +32,20 @@ const me = useMe();
 const settingsMutation = useMutation({ mutationFn: (changes: Parameters<typeof updateSettings>[0]) => updateSettings(changes) });
 
 function valuesOf(profile: Me) {
-  return { fontScale: profile.settings.fontScale, sidebarCollapsed: profile.settings.sidebarCollapsed };
+  return {
+    fontScale: profile.settings.fontScale,
+    sidebarCollapsed: profile.settings.sidebarCollapsed,
+    seasonalDecor: profile.settings.seasonalDecor,
+  };
 }
 
 /** Newer profile data only replaces untouched fields; leaving with an unsaved size asks first. */
 const editing = useVersionedForm({
   stored: () => (me.data.value ? valuesOf(me.data.value) : null),
-  blank: () => ({ fontScale: FONT_SCALE.default as number, sidebarCollapsed: false }),
-  // The profile watcher applies the sidebar from the answer.
+  blank: () => ({ fontScale: FONT_SCALE.default as number, sidebarCollapsed: false, seasonalDecor: true }),
+  // The profile watcher applies sidebar and decoration from the answer.
   instant: {
-    keys: ["sidebarCollapsed"],
+    keys: ["sidebarCollapsed", "seasonalDecor"],
     send: async (key, value) =>
       queryClient.setQueryData(meQuery.queryKey, await settingsMutation.mutateAsync({ [key]: value })),
     // The settings have no version; there is no 412 to reload after.
@@ -55,7 +59,7 @@ const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 /** The page already shows the saved size, so the preview scales relative to it. */
 const previewSize = computed(() => {
   const current = me.data.value?.settings.fontScale ?? FONT_SCALE.default;
-  return `${form.fontScale / current}rem`;
+  return previewFontSize(form.fontScale, current);
 });
 
 async function save(): Promise<void> {
@@ -68,6 +72,7 @@ async function save(): Promise<void> {
       const changes = {
         ...(form.fontScale !== profile.settings.fontScale ? { fontScale: form.fontScale } : {}),
         ...(form.sidebarCollapsed !== profile.settings.sidebarCollapsed ? { sidebarCollapsed: form.sidebarCollapsed } : {}),
+        ...(form.seasonalDecor !== profile.settings.seasonalDecor ? { seasonalDecor: form.seasonalDecor } : {}),
       };
       // The profile watcher applies text size and sidebar from here.
       if (Object.keys(changes).length > 0) {
@@ -86,11 +91,11 @@ async function save(): Promise<void> {
     @submit.prevent="save"
   >
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('users.appearance.title')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("users.appearance.title") }}
         </h2>
         <p class="text-ink-2">
@@ -98,7 +103,7 @@ async function save(): Promise<void> {
         </p>
       </div>
 
-      <div class="flex flex-col gap-4 pt-4 md:pt-0 md:pl-6">
+      <div class="flex flex-col gap-4 pt-4 lg:pt-0 lg:pl-6">
         <div class="flex flex-col gap-2">
           <RangeField
             v-model="form.fontScale"
@@ -129,6 +134,14 @@ async function save(): Promise<void> {
             :description="t('users.appearance.sidebarCollapsedHint')"
           />
           <FieldSaveState name="sidebarCollapsed" />
+        </div>
+        <div class="flex flex-col gap-1 border-t border-line pt-4">
+          <ToggleSwitch
+            v-model="form.seasonalDecor"
+            :label="t('users.appearance.seasonalDecor')"
+            :description="t('users.appearance.seasonalDecorHint')"
+          />
+          <FieldSaveState name="seasonalDecor" />
         </div>
       </div>
     </section>

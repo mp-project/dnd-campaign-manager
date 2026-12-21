@@ -33,12 +33,15 @@ import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
+import { pruneDerivedFilters } from "@/core/ui/listFilters";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { logger } from "@/core/log";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 import type { Visibility } from "@/core/ui/visibility";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import { assetCoversQuery } from "@/modules/media/queries";
@@ -57,6 +60,10 @@ import {
   speciesNameOf,
 } from "../model";
 import { npcsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const { term: glossary } = useGlossary();
@@ -64,6 +71,7 @@ const edition = useCampaignEdition();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("NPC");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -80,6 +88,8 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const npcs = useCampaignQuery(campaignId, (id) => npcsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (npcs.data.value ?? []).map((row) => row.assetId));
 /** Who sees a person is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -168,6 +178,7 @@ const filters = computed(() => {
         ]),
   ];
 });
+pruneDerivedFilters(active, () => filters.value, ["location"]);
 const sortOptions = computed(() => [
   { value: "name", label: t("npcs.sort.name") },
   ...(player.value ? [] : [{ value: "attitude", label: t("npcs.sort.attitude") }]),
@@ -220,6 +231,7 @@ const editRoute = (npc: { id: string }) => ({
   params: { ...params.value, npc: toRefSegment(npc.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("npcs.title") },
@@ -279,7 +291,7 @@ async function confirmArchive(): Promise<void> {
 function menu(npc: NpcListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("npcs.actions.view"), icon: "aktion-ansehen", to: viewRoute(npc) },
-    ...pinAction.menuItems(npc),
+    ...pinAction.menuItems(npc), ...publishAction.menuItems(npc),
   ];
   const id = campaignId.value;
   if (npc.view !== "FULL" || !writable.value || !id) return head;
@@ -293,10 +305,13 @@ function menu(npc: NpcListItem): DropdownItem[] {
     ? [...head, ...edit, { divider: true }, { label: t("npcs.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = npc) }]
     : [...head, ...edit];
 }
+
+const importMenu = useImportMenu("npcs");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('npcs.title')"
     icon="nav-personen"
     :subtitle="player ? t('npcs.playerSubtitle') : t('npcs.subtitle')"
@@ -316,7 +331,11 @@ function menu(npc: NpcListItem): DropdownItem[] {
     :placeholder="t('npcs.search.placeholder')"
     :filters="filters"
     :sort-options="sortOptions"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -371,7 +390,7 @@ function menu(npc: NpcListItem): DropdownItem[] {
           <GridCard
             :title="row.name"
             :description="row.summary ?? undefined"
-            :to="viewRoute(row)"
+            :to="entryRoute(row)"
             class="h-full"
           >
             <template #media>
@@ -457,7 +476,7 @@ function menu(npc: NpcListItem): DropdownItem[] {
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('npcs.caption')"
       :loading="npcs.isPending.value"
       :class="view === 'grid' && (npcs.isPending.value || rows.length > 0) && 'md:hidden'"
@@ -472,11 +491,16 @@ function menu(npc: NpcListItem): DropdownItem[] {
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <span
               v-if="row.view === 'FULL' && row.hasStatBlock"
               class="ml-1.5 inline-flex align-middle text-ink-2"

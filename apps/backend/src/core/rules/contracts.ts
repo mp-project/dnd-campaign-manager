@@ -105,6 +105,8 @@ export type EffectPayload =
       type: "MODIFIER";
       stat: string;
       amount: ValueExpression;
+      /** Only on ability scores (`ability.str`): the score the increase stops at (2014: 20). */
+      maximumScore?: number | undefined;
     }
   | {
       /** Sets a base value, such as armor class without armor; the highest one applies. */
@@ -147,6 +149,24 @@ export type EffectPayload =
       type: "INFORMATION";
       message: string;
     };
+
+/**
+ * Grants whose value is the asset id of content instead of a code, with the types it may have: a
+ * spell the character knows or always has prepared, an item (weapon, armor, tool) it is proficient
+ * with.
+ */
+const CONTENT_GRANT_TYPES: Readonly<Record<string, readonly AssetGrantTarget[]>> = {
+  SPELL: ["SPELL"],
+  ITEM_PROFICIENCY: ["ITEM"],
+};
+type AssetGrantTarget = "SPELL" | "ITEM";
+
+/** The content a payload grants, or null for every other payload. */
+export function grantedContentOf(payload: { type: string; grantType?: unknown; value?: unknown }): { assetId: string; assetTypes: readonly AssetGrantTarget[] } | null {
+  const assetTypes = payload.type === "GRANT" && typeof payload.grantType === "string" ? CONTENT_GRANT_TYPES[payload.grantType] : undefined;
+
+  return assetTypes && typeof payload.value === "string" ? { assetId: payload.value, assetTypes } : null;
+}
 
 export type EffectPayloadType = EffectPayload["type"];
 
@@ -258,11 +278,17 @@ const hasRollPart = (value: { dice?: unknown; amount?: unknown }) =>
 const rollPartMessage = { message: "Damage and healing need dice, an amount or both" };
 
 export const effectPayloadSchema: z.ZodType<EffectPayload> = z.discriminatedUnion("type", [
-  z.strictObject({
-    type: z.literal("MODIFIER"),
-    stat: z.string().min(1).max(100),
-    amount: valueExpressionSchema,
-  }),
+  z
+    .strictObject({
+      type: z.literal("MODIFIER"),
+      stat: z.string().min(1).max(100),
+      amount: valueExpressionSchema,
+      maximumScore: z.number().int().min(1).max(30).optional(),
+    })
+    .refine((payload) => payload.maximumScore === undefined || /^ability\.(str|dex|con|int|wis|cha)$/.test(payload.stat), {
+      path: ["maximumScore"],
+      message: "Only increases of an ability score stop at a score",
+    }),
   z.strictObject({
     type: z.literal("BASE_VALUE"),
     stat: z.string().min(1).max(100),

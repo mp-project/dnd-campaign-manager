@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own feats in the editor drawer (child route of the
- * list: `…/neu`, `…/:feat/bearbeiten`), back to the list afterwards. Sections: basics (with how
+ * Creating and changing one of the campaign's own feats in the content window (child route of the
+ * list: `…/neu`, `…/:feat/bearbeiten`). Sections: basics (with how
  * often it may be taken), the cover picture (saved at once, once the feat exists), prerequisites,
  * choices, granted features (parameters fixed, from the character or from a choice), description
  * and links.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -25,13 +25,16 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import FeatBadges from "../components/FeatBadges.vue";
 import type { FullFeat } from "../api";
 import FeatChoicesSection from "../components/FeatChoicesSection.vue";
 import FeatFields from "../components/FeatFields.vue";
@@ -73,12 +76,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("feats.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("feats.editor.sectionsNav.linksHint") },
 ]), historySection.value]);
 const list = computed(() => ({ name: "campaign-feats", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (featId.value ? { name: "campaign-feats-feat", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("feats.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!featId.value) {
+      await router.replace({ name: "campaign-feats-edit", params: { ...route.params, feat: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -93,9 +99,12 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="featId ? t('feats.editor.titleEdit') : t('feats.editor.titleNew')"
+    window
+    :title="featId ? (feat?.name ?? t('feats.editor.titleEdit')) : t('feats.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="feat?.status"
+    :summary="feat?.summary"
     icon="nav-talente"
     :save-label="t('feats.editor.save')"
     :close-to="list"
@@ -104,6 +113,31 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!featId || !!feat)"
     @save="save"
   >
+    <template
+      v-if="feat && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="feat.assetId"
+        icon="nav-talente"
+      />
+    </template>
+    <template
+      v-if="feat"
+      #facts
+    >
+      <FeatBadges :entry="feat" />
+    </template>
+    <template
+      v-if="feat"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="feat.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="featId && loaded.isPending.value"

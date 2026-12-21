@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 
 import {
   type StorageDriver,
+  type StorageObjectEntry,
   type StorageObjectMetadata,
   type StoragePart,
   type StoragePartInput,
@@ -190,5 +191,11 @@ export class InMemoryStorage implements StoragePort {
     }
 
     return keys.filter((key) => key.startsWith(prefix));
+  }
+
+  async *listObjects(prefix: string = ""): AsyncGenerator<StorageObjectEntry[]> {
+    yield [...this.objects]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, object]) => ({ key, sizeBytes: object.content.length, lastModified: object.createdAt }));
   }
 }

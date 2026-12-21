@@ -189,6 +189,21 @@ describe("versioned form", () => {
     expect(editing.asked.value).toBe(0);
   });
 
+  it("takes the stored answer to its own save without a conflict and keeps what was typed since", async () => {
+    const { stored, editing } = await setup();
+    editing.form.text = "Neuer Text  ";
+    await editing.submit(async () => "ok", { reload: async () => undefined });
+    expect(editing.unsaved.value).toBe(false);
+    editing.form.name = "Danach getippt";
+    expect(editing.unsaved.value).toBe(true);
+    stored.value = { ...stored.value!, text: "Neuer Text" };
+    await nextTick();
+    expect(editing.conflict.value).toBe(false);
+    expect(editing.form.text).toBe("Neuer Text");
+    expect(editing.form.name).toBe("Danach getippt");
+    expect(editing.unsaved.value).toBe(true);
+  });
+
   it("names other errors in German and keeps the input as well", async () => {
     const { editing } = await setup();
     editing.form.name = "Neu";

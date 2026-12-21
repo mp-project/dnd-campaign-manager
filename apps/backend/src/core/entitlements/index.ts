@@ -1,6 +1,7 @@
 import {
   DEFAULT_PLAN,
   entitlementsOf,
+  unlimitedEntitlements,
   type EntitlementKey,
   type Entitlements,
   type Plan,
@@ -39,6 +40,8 @@ export type EntitlementUsage = { used: number } | { campaigns: CampaignUsage[] }
  */
 export type EntitlementsPort = {
   registerPlanSource(source: PlanSource): void;
+  /** Accounts that no plan limits (the system account); asked on every `forAccount`. */
+  registerUnlimited(isUnlimited: (accountId: string) => Promise<boolean>): void;
   planOf(accountId: string): Promise<Plan>;
   forAccount(accountId: string): Promise<Entitlements>;
   registerUsage(key: EntitlementKey, usage: (accountId: string) => Promise<EntitlementUsage>): void;
@@ -48,6 +51,7 @@ export type EntitlementsPort = {
 
 export function createEntitlementsPort(): EntitlementsPort {
   let source: PlanSource | null = null;
+  let unlimited: (accountId: string) => Promise<boolean> = async () => false;
   const usages = new Map<EntitlementKey, (accountId: string) => Promise<EntitlementUsage>>();
 
   const planOf = async (accountId: string): Promise<Plan> =>
@@ -61,8 +65,12 @@ export function createEntitlementsPort(): EntitlementsPort {
 
       source = next;
     },
+    registerUnlimited(isUnlimited) {
+      unlimited = isUnlimited;
+    },
     planOf,
-    forAccount: async (accountId) => entitlementsOf(await planOf(accountId)),
+    forAccount: async (accountId) =>
+      (await unlimited(accountId)) ? unlimitedEntitlements() : entitlementsOf(await planOf(accountId)),
     registerUsage(key, usage) {
       if (usages.has(key)) {
         throw new Error(`A usage of '${key}' is already registered`);

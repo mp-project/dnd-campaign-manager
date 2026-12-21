@@ -115,7 +115,8 @@
     "variables": {
       "param": "Parameter “{key}”",
       "scale": "Table “{key}”",
-      "resource": "Maximum of “{key}”"
+      "resource": "Maximum of “{key}”",
+      "choice": "Answer “{key}” (1 or 0)"
     },
     "valueType": "Kind of value",
     "valueTypes": {
@@ -272,6 +273,8 @@
     "stat": "Value",
     "advantageMode": "Kind",
     "advantageOn": "On",
+    "maximumScore": "Highest score",
+    "maximumScoreHint": "The bonus never raises the ability score above this, for example 20. Empty: no limit.",
     "amount": "Amount",
     "grantType": "Grants",
     "grantValue": "What",

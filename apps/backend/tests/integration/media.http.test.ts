@@ -462,7 +462,7 @@ describe("media", () => {
 
       expect((await sendPart(created.id, 2, large.subarray(PART), EDITOR)).statusCode).toBe(404);
       expect((await completeUpload(created.id, EDITOR)).statusCode).toBe(404);
-      expect((await sendPart(created.id, 2, large.subarray(PART), PLAYER)).statusCode).toBe(403);
+      expect((await sendPart(created.id, 2, large.subarray(PART), PLAYER)).statusCode).toBe(404);
     });
 
     it("removes everything when aborted", async () => {
@@ -485,6 +485,26 @@ describe("media", () => {
         .where(eq(mediaUploads.id, created.id));
 
       expect((await sendPart(created.id, 2, large.subarray(PART))).statusCode).toBe(404);
+    });
+
+    it("lets an interrupted completion be aborted once it is stale", async () => {
+      const created = await announceLarge();
+      const url = `${uploadsUrl()}/${created.id}`;
+      const claim = (minutesAgo: number) =>
+        db
+          .update(mediaUploads)
+          .set({ status: "COMPLETING", updatedAt: new Date(Date.now() - minutesAgo * 60_000) })
+          .where(eq(mediaUploads.id, created.id));
+
+      // Still being completed (maybe right now): neither completed again nor aborted.
+      await claim(1);
+      expect((await completeUpload(created.id)).statusCode).toBe(409);
+      expect((await session.injectAs(GM, { method: "DELETE", url })).statusCode).toBe(409);
+
+      // The process stopped long ago: the upload goes, with whatever it left in storage.
+      await claim(20);
+      expect((await session.injectAs(GM, { method: "DELETE", url })).statusCode).toBe(200);
+      expect(await db.select().from(mediaUploads).where(eq(mediaUploads.id, created.id))).toEqual([]);
     });
 
     it("can only be completed once", async () => {
@@ -515,19 +535,19 @@ describe("media", () => {
       });
 
     it("allows files up to the default limit of their type, before any byte is sent", async () => {
-      expect((await announce(image(50 * MIB))).statusCode).toBe(201);
+      expect((await announce(image(10 * MIB))).statusCode).toBe(201);
 
-      const tooLarge = await announce(image(50 * MIB + 1));
+      const tooLarge = await announce(image(10 * MIB + 1));
 
       expect(tooLarge.statusCode).toBe(413);
       expect(tooLarge.json().error).toMatchObject({
         code: "MAX_UPLOAD_SIZE_EXCEEDED",
-        details: { category: "image", maxBytes: 50 * MIB },
+        details: { category: "image", maxBytes: 10 * MIB },
       });
       expect(storage.countOpenUploads()).toBe(1);
 
       expect((await announce({ originalName: "a.txt", mimeType: "text/plain", sizeBytes: 5 * MIB + 1 })).statusCode).toBe(413);
-      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 100 * MIB })).statusCode).toBe(201);
+      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 20 * MIB })).statusCode).toBe(201);
     });
 
     it("counts the total per campaign", async () => {
@@ -617,20 +637,20 @@ describe("media", () => {
       await storeFile(ID.campaign, 5 * GIB);
       await db.update(mediaFiles).set({ deletedAt: new Date() }).where(eq(mediaFiles.campaignId, ID.campaign));
 
-      const running = (await announce(image(50 * MIB))).json() as { id: string };
+      const running = (await announce(image(10 * MIB))).json() as { id: string };
 
       await db
         .update(mediaUploads)
         .set({ expiresAt: new Date(Date.now() - 1000), sizeBytes: 5 * GIB })
         .where(eq(mediaUploads.id, running.id));
 
-      expect((await announce(image(50 * MIB))).statusCode).toBe(201);
+      expect((await announce(image(10 * MIB))).statusCode).toBe(201);
     });
 
     it("lets only concurrent uploads through that fit together", async () => {
-      await storeFile(ID.campaign, 5 * GIB - 50 * MIB);
+      await storeFile(ID.campaign, 5 * GIB - 10 * MIB);
 
-      const responses = await Promise.all([announce(image(30 * MIB)), announce(image(30 * MIB))]);
+      const responses = await Promise.all([announce(image(6 * MIB)), announce(image(6 * MIB))]);
 
       expect(responses.map((response) => response.statusCode).sort()).toEqual([201, 413]);
       expect(storage.countOpenUploads()).toBe(1);
@@ -639,10 +659,9 @@ describe("media", () => {
     it("takes the limits of the owner's plan, whoever uploads", async () => {
       await givePlan(db, ID.gm, "PLUS");
 
-      expect((await announce(image(100 * MIB), EDITOR)).statusCode).toBe(201);
-      expect((await announce(image(100 * MIB + 1), EDITOR)).statusCode).toBe(413);
-      // Large media files stay at what the virus scanner can check, in every plan.
-      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 100 * MIB + 1 })).statusCode).toBe(413);
+      expect((await announce(image(20 * MIB), EDITOR)).statusCode).toBe(201);
+      expect((await announce(image(20 * MIB + 1), EDITOR)).statusCode).toBe(413);
+      expect((await announce({ originalName: "a.mp4", mimeType: "video/mp4", sizeBytes: 50 * MIB + 1 })).statusCode).toBe(413);
 
       await storeFile(ID.campaign, 6 * GIB);
 
@@ -660,7 +679,7 @@ describe("media", () => {
       const foreign = await session.injectAs(FOREIGN_GM, {
         method: "POST",
         url: `${mediaUrl(ID.foreignCampaign)}/uploads`,
-        payload: image(60 * MIB),
+        payload: image(20 * MIB),
       });
 
       expect(foreign.statusCode).toBe(413);
@@ -724,11 +743,11 @@ describe("media", () => {
       expect(announced.statusCode).toBe(201);
       expect(announced.json().storageUsage).toBeNull();
 
-      const tooLarge = await announce(image(50 * MIB + 1), EDITOR);
+      const tooLarge = await announce(image(10 * MIB + 1), EDITOR);
 
       expect(tooLarge.statusCode).toBe(413);
       expect(tooLarge.json().error.code).toBe("MAX_UPLOAD_SIZE_EXCEEDED");
-      expect(tooLarge.body).not.toContain(String(50 * MIB));
+      expect(tooLarge.body).not.toContain(String(10 * MIB));
       expect(tooLarge.json().error.details).toBeNull();
 
       await storeFile(ID.campaign, 5 * GIB);
@@ -1027,6 +1046,31 @@ describe("media", () => {
       expect((await link(forPlayers.id, OUTSIDER)).statusCode).toBe(404);
     });
 
+    it("shows the files of a language in place of the shared ones, and shared ones with their texts in it", async () => {
+      const shared = await uploadOk(png("shared.png"));
+      const map = await uploadOk(png("map.png"));
+      const english = await uploadOk(png("english.png"));
+      const visible = { visibility: "WITH_ASSET", isPrimary: true };
+
+      await attachOk(ID.shared, { ...visible, role: "COVER", mediaId: shared.id, altText: "Hafen", translations: { en: { altText: "Harbour" } } });
+      await attachOk(ID.shared, { ...visible, role: "MAP", mediaId: map.id, altText: "Karte" });
+      await attachOk(ID.shared, { ...visible, role: "MAP", mediaId: english.id, altText: "Map", language: "en" });
+      const shown = async (language: string, query = "") =>
+        (
+          (
+            await session.injectAs(GM, {
+              method: "GET",
+              url: `/api/v1/campaigns/${ID.campaign}/assets/${ID.shared}/media${query}`,
+              headers: { "x-content-language": language },
+            })
+          ).json().data as { role: string; altText: string }[]
+        ).map(({ role, altText }) => `${role} ${altText}`);
+
+      expect(await shown("en")).toEqual(["COVER Harbour", "MAP Map"]);
+      expect(await shown("de")).toEqual(["COVER Hafen", "MAP Karte"]);
+      expect(await shown("en", "?languages=all")).toHaveLength(3);
+    });
+
     it("lists the links of a gallery and leaves out what the viewer may not see", async () => {
       const forPlayers = await uploadOk(png("for-players.png"));
       const gmOnly = await uploadOk(png("gm-only.png"));
@@ -1057,6 +1101,39 @@ describe("media", () => {
       expect((await anonymous(forPlayer.json().data[0].url)).statusCode).toBe(200);
     });
 
+    it("come with the covers and the content's frame where asked, for players only as variants", async () => {
+      const image = await uploadOk(png());
+      await attachOk(ID.shared, { mediaId: image.id, role: "COVER", visibility: "WITH_ASSET", altText: "A map" });
+      const covers = async (as: TestActor, variants?: string[]) =>
+        (
+          await session.injectAs(as, {
+            method: "POST",
+            url: `/api/v1/campaigns/${ID.campaign}/assets/covers`,
+            payload: { assetIds: [ID.shared], ...(variants ? { variants } : {}) },
+          })
+        ).json().data[0] as { links: { url: string }[] };
+      const frame = async (as: TestActor) =>
+        (await session.injectAs(as, { method: "GET", url: `/api/v1/campaigns/${ID.campaign}/assets/${ID.shared}/frame` })).json().cover as {
+          links: { url: string }[];
+        };
+
+      expect((await covers(GM)).links).toEqual([]);
+      expect((await covers(PLAYER, ["thumbnail", "display"])).links).toEqual([]);
+      await readyVariant(image.id, "THUMBNAIL");
+
+      const thumbnail = expect.objectContaining({ mediaId: image.id, variant: "thumbnail", mimeType: "image/webp" });
+      const original = expect.objectContaining({ mediaId: image.id, variant: "display", mimeType: "image/png" });
+
+      expect((await covers(GM, ["thumbnail", "display"])).links).toEqual([thumbnail, original]);
+      expect((await covers(PLAYER, ["thumbnail", "display"])).links).toEqual([thumbnail]);
+      expect((await frame(GM)).links).toEqual([thumbnail, original]);
+
+      const forPlayer = (await frame(PLAYER)).links;
+
+      expect(forPlayer).toEqual([thumbnail]);
+      expect((await anonymous(forPlayer[0]!.url)).statusCode).toBe(200);
+    });
+
     it("validates the list request", async () => {
       expect((await links({ mediaIds: [] })).statusCode).toBe(400);
       expect(
@@ -1082,18 +1159,34 @@ describe("media", () => {
     let logs = captureLogs();
     const reported: Array<{ error: unknown; context: Record<string, unknown> }> = [];
     const scan = (now?: Date) =>
-      new MediaScanService(db, new MediaRepository(), storage, scanner, logs.logger, {
-        capture: (error, context) => {
-          reported.push({ error, context });
+      new MediaScanService(
+        db,
+        new MediaRepository(),
+        storage,
+        scanner,
+        logs.logger,
+        {
+          capture: (error, context) => {
+            reported.push({ error, context });
+          },
+          flush: async () => true,
         },
-        flush: async () => true,
-      }).processNext(now);
+        (campaignId) => announced.push(campaignId),
+      ).processNext(now);
     const link = (id: string, as: TestActor = GM) =>
       session.injectAs(as, { method: "GET", url: `${mediaUrl()}/${id}/link` });
+    const announced: Array<string | null> = [];
+    const statusOn = async (assetId: string, mediaId: string) => {
+      const rows = (await session.injectAs(GM, { method: "GET", url: assetMediaUrl(assetId) })).json().data as {
+        media: { id?: string; status?: string };
+      }[];
+      return rows.find((row) => row.media.id === mediaId)?.media.status;
+    };
 
     beforeEach(async () => {
       verdict = { verdict: "CLEAN" };
       scanned.length = 0;
+      announced.length = 0;
       reported.length = 0;
       logs = captureLogs();
       startSession({ CLAMAV_HOST: "clamav" });
@@ -1106,9 +1199,14 @@ describe("media", () => {
 
       expect((await fileRow(image.id)).status).toBe("PENDING");
       expect((await link(image.id)).statusCode).toBe(404);
-      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(409);
+      // Attached while being scanned (an editor saves the new picture at once); it shows once clean.
+      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(201);
+      expect((await link(image.id)).statusCode).toBe(404);
+      expect(await statusOn(ID.shared, image.id)).toBe("PENDING");
 
       expect(await scan()).toBe(true);
+      expect(announced).toEqual([ID.campaign]);
+      expect(await statusOn(ID.shared, image.id)).toBe("READY");
       expect(scanned).toEqual([PNG.toString("latin1").slice(0, 4)]);
       expect(await fileRow(image.id)).toMatchObject({ status: "READY", scanAttempts: 0, scanAfter: null });
       expect((await fileRow(image.id)).scannedAt).not.toBeNull();
@@ -1119,9 +1217,13 @@ describe("media", () => {
     it("quarantines an infected file and deletes its object", async () => {
       const image = await uploadOk(png());
       const { storageKey } = await fileRow(image.id);
+      expect((await attach(ID.shared, { role: "GALLERY", mediaId: image.id, visibility: "GM_ONLY" })).statusCode).toBe(201);
       verdict = { verdict: "INFECTED", signature: "Win.Test.EICAR_HDB-1" };
 
       await scan();
+
+      expect(announced).toEqual([ID.campaign]);
+      expect(await statusOn(ID.shared, image.id)).toBe("QUARANTINED");
 
       expect(await fileRow(image.id)).toMatchObject({ status: "QUARANTINED" });
       expect((await fileRow(image.id)).objectDeletedAt).not.toBeNull();
@@ -1283,12 +1385,12 @@ describe("media", () => {
       expect(forGm.json().data).toHaveLength(2);
       expect(forGm.json().data).toEqual(
         expect.arrayContaining([
-          { assetId: ID.shared, mediaId: gmOnly.id, altText: null },
-          { assetId: ID.hidden, mediaId: onHidden.id, altText: "Versteckt" },
+          { assetId: ID.shared, mediaId: gmOnly.id, crop: null, altText: null, links: [] },
+          { assetId: ID.hidden, mediaId: onHidden.id, crop: null, altText: "Versteckt", links: [] },
         ]),
       );
       expect((await covers(PLAYER)).json().data).toEqual([
-        { assetId: ID.shared, mediaId: forPlayers.id, altText: "Ein Schwert" },
+        { assetId: ID.shared, mediaId: forPlayers.id, crop: null, altText: "Ein Schwert", links: [] },
       ]);
       expect((await covers(PLAYER, [])).statusCode).toBe(400);
     });
@@ -1413,6 +1515,7 @@ describe("media", () => {
       expect((await attach(ID.systemAsset, payload)).statusCode).toBe(409);
       expect((await attach(ID.archived, payload)).statusCode).toBe(409);
       expect((await attach(ID.shared, { ...payload, mediaId: ID.unknown })).statusCode).toBe(404);
+      await db.update(mediaFiles).set({ status: "QUARANTINED" }).where(eq(mediaFiles.id, ID.pendingFile));
       expect((await attach(ID.shared, { ...payload, mediaId: ID.pendingFile })).statusCode).toBe(409);
       expect((await attach(ID.shared, { ...payload, role: "PICTURE" })).statusCode).toBe(400);
     });
@@ -1484,6 +1587,36 @@ describe("media", () => {
       expect(await ordered()).toEqual([b.id, a.id]);
       expect((await patch(ID.shared, late.id, { displayOrder: 0, expectedVersion: 1 })).statusCode).toBe(200);
       expect(await ordered()).toEqual([a.id, b.id]);
+    });
+
+    it("keeps the part of a picture to show, in the covers too, and refuses one outside of it", async () => {
+      const image = await uploadOk(png());
+      const assignment = await attachOk(ID.shared, {
+        mediaId: image.id,
+        role: "COVER",
+        isPrimary: true,
+        visibility: "WITH_ASSET",
+        altText: "Hafen",
+      });
+      const crop = { x: 0.25, y: 0.1, width: 0.5 };
+      const covers = async (who: TestActor) =>
+        (
+          (
+            await session.injectAs(who, {
+              method: "POST",
+              url: `/api/v1/campaigns/${ID.campaign}/assets/covers`,
+              payload: { assetIds: [ID.shared] },
+            })
+          ).json() as { data: { crop: unknown }[] }
+        ).data;
+
+      expect((await covers(GM))[0]).toMatchObject({ mediaId: image.id, crop: null });
+      expect((await patch(ID.shared, assignment.id, { crop: { ...crop, x: 0.6 }, expectedVersion: 1 })).statusCode).toBe(400);
+      expect((await patch(ID.shared, assignment.id, { crop, expectedVersion: 1 })).statusCode).toBe(200);
+      expect((await covers(GM))[0]).toMatchObject({ crop });
+      expect((await covers(PLAYER))[0]).toMatchObject({ crop });
+      expect((await patch(ID.shared, assignment.id, { crop: null, expectedVersion: 2 })).statusCode).toBe(200);
+      expect((await covers(GM))[0]).toMatchObject({ crop: null });
     });
 
     it("detects a stale version and only finds the assignment through its asset", async () => {

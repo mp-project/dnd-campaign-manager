@@ -6,7 +6,8 @@ import { isApiError } from "@/core/api/errors";
 import { clearSessionCache } from "@/core/api/queryClient";
 import { loadClerk } from "@/core/auth/clerk";
 import { isAdministrator, type Me, meQuery } from "@/core/auth/session";
-import { campaignQuery, campaignSegment, lastCampaignId, rememberCampaign } from "@/core/campaign/campaign";
+import { campaignQuery, campaignSegment, isOwnLibrary, isPlayedCampaign, lastCampaignId, rememberCampaign } from "@/core/campaign/campaign";
+import { LIBRARY_SEGMENT, libraryId, libraryQuery } from "@/core/campaign/library";
 
 type GuardResult = true | RouteLocationRaw;
 
@@ -41,9 +42,21 @@ async function resolveCampaign(
   to: RouteLocationNormalized,
   queryClient: QueryClient,
   me: Me | undefined,
+  current: () => boolean,
 ): Promise<GuardResult> {
   const param = to.params.campaign;
-  const ref = typeof param === "string" ? parseRefSegment(param) : null;
+  let ref = typeof param === "string" ? parseRefSegment(param) : null;
+  if (param === LIBRARY_SEGMENT) {
+    // The account's own library, set up on its first use; it stands at the fixed segment.
+    try {
+      const library = await queryClient.ensureQueryData(libraryQuery);
+      libraryId.value = library.id;
+      ref = { id: library.id, slug: "" };
+    } catch (error) {
+      if (isApiError(error) && error.status === 401) return signIn(to);
+      return notFound(to);
+    }
+  }
   if (!ref) return notFound(to);
 
   let campaign;
@@ -54,16 +67,25 @@ async function resolveCampaign(
   } catch (error) {
     if (isApiError(error) && error.status === 401) return signIn(to);
     if (isApiError(error) && (error.status === 403 || error.status === 404)) {
-      if (lastCampaignId.value === ref.id) rememberCampaign(null);
+      if (current() && lastCampaignId.value === ref.id) rememberCampaign(null);
       return notFound(to);
     }
     return true;
   }
 
-  rememberCampaign(campaign.id);
+  // A navigation overtaken meanwhile (another campaign clicked) doesn't count as opened; official
+  // workbenches and campaigns or a library are no campaign to come back to from account pages.
+  if (current() && isPlayedCampaign(campaign)) rememberCampaign(campaign.id);
   const segment = campaignSegment(campaign);
   const base = `/k/${param as string}`;
   const rest = to.path.slice(base.length);
+
+  // The own library has no overview, no player view and no game: its pages are those of its content.
+  if (isOwnLibrary(campaign) && (to.meta.area === "player" || rest === "" || rest === "/")) {
+    return { path: "/bibliothek", replace: true };
+  }
+  // The official library has an overview (its parts), but no player view either.
+  if (campaign.kind === "LIBRARY" && to.meta.area === "player") return { path: `/k/${segment}`, replace: true };
 
   if (to.meta.area === "campaign" && campaign.role === "PLAYER" && !isAdministrator(me)) {
     return { path: `/k/${segment}/spiel`, replace: true };
@@ -81,7 +103,9 @@ async function resolveCampaign(
  * pages without an area (development pages such as the showcase) are open.
  */
 export function installGuards(router: Router, queryClient: QueryClient): void {
+  let navigation = 0;
   router.beforeEach(async (to): Promise<GuardResult> => {
+    const mine = ++navigation;
     const area = to.meta.area;
     if (!area || area === "bare") return true;
 
@@ -98,7 +122,7 @@ export function installGuards(router: Router, queryClient: QueryClient): void {
       if (isApiError(error) && error.status === 401) return clerk?.isSignedIn ? NO_ACCESS : signIn(to);
     }
 
-    return area === "campaign" || area === "player" ? resolveCampaign(to, queryClient, me) : true;
+    return area === "campaign" || area === "player" ? resolveCampaign(to, queryClient, me, () => mine === navigation) : true;
   });
 }
 

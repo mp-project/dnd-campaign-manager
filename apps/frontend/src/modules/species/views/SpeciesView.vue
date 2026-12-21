@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The species of the campaign's catalog: global species for its ruleset and its own ones. Game
- * master and editors (`/k/<campaign>/kompendium/spezies`) see every one with its source, release
- * and status, release custom species to players, copy any species with its variants into a custom
- * draft and archive/restore their own. Players (`…/spiel/kompendium/spezies`) see the player view
- * of what they may read. A row opens the species dialog (`…/:species`). Search and filters ask the
+ * The species of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/spezies`) see every one with its
+ * release and status, release species to players, copy any species with its variants into a new
+ * draft and archive/restore them. Players (`…/spiel/kompendium/spezies`) see the player view
+ * of what they may read. A row opens the species window (`…/:species`). Search and filters ask the
  * server; ordered by code. The page is called by the edition's term (2014 "Volk").
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -12,10 +12,8 @@ import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
-import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
@@ -30,14 +28,21 @@ import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { usePinAction } from "@/core/content/pinAction";
 import { useToast } from "@/core/ui/toast";
 import { focusFieldState } from "@/core/ui/editorFocus";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import {
   archiveSpecies,
@@ -52,10 +57,13 @@ import { speciesListQuery } from "../queries";
 import { useSpeciesI18n } from "../i18n";
 
 const { t } = useSpeciesI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const format = useSpeciesFormat();
 const toast = useToast();
 const pinAction = usePinAction("SPECIES");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -76,19 +84,18 @@ const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T
 type Size = (typeof SPECIES_SIZES)[number];
 type CreatureType = (typeof CREATURE_TYPES)[number];
 const filter = computed<SpeciesCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const size = chosen<Size>("size");
   const creatureType = chosen<CreatureType>("creatureType");
-  // Archived species are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(size.length ? { size } : {}),
     ...(creatureType.length ? { creatureType } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const speciesList = useCampaignInfiniteQuery(campaignId, (id) => speciesListQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (speciesList.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<SpeciesListItem[]>(() => speciesList.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page. */
@@ -106,19 +113,10 @@ const coverOf = (row: SpeciesListItem) => {
   }
   return null;
 };
-// i18n-dynamic: species.source.*
 const filters = computed(() => [
   { key: "size", label: t("species.filter.size"), options: SPECIES_SIZES.map((value) => ({ value, label: format.size(value) })) },
   { key: "creatureType", label: t("species.filter.creatureType"), options: CREATURE_TYPES.map((value) => ({ value, label: format.creatureType(value) })) },
-  {
-    key: "source",
-    label: t("species.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("species.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("species.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("species.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("species.filter.status"), options: [{ value: "archived", label: t("species.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -126,7 +124,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "creatureType", label: t("species.columns.creatureType") },
   { key: "size", label: t("species.columns.size") },
   { key: "speed", label: t("species.columns.speed") },
-  { key: "source", label: t("species.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("species.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -140,6 +138,7 @@ const editRoute = (species: { id: string }) => ({
   params: { ...params.value, species: toRefSegment(species.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: title.value },
@@ -207,7 +206,7 @@ async function confirmArchive(): Promise<void> {
 function menu(species: SpeciesListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("species.actions.view"), icon: "aktion-ansehen", to: viewRoute(species) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(species)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(species), ...publishAction.menuItems(species)];
   const id = campaignId.value;
   if (species.view !== "FULL" || !writable.value || !id) return head;
   if (species.status === "ARCHIVED") {
@@ -215,11 +214,10 @@ function menu(species: SpeciesListItem): DropdownItem[] {
       ? [...head, { label: t("species.actions.restore"), icon: "ui-refresh", action: () => void restore(species, species.assetVersion, id) }]
       : head;
   }
-  const own = species.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
-    ...(own && can("species.update")
+    ...(can("species.update") ? [{ label: t("species.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(species) }] : []),
+    ...(can("species.update") && !inLibrary()
       ? [
           species.releasedToPlayers
             ? { label: t("species.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(species, false, id) }
@@ -241,18 +239,21 @@ function menu(species: SpeciesListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("species.delete")
+    ...(can("species.delete")
       ? [{ divider: true } as const, { label: t("species.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = species) }]
       : []),
   ];
 }
 
-/** Who sees the species: global ones every player, own ones once released. */
-const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || species.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the species: every player once released. */
+const visibilityOf = (species: FullSpecies) => (species.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("species");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="title"
     icon="nav-spezies"
     :subtitle="player ? t('species.playerSubtitle') : t('species.subtitle')"
@@ -270,7 +271,11 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
     v-model:active="active"
     :placeholder="t('species.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -295,36 +300,32 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('species.caption')"
       :loading="speciesList.isPending.value"
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            icon="nav-spezies"
+            :icon-size="24"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-spezies"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -343,27 +344,21 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
       <template #cell-speed="{ row }">
         <span class="num whitespace-nowrap">{{ speedOf(row) }}</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`species.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -374,30 +369,26 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            icon="nav-spezies"
+            :icon-size="28"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-spezies"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="mt-0.5 line-clamp-2 text-ink-2"
@@ -413,11 +404,6 @@ const visibilityOf = (species: FullSpecies) => (species.scope === "SYSTEM" || sp
               class="mt-1"
             />
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('species.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

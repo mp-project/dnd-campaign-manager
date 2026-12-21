@@ -119,6 +119,10 @@ export function validateClassDefinition(
   definition.choices.forEach((choice, index) => {
     const path = ["choices", index];
 
+    if (choice.countTrackKey !== null && !definition.progressionTracks.some((track) => track.key === choice.countTrackKey && track.valueType === "INTEGER")) {
+      add([...path, "countTrackKey"], "The number of selections comes from a progression track with whole numbers");
+    }
+
     if (choice.level !== null && choice.level > maximumLevel) {
       add([...path, "level"], "Level is above the maximum level");
     }

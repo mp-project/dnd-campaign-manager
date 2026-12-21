@@ -6,6 +6,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { useAppI18n } from "@/core/i18n";
 import { numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { type CreateClassBody, createClass, type FullClass, type HitDie, updateClass, type UpdateClassBody } from "./api";
 import {
@@ -36,6 +37,8 @@ export type ClassForm = DefinitionForm & {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   hitDie: HitDie;
   firstLevelHitPoints: string;
   fixedHitPointsPerLevel: string;
@@ -51,6 +54,7 @@ function formOf(item: FullClass): ClassForm {
     summary: item.summary ?? "",
     status: item.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: item.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(item),
     hitDie: item.hitDie,
     firstLevelHitPoints: String(item.firstLevelHitPoints),
     fixedHitPointsPerLevel: String(item.fixedHitPointsPerLevel),
@@ -68,6 +72,7 @@ export function blankForm(): ClassForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     hitDie: "D8",
     firstLevelHitPoints: "8",
     fixedHitPointsPerLevel: "5",
@@ -87,6 +92,7 @@ function valuesOf(form: ClassForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     hitDie: form.hitDie,
     firstLevelHitPoints: numberOf(form.firstLevelHitPoints) ?? 0,
     fixedHitPointsPerLevel: numberOf(form.fixedHitPointsPerLevel) ?? 0,
@@ -238,12 +244,13 @@ function refusalOf(error: unknown): { codeTaken: true } | { fields: ClassErrorFi
 export function useClassEditing(options: { campaignId: Ref<string | null>; item: Ref<FullClass | null>; key: () => unknown }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createClass>) => createClass(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateClass>) => updateClass(...args) });
 
   const editing = useVersionedForm<ClassForm>({
     stored: () => (options.item.value ? formOf(options.item.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -332,7 +339,7 @@ export function useClassEditing(options: { campaignId: Ref<string | null>; item:
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as unknown as UpdateClassBody,
           ])) as unknown as FullClass;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateClassBody])) as unknown as FullClass;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateClassBody])) as unknown as FullClass;
       },
       {
         messageOf,

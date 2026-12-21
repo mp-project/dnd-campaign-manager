@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a variant of one of the campaign's own species in the editor drawer
- * (`…/:species/varianten/neu?gruppe=<code>`, `…/:species/varianten/:variant/bearbeiten`), back to
- * the species dialog afterwards. Sections: basics (name, group, summary, status, whether it goes
+ * Creating and changing a variant of one of the campaign's own species in the content window
+ * (`…/:species/varianten/neu?gruppe=<code>`, `…/:species/varianten/:variant/bearbeiten`). Sections: basics (name, group, summary, status, whether it goes
  * to the players with the species or stays with the game master), the cover picture (once it
  * exists), granted features from a character level, description and links.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -28,11 +27,14 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
 import type { FullSpecies, FullVariant } from "../api";
 import { useSpeciesI18n } from "../i18n";
@@ -41,6 +43,7 @@ import { blankSpeciesGrant } from "../speciesEditing";
 import { useVariantEditing, VARIANT_FIELD_SECTIONS, type VariantErrorField, type VariantSection } from "../variantEditing";
 
 const { t } = useSpeciesI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -114,7 +117,9 @@ const sections = computed(() => [...((
     description: t(`species.variants.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 /** Back to the species dialog. */
-const back = computed(() => ({
+const list = computed(() => ({ name: "campaign-species", params: { campaign: route.params.campaign }, query: overview.value.query }));
+/** The species the variant belongs to: the window's first tab. */
+const overview = computed(() => ({
   name: "campaign-species-species",
   params: { campaign: route.params.campaign, species: route.params.species },
   query: Object.fromEntries(Object.entries(route.query).filter(([key]) => key !== "gruppe")),
@@ -124,7 +129,9 @@ async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("species.variants.toast.saved", { name: stored.name }));
-    await router.push(back.value);
+    if (!variantId.value) {
+      await router.replace({ name: "campaign-species-variant-edit", params: { ...route.params, variant: toRefSegment(stored.id) }, query: overview.value.query });
+    }
     return;
   }
   const first = (Object.keys(VARIANT_FIELD_SECTIONS) as VariantErrorField[]).find((field) => editing.errors[field]);
@@ -138,17 +145,46 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="variantId ? t('species.variants.editor.titleEdit') : t('species.variants.editor.titleNew', { species: species?.name ?? '' })"
+    window
+    :view-to="overview"
+    :view-label="species?.name"
+    :title="variantId ? (variant?.name ?? t('species.variants.editor.titleEdit')) : t('species.variants.editor.titleNew', { species: species?.name ?? '' })"
     :sections="sections"
     :status="variant?.status"
+    :summary="variant?.summary"
     icon="nav-spezies"
     :save-label="t('species.variants.editor.save')"
-    :close-to="back"
+    :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
     :ready="!campaign?.readOnly && !loading && !failed && species?.status !== 'ARCHIVED'"
     @save="save"
   >
+    <template
+      v-if="variant && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="variant.assetId"
+        icon="nav-spezies"
+      />
+    </template>
+    <template
+      v-if="variant"
+      #facts
+    >
+      <span class="text-[0.9375rem] text-ink-2">{{ species?.name }}</span>
+    </template>
+    <template
+      v-if="variant"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="variant.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="loading"
@@ -245,7 +281,7 @@ async function save(): Promise<void> {
           <FormField
             :label="t('species.editor.status')"
             name="status"
-            :hint="t('species.variants.editor.statusHint')"
+            :hint="inLibrary() ? t('campaigns.library.statusHint') : t('species.variants.editor.statusHint')"
           >
             <SegmentedControl
               v-model="editing.form.status"
@@ -254,6 +290,7 @@ async function save(): Promise<void> {
             />
           </FormField>
           <ToggleSwitch
+            v-if="!inLibrary()"
             v-model="editing.form.releasedToPlayers"
             :label="t('species.variants.editor.withSpecies')"
             :description="t('species.variants.editor.withSpeciesHint')"

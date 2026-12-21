@@ -7,7 +7,7 @@ export type Toast = { id: number; message: string; tone: ToastTone; action?: Toa
 /** How long a toast stays: longer with an action (time to reach "Rückgängig"). */
 export const TOAST_DURATION_MS = 5000;
 const TOAST_ACTION_DURATION_MS = 8000;
-/** At most this many at once; the oldest goes first. */
+/** At most this many at once; the oldest goes first. The same message again replaces the one shown. */
 const MAX_TOASTS = 3;
 
 const toasts = ref<Toast[]>([]);
@@ -24,7 +24,8 @@ export function useToast() {
     const id = nextId++;
     const duration = options.duration ?? (options.action ? TOAST_ACTION_DURATION_MS : TOAST_DURATION_MS);
     const toast: Toast = { id, message, tone: options.tone ?? "ok", duration, ...(options.action ? { action: options.action } : {}) };
-    toasts.value = [...toasts.value, toast].slice(-MAX_TOASTS);
+    const others = toasts.value.filter((other) => other.action || other.message !== message);
+    toasts.value = [...others, toast].slice(-MAX_TOASTS);
     return id;
   }
 

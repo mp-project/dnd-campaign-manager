@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestItemParamsSchema } from "#src/modules/items/domain/dto/RequestItemDto";
+import { RequestCampaignItemParamsSchema } from "#src/modules/items/domain/dto/RequestItemDto";
 import { UpdateItemSchema } from "#src/modules/items/domain/dto/UpdateItemDto";
 import type { UpdateItemUseCase } from "#src/modules/items/useCase/UpdateItemUseCase";
 
@@ -15,7 +15,7 @@ export class UpdateItemController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId, itemId } = RequestItemParamsSchema.parse(request.params);
+      const { campaignId, itemId } = RequestCampaignItemParamsSchema.parse(request.params);
       const command = UpdateItemSchema.parse(request.body);
 
       return this.ok(

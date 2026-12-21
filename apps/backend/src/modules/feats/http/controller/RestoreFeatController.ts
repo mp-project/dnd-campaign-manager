@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestFeatParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
+import { RequestCampaignFeatParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
 import { FeatLifecycleCommandSchema } from "#src/modules/feats/domain/dto/UpdateFeatDto";
 import type { RestoreFeatUseCase } from "#src/modules/feats/useCase/RestoreFeatUseCase";
 
@@ -15,7 +15,7 @@ export class RestoreFeatController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId, featId } = RequestFeatParamsSchema.parse(request.params);
+      const { campaignId, featId } = RequestCampaignFeatParamsSchema.parse(request.params);
       const command = FeatLifecycleCommandSchema.parse(request.body);
 
       return this.ok(

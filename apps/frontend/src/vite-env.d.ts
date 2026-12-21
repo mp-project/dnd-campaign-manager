@@ -20,6 +20,8 @@ interface ImportMetaEnv {
   readonly VITE_POSTHOG_KEY?: string;
   /** PostHog ingestion host; empty = EU cloud (`https://eu.i.posthog.com`). */
   readonly VITE_POSTHOG_HOST?: string;
+  /** `true`: replays and clicks without masking (test phase only); Clerk's forms stay blocked. */
+  readonly VITE_POSTHOG_UNMASKED?: string;
   /** Grafana Faro collector address; empty = no frontend observability. */
   readonly VITE_FARO_URL?: string;
   /** Lowest level of the app's log lines sent to Faro: debug, info, warn, error. */

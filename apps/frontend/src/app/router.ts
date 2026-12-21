@@ -1,15 +1,18 @@
 import { createRouter, createWebHistory, type RouteRecordRaw, START_LOCATION } from "vue-router";
 
+import { libraryHistory } from "@/core/campaign/library";
+
 import { frontendModules } from "@/app/modules";
-import type { FrontendModule, RouteArea } from "@/core/modules";
+import type { FrontendModule, RouteGroup } from "@/core/modules";
 import BareLayout from "@/layouts/BareLayout.vue";
 
 
 const AppShell = () => import("@/layouts/AppShell.vue");
 const PlayerShell = () => import("@/layouts/PlayerShell.vue");
+const TableShell = () => import("@/layouts/TableShell.vue");
 
-function routesOf(modules: readonly FrontendModule[], area: RouteArea): RouteRecordRaw[] {
-  return modules.flatMap((module) => module.routes?.[area] ?? []);
+function routesOf(modules: readonly FrontendModule[], group: RouteGroup): RouteRecordRaw[] {
+  return modules.flatMap((module) => module.routes?.[group] ?? []);
 }
 
 /**
@@ -51,6 +54,12 @@ export function buildRoutes(modules: readonly FrontendModule[]): RouteRecordRaw[
       children: routesOf(modules, "player"),
     },
     {
+      path: "/k/:campaign/spieltisch",
+      component: TableShell,
+      meta: { area: "campaign" },
+      children: routesOf(modules, "table"),
+    },
+    {
       path: "/k/:campaign",
       component: AppShell,
       meta: { area: "campaign" },
@@ -75,7 +84,8 @@ function when(ready: () => boolean): Promise<void> {
 }
 
 export const router = createRouter({
-  history: createWebHistory(),
+  // Library pages are campaign pages under `/k/bibliothek`, shown as `/bibliothek/<kind>`.
+  history: libraryHistory(createWebHistory()),
   routes: buildRoutes(frontendModules),
   /**
    * Pages that scroll the window (start page, sign-in, legal pages): a reload and back and forward
@@ -124,3 +134,10 @@ if (typeof window !== "undefined") {
     { passive: true },
   );
 }
+
+/** Areas of the signed-in app, whose pages are drawn a step larger in wide windows (`data-app`, `main.css`). */
+const APP_AREAS: readonly unknown[] = ["account", "campaign", "player"];
+
+router.afterEach((to) => {
+  if (typeof document !== "undefined") document.documentElement.toggleAttribute("data-app", APP_AREAS.includes(to.meta.area));
+});

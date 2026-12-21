@@ -1,3 +1,4 @@
+import type { PublicService } from "#core/app/publicService";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -33,6 +34,14 @@ import {
 } from "#src/modules/notifications/index";
 import { NotifyTierChangeHandler } from "#src/modules/reputation/events/NotifyTierChangeHandler";
 import { ReverseReputationEntryUseCase } from "#src/modules/reputation/useCase/ReverseReputationEntryUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { reputationAccounts, reputationEntries } from "#src/modules/reputation/domain/entities/ReputationTable";
+import { registerReputationParts } from "#src/modules/reputation/imports/reputationParts";
+import { TakeOverReputationUseCase } from "#src/modules/reputation/useCase/TakeOverReputationUseCase";
 
 async function registerReputationModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("reputation", reputationPermissionDefinitions);
@@ -58,6 +67,7 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
     campaigns.access,
   );
 
+  container.dependencies.set<ReputationModuleDependencies>(REPUTATION_MODULE_DEPENDENCIES, { service });
   history.register(service.trackedAccount);
   history.register(service.trackedEntry);
   container.ports.eventBus.register(new PublishReputationChangesHandler(container.ports.realtime));
@@ -82,10 +92,22 @@ async function registerReputationModule(app: FastifyInstance, container: AppCont
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("reputation", "reputation-accounts", reputationAccounts));
+  importExport.exports.registerFile(tableFile("reputation", "reputation-entries", reputationEntries));
+  registerReputationParts(importExport, new TakeOverReputationUseCase(history, service));
 }
+
+export const REPUTATION_MODULE_DEPENDENCIES = "reputation.module.dependencies";
+
+/** For content that books the group's reputation (quests reaching an outcome). */
+export type ReputationModuleDependencies = {
+  service: PublicService<ReputationService>;
+};
 
 export const reputationModule: AppModule = {
   name: "reputation",
-  dependencies: ["system", "auth", "history", "campaigns", "campaign-settings", "assets", "locations", "factions", "notifications"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "campaign-settings", "assets", "locations", "factions", "notifications"],
   register: registerReputationModule,
 };

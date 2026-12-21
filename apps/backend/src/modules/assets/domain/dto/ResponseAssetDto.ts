@@ -12,16 +12,9 @@ import type {
 /**
  * Full metadata view for admins and campaign editors (GM).
  */
-export const ResponseAssetFullSchema = baseEntityResponseDto
+const ResponseAssetFullSchema = baseEntityResponseDto
   .extend(AssetBaseSchema.omit({ id: true }).shape)
   .extend({ view: z.literal("FULL") });
-
-/**
- * `merged` lists fields whose newer value from somebody else was kept instead of the sent one.
- */
-export const ResponseUpdateAssetSchema = ResponseAssetFullSchema.extend({
-  merged: z.array(z.string()),
-});
 
 /**
  * Reduced view for players; contains no lifecycle, audit or GM-only metadata.
@@ -41,8 +34,7 @@ export const ResponseAssetSchema = z.discriminatedUnion("view", [
 
 export const ResponseAssetListSchema = standardListResponseDto(ResponseAssetSchema);
 
-export type ResponseAssetFullDto = z.infer<typeof ResponseAssetFullSchema>;
-export type ResponseUpdateAssetDto = z.infer<typeof ResponseUpdateAssetSchema>;
+type ResponseAssetFullDto = z.infer<typeof ResponseAssetFullSchema>;
 type ResponseAssetPlayerDto = z.infer<typeof ResponseAssetPlayerSchema>;
 export type ResponseAssetDto = z.infer<typeof ResponseAssetSchema>;
 export type ResponseAssetListDto = z.infer<typeof ResponseAssetListSchema>;
@@ -69,14 +61,10 @@ export function toAssetFullResponse({ asset, rulesetIds }: AssetRecord): Respons
     rulesetPolicy: asset.rulesetPolicy,
     rulesetIds,
     sourceReference: (asset.sourceReference ?? null) as Record<string, unknown> | null,
+    license: asset.license,
+    language: asset.language,
     releasedToPlayers: asset.releasedToPlayers,
   };
-}
-
-export function toUpdateAssetResponse(
-  record: AssetRecord & { merged: string[] },
-): ResponseUpdateAssetDto {
-  return { ...toAssetFullResponse(record), merged: record.merged };
 }
 
 export function toAssetPlayerResponse({ asset }: AssetRecord): ResponseAssetPlayerDto {

@@ -161,6 +161,7 @@ function setFilter(choice: ChoiceRow, kind: string, on: boolean): void {
               <ContentReferenceInput
                 :id="f.id"
                 v-model="option.linkedAssetId"
+                hide-remove
                 :campaign-id="campaignId"
                 :types="[...FEATURE_CHOICE_ASSET_TYPES]"
                 icon="orig-verknuepfung"

@@ -1,12 +1,9 @@
-import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
-import { escapeLike } from "#core/db/escapeLike";
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { SYSTEM_ROLE } from "#core/permissions/roles";
 import { users, userSettings } from "#src/modules/users/domain/entities/UsersTable";
 import type { UpdateMeDto } from "#src/modules/users/domain/dto/UpdateMeDto";
 import type { UpdateSettingsDto } from "#src/modules/users/domain/dto/UpdateSettingsDto";
-import type { RequestUsersDto } from "#src/modules/users/domain/dto/RequestUsersDto";
 import { toAuditActorId } from "#core/db/auditActor";
 
 export type UserRow = typeof users.$inferSelect;
@@ -17,11 +14,31 @@ export type UserAggregate = {
   settings: UserSettingsRow;
 };
 
-type UserListFilter = RequestUsersDto["listQuery"];
 type UpdateProfilePatch = UpdateMeDto;
 type UpdateSettingsPatch = UpdateSettingsDto;
 
 export class UsersRepository {
+  /** The one active system account (no sign-in; owns the official workbenches), if there is one. */
+  async findSystemAccountId(db: AppDatabase): Promise<string | null> {
+    const [row] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.systemRole, "SYSTEM"), isNull(users.deletedAt)))
+      .limit(1);
+
+    return row?.id ?? null;
+  }
+
+  /** Creates the system account as migration 0007 does, unless one exists (its partial unique index). */
+  async createSystemAccount(db: AppDatabase): Promise<void> {
+    await db.execute(sql`
+      with seed as (select gen_random_uuid() as id)
+      insert into ${users} (id, created_by, updated_by, email, display_name, system_role, status, email_verified_at)
+      select seed.id, seed.id, seed.id, 'system@questaria.invalid', 'System', 'SYSTEM', 'ACTIVE', now() from seed
+      on conflict do nothing
+    `);
+  }
+
   async findById(db: AppDatabase, userId: string): Promise<UserRow | null> {
     const rows = await db
       .select()
@@ -64,51 +81,6 @@ export class UsersRepository {
       .select({ id: users.id, userTag: users.userTag, displayName: users.displayName })
       .from(users)
       .where(and(inArray(users.id, userIds), isNull(users.deletedAt)));
-  }
-
-  /**
-   * `searchEmail` is only for system admins: matching addresses would tell everybody else which
-   * email belongs to which account.
-   */
-  async list(
-    db: AppDatabase,
-    filter: UserListFilter,
-    options: { searchEmail: boolean },
-  ): Promise<UserRow[]> {
-    return db
-      .select()
-      .from(users)
-      .where(and(...this.buildListWhere(filter, options)))
-      .orderBy(asc(users.createdAt))
-      .limit(filter.limit);
-  }
-
-  async count(
-    db: AppDatabase,
-    filter: UserListFilter,
-    options: { searchEmail: boolean },
-  ): Promise<number> {
-    const [row] = await db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(users)
-      .where(and(...this.buildListWhere(filter, options)));
-
-    return row?.total ?? 0;
-  }
-
-  async countActiveAdmins(db: AppDatabase): Promise<number> {
-    const [row] = await db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(users)
-      .where(
-        and(
-          eq(users.systemRole, SYSTEM_ROLE.ADMIN),
-          eq(users.status, "ACTIVE"),
-          isNull(users.deletedAt),
-        ),
-      );
-
-    return row?.total ?? 0;
   }
 
   async findSettingsByUserId(
@@ -227,6 +199,10 @@ export class UsersRepository {
       updateInput.sidebarCollapsed = params.patch.sidebarCollapsed;
     }
 
+    if (params.patch.seasonalDecor !== undefined) {
+      updateInput.seasonalDecor = params.patch.seasonalDecor;
+    }
+
     if (params.patch.notificationChannels !== undefined) {
       // Kinds not sent keep their stored choice.
       updateInput.notificationChannels = sql`coalesce(${userSettings.notificationChannels}, '{}'::jsonb) || ${JSON.stringify(params.patch.notificationChannels)}::jsonb`;
@@ -279,36 +255,5 @@ export class UsersRepository {
     const settings = await this.findOrCreateSettings(db, userId, actorId);
 
     return { user, settings };
-  }
-
-  private buildListWhere(filter: UserListFilter, options: { searchEmail: boolean }) {
-    const where = [isNull(users.deletedAt)];
-
-    if (!filter.includeDisabled) {
-      where.push(ne(users.status, "DISABLED"));
-    }
-
-    if (filter.status) {
-      where.push(eq(users.status, filter.status));
-    }
-
-    if (filter.systemRole) {
-      where.push(eq(users.systemRole, filter.systemRole));
-    }
-
-    if (filter.search) {
-      const pattern = `%${escapeLike(filter.search)}%`;
-      const searchCondition = or(
-        options.searchEmail ? ilike(users.email, pattern) : undefined,
-        ilike(users.displayName, pattern),
-        ilike(users.userTag, pattern),
-      );
-
-      if (searchCondition) {
-        where.push(searchCondition);
-      }
-    }
-
-    return where;
   }
 }

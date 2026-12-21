@@ -30,11 +30,14 @@ import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
+import { pruneDerivedFilters } from "@/core/ui/listFilters";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 import type { Visibility } from "@/core/ui/visibility";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 import { assetCoversQuery } from "@/modules/media/queries";
@@ -57,11 +60,16 @@ import {
   orderRelationships,
 } from "../model";
 import { factionsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("FACTION");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -78,6 +86,8 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const factions = useCampaignQuery(campaignId, (id) => factionsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (factions.data.value ?? []).map((row) => row.assetId));
 
 /** The group's reputation with each faction: a column, filter and sort for game master and editors while the campaign keeps it. */
 const features = useCampaignFeatures();
@@ -191,6 +201,7 @@ const filters = computed(() => {
         ]),
   ];
 });
+pruneDerivedFilters(active, () => filters.value, ["seat"]);
 const sortOptions = computed(() => [
   { value: "name", label: t("factions.sort.name") },
   { value: "members", label: t("factions.sort.members") },
@@ -220,6 +231,7 @@ const editRoute = (faction: { id: string }) => ({
   params: { ...params.value, faction: toRefSegment(faction.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("factions.title") },
@@ -279,7 +291,7 @@ async function confirmArchive(): Promise<void> {
 function menu(faction: FactionListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("factions.actions.view"), icon: "aktion-ansehen", to: viewRoute(faction) },
-    ...pinAction.menuItems(faction),
+    ...pinAction.menuItems(faction), ...publishAction.menuItems(faction),
   ];
   const id = campaignId.value;
   if (faction.view !== "FULL" || !writable.value || !id) return head;
@@ -293,10 +305,13 @@ function menu(faction: FactionListItem): DropdownItem[] {
     ? [...head, ...edit, { divider: true }, { label: t("factions.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = faction) }]
     : [...head, ...edit];
 }
+
+const importMenu = useImportMenu("factions");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('factions.title')"
     icon="nav-fraktionen"
     :subtitle="player ? t('factions.playerSubtitle') : t('factions.subtitle')"
@@ -316,7 +331,11 @@ function menu(faction: FactionListItem): DropdownItem[] {
     :placeholder="t('factions.search.placeholder')"
     :filters="filters"
     :sort-options="sortOptions"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -345,7 +364,7 @@ function menu(faction: FactionListItem): DropdownItem[] {
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('factions.caption')"
       :loading="factions.isPending.value"
     >
@@ -357,11 +376,16 @@ function menu(faction: FactionListItem): DropdownItem[] {
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.epithet"
               class="text-[0.875rem] text-ink-2 italic"

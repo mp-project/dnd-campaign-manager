@@ -2,6 +2,8 @@ import { isIPv6 } from "node:net";
 
 import type { FastifyRequest } from "fastify";
 
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+
 export const RATE_LIMIT_MAX = {
   read: 60,
   // A gallery asks for one thumbnail per file, all at once.
@@ -15,10 +17,11 @@ export const RATE_LIMIT_MAX = {
 /**
  * Default limit for every route, counted per user and route: using one route up does not affect
  * the budget of another route or of another user. Protects against overload and faulty clients.
+ * A POST that only checks or calculates (`READS_ONLY`) counts like a read.
  */
 export const ROUTE_RATE_LIMIT = {
   max: (request: FastifyRequest) =>
-    request.method === "GET" || request.method === "HEAD"
+    request.method === "GET" || request.method === "HEAD" || request.routeOptions.config.whileReadOnly === READS_ONLY
       ? RATE_LIMIT_MAX.read
       : RATE_LIMIT_MAX.write,
   timeWindow: "10 seconds",

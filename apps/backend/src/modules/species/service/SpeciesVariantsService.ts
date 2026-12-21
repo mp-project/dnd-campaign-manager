@@ -39,6 +39,17 @@ export class SpeciesVariantsService {
     return found;
   }
 
+  /** The species a variant belongs to; an unknown variant is 404. */
+  async speciesIdOf(variantId: string, db: AppDatabase = this.db): Promise<string> {
+    const found = await this.speciesService.repository.findVariantById(db, variantId);
+
+    if (!found) {
+      throw new NotFoundError("Variant not found");
+    }
+
+    return found.variant.speciesId;
+  }
+
   /**
    * Variants of a species the viewer may read in the campaign for this purpose, like the species
    * itself. Callers inside a transaction pass its handle as `db`.
@@ -53,21 +64,9 @@ export class SpeciesVariantsService {
     const readable = await access.readableIds(
       purpose,
       variants.map(({ asset }) => asset),
-      db,
     );
 
     return variants.filter(({ asset }) => readable.has(asset.id));
-  }
-
-  /** Variants of a global species outside a campaign: all for administrators, else active ones. */
-  async listSystem(
-    speciesId: string,
-    isAdmin: boolean,
-    db: AppDatabase = this.db,
-  ): Promise<SpeciesVariantWithAsset[]> {
-    const variants = await this.speciesService.repository.listVariants(db, speciesId);
-
-    return isAdmin ? variants : variants.filter(({ asset }) => asset.status === "ACTIVE");
   }
 
   async loadRecords(
@@ -99,13 +98,21 @@ export class SpeciesVariantsService {
   ): Promise<SpeciesVariantRecord> {
     const { species: base, asset: baseAsset } = params.species;
 
+    // The lock order of the species (asset, then row) before the variant's row: its foreign key
+    // locks the species row, and a species write holding the asset would otherwise wait for it
+    // while the variant's check waits for the asset (a deadlock).
+    await this.speciesService.assets.lockForUse([baseAsset.id], scope.tx);
+    await this.speciesService.repository.lockSpecies(scope.tx, base.id);
+
     if (baseAsset.status === "ARCHIVED") {
       throw new ConflictError("Archived species get no new variants", { speciesId: base.id });
     }
 
     const inherit = input.rulesetPolicy === undefined;
     const speciesRulesets =
-      inherit && base.campaignId === null && baseAsset.rulesetPolicy === "RESTRICTED"
+      inherit &&
+      baseAsset.rulesetPolicy === "RESTRICTED" &&
+      (await this.speciesService.assets.namesOwnRulesets(scope.tx, base.campaignId))
         ? ((await this.speciesService.assets.ownRulesets(scope.tx, baseAsset.id)) ?? [])
         : undefined;
     const rulesetIds = input.rulesetIds ?? speciesRulesets;

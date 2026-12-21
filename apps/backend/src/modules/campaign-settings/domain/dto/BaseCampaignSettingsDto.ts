@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
+import { ContentFilterSchema } from "#src/modules/campaign-settings/domain/ContentFilter";
+import { GameTableSettingsSchema } from "#src/modules/campaign-settings/domain/GameTableSettings";
+import { PartySchema } from "#src/modules/campaign-settings/domain/Party";
+import { ProgressionSchema } from "#src/modules/campaign-settings/domain/Progression";
 import { PlayerRightsSchema } from "#src/modules/campaign-settings/domain/PlayerRights";
 import { ReputationSettingsSchema } from "#src/modules/campaign-settings/domain/ReputationSettings";
 import { TableRulesSchema } from "#src/modules/campaign-settings/domain/TableRules";
@@ -16,5 +20,9 @@ export const CampaignSettingsBaseSchema = z.strictObject({
   tableRules: TableRulesSchema,
   playerRights: PlayerRightsSchema,
   units: UnitsSchema,
+  contentFilter: ContentFilterSchema,
   reputation: ReputationSettingsSchema,
+  party: PartySchema,
+  progression: ProgressionSchema,
+  gameTable: GameTableSettingsSchema,
 });

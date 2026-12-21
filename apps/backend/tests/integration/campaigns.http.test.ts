@@ -8,6 +8,7 @@ import {
   users,
 } from "#core/db/schema";
 import { buildTestApp } from "#test/helpers/buildTestApp";
+import { givePlan } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -298,36 +299,36 @@ describe("campaigns HTTP routes", () => {
     expect(foreignList.statusCode).toBe(404);
   });
 
-  it("enforces owner-local slug uniqueness with conflict response", async () => {
-    const first = await injectAs(
-      { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" },
-      {
+  it("derives the address from any name: same names, old names and other scripts never block", async () => {
+    const owner = { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" } as const;
+    const create = (name: string) =>
+      injectAs(owner, {
         method: "POST",
         url: "/api/v1/campaigns",
-        payload: {
-          name: "Primary",
-          slug: "duplicate-slug",
-          rulesetId: "11111111-1111-4111-8111-111111111111",
-        },
-      },
-    );
+        payload: { name, rulesetId: "11111111-1111-4111-8111-111111111111" },
+      });
+
+    await givePlan(db, owner.actorId, "PRO");
+
+    const first = await create("Sturmküste");
+    const second = await create("Sturmküste");
+    const cyrillic = await create("Кампания");
 
     expect(first.statusCode).toBe(201);
+    expect(first.json()).toMatchObject({ slug: "sturmkuste" });
+    expect(second.statusCode).toBe(201);
+    expect(second.json()).toMatchObject({ slug: "sturmkuste" });
+    expect(cyrillic.statusCode).toBe(201);
+    expect(cyrillic.json()).toMatchObject({ slug: "kampagne" });
 
-    const duplicate = await injectAs(
-      { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" },
-      {
-        method: "POST",
-        url: "/api/v1/campaigns",
-        payload: {
-          name: "Secondary",
-          slug: "duplicate-slug",
-          rulesetId: "11111111-1111-4111-8111-111111111111",
-        },
-      },
-    );
+    const renamed = await injectAs(owner, {
+      method: "PATCH",
+      url: `/api/v1/campaigns/${first.json().id}`,
+      payload: { expectedVersion: first.json().version, name: "Straße der Stürme" },
+    });
 
-    expect(duplicate.statusCode).toBe(409);
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json()).toMatchObject({ slug: "strasse-der-sturme" });
   });
 
   it("allows admins to create campaigns for another user and denies cross-owner create for normal users", async () => {

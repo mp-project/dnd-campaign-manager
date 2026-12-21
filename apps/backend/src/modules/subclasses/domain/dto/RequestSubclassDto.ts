@@ -16,19 +16,6 @@ export const RequestCatalogClassSubclassesParamsSchema = RequestCampaignSubclass
   classId: uuidDto,
 });
 
-export const RequestSystemSubclassParamsSchema = z.strictObject({
-  subclassId: uuidDto,
-});
-
-/** Params of routes shared by custom and global subclasses; without a campaign it is global. */
-export const RequestSubclassScopeParamsSchema = z.strictObject({
-  campaignId: uuidDto.optional(),
-});
-
-export const RequestSubclassParamsSchema = RequestSubclassScopeParamsSchema.extend({
-  subclassId: uuidDto,
-});
-
 const listFilterShape = SubclassBaseSchema.pick({ classId: true, status: true })
   .partial()
   .extend({ search: z.string().trim().min(1).max(200).optional() }).shape;
@@ -44,12 +31,6 @@ export const RequestCatalogSubclassesQuerySchema = z
   .extend({ assetId: uuidDto.optional(), search: listFilterShape.search })
   .extend(paginationDto.shape);
 
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemSubclassesQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
-  .extend(paginationDto.shape);
-
 /**
  * Whether a class assignment of a character may take the subclass: the class of the assignment,
  * its level and the subclass it already has, if any. Nothing is stored; the actor progression
@@ -63,5 +44,4 @@ export const RequestSubclassSelectionCheckSchema = z.strictObject({
 
 export type RequestCampaignSubclassesQueryDto = z.infer<typeof RequestCampaignSubclassesQuerySchema>;
 export type RequestCatalogSubclassesQueryDto = z.infer<typeof RequestCatalogSubclassesQuerySchema>;
-export type RequestSystemSubclassesQueryDto = z.infer<typeof RequestSystemSubclassesQuerySchema>;
 export type RequestSubclassSelectionCheckDto = z.infer<typeof RequestSubclassSelectionCheckSchema>;

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a faction in the editor drawer (child route of the list:
- * `…/fraktionen/neu`, `…/fraktionen/:faction/bearbeiten`), back to the list afterwards. Sections:
+ * Creating and changing a faction in the content window (child route of the list:
+ * `…/fraktionen/neu`, `…/fraktionen/:faction/bearbeiten`). Sections:
  * basics, who sees it (its share), state and seat, presentation, members, relationships, secret and
  * notes, emblem picture, links and history (members and the four after secrets once it exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -25,13 +25,17 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { useReputationSection } from "@/modules/reputation/subject";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import FactionBadges from "../components/FactionBadges.vue";
 import type { FullFaction } from "../api";
 import FactionFields from "../components/FactionFields.vue";
 import FactionRelationshipsField from "../components/FactionRelationshipsField.vue";
@@ -52,6 +56,7 @@ type Section =
   | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -78,6 +83,7 @@ const section = ref<Section>("basics");
 const historySection = useHistorySection();
 /** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
 const reputationSection = useReputationSection(() => (faction.value ? { assetId: faction.value.assetId, type: "FACTION" as const } : null));
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("factions.editor.sections.basics"), icon: "orig-info" as const, description: t("factions.editor.sections.basicsHint") },
   {
@@ -110,8 +116,9 @@ const sections = computed(() => [
   ...reputationSection.value,
   { id: "links", label: t("factions.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("factions.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-factions", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (factionId.value ? { name: "campaign-factions-faction", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -120,7 +127,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("factions.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!factionId.value) {
+      await router.replace({ name: "campaign-factions-edit", params: { ...route.params, faction: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(FACTION_FIELD_SECTIONS) as FactionErrorField[]).find((field) => editing.errors[field]);
@@ -137,9 +146,12 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
 <template>
   <EditorDrawer
     v-model="section"
-    :title="factionId ? t('factions.editor.titleEdit') : t('factions.editor.titleNew')"
+    window
+    :title="factionId ? (faction?.name ?? t('factions.editor.titleEdit')) : t('factions.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="faction?.status"
+    :summary="faction?.summary"
     icon="nav-fraktionen"
     :save-label="t('factions.editor.save')"
     :close-to="back"
@@ -148,6 +160,31 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="faction && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="faction.assetId"
+        icon="orig-fraktion"
+      />
+    </template>
+    <template
+      v-if="faction"
+      #facts
+    >
+      <FactionBadges :entry="faction" />
+    </template>
+    <template
+      v-if="faction"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="faction.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="(factionId && loaded.isPending.value) || places.isPending.value"

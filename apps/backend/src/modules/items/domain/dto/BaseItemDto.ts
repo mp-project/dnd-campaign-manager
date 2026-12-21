@@ -107,6 +107,8 @@ const magicShape = {
   chargesMaximum: z.number().int().min(1).max(ITEM_MAX_CHARGES).nullable(),
   recharge: ItemDefinitionPartsSchema.shape.recharge,
   sentience: ItemDefinitionPartsSchema.shape.sentience,
+  /** Magic items only: what an instance can be made of. */
+  baseItem: ItemDefinitionPartsSchema.shape.baseItem,
 };
 
 /**
@@ -148,6 +150,8 @@ export const ItemInstanceBaseSchema = z.strictObject({
   id: uuidDto,
   campaignId: uuidDto,
   itemAssetId: uuidDto,
+  /** The item it is made of, for definitions that leave the base open (`baseItem`); null: not chosen yet. */
+  baseItemAssetId: uuidDto.nullable(),
   customName: itemNameDto.nullable(),
   quantity: z.number().int().min(1).max(ITEM_MAX_QUANTITY),
   ownerType: z.enum(ITEM_OWNER_TYPES),

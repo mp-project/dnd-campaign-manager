@@ -110,7 +110,7 @@ describe("campaign invitations over HTTP", () => {
 
     const mine = await injectAs(PLAYER, { method: "GET", url: "/api/v1/me/invitations" });
     expect(mine.json().data).toEqual([
-      expect.objectContaining({ invitationId: created.json().id, campaignName: "North Reach", invitedByName: "Mira Falkenstein", role: "PLAYER" }),
+      expect.objectContaining({ invitationId: created.json().id, campaignName: "North Reach", invitedByName: "Mira Falkenstein", role: "PLAYER", ruleset: { name: expect.any(String), editionYear: expect.any(Number) }, campaignDescriptionHtml: null, picture: null, characterName: null }),
     ]);
     const others = await injectAs(OUTSIDER, { method: "GET", url: "/api/v1/me/invitations" });
     expect(others.json().data).toEqual([]);
@@ -327,6 +327,7 @@ describe("campaign invitations over HTTP", () => {
       invitedByName: "Mira Falkenstein",
       role: "PLAYER",
       expiresAt: (await invitationRow(id)).expiresAt.toISOString(),
+      characterName: null,
     });
     // Neither the address nor an account leaves the server.
     expect(JSON.stringify(open.json())).not.toContain(PLAYER_EMAIL);

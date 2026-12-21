@@ -47,6 +47,8 @@ export class MediaVariantService {
     private readonly repository: MediaRepository,
     private readonly storage: StoragePort,
     private readonly logger: FastifyBaseLogger,
+    /** Told the campaign of a file whose variants are ready (realtime `media`). */
+    private readonly announce: (campaignId: string | null) => void = () => undefined,
   ) {}
 
   /** Handles one file; returns false when nothing is waiting. */
@@ -84,6 +86,7 @@ export class MediaVariantService {
         { id: file.id, variants: variants.map((variant) => variant.id) },
         { campaignId: file.campaignId, actor: "job" },
       );
+      this.announce(file.campaignId);
     } catch (error) {
       // The job is retried (or marked failed); the original is delivered meanwhile.
       reportError(this.logger, error, "Could not generate the variants of a media file", {

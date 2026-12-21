@@ -66,6 +66,7 @@ function choose(index: number, id: string | null): void {
       >
         <ContentReferenceInput
           :id="`spell-list-${index}`"
+          hide-remove
           :model-value="id"
           :campaign-id="campaignId"
           :types="['SPELL_LIST']"

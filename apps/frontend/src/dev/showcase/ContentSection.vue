@@ -7,12 +7,16 @@ import TextInput from "@/components/base/TextInput.vue";
 import { useToast } from "@/core/ui/toast";
 import ExpandableText from "@/components/content/ExpandableText.vue";
 import MentionText from "@/components/content/MentionText.vue";
+import LicenseFields from "@/components/content/LicenseFields.vue";
+import LicenseNote from "@/components/content/LicenseNote.vue";
+import LinkedPlainText from "@/components/content/LinkedPlainText.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
 import StepIndicator from "@/components/content/StepIndicator.vue";
 import { MENTION_OPENER, MENTION_RESOLVER, type MentionTarget } from "@/core/content/mentions";
+import type { LicenseCode } from "@/core/content/license";
 import { confirmExternalLink } from "@/core/ui/externalLink";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
@@ -75,6 +79,9 @@ const html =
   "<ul><li>Bier: 4 KM</li><li>Zimmer: 5 SM</li></ul><p><a href='javascript:alert(1)'>Skript-Link</a> und <img src=x onerror=alert(1)> werden entfernt.</p>";
 
 const { t } = useAppI18n();
+
+const licenseCode = ref<LicenseCode | "">("CC_BY_4_0");
+const licenseAttribution = ref("");
 </script>
 
 <template>
@@ -356,6 +363,54 @@ const { t } = useAppI18n();
         <BaseButton @click="confirmExternalLink('https://pаypal.com/login')">
           Link öffnen
         </BaseButton>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="LicenseNote"
+      description="Lizenz von Inhalten als kleiner, aufklappbarer Hinweis; beim SRD der vorgeschriebene Text"
+    >
+      <ShowcaseVariant
+        label="Ein Inhalt aus dem SRD"
+        wide
+      >
+        <LicenseNote :licenses="[{ code: 'SRD_5_1', attribution: null }]" />
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Paket mit mehreren Lizenzen"
+        wide
+      >
+        <LicenseNote
+          :licenses="[
+            { code: 'SRD_5_2_1', attribution: null, count: 24 },
+            { code: 'CC_BY_4_0', attribution: 'Lea Beispiel, https://example.com/', count: 3 },
+          ]"
+        />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="LicenseFields"
+      description="Wahl der Lizenz; die Namensnennung erscheint, wenn die Lizenz keinen festen Text hat"
+    >
+      <ShowcaseVariant
+        label="Wahl"
+        wide
+      >
+        <LicenseFields
+          v-model:code="licenseCode"
+          v-model:attribution="licenseAttribution"
+          required
+        />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="LinkedPlainText"
+      description="Reiner Text, dessen Webadressen Links sind (mit Rückfrage vor dem Verlassen)"
+    >
+      <ShowcaseVariant label="Text mit Adresse">
+        <LinkedPlainText text="Quelle: https://example.com/werk." />
       </ShowcaseVariant>
     </ShowcaseComponent>
   </ShowcaseSection>

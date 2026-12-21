@@ -378,6 +378,13 @@ export function evaluateFeatEligibility(
   };
 }
 
+/** The choice's options for the answers so far: those tied to answers of the choice it depends on only with one of them. */
+export function offeredOptions(choice: FeatChoice, answers: Readonly<Record<string, readonly string[]>>): FeatChoice["options"] {
+  const given = choice.dependsOnChoiceKey === null ? [] : (answers[choice.dependsOnChoiceKey] ?? []);
+
+  return choice.options.filter((option) => option.forAnswers.length === 0 || option.forAnswers.some((answer) => given.includes(answer)));
+}
+
 /**
  * Issues of answers to the feat's choices: unknown keys, too few or too many values, values that
  * are no option, answers to a choice whose dependency is unanswered, and for repeatable feats an
@@ -388,6 +395,8 @@ export function validateFeatChoices(
   choices: readonly FeatChoice[],
   answers: Readonly<Record<string, readonly string[]>>,
   excluded: Readonly<Record<string, readonly string[]>> = {},
+  /** A character in the making: a choice with fewer answers than its minimum is open, not wrong. */
+  answersOpen = false,
 ): { path: (string | number)[]; message: string }[] {
   const issues: { path: (string | number)[]; message: string }[] = [];
   const byKey = new Map(choices.map((choice) => [choice.key, choice]));
@@ -406,7 +415,7 @@ export function validateFeatChoices(
       issues.push({ path, message: "Each value can be chosen once" });
     }
 
-    if (values.length < choice.minimumSelections || values.length > choice.maximumSelections) {
+    if ((values.length < choice.minimumSelections && !answersOpen) || values.length > choice.maximumSelections) {
       issues.push({
         path,
         message: `Choose between ${choice.minimumSelections} and ${choice.maximumSelections} values`,
@@ -422,7 +431,7 @@ export function validateFeatChoices(
     }
 
     if (choice.optionFilter === null) {
-      const codes = new Set(choice.options.map((option) => option.code));
+      const codes = new Set(offeredOptions(choice, answers).map((option) => option.code));
 
       for (const value of values) {
         if (!codes.has(value)) {

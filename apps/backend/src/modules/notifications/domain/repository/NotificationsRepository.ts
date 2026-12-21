@@ -1,3 +1,4 @@
+import { ValidationError } from "#core/error/http/index";
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, type SQL } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -110,6 +111,15 @@ export class NotificationsRepository {
     return row ?? null;
   }
 
+  /** Marks every unread current letter of the account read; returns them. */
+  async updateAllRead(db: AppDatabase, userId: string, readAt: Date): Promise<NotificationRow[]> {
+    return db
+      .update(notifications)
+      .set({ readAt })
+      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt), isNull(notifications.archivedAt)))
+      .returning();
+  }
+
   async delete(db: AppDatabase, userId: string, notificationId: string): Promise<boolean> {
     const deleted = await db
       .delete(notifications)
@@ -131,6 +141,16 @@ export class NotificationsRepository {
       .returning();
   }
 
+  /** Deletes the letter of this kind while it is unread; null otherwise. */
+  async deleteUnread(db: AppDatabase, kind: NotificationRow["kind"], notificationId: string): Promise<NotificationRow | null> {
+    const [row] = await db
+      .delete(notifications)
+      .where(and(eq(notifications.id, notificationId), eq(notifications.kind, kind), isNull(notifications.readAt)))
+      .returning();
+
+    return row ?? null;
+  }
+
   private cursorWhere(cursor: string | undefined): SQL | undefined {
     if (!cursor) {
       return undefined;
@@ -138,6 +158,10 @@ export class NotificationsRepository {
 
     const { value, id } = decodeStringCursor(cursor);
     const createdAt = new Date(value);
+
+    if (Number.isNaN(createdAt.getTime())) {
+      throw new ValidationError("Invalid pagination cursor");
+    }
 
     return or(
       lt(notifications.createdAt, createdAt),

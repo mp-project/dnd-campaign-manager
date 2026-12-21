@@ -26,14 +26,12 @@ export class CreateContentShareUseCase {
     );
     await this.sharesService.deleteExpired(input.campaignId);
 
-    const { rulesetId } = await this.assetsService.resolveCampaignViewer(context, input.campaignId);
-
     const { response, shareId } = await this.sharesService.transactionManager.inTransaction(async (tx) => {
       await this.assetsService.assertCanWrite(context, "SHARE", input.campaignId, tx);
 
       const share = await this.sharesService.createShare(
         tx,
-        { actorId, campaignId: input.campaignId, rulesetId },
+        { actorId, campaignId: input.campaignId },
         input.command,
       );
       const recipients = await this.sharesService.listActiveRecipients(

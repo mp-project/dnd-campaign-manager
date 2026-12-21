@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
+import { toAuditActorId } from "#core/db/auditActor";
+
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -28,6 +30,11 @@ import { ListTagsUseCase } from "#src/modules/tags/useCase/ListTagsUseCase";
 import { ReplaceAssetTagsUseCase } from "#src/modules/tags/useCase/ReplaceAssetTagsUseCase";
 import { UpdateTagUseCase } from "#src/modules/tags/useCase/UpdateTagUseCase";
 import { purgeCampaignTags } from "#src/modules/tags/purge/purgeCampaignTags";
+import { registerTagExports } from "#src/modules/tags/export/tagExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const TAGS_MODULE_DEPENDENCIES = "tags.module.dependencies";
 
@@ -61,6 +68,10 @@ async function registerTagsModule(
   );
 
   history.register(service.trackedTag);
+  assetsService.registerDeleteHook({
+    name: "tags",
+    onDelete: (scope, asset) => service.dropAssignmentsOfDeleted(scope.tx, asset.id, toAuditActorId(scope.context.actorId)),
+  });
 
   container.dependencies.set<TagsModuleDependencies>(TAGS_MODULE_DEPENDENCIES, { service });
 
@@ -86,10 +97,14 @@ async function registerTagsModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerTagExports(importExport);
+  importExport.imports.provide({ tags: { assignByNames: (scope, params) => service.assignByNames(scope, params) } });
 }
 
 export const tagsModule: AppModule = {
   name: "tags",
-  dependencies: ["system", "auth", "history", "campaigns", "assets"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets"],
   register: registerTagsModule,
 };

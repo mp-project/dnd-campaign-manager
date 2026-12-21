@@ -4,7 +4,10 @@
  * The text comes from the page (plural forms, e.g. `common.results.count`). Default slot: more
  * controls left of the sort order.
  */
+import { useId } from "vue";
+
 import IconButton from "@/components/base/IconButton.vue";
+import SelectInput from "@/components/base/SelectInput.vue";
 import type { Option } from "@/components/base/types";
 import { useAppI18n } from "@/core/i18n";
 
@@ -17,6 +20,7 @@ withDefaults(defineProps<{ text: string; mobileText?: string; sortOptions?: Opti
 });
 defineSlots<{ default?(): unknown }>();
 const { t } = useAppI18n();
+const sortId = useId();
 </script>
 
 <template>
@@ -33,22 +37,21 @@ const { t } = useAppI18n();
     </p>
     <div class="ml-auto hidden items-center gap-3 md:flex">
       <slot />
-      <label
+      <div
         v-if="sortOptions.length > 0"
         class="flex items-center gap-3"
       >
-        <span class="text-ink-2">{{ t("common.list.sortBy") }}</span>
-        <select
+        <label
+          :for="sortId"
+          class="text-ink-2"
+        >{{ t("common.list.sortBy") }}</label>
+        <SelectInput
+          :id="sortId"
           v-model="sort"
-          class="input min-h-11! w-48"
-        >
-          <option
-            v-for="option in sortOptions"
-            :key="option.value"
-            :value="option.value"
-          >{{ option.label }}</option>
-        </select>
-      </label>
+          :options="sortOptions"
+          class="w-48"
+        />
+      </div>
       <div
         v-if="views"
         class="flex gap-1"

@@ -38,12 +38,10 @@ const savingThrows = computed(() =>
   }).map((ability) => `${rules.ability(ability)} ${statFormat.signed(derived.value.abilities[ability].savingThrow)}`),
 );
 const skills = computed(() => derived.value.skills.map((entry) => `${rules.skill(entry.skill)} ${statFormat.signed(entry.bonus)}`));
-const hitPoints = computed(() => {
-  const value = derived.value.hitPoints;
-  if (value === null) return "–";
-  const formula = props.block.combat.hitPointFormula;
-  return formula ? t("actors.statBlock.hitPointsWithFormula", { value, formula: formula.replace("d", t("actors.statBlock.dieLetter")) }) : String(value);
-});
+const hitPointFormula = computed(() =>
+  derived.value.hitPoints === null ? undefined : props.block.combat.hitPointFormula?.replace("d", t("actors.statBlock.dieLetter")),
+);
+const speed = computed(() => statFormat.speedFigure(props.block.speeds));
 const lines = computed(() => [
   ...(savingThrows.value.length ? [{ key: "saves", label: t("actors.statBlock.savingThrows"), text: format.list(savingThrows.value) }] : []),
   ...(skills.value.length ? [{ key: "skills", label: t("actors.statBlock.skills"), text: format.list(skills.value) }] : []),
@@ -71,11 +69,13 @@ const lines = computed(() => [
       />
       <StatTile
         :label="t('actors.statBlock.hitPoints')"
-        :value="hitPoints"
+        :value="derived.hitPoints ?? '–'"
+        :hint="hitPointFormula"
       />
       <StatTile
         :label="t('actors.statBlock.speed')"
-        :value="block.speeds.length ? statFormat.speeds(block.speeds) : '–'"
+        :value="speed.value"
+        :hint="speed.hint"
       />
       <StatTile
         :label="t('actors.statBlock.initiative')"

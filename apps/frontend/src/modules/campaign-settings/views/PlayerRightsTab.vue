@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The game master decides what players may do beyond reading. Each right is a switch that saves at
- * once and tells at the switch how it went; only rights something checks are shown (today sharing
- * notes). A switch that didn't go through keeps its position and brings a save button that sends it
+ * once and tells at the switch how it went; only rights something checks are shown (sharing notes,
+ * tracking the live state and running the inventory of own characters). A switch that didn't go through keeps its position and brings a save button that sends it
  * again.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -36,12 +36,23 @@ const RIGHTS: { key: Right; label: MessageKey; hint: MessageKey }[] = [
     label: "campaign-settings.playerRights.shareNotes",
     hint: "campaign-settings.playerRights.shareNotesHint",
   },
+  {
+    key: "changeHitPoints",
+    label: "campaign-settings.playerRights.changeHitPoints",
+    hint: "campaign-settings.playerRights.changeHitPointsHint",
+  },
+  {
+    key: "manageInventory",
+    label: "campaign-settings.playerRights.manageInventory",
+    hint: "campaign-settings.playerRights.manageInventoryHint",
+  },
 ];
 
 const { t } = useAppI18n();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
-const archived = computed(() => !!campaign.value?.archivedAt);
+// Archived, over the plan or being imported: nothing can be saved, so nothing can be changed.
+const readOnly = computed(() => !!campaign.value?.readOnly);
 const settings = useCampaignQuery(campaignId, settingsQuery);
 
 const updateMutation = useMutation({
@@ -64,7 +75,7 @@ const reload = async () => {
 /** Newer settings (another editor, realtime) only replace untouched switches. */
 const editing = useVersionedForm<PlayerRights>({
   stored: () => (settings.data.value ? { ...settings.data.value.playerRights } : null),
-  blank: () => ({ shareNotes: true }),
+  blank: () => ({ shareNotes: true, changeHitPoints: true, manageInventory: true }),
   key: () => campaignId.value,
   instant: {
     keys: RIGHTS.map((right) => right.key),
@@ -97,7 +108,7 @@ async function save(): Promise<void> {
     <template #skeleton>
       <FormSkeleton
         no-footer
-        :fields="2"
+        :fields="3"
       />
     </template>
   </SkeletonSwitch>
@@ -129,7 +140,7 @@ async function save(): Promise<void> {
             v-model="form[right.key]"
             :label="t(right.label)"
             :description="t(right.hint)"
-            :disabled="archived"
+            :disabled="readOnly"
           />
           <FieldSaveState :name="right.key" />
         </div>
@@ -159,7 +170,7 @@ async function save(): Promise<void> {
       </InfoNote>
     </div>
     <FormFooter
-      v-if="!archived && (editing.dirty.value || busy)"
+      v-if="!readOnly && (editing.dirty.value || busy)"
       :busy="busy"
       :unchanged="!editing.dirty.value"
       @discard="editing.discard()"

@@ -1,5 +1,7 @@
+import { SUBCLASS_TEXTS } from "#src/modules/subclasses/domain/texts";
 import type { FastifyInstance } from "fastify";
 
+import { registerSubclassImport } from "#src/modules/subclasses/imports/subclassImport";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -41,7 +43,6 @@ import { GetSubclassUsagesController } from "#src/modules/subclasses/http/contro
 import { ListCatalogSubclassesController } from "#src/modules/subclasses/http/controller/ListCatalogSubclassesController";
 import { ListCampaignSubclassesController } from "#src/modules/subclasses/http/controller/ListCampaignSubclassesController";
 import { ListClassSubclassesController } from "#src/modules/subclasses/http/controller/ListClassSubclassesController";
-import { ListSystemSubclassesController } from "#src/modules/subclasses/http/controller/ListSystemSubclassesController";
 import { RestoreSubclassController } from "#src/modules/subclasses/http/controller/RestoreSubclassController";
 import { UpdateSubclassController } from "#src/modules/subclasses/http/controller/UpdateSubclassController";
 import { ValidateSubclassController } from "#src/modules/subclasses/http/controller/ValidateSubclassController";
@@ -58,13 +59,20 @@ import { GetSubclassUseCase } from "#src/modules/subclasses/useCase/GetSubclassU
 import { ListCatalogSubclassesUseCase } from "#src/modules/subclasses/useCase/ListCatalogSubclassesUseCase";
 import { ListCampaignSubclassesUseCase } from "#src/modules/subclasses/useCase/ListCampaignSubclassesUseCase";
 import { ListClassSubclassesUseCase } from "#src/modules/subclasses/useCase/ListClassSubclassesUseCase";
-import { ListSystemSubclassesUseCase } from "#src/modules/subclasses/useCase/ListSystemSubclassesUseCase";
 import { SubclassListing } from "#src/modules/subclasses/useCase/SubclassListing";
 import { RestoreSubclassUseCase } from "#src/modules/subclasses/useCase/RestoreSubclassUseCase";
 import { SubclassReader } from "#src/modules/subclasses/useCase/SubclassReader";
 import { UpdateSubclassUseCase } from "#src/modules/subclasses/useCase/UpdateSubclassUseCase";
 import { ValidateSubclassUseCase } from "#src/modules/subclasses/useCase/ValidateSubclassUseCase";
 import { purgeCampaignSubclasses } from "#src/modules/subclasses/purge/purgeCampaignSubclasses";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { subclasses } from "#src/modules/subclasses/domain/entities/SubclassesTable";
+import { CreateSubclassSchema } from "#src/modules/subclasses/domain/dto/CreateSubclassDto";
+import { SubclassLifecycleCommandSchema, UpdateSubclassSchema } from "#src/modules/subclasses/domain/dto/UpdateSubclassDto";
 
 export const SUBCLASSES_MODULE_DEPENDENCIES = "subclasses.module.dependencies";
 
@@ -117,6 +125,7 @@ async function registerSubclassesModule(
   assetsService.registerContentType({
     assetType: "SUBCLASS",
     kind: "RULE",
+    texts: SUBCLASS_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: SUBCLASS_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -125,6 +134,8 @@ async function registerSubclassesModule(
   });
 
   // A copy of a class takes the subclasses the campaign may use, with their pictures.
+  // A released subclass's own spell list reaches players with its spells, like a class's.
+  classes.service.registerSpellListSource((campaignId) => service.repository.releasedSpellListIdsQuery(campaignId));
   classes.service.registerForkStep(async (scope, { access, actorId, campaignId, source, copy }) => {
     const copied = await service.forkForClass(scope, {
       access,
@@ -135,6 +146,7 @@ async function registerSubclassesModule(
     });
 
     for (const pair of copied) {
+      await assets.service.copyLicenseAndTranslations(scope, { campaignId, ...pair });
       await media.service.copyAssignments(scope, { campaignId, ...pair });
     }
   });
@@ -153,6 +165,21 @@ async function registerSubclassesModule(
     ]),
   ) as Record<SubclassSection, GetSubclassSectionController>;
 
+  const create = new CreateSubclassUseCase(history, service.writer);
+  const update = new UpdateSubclassUseCase(history, service.writer);
+  const archive = new DeleteSubclassUseCase(history, service.writer);
+  const restore = new RestoreSubclassUseCase(history, service.writer);
+
+  assetsService.global.register("SUBCLASS", {
+    create: (context, command) => create.execute(context, { campaignId: null, command: CreateSubclassSchema.parse(command) }),
+    update: (context, subclassId, command) =>
+      update.execute(context, { campaignId: null, subclassId, command: UpdateSubclassSchema.parse(command) }),
+    archive: (context, subclassId, command) =>
+      archive.execute(context, { campaignId: null, subclassId, command: SubclassLifecycleCommandSchema.parse(command) }),
+    restore: (context, subclassId, command) =>
+      restore.execute(context, { campaignId: null, subclassId, command: SubclassLifecycleCommandSchema.parse(command) }),
+  });
+
   campaigns.purge.register({ module: "subclasses", purge: purgeCampaignSubclasses });
 
   app.register(async (subclassesApp) => {
@@ -164,34 +191,20 @@ async function registerSubclassesModule(
       listClassSubclassesController: new ListClassSubclassesController(
         new ListClassSubclassesUseCase(listing),
       ),
-      listSystemSubclassesController: new ListSystemSubclassesController(
-        new ListSystemSubclassesUseCase(listing),
-      ),
       getCampaignSubclassController: new GetSubclassController(
         new GetSubclassUseCase(service, reader, "campaign"),
       ),
       getCatalogSubclassController: new GetSubclassController(
         new GetSubclassUseCase(service, reader, "catalog"),
       ),
-      getSystemSubclassController: new GetSubclassController(
-        new GetSubclassUseCase(service, reader, "system"),
-      ),
       catalogSectionControllers,
       checkSubclassSelectionController: new CheckSubclassSelectionController(
         new CheckSubclassSelectionUseCase(service, assetsService),
       ),
-      createSubclassController: new CreateSubclassController(
-        new CreateSubclassUseCase(history, service.writer),
-      ),
-      updateSubclassController: new UpdateSubclassController(
-        new UpdateSubclassUseCase(history, service.writer),
-      ),
-      deleteSubclassController: new DeleteSubclassController(
-        new DeleteSubclassUseCase(history, service.writer),
-      ),
-      restoreSubclassController: new RestoreSubclassController(
-        new RestoreSubclassUseCase(history, service.writer),
-      ),
+      createSubclassController: new CreateSubclassController(create),
+      updateSubclassController: new UpdateSubclassController(update),
+      deleteSubclassController: new DeleteSubclassController(archive),
+      restoreSubclassController: new RestoreSubclassController(restore),
       purgeSubclassController: new PurgeSubclassController(new PurgeSubclassUseCase(history, service)),
       validateSubclassController: new ValidateSubclassController(
         new ValidateSubclassUseCase(service),
@@ -204,6 +217,10 @@ async function registerSubclassesModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("subclasses", "subclasses", subclasses, { content: true }));
+  registerSubclassImport(importExport, service, { create, update });
 }
 
 export const subclassesModule: AppModule = {
@@ -213,6 +230,7 @@ export const subclassesModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
     "features",

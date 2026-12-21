@@ -30,13 +30,11 @@ export class GetFeatureUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; featureId: string },
+    input: { campaignId: string; featureId: string },
   ): Promise<ResponseFeatureDto> {
     const { db } = this.featuresService;
     const { found, view, access } = await readContent(this.assetsService, context, this.mode, input.campaignId, {
-      global: () => this.featuresService.requireSystemFeature(db, input.featureId),
       readable: (access, purpose) => this.featuresService.requireReadableFeature(access, input.featureId, purpose),
-      notFound: "Feature not found",
     });
 
     if (view === "FULL") {

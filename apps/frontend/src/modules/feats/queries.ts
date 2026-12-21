@@ -9,13 +9,12 @@ const PAGE_SIZE = 50;
 
 /** Pages of the catalog by code; the archived ones come from the campaign list. */
 export function featsQuery(campaignId: string, filter: FeatCatalogFilter & { archived?: boolean }) {
-  // The archived ones are all the campaign's own; `scope` only applies to the catalog.
-  const { archived, scope, ...query } = filter;
+  const { archived, ...query } = filter;
   return infiniteQueryOptions({
     queryKey: campaignKey(campaignId, "feats", "list", filter),
     queryFn: ({ pageParam }) => {
       const paging = { limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) };
-      if (!archived) return listFeatCatalog(campaignId, { ...query, ...(scope ? { scope } : {}), ...paging });
+      if (!archived) return listFeatCatalog(campaignId, { ...query, ...paging });
       return listCampaignFeats(campaignId, { ...query, status: "ARCHIVED", ...paging });
     },
     initialPageParam: "",

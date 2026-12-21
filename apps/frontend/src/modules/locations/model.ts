@@ -17,7 +17,7 @@ export const LOCATION_TYPES = [
   "SUBAREA",
 ] as const satisfies readonly LocationType[];
 
-/** Level of each kind (the backend's `LOCATION_TYPE_LEVELS`); a place lies only in one of a lower level. */
+/** Level of each kind (the backend's `LOCATION_TYPE_LEVELS`); a place lies only in one of a lower level, or a site in a district. */
 export const LOCATION_TYPE_LEVELS: Record<LocationType, number> = {
   WORLD: 1,
   REGION: 2,
@@ -34,8 +34,22 @@ export const LOCATION_TYPE_LEVELS: Record<LocationType, number> = {
 /** The deepest level; nothing lies inside places of it. */
 export const MAX_LEVEL = 6;
 
-/** Whether a place of kind `child` may lie in one of kind `parent`. */
-export const fitsIn = (child: LocationType, parent: LocationType) => LOCATION_TYPE_LEVELS[parent] < LOCATION_TYPE_LEVELS[child];
+/** Whether a place of kind `child` may lie in one of kind `parent` (the backend's `fitsIn`). */
+export const fitsIn = (child: LocationType, parent: LocationType) =>
+  LOCATION_TYPE_LEVELS[parent] < LOCATION_TYPE_LEVELS[child] || (child === "SITE" && parent === "DISTRICT");
+
+/** Deeper than any hierarchy people build; only guards against a circle in broken data. */
+const MAX_DEPTH = 100;
+
+/** The place and every place inside it, which it can't be moved into. */
+export function withInside(places: readonly Pick<LocationListItem, "id" | "parentId">[], placeId: string): Set<string> {
+  const inside = new Set([placeId]);
+  for (let before = 0; before !== inside.size; ) {
+    before = inside.size;
+    for (const place of places) if (place.parentId && inside.has(place.parentId)) inside.add(place.id);
+  }
+  return inside;
+}
 
 /** Symbol and badge tone of each kind. */
 export const LOCATION_TYPE_LOOK: Record<LocationType, { icon: IconName; tone: BadgeTone }> = {
@@ -90,8 +104,7 @@ export function toTree<T extends Pick<LocationListItem, "id" | "parentId" | "nam
   const rows: LocationTreeRow<T>[] = [];
   const visit = (parent: string | null, depth: number) => {
     for (const place of [...(children.get(parent) ?? [])].sort((left, right) => compare(left.name, right.name))) {
-      // The levels keep the hierarchy free of cycles; the bound only guards against broken data.
-      if (depth > 10) return;
+      if (depth > MAX_DEPTH) return;
       const inside = children.get(place.id) ?? [];
       rows.push({ ...place, depth, hasChildren: inside.length > 0 });
       visit(place.id, depth + 1);

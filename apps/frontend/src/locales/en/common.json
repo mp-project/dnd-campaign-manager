@@ -31,6 +31,11 @@
   "results": {
     "count": "No entries | One entry | {count} entries"
   },
+  "slider": {
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page} of {total}"
+  },
   "pagination": {
     "previous": "Previous page",
     "next": "Next page",
@@ -89,12 +94,22 @@
     "DISCOVERED": "Discovered",
     "ARCHIVED": "Archived",
     "READ_ONLY": "Read-only",
+    "IMPORTING": "Being imported",
     "BLOCKED": "Blocked",
     "REJECTED": "Rejected",
     "FAILED": "Failed",
     "ERROR": "Error",
     "PREPARING": "In preparation",
-    "PAUSED": "Paused"
+    "PAUSED": "Paused",
+    "RUNNING": "Running",
+    "READY": "Ready",
+    "DONE": "Done",
+    "UPLOADING": "Uploading",
+    "CHECKING": "Checking",
+    "APPLYING": "Importing",
+    "CHECKED": "Awaiting confirmation",
+    "BUILDING": "Being built",
+    "APPROVED": "Approved"
   },
   "conflict": {
     "title": "Changed in the meantime",
@@ -178,14 +193,15 @@
     "world": "World",
     "adventure": "Adventure",
     "compendium": "Compendium",
-    "content": "Content",
-    "more": "More"
+    "discoveries": "Discoveries",
+    "game": "Play",
+    "more": "More",
+    "library": "Library"
   },
   "shell": {
     "toHome": "Questaria – to the start page",
     "mainNavigation": "Main navigation",
     "sidebar": "Sidebar",
-    "motto": "“Great stories\nbegin with a place.”",
     "openMenu": "Open menu",
     "menu": "Navigation",
     "closeMenu": "Close navigation",
@@ -208,7 +224,113 @@
     "signOut": "Sign out",
     "signOutEverywhere": "Sign out everywhere",
     "cookieSettings": "Cookie settings",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "libraryHint": "Your own content",
+    "officialLibraryHint": "Official content without an edition",
+    "vignettes": {
+      "mountains": {
+        "1": "“Great stories\nbegin with a place.”",
+        "2": "“Beyond every peak\nwaits a new horizon.”",
+        "3": "“Those who wander far\nhave much to tell.”"
+      },
+      "castle": {
+        "1": "“Every wall\nguards a secret.”",
+        "2": "“Castles fall,\nlegends remain.”"
+      },
+      "forest": {
+        "1": "“Deep in the woods\nold names whisper.”",
+        "2": "“Not every path\nis on the map.”"
+      },
+      "tower": {
+        "1": "“Knowledge is the key\nto every door.”",
+        "2": "“High in the tower\na light still burns.”"
+      },
+      "coast": {
+        "1": "“The wind carries\nnew adventures in.”",
+        "2": "“Every harbour\nis a beginning.”"
+      },
+      "cave": {
+        "1": "“What lies in the dark\nwaits for the brave.”",
+        "2": "“Far below,\nsomething old is sleeping.”"
+      },
+      "scroll": {
+        "1": "“Every legend begins\nwith a decision.”",
+        "2": "“Well planned\nis half played.”",
+        "3": "“New stories are waiting\nto be told.”"
+      },
+      "map": {
+        "1": "“Great adventures begin\nwith small steps.”",
+        "2": "“X marks the spot,\nthe road is the adventure.”"
+      },
+      "book": {
+        "1": "“Know the rules\nto bend them masterfully.”",
+        "2": "“Every book\nis an open door.”",
+        "3": "“Old pages,\nnew wonders.”"
+      },
+      "potion": {
+        "1": "“A drop of magic\nchanges everything.”",
+        "2": "“Do not shake,\njust marvel.”"
+      },
+      "dice": {
+        "1": "“The dice fall –\nthe story begins.”",
+        "2": "“A natural 20\nat the right moment.”",
+        "3": "“Deeds speak\nlouder than words.”"
+      },
+      "campfire": {
+        "1": "“Heroes are born\nby the fire.”",
+        "2": "“Rest well, you have\na long road ahead.”",
+        "3": "“Your next adventure\nis already waiting.”"
+      },
+      "market": {
+        "1": "“Every adventure\nfinds its buyer.”",
+        "2": "“Share your worlds,\ndiscover others.”",
+        "3": "“At the market,\nstories travel far.”"
+      },
+      "chest": {
+        "1": "“What you gather\nstays your treasure.”",
+        "2": "“Well kept\nis half won.”"
+      },
+      "quill": {
+        "1": "“What is written\nis not forgotten.”",
+        "2": "“Every note\nis a thread of the story.”"
+      },
+      "lantern": {
+        "1": "“Every face\ntells a story.”",
+        "2": "“A light in the dark\nshows the next step.”"
+      },
+      "banner": {
+        "1": "“Beneath every banner\nbeats a heart.”",
+        "2": "“Reputation is quickly lost\nand slowly won.”"
+      },
+      "swords": {
+        "1": "“Courage is taking\nthe first step anyway.”",
+        "2": "“Together\nwe stand stronger.”"
+      },
+      "winterPass": {
+        "1": "“The pass is cold,\nbut the tale keeps you warm.”",
+        "2": "“In deepest winter\nyou see who walks on.”"
+      },
+      "winterTavern": {
+        "1": "“Snow outside,\nstories within.”",
+        "2": "“By the hearth fire\nevery deed grows greater.”"
+      },
+      "yuleTree": {
+        "1": "“On the longest night\nthe brightest lights burn.”",
+        "2": "“Old runes,\nnew wishes.”"
+      },
+      "winterHoard": {
+        "1": "“Even dragons\nshare at Yule.”",
+        "2": "“The finest treasure\nis the party at the table.”"
+      },
+      "solsticeFire": {
+        "1": "“From today\nthe light grows longer again.”",
+        "2": "“Around the fire\nthe circle closes.”"
+      },
+      "snowCamp": {
+        "1": "“One lantern\nis enough for a night.”",
+        "2": "“Those who freeze together\nmarch on together.”"
+      }
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -233,6 +355,10 @@
     "actions": "Actions"
   },
   "editor": {
+    "overview": "Overview",
+    "edit": "Edit",
+    "closeWindow": "Close window",
+    "tabs": "Overview and edit",
     "sections": "Sections",
     "close": "Close editor"
   },
@@ -258,6 +384,7 @@
   },
   "publicNav": {
     "label": "Main navigation",
+    "tools": "Tools",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Contact",
@@ -333,8 +460,6 @@
     "change": "Change selection",
     "remove": "Remove selection",
     "hint": "Pick from the list or search by name.",
-    "rulebook": "Rulebook",
-    "own": "Own content",
     "unknownInline": "unavailable content"
   },
   "rules": {
@@ -363,16 +488,26 @@
     },
     "stats": {
       "ac": "Armor class",
+      "acArmored": "Armor Class in armor",
+      "acUnarmored": "Armor Class without armor",
       "attack": "Attack rolls",
+      "attackMelee": "Attack rolls with melee weapons",
+      "attackRanged": "Attack rolls with ranged weapons",
       "damage": "Damage rolls",
+      "damageMelee": "Damage rolls with melee weapons",
+      "damageRanged": "Damage rolls with ranged weapons",
       "spellAttack": "Spell attacks",
       "spellDc": "Spell save DC",
       "saveAll": "All saving throws",
       "save": "{ability} saving throw",
       "ability": "{ability}",
       "check": "{ability} check",
+      "checkUnproficient": "Checks with skills you lack",
+      "checkAbilityUnproficient": "{ability} check with a skill you lack",
+      "skill": "{skill} check",
       "initiative": "Initiative",
       "speed": "Speed",
+      "speedUnarmored": "Speed without armor",
       "hpMax": "Hit point maximum",
       "concentration": "Concentration"
     },
@@ -414,6 +549,8 @@
       "SENSE": "Sense",
       "LANGUAGE": "Language",
       "PROFICIENCY": "Proficiency",
+      "ITEM_PROFICIENCY": "Proficiency with an item",
+      "SPELL": "Spell",
       "CONDITION": "Condition"
     },
     "advantageModes": {
@@ -517,6 +654,11 @@
       "ANY": "Any alignment"
     }
   },
+  "fan": {
+    "options": "More options",
+    "close": "Close",
+    "next": "Next page ({page} of {pages})"
+  },
   "pinned": {
     "pin": "Pin as window (stays open, to compare)",
     "showPinned": "Show pinned window",
@@ -533,8 +675,6 @@
     "drag": "Drag to move the window freely",
     "resize": "Resize",
     "bundle": "One pinned window | {count} pinned windows",
-    "closeFan": "Close fan",
-    "morePage": "More windows (page {page} of {pages})",
     "pinShort": "Pin as window",
     "showPinnedShort": "Show pinned window"
   },
@@ -545,5 +685,129 @@
     "level": "{level}%",
     "overview": "Overview: move the visible area",
     "scrollHint": "Zoom with Ctrl or ⌘ + mouse wheel · Move: drag"
+  },
+  "contentLanguage": {
+    "label": "Language",
+    "names": {
+      "de": "German",
+      "en": "English"
+    },
+    "none": "Not stated",
+    "ofContent": "Original language",
+    "saved": "Language saved.",
+    "switch": "Content language: {name}",
+    "show": "Show in {language}",
+    "others": "Other languages",
+    "translate": "Translations",
+    "translateInto": "Translate into",
+    "original": "Original",
+    "originalFirst": "State the language the content is written in first. Then you can translate it.",
+    "translateIntro": "The original ({original}) is on the left, the translation ({language}) on the right. What you leave empty shows the original. Values, links and releases apply to every language.",
+    "filled": "{filled} of {total} texts translated",
+    "clear": "Clear translation",
+    "translationSaved": "Translation saved.",
+    "translationRemoved": "Translation removed.",
+    "fields": {
+      "title": "Title",
+      "summary": "Summary",
+      "name": "Name",
+      "label": "Label",
+      "description": "Description",
+      "higherLevelDescription": "At higher levels",
+      "content": "Text",
+      "text": "Text",
+      "note": "Note",
+      "notes": "Notes",
+      "gmNotes": "GM notes",
+      "secret": "Secret",
+      "epithet": "Epithet",
+      "readAloud": "Read-aloud text",
+      "epilogue": "Epilogue",
+      "appearance": "Appearance",
+      "personality": "Personality",
+      "ideals": "Ideals",
+      "bonds": "Bonds",
+      "flaws": "Flaws",
+      "backstory": "Backstory",
+      "voice": "Voice",
+      "motto": "Motto",
+      "emblem": "Emblem",
+      "goals": "Goals",
+      "purpose": "Purpose",
+      "protocol": "Protocol",
+      "recap": "Recap",
+      "agenda": "Agenda",
+      "announcement": "Announcement",
+      "invitationMessage": "Invitation message",
+      "place": "Place",
+      "age": "Age",
+      "height": "Height",
+      "weight": "Weight",
+      "roleLabel": "Role",
+      "creatureSubtype": "Subtype",
+      "armorClassNote": "Armor class note",
+      "alignment": "Alignment",
+      "senses": "Senses",
+      "communication": "Communication",
+      "toolUses": "Uses",
+      "trigger": "Trigger",
+      "triggerText": "Trigger",
+      "castingTrigger": "Trigger",
+      "attunementPrerequisite": "Attunement requirement",
+      "accessCondition": "Access",
+      "conflict": "Conflict",
+      "details": "Details",
+      "message": "Message",
+      "other": "Other",
+      "speciesText": "Species",
+      "target": "Target",
+      "unit": "Unit",
+      "value": "Value"
+    }
+  },
+  "license": {
+    "title": "Licence of the content",
+    "label": "Licence",
+    "choose": "Choose a licence …",
+    "line": "Licence: {names}",
+    "contents": "{count} piece of content | {count} pieces of content",
+    "adapted": "The content was adapted for Questaria and may differ from the original.",
+    "state": "State a licence",
+    "change": "Change licence",
+    "save": "Save licence",
+    "remove": "Remove statement",
+    "saved": "Licence saved.",
+    "removed": "Licence statement removed.",
+    "contentHint": "Needed if the content comes from somebody else's work. The statement stays with it when you copy, export or publish it.",
+    "attribution": "Attribution",
+    "attributionHint": "Whom to name, with a source or link if you like.",
+    "terms": "Licence and attribution",
+    "termsHint": "The licence's name, whom to name and where it is written.",
+    "names": {
+      "SRD_5_1": "SRD 5.1 (CC BY 4.0)",
+      "SRD_5_2_1": "SRD 5.2.1 (CC BY 4.0)",
+      "CC_BY_4_0": "CC BY 4.0 (attribution)",
+      "CC_BY_SA_4_0": "CC BY-SA 4.0 (attribution, share alike)",
+      "CC0_1_0": "CC0 1.0 (free without conditions)",
+      "QUESTARIA": "Use in Questaria",
+      "OTHER": "Other licence"
+    },
+    "allows": {
+      "SRD_5_1": "For content from the System Reference Document of the 2014 edition. The prescribed note appears on its own.",
+      "SRD_5_2_1": "For content from the System Reference Document of the 2024 edition. The prescribed note appears on its own.",
+      "CC_BY_4_0": "May be used, changed and passed on if the author is named.",
+      "CC_BY_SA_4_0": "May be used, changed and passed on if the author is named and the result carries the same licence.",
+      "CC0_1_0": "May be used, changed and passed on by everybody without conditions.",
+      "QUESTARIA": "May be used and adapted in own campaigns in Questaria. All other rights stay with the author.",
+      "OTHER": "The terms of the named licence apply."
+    },
+    "srd": {
+      "SRD_5_1": "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+      "SRD_5_2_1": "This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
+    },
+    "problems": {
+      "codeMissing": "Choose a licence.",
+      "attributionMissing": "State whom to name."
+    }
   }
 }

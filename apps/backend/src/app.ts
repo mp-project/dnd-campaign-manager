@@ -25,6 +25,7 @@ import { createLogger, loggerSettingsFromEnv, type AppLogger } from "#core/log/l
 import { registerRequestLogActor, registerRequestLogging } from "#core/log/requestLog";
 import { registerAuthorizationPlugin } from "#core/http/authorization";
 import { registerApiRoutes } from "#core/http/registerApiRoutes";
+import { registerShownLanguage } from "#core/content/shownLanguage";
 import { registerHttpCache } from "#core/http/httpCache";
 import { registerOpenApi } from "#core/http/registerOpenApi";
 import {
@@ -118,6 +119,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   containers.set(app, container);
 
+  registerShownLanguage(app);
   registerRequestLogging(app, env);
   registerSecurityPlugins(app, env, redis, container.memory);
   registerAuthPlugin(app, container);

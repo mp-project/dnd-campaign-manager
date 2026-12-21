@@ -38,6 +38,8 @@ export type MentionSource = {
   recent: Readonly<Ref<MentionItem[]>>;
   results: Readonly<Ref<MentionItem[]>>;
   searching: Readonly<Ref<boolean>>;
+  /** Called by the picker when it shows: nothing is asked for before. */
+  open(): void;
   /** Shows a section's hits (`all` for everything). */
   select(section: string): void;
   /** Remembers a picked item for "Zuletzt verwendet". */
@@ -68,6 +70,7 @@ export function useMentionSource(options: {
   const kinds = useSearchContentKinds();
   const term = ref("");
   const section = ref("all");
+  const opened = ref(false);
   // Only reads the profile the app loaded; never asks for it.
   const me = useQuery({ ...meQuery, enabled: false });
   const accountId = computed(() => me.data.value?.id ?? null);
@@ -93,7 +96,7 @@ export function useMentionSource(options: {
 
   const chosenKind = computed(() => kinds.find((kind) => kind.id === section.value));
   const search = useSearch({
-    campaignId: computed(() => (section.value === "members" ? null : toValue(options.campaignId))),
+    campaignId: computed(() => (!opened.value || section.value === "members" ? null : toValue(options.campaignId))),
     term,
     types: computed(() => (chosenKind.value ? [chosenKind.value.assetType] : [...new Set(kinds.map((kind) => kind.assetType))])),
     facet: computed(() => chosenKind.value?.facet),
@@ -160,7 +163,7 @@ export function useMentionSource(options: {
         queryKey: campaignKey(campaignId, "mentions", "recent", ids.join(",")),
         queryFn: () =>
           unwrap(api.POST("/api/v1/campaigns/{campaignId}/assets/lookup", { params: { path: { campaignId } }, body: { ids } })),
-        enabled: Boolean(campaignId) && ids.length > 0,
+        enabled: opened.value && Boolean(campaignId) && ids.length > 0,
         ...cachePolicy("content"),
       };
     }),
@@ -203,5 +206,9 @@ export function useMentionSource(options: {
     section.value = id;
   };
 
-  return { term, section, sections, recent, results, searching: search.pending, select, remember };
+  const open = () => {
+    opened.value = true;
+  };
+
+  return { term, section, sections, recent, results, searching: search.pending, open, select, remember };
 }

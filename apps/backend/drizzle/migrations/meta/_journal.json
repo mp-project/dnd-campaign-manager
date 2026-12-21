@@ -463,6 +463,349 @@
       "when": 1796841684340,
       "tag": "0065_strong_pyro",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796844592527,
+      "tag": "0066_aberrant_the_watchers",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796912554804,
+      "tag": "0067_narrow_blink",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796986944405,
+      "tag": "0068_optimal_caretaker",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796998991477,
+      "tag": "0069_omniscient_magma",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797083253136,
+      "tag": "0070_majestic_the_enforcers",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797113863437,
+      "tag": "0071_tense_firebrand",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797154493341,
+      "tag": "0072_tan_the_phantom",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797158434463,
+      "tag": "0073_puzzling_blade",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797192986962,
+      "tag": "0074_good_demogoblin",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797199576440,
+      "tag": "0075_military_toro",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797237750807,
+      "tag": "0076_busy_genesis",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797247776905,
+      "tag": "0077_slim_doorman",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797249135376,
+      "tag": "0078_overrated_the_initiative",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797261964908,
+      "tag": "0079_colorful_clea",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797283345969,
+      "tag": "0080_aberrant_deadpool",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797285700956,
+      "tag": "0081_volatile_post",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797291558182,
+      "tag": "0082_old_dagger",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797364935969,
+      "tag": "0083_amusing_mesmero",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797365607081,
+      "tag": "0084_amused_sentinels",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797371436289,
+      "tag": "0085_confused_nightcrawler",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797434025454,
+      "tag": "0086_sleepy_network",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797447269719,
+      "tag": "0087_far_mockingbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797449648077,
+      "tag": "0088_broad_deathbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797451576318,
+      "tag": "0089_cynical_satana",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797466886849,
+      "tag": "0090_minor_senator_kelly",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797468353978,
+      "tag": "0091_panoramic_hellfire_club",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797513637356,
+      "tag": "0092_blue_warbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797516015473,
+      "tag": "0093_ambitious_mariko_yashida",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797517485761,
+      "tag": "0094_open_sentinels",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797528208529,
+      "tag": "0095_campaign_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797530339212,
+      "tag": "0096_library_copies",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797536355820,
+      "tag": "0097_package_pictures",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797542561313,
+      "tag": "0098_package_overview",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797544698344,
+      "tag": "0099_official_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797548234172,
+      "tag": "0100_campaign_pictures",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797588554735,
+      "tag": "0101_admin_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797670523811,
+      "tag": "0102_content_licenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797678427673,
+      "tag": "0103_item_bases",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797690832495,
+      "tag": "0104_content_language",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797694023038,
+      "tag": "0105_content_translation",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797696879908,
+      "tag": "0106_asset_translations",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797709656505,
+      "tag": "0107_thankful_black_tarantula",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797721129017,
+      "tag": "0108_classy_morgan_stark",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797722990959,
+      "tag": "0109_wealthy_radioactive_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797763843472,
+      "tag": "0110_breezy_gamma_corps",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1797765615809,
+      "tag": "0111_empty_silver_sable",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1797768712569,
+      "tag": "0112_smooth_shiver_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1797793699947,
+      "tag": "0113_glossy_jetstream",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1797802820474,
+      "tag": "0114_bitter_leech",
+      "breakpoints": true
     }
   ]
 }

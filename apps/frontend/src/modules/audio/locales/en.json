@@ -1,0 +1,250 @@
+{
+  "nav": {
+    "audio": "Music & sounds"
+  },
+  "search": {
+    "page": "Music & sounds",
+    "pageKeywords": "music sounds playlist ambience noises effects audio player volume"
+  },
+  "title": "Music & sounds",
+  "subtitle": "Playlists, soundscapes and effects for your sessions; they play on this device.",
+  "mobileSubtitle": "Playlists, ambience and effects",
+  "tabs": {
+    "label": "Parts of music & sounds",
+    "playlists": "Playlists",
+    "ambience": "Ambience",
+    "effects": "Effects"
+  },
+  "moods": {
+    "CALM": "Calm",
+    "TENSION": "Tension",
+    "MENACING": "Menacing",
+    "COMBAT": "Combat",
+    "TRAVEL": "Travel",
+    "FESTIVE": "Festive",
+    "MYSTERY": "Mysterious",
+    "SAD": "Sad"
+  },
+  "playlists": {
+    "empty": "This campaign has no playlists yet.",
+    "summary": "{tracks} tracks · {minutes} min",
+    "tracksOf": "Tracks in “{name}”",
+    "playAll": "Play all",
+    "noTracks": "This playlist has no tracks yet."
+  },
+  "sounds": {
+    "noFile": "No file yet"
+  },
+  "ambience": {
+    "empty": "This campaign has no ambience sounds yet.",
+    "intro": "Several soundscapes can be mixed at once; they keep running while music plays.",
+    "volume": "Volume of “{name}”",
+    "stop": "Stop “{name}”"
+  },
+  "effects": {
+    "empty": "This campaign has no effects yet.",
+    "intro": "Short effects play once, as often as you tap.",
+    "play": "Play “{name}”"
+  },
+  "player": {
+    "title": "Playback",
+    "open": "Open playback and mixer",
+    "toPage": "To music & sounds",
+    "idle": "No music",
+    "nothing": "Nothing chosen",
+    "loading": "Loading",
+    "playing": "Now playing",
+    "paused": "Paused",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous track",
+    "next": "Next track",
+    "playTrack": "Play “{title}”",
+    "pauseTrack": "Pause “{title}”",
+    "position": "Position in track",
+    "positionText": "{at} of {of}",
+    "errors": {
+      "track": "The track could not be played. The file may have been removed or the connection is gone.",
+      "sound": "The sound could not be played. The file may have been removed or the connection is gone."
+    }
+  },
+  "mixer": {
+    "open": "Mixer",
+    "title": "Mixer",
+    "master": "Overall",
+    "music": "Music",
+    "ambience": "Ambience",
+    "effects": "Effects",
+    "crossfade": "Crossfade",
+    "seconds": "s",
+    "hint": "Applies to this browser and is saved here.",
+    "layers": "Running ambience",
+    "noLayers": "No ambience is running."
+  },
+  "kinds": {
+    "AMBIENCE": "Ambience",
+    "EFFECT": "Effect"
+  },
+  "create": {
+    "playlist": "Create playlist",
+    "ambience": "Create ambience",
+    "effect": "Create effect"
+  },
+  "actions": {
+    "menu": "Actions for “{name}”",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "archived": {
+    "show": "Show archived",
+    "hide": "Hide archived",
+    "empty": "Nothing archived here."
+  },
+  "toast": {
+    "playlistSaved": "“{name}” saved.",
+    "soundSaved": "“{name}” saved.",
+    "archived": "“{name}” archived.",
+    "restored": "“{name}” restored."
+  },
+  "editor": {
+    "playlistNew": "New playlist",
+    "playlistEdit": "Edit playlist",
+    "playlistSave": "Save playlist",
+    "ambienceNew": "New ambience",
+    "effectNew": "New effect",
+    "soundEdit": "Edit sound",
+    "soundSave": "Save sound",
+    "sections": {
+      "basics": "Basics",
+      "tracks": "Tracks",
+      "file": "File & playback",
+      "links": "Links",
+      "playlistBasicsHint": "Name, mood and status",
+      "soundBasicsHint": "Name, kind and status",
+      "tracksHint": "Upload, order and name files",
+      "fileHint": "The file, volume and repetition",
+      "linksHint": "Related content of the campaign",
+      "usages": "Used in",
+      "usagesHint": "Scenes, places, encounters and storylines"
+    },
+    "name": "Name",
+    "mood": "Mood",
+    "moodHint": "Helps finding the right music.",
+    "summary": "Summary",
+    "playlistSummaryHint": "What the playlist is for, e.g. “Evenings in the harbour district”.",
+    "soundSummaryHint": "A short hint when the sound fits.",
+    "status": "Status",
+    "statusHint": "Drafts are only prepared for you; both can be played.",
+    "kind": "Kind",
+    "kindHintAmbience": "Ambience runs in the background, several at once too.",
+    "kindHintEffect": "An effect plays once per click.",
+    "playlistNamePlaceholder": "e.g. Harbour town at night",
+    "ambienceNamePlaceholder": "e.g. Rain on stone",
+    "effectNamePlaceholder": "e.g. Creaking door",
+    "playback": "Playback",
+    "volume": "Volume",
+    "volumeHint": "The sound's base volume; the mixer adjusts it further on your device.",
+    "loop": "Repeat",
+    "loopHint": "Loops the file until you switch the sound off.",
+    "tracksAfterSave": "You can add tracks once the playlist is saved.",
+    "fileAfterSave": "You can add the file once the sound is saved.",
+    "linksAfterSave": "You can add links once the content is saved.",
+    "errors": {
+      "nameRequired": "Enter a name.",
+      "tooLong": "At most {max} characters.",
+      "volume": "A whole number from 0 to {max}.",
+      "rule": "This value isn't accepted.",
+      "refused": "Some entries weren't accepted; they are marked."
+    },
+    "usagesAfterSave": "Once saved, this lists where it is named."
+  },
+  "tracks": {
+    "intro": "Tracks are saved at once. The order here is the playing order.",
+    "upload": "Upload files",
+    "uploading": "Uploading {index} of {count} … {percent} %",
+    "fromLibrary": "From the library",
+    "added": "One track added. | {count} tracks added.",
+    "failed": "One file wasn't added: | {count} files weren't added:",
+    "notAudio": "This isn't an audio file.",
+    "empty": "No tracks yet.",
+    "total": "One track · {time} | {count} tracks · {time}",
+    "moveUp": "Move “{title}” up",
+    "moveDown": "Move “{title}” down",
+    "edit": "Rename “{title}”",
+    "remove": "Remove “{title}”",
+    "editTitle": "Edit track",
+    "title": "Title",
+    "artist": "Artist",
+    "removed": "“{title}” removed; the file stays in the library."
+  },
+  "soundFile": {
+    "title": "File",
+    "none": "No file yet; without a file the sound can't play.",
+    "upload": "Upload file",
+    "replace": "Replace file",
+    "uploading": "Uploading … {percent} %",
+    "remove": "Remove file",
+    "saved": "File saved.",
+    "removed": "File removed; it stays in the library."
+  },
+  "library": {
+    "title": "From the library",
+    "intro": "Audio files already uploaded in this campaign. Choose one or more.",
+    "introSingle": "Audio files already uploaded in this campaign. Choose one.",
+    "search": "Search files",
+    "empty": "No further audio files in this campaign yet.",
+    "noMatch": "No file matches the search.",
+    "used": "used once | used {count} times",
+    "unused": "not used",
+    "choose": "Add | Add one track | Add {count} tracks",
+    "chooseOne": "Use this file"
+  },
+  "music": {
+    "section": "Music",
+    "playlist": "Playlist",
+    "playlistHint": "Plays while you are here.",
+    "noPlaylist": "No playlist",
+    "sounds": "Sounds",
+    "soundsHint": "At most {max}.",
+    "ambience": "Ambience",
+    "addSound": "Add sound …",
+    "removeSound": "Remove “{name}”",
+    "archivedName": "{name} (archived)",
+    "unavailable": "No longer available",
+    "locationHint": "Ambience for this place",
+    "locationAmbienceHint": "Soundscapes that run at this place; at most {max}.",
+    "encounterHint": "Playlist and sounds for the encounter",
+    "encounterPlaylistHint": "Music for the encounter, e.g. a combat playlist.",
+    "encounterSoundsHint": "Ambience and effects for the encounter; at most {max}.",
+    "storylineHint": "Default playlist of the scenes",
+    "storylinePlaylistHint": "Plays in every scene of this storyline that has no playlist of its own.",
+    "sceneHint": "Playlist and ambience of the scene",
+    "scenePlaylistHint": "Music for this scene.",
+    "scenePlaylistInherits": "Without a playlist of its own the storyline's plays.",
+    "sceneAmbienceHint": "Soundscapes of this scene; at most {max}.",
+    "playPlaylist": "Play “{name}”",
+    "pausePlaylist": "Pause “{name}”",
+    "fromStoryline": "The storyline's playlist",
+    "toggleAmbience": "Switch ambience “{name}” on or off"
+  },
+  "fieldErrors": {
+    "REFERENCE_MISSING": "This music no longer exists.",
+    "REFERENCE_ARCHIVED": "This music is archived; choose another.",
+    "SOUND_KIND": "Only ambience fits here.",
+    "rule": "This choice isn't accepted."
+  },
+  "usages": {
+    "nonePlaylist": "This playlist isn't named anywhere yet.",
+    "noneSound": "This sound isn't named anywhere yet.",
+    "types": {
+      "STORYLINE_PLAYLIST": "Storyline's playlist",
+      "STORYLINE_SECTION_PLAYLIST": "Scene's playlist",
+      "STORYLINE_SECTION_AMBIENCE": "Scene's ambience",
+      "LOCATION_AMBIENCE": "Place's ambience",
+      "ENCOUNTER_PLAYLIST": "Encounter's playlist",
+      "ENCOUNTER_SOUND": "Encounter's sound",
+      "other": "Used"
+    }
+  }
+}

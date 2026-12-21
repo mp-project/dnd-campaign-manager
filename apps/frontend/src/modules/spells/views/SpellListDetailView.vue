@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/zauber/listen/:list`: the spell list dialog over the lists tab. Closing goes back to the tab
+ * `…/zauber/listen/:list`: the spell list window beside the lists tab. Closing goes back to the tab
  * with its filters; a spell of the list opens in the spell dialog of the spells tab.
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";

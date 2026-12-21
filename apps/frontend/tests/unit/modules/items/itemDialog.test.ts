@@ -84,6 +84,7 @@ function longsword(view: "FULL" | "PLAYER") {
 async function open(view: "FULL" | "PLAYER") {
   server.answers[ITEM_CALL] = { status: 200, body: longsword(view) };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  document.body.innerHTML = '<div id="overlay-host"></div>';
   const { wrapper } = await mountWithApp(ItemDialog, {
     props: { modelValue: true, campaignId: CAMPAIGN, itemId: ITEM },
     global: { plugins: [[VueQueryPlugin, { queryClient }]] },

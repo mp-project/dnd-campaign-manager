@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { baseEntityResponseDto, jsonValueDto, standardListResponseDto, uuidDto } from "#core/http/dto";
 import { campaignFactValues } from "#core/rules/campaignFacts";
-import { ADVANTAGE_MODES, DIE_FACES } from "#core/rules/contracts";
+import { ADVANTAGE_MODES, DIE_FACES, grantedContentOf } from "#core/rules/contracts";
 import { createStandardListResponse, encodePaginationCursor } from "#core/http/listResponse";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { FeatureBaseSchema } from "#src/modules/features/domain/dto/BaseFeatureDto";
@@ -164,7 +164,7 @@ const resolvedDice = z
 
 /** An effect payload with its expressions computed; null where a value is missing. */
 export const ResolvedPayloadSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("MODIFIER"), stat: z.string(), amount: nullableNumber }),
+  z.strictObject({ type: z.literal("MODIFIER"), stat: z.string(), amount: nullableNumber, maximumScore: z.number().optional() }),
   z.strictObject({ type: z.literal("BASE_VALUE"), stat: z.string(), value: nullableNumber }),
   z.strictObject({ type: z.literal("GRANT"), grantType: z.string(), value: z.string() }),
   z.strictObject({ type: z.literal("ADVANTAGE"), mode: z.enum(ADVANTAGE_MODES), on: z.string() }),
@@ -309,8 +309,8 @@ export function toFeatureFullResponse({ feature, asset, rulesetIds }: FeatureRec
 }
 
 /**
- * `isVisible` tells whether the player may see a referenced asset. Hidden supersede targets and
- * choice options are left out; defaults keep their place without the hidden asset.
+ * `isVisible` tells whether the player may see a referenced asset. Hidden supersede targets,
+ * choice options and granted content are left out; defaults keep their place without the hidden asset.
  */
 export function toFeaturePlayerResponse(
   { feature, asset }: FeatureWithAsset,
@@ -345,6 +345,10 @@ export function toFeaturePlayerResponse(
           (option) => !option.linkedAssetId || isVisible(option.linkedAssetId),
         ),
       })),
+      effects: graph.effects.filter((effect) => {
+        const granted = grantedContentOf(effect.payload);
+        return granted === null || isVisible(granted.assetId);
+      }),
       supersedes: graph.supersedes.filter((item) => isVisible(item.targetAssetId)),
     }),
   };
@@ -410,7 +414,7 @@ export function toFeatureListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.feature.code, id: last.feature.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.feature.id })
         : null,
   });
 }

@@ -1,16 +1,8 @@
 import { rulesetPermissionDefinitions } from "#src/modules/ruleset/permissions/RulesetPermissions";
 
 describe("ruleset permission definitions", () => {
-  it("contains read and admin action permissions", () => {
-    const keys = rulesetPermissionDefinitions.map((item) => item.key);
-
-    expect(keys).toEqual([
-      "rulesets.read",
-      "rulesets.create",
-      "rulesets.update",
-      "rulesets.delete",
-      "rulesets.validate",
-    ]);
+  it("contains only the read permission (rulesets are written through the kernel)", () => {
+    expect(rulesetPermissionDefinitions.map((item) => item.key)).toEqual(["rulesets.read"]);
   });
 
   it("does not use campaign-role metadata", () => {

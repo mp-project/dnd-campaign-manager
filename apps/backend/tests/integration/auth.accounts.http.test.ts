@@ -3,7 +3,8 @@ import { createHmac, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { userSettings, users } from "#core/db/schema";
+import { accountSignIns, userSettings, users } from "#core/db/schema";
+import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp, clearTestCaches } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -68,6 +69,7 @@ describe("accounts behind Clerk identities", () => {
     },
   });
   const { app, identity, injectAsIdentity } = session;
+  const accounts = accountChanges(app);
 
   const me = (externalUserId: string) =>
     injectAsIdentity(externalUserId, { method: "GET", url: "/api/v1/me" });
@@ -85,12 +87,6 @@ describe("accounts behind Clerk identities", () => {
   async function setDirectly(clerkUserId: string, set: Partial<typeof users.$inferInsert>) {
     await db.update(users).set(set).where(eq(users.clerkUserId, clerkUserId));
     clearTestCaches();
-  }
-
-  async function makeAdmin(clerkUserId: string) {
-    identity.addUser({ externalUserId: clerkUserId, email: `${clerkUserId}@example.test` });
-    await me(clerkUserId);
-    await setDirectly(clerkUserId, { systemRole: "ADMIN" });
   }
 
   beforeEach(() => {
@@ -138,6 +134,21 @@ describe("accounts behind Clerk identities", () => {
     // Known from now on: no second call to the provider.
     expect((await me("user_lea")).statusCode).toBe(200);
     expect(identity.loadCount).toBe(1);
+  });
+
+  it("records each new session once as a sign-in and forgets those older than half a year", async () => {
+    identity.addUser({ externalUserId: "user_mira", email: "mira@example.test", displayName: "Mira" });
+    expect((await injectAsIdentity("user_mira", { method: "GET", url: "/api/v1/me" }, "sess_1")).statusCode).toBe(200);
+    const account = await findByClerkId("user_mira");
+    await db.insert(accountSignIns).values({ userId: account!.id, session: "0000000000000000", signedInAt: new Date("2020-01-01") });
+
+    await injectAsIdentity("user_mira", { method: "GET", url: "/api/v1/me" }, "sess_1");
+    await injectAsIdentity("user_mira", { method: "GET", url: "/api/v1/me" }, "sess_2");
+
+    const rows = await db.select().from(accountSignIns).where(eq(accountSignIns.userId, account!.id));
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((row) => row.session)).size).toBe(2);
+    expect((await findByClerkId("user_mira"))?.lastLoginAt).not.toBeNull();
   });
 
   it("drops a language and time zone the server doesn't accept", async () => {
@@ -257,58 +268,17 @@ describe("accounts behind Clerk identities", () => {
     expect((await me("user_chief")).json()).toMatchObject({ systemRole: "USER" });
   });
 
-  it("locks the provider account when an administrator locks the user, and unlocks it again", async () => {
-    identity.addUser({ externalUserId: "user_target", email: "target@example.test" });
-
-    const target = (await me("user_target")).json() as { id: string };
-
-    await makeAdmin("user_admin");
-
-    const lock = await injectAsIdentity("user_admin", {
-      method: "PATCH",
-      url: `/api/v1/users/${target.id}`,
-      payload: { expectedVersion: 1, status: "LOCKED" },
-    });
-
-    expect(lock.statusCode).toBe(200);
-
-    const unlock = await injectAsIdentity("user_admin", {
-      method: "PATCH",
-      url: `/api/v1/users/${target.id}`,
-      payload: { expectedVersion: 2, status: "ACTIVE" },
-    });
-
-    expect(unlock.statusCode).toBe(200);
-    expect(identity.calls).toEqual([
-      { action: "lock", externalUserId: "user_target" },
-      { action: "unlock", externalUserId: "user_target" },
-    ]);
-  });
-
   it("refuses the next request at once after an administrator's change, and lets it in again after unlocking", async () => {
     identity.addUser({ externalUserId: "user_target", email: "target@example.test" });
 
     const target = (await me("user_target")).json() as { id: string };
+    const admin = { actorId: randomUUID(), systemRole: "ADMIN" as const };
 
-    await makeAdmin("user_admin");
-
-    const lock = await injectAsIdentity("user_admin", {
-      method: "PATCH",
-      url: `/api/v1/users/${target.id}`,
-      payload: { expectedVersion: 1, status: "LOCKED" },
-    });
-
-    expect(lock.statusCode).toBe(200);
+    await accounts.change(admin, target.id, { status: "LOCKED" });
     // The account was cached as active by the first request; the change dropped it.
     expect((await me("user_target")).statusCode).toBe(401);
 
-    const unlock = await injectAsIdentity("user_admin", {
-      method: "PATCH",
-      url: `/api/v1/users/${target.id}`,
-      payload: { expectedVersion: 2, status: "ACTIVE" },
-    });
-
-    expect(unlock.statusCode).toBe(200);
+    await accounts.change(admin, target.id, { status: "ACTIVE" });
     // The refusal was cached too; unlocking dropped it.
     expect((await me("user_target")).statusCode).toBe(200);
   });
@@ -336,34 +306,6 @@ describe("accounts behind Clerk identities", () => {
 
     expect(retired).toMatchObject({ status: "DISABLED" });
     expect(retired?.deletedAt).not.toBeNull();
-  });
-
-  it("keeps the lock when banning at Clerk fails, and bans again when the status is saved again", async () => {
-    identity.addUser({ externalUserId: "user_target", email: "target@example.test" });
-
-    const target = (await me("user_target")).json() as { id: string };
-
-    await makeAdmin("user_admin");
-
-    const lockUser = jest.spyOn(identity, "lockUser").mockRejectedValueOnce(new Error("Clerk down"));
-    const lock = await injectAsIdentity("user_admin", {
-      method: "PATCH",
-      url: `/api/v1/users/${target.id}`,
-      payload: { expectedVersion: 1, status: "LOCKED" },
-    });
-
-    expect(lock.statusCode).toBe(200);
-    expect((await me("user_target")).statusCode).toBe(401);
-
-    const again = await injectAsIdentity("user_admin", {
-      method: "PATCH",
-      url: `/api/v1/users/${target.id}`,
-      payload: { expectedVersion: 2, status: "LOCKED" },
-    });
-
-    expect(again.statusCode).toBe(200);
-    expect(lockUser).toHaveBeenCalledTimes(2);
-    lockUser.mockRestore();
   });
 
   describe("webhook", () => {
@@ -455,6 +397,41 @@ describe("accounts behind Clerk identities", () => {
       // Signing up again with the address links the disabled account, which stays refused.
       identity.addUser({ externalUserId: "user_bye_again", email: "bye@example.test" });
       expect((await me("user_bye_again")).statusCode).toBe(401);
+    });
+
+    it("links an account deleted at Clerk before its address was confirmed, and keeps it disabled", async () => {
+      identity.addUser({ externalUserId: "user_gone", email: "gone@example.test" });
+      await me("user_gone");
+      await db.update(users).set({ emailVerifiedAt: null }).where(eq(users.email, "gone@example.test"));
+      identity.users.delete("user_gone");
+      await app.inject(
+        signedWebhook({ type: "user.deleted", object: "event", data: { id: "user_gone", deleted: true, object: "user" } }),
+      );
+
+      identity.addUser({ externalUserId: "user_gone_again", email: "gone@example.test" });
+      expect((await me("user_gone_again")).statusCode).toBe(401);
+
+      const rows = await db.select().from(users).where(eq(users.email, "gone@example.test"));
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ status: "DISABLED", clerkUserId: "user_gone_again", deletedAt: null });
+    });
+
+    it("notes a sign-in without raising the version an administrator's change is locked on", async () => {
+      identity.addUser({ externalUserId: "user_signin", email: "signin@example.test" });
+      const created = { type: "user.created", object: "event", data: clerkUser("user_signin", "signin@example.test") };
+
+      expect((await app.inject(signedWebhook(created))).statusCode).toBe(200);
+
+      const before = await findByClerkId("user_signin");
+      const session = { type: "session.created", object: "event", data: { id: "sess_1", user_id: "user_signin" } };
+
+      expect((await app.inject(signedWebhook(session))).statusCode).toBe(200);
+
+      const after = await findByClerkId("user_signin");
+
+      expect(after?.lastLoginAt).not.toBeNull();
+      expect(after?.version).toBe(before?.version);
     });
 
     it("ignores events the app doesn't use", async () => {

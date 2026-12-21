@@ -1,64 +1,63 @@
 <script setup lang="ts">
 /**
  * The inbox (`/konto/postfach`, archive at `/konto/postfach/archiv`): every own letter, newest
- * first, page after page. A letter opens in the letter dialog; archived ones can come back
- * from here. Push messages lead here.
+ * first, page after page, with the open one (`?brief=<id>`) large beside the list; on narrow
+ * screens the letter takes the list's place. Push messages lead here.
  */
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
+import BaseButton from "@/components/base/BaseButton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import ListSkeleton from "@/components/data/ListSkeleton.vue";
-import BaseButton from "@/components/base/BaseButton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
 import TabNav, { type TabItem } from "@/components/page/TabNav.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
-import { useFormat } from "@/core/i18n/format";
 
-import { type Letter, type LetterTab, restoreLetter } from "../api";
+import { useLetterActions } from "../actions";
+import type { Letter, LetterTab } from "../api";
+import LetterActions from "../components/LetterActions.vue";
 import LetterIcon from "../components/LetterIcon.vue";
-import { useLetterText } from "../letters";
-import { lettersQuery, reloadLetters } from "../queries";
+import LetterRow from "../components/LetterRow.vue";
+import LetterView from "../components/LetterView.vue";
+import { lettersQuery, unreadLettersQuery } from "../queries";
 import { useReadyLetters } from "../ready";
-import { useLetterStore } from "../store";
 
 const { t } = useAppI18n();
-const { date, relative } = useFormat();
 const route = useRoute();
-const queryClient = useQueryClient();
-const store = useLetterStore();
-const textOf = useLetterText();
+const router = useRouter();
+const { busy, failure, markRead, readAll, archive, restore, remove } = useLetterActions();
 
 const tab = computed<LetterTab>(() => (route.name === "inbox-archive" ? "archive" : "current"));
 const letters = useInfiniteQuery(computed(() => lettersQuery(tab.value)));
+const unread = useQuery(unreadLettersQuery);
 const list = useReadyLetters(
   computed<Letter[]>(() => letters.data.value?.pages.flatMap((page) => page.data) ?? []),
-  queryClient,
+  useQueryClient(),
 );
-const busy = ref<string | null>(null);
-const failure = ref("");
+const opened = computed(() => list.value.find((letter) => letter.id === route.query.brief) ?? null);
 
 const tabs = computed<TabItem[]>(() => [
   { id: "current", label: t("notifications.inbox.current"), icon: "ui-mail", to: { name: "inbox" } },
   { id: "archive", label: t("notifications.inbox.archive"), icon: "orig-truhe", to: { name: "inbox-archive" } },
 ]);
 
-const restoreMutation = useMutation({ mutationFn: (id: string) => restoreLetter(id) });
+/** The first letter is a step in the browser's history (back leads to the list), the next ones take its place. */
+function open(letter: Letter): void {
+  const to = { query: { ...route.query, brief: letter.id } };
+  void (opened.value ? router.replace(to) : router.push(to));
+}
 
-async function restore(letter: Letter): Promise<void> {
-  busy.value = letter.id;
-  failure.value = "";
-  try {
-    await restoreMutation.mutateAsync(letter.id);
-    await reloadLetters(queryClient);
-  } catch (error) {
-    failure.value = t(errorMessageKey(error));
-  } finally {
-    busy.value = null;
-  }
+function close(): void {
+  void router.replace({ query: { ...route.query, brief: undefined } });
+}
+
+async function putAway(letter: Letter, action: (letter: Letter) => Promise<boolean>): Promise<void> {
+  const open = opened.value?.id === letter.id;
+  if ((await action(letter)) && open) close();
 }
 </script>
 
@@ -68,98 +67,14 @@ async function restore(letter: Letter): Promise<void> {
     icon="ui-mail"
     :subtitle="t('notifications.inbox.subtitle')"
     :breadcrumb="[{ label: t('notifications.inbox.breadcrumb'), to: '/dashboard' }, { label: t('notifications.inbox.title') }]"
+    :class="opened && 'max-lg:hidden'"
   />
   <TabNav
     :tabs="tabs"
     :label="t('notifications.inbox.tabs')"
+    :class="opened && 'max-lg:hidden'"
   />
 
-  <section class="card mt-4 p-2 md:p-3">
-    <SkeletonSwitch
-      v-if="letters.isPending.value"
-      class="px-3"
-      loading
-    >
-      <template #skeleton>
-        <ListSkeleton
-          :rows="4"
-          no-chip
-        />
-      </template>
-    </SkeletonSwitch>
-    <InfoNote
-      v-else-if="letters.isError.value"
-      tone="danger"
-      class="m-2"
-    >
-      {{ t(errorMessageKey(letters.error.value)) }}
-    </InfoNote>
-    <p
-      v-else-if="!list.length"
-      class="p-6 text-center text-ink-2"
-    >
-      {{ tab === "archive" ? t("notifications.inbox.emptyArchive") : t("notifications.inbox.emptyCurrent") }}
-    </p>
-    <ul
-      v-else
-      class="flex flex-col divide-y divide-line"
-    >
-      <li
-        v-for="letter in list"
-        :key="letter.id"
-        class="flex items-center gap-3 px-2 py-2.5"
-      >
-        <button
-          type="button"
-          class="flex min-w-0 flex-1 items-center gap-3 rounded-control text-left focus-visible:outline-2 focus-visible:outline-primary"
-          @click="store.show(letter)"
-        >
-          <LetterIcon
-            :sealed="!letter.readAt"
-            :size="36"
-          />
-          <span class="min-w-0">
-            <span
-              class="block truncate"
-              :class="!letter.readAt && 'font-semibold text-heading'"
-            >
-              <span
-                v-if="!letter.readAt"
-                class="sr-only"
-              >{{ t("notifications.inbox.unread") }}</span>
-              {{ textOf(letter).title }}
-            </span>
-            <span
-              class="meta"
-              :title="date(letter.createdAt, 'dateTime')"
-            >{{ t("notifications.letter.fromWhen", { from: textOf(letter).from, when: relative(letter.createdAt) }) }}</span>
-          </span>
-        </button>
-        <BaseButton
-          v-if="letter.archivedAt"
-          variant="ghost"
-          size="sm"
-          icon="ui-refresh"
-          :disabled="busy !== null"
-          @click="restore(letter)"
-        >
-          {{ t("notifications.letter.restore") }}
-        </BaseButton>
-      </li>
-    </ul>
-    <div
-      v-if="letters.hasNextPage.value"
-      class="flex justify-center p-2"
-    >
-      <BaseButton
-        size="md"
-        :disabled="letters.isFetchingNextPage.value"
-        @click="letters.fetchNextPage()"
-      >
-        {{ t("notifications.inbox.loadMore") }}
-      </BaseButton>
-    </div>
-  </section>
   <InfoNote
     v-if="failure"
     tone="danger"
@@ -168,4 +83,117 @@ async function restore(letter: Letter): Promise<void> {
   >
     {{ failure }}
   </InfoNote>
+
+  <div class="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(20rem,2fr)_3fr]">
+    <section
+      class="card p-2"
+      :class="opened && 'max-lg:hidden'"
+      :aria-label="t('notifications.inbox.list')"
+    >
+      <div
+        v-if="tab === 'current' && unread.data.value?.unread"
+        class="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line px-2 pb-2"
+      >
+        <span class="text-[0.9375rem] text-ink-2">{{ t("notifications.inbox.unreadCount", unread.data.value.unread, { count: unread.data.value.unread }) }}</span>
+        <BaseButton
+          variant="ghost"
+          size="sm"
+          icon="ui-check"
+          :disabled="busy !== null"
+          data-track="notifications.inbox.readAll"
+          @click="readAll()"
+        >
+          {{ t("notifications.inbox.readAll") }}
+        </BaseButton>
+      </div>
+      <SkeletonSwitch
+        v-if="letters.isPending.value"
+        class="px-3"
+        loading
+      >
+        <template #skeleton>
+          <ListSkeleton
+            :rows="4"
+            no-chip
+          />
+        </template>
+      </SkeletonSwitch>
+      <InfoNote
+        v-else-if="letters.isError.value"
+        tone="danger"
+        class="m-2"
+      >
+        {{ t(errorMessageKey(letters.error.value)) }}
+      </InfoNote>
+      <p
+        v-else-if="!list.length"
+        class="p-6 text-center text-ink-2"
+      >
+        {{ tab === "archive" ? t("notifications.inbox.emptyArchive") : t("notifications.inbox.emptyCurrent") }}
+      </p>
+      <ul
+        v-else
+        class="flex flex-col gap-1"
+      >
+        <LetterRow
+          v-for="letter in list"
+          :key="letter.id"
+          :letter="letter"
+          :active="opened?.id === letter.id"
+          :busy="busy !== null"
+          @open="open(letter)"
+          @archive="putAway(letter, archive)"
+          @restore="putAway(letter, restore)"
+          @answered="markRead(letter)"
+        />
+      </ul>
+      <div
+        v-if="letters.hasNextPage.value"
+        class="flex justify-center p-2"
+      >
+        <BaseButton
+          size="md"
+          :disabled="letters.isFetchingNextPage.value"
+          @click="letters.fetchNextPage()"
+        >
+          {{ t("notifications.inbox.loadMore") }}
+        </BaseButton>
+      </div>
+    </section>
+
+    <section
+      v-if="opened"
+      class="card p-4 md:p-7 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+      :aria-label="t('notifications.inbox.openLetter')"
+    >
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        icon="aktion-zurueck"
+        class="mb-3 lg:hidden"
+        @click="close"
+      >
+        {{ t("notifications.inbox.back") }}
+      </BaseButton>
+      <LetterView :letter="opened" />
+      <LetterActions
+        class="mt-7 border-t border-line pt-4"
+        :letter="opened"
+        :busy="busy !== null"
+        @archive="putAway(opened, archive)"
+        @restore="putAway(opened, restore)"
+        @remove="putAway(opened, remove)"
+      />
+    </section>
+    <section
+      v-else-if="list.length"
+      class="card hidden min-h-80 flex-col items-center justify-center gap-3 p-8 text-center text-ink-2 lg:sticky lg:top-4 lg:flex"
+    >
+      <LetterIcon
+        :sealed="!!unread.data.value?.unread"
+        :size="84"
+      />
+      <p>{{ t("notifications.inbox.choose") }}</p>
+    </section>
+  </div>
 </template>

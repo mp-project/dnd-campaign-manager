@@ -24,6 +24,7 @@ import { downloadUrlWindow } from "#core/storage/downloadWindow";
 import { StorageError } from "#core/storage/errors";
 import {
   type StorageDownloadOptions,
+  type StorageObjectEntry,
   type StorageObjectMetadata,
   type StoragePart,
   type StoragePartInput,
@@ -531,9 +532,17 @@ export class S3CompatibleStorage implements StoragePort {
 
   async listKeys(prefix: string = ""): Promise<string[]> {
     const keys: string[] = [];
+
+    for await (const batch of this.listObjects(prefix)) {
+      for (const { key } of batch) keys.push(key);
+    }
+
+    return keys;
+  }
+
+  async *listObjects(prefix: string = ""): AsyncGenerator<StorageObjectEntry[]> {
     let continuationToken: string | undefined;
 
-    // One response holds at most 1000 keys.
     do {
       const response = await this.client.send(
         new ListObjectsV2Command({
@@ -543,16 +552,12 @@ export class S3CompatibleStorage implements StoragePort {
         }),
       );
 
-      for (const item of response.Contents ?? []) {
-        if (item.Key) {
-          keys.push(item.Key);
-        }
-      }
+      yield (response.Contents ?? []).flatMap((item) =>
+        item.Key ? [{ key: item.Key, sizeBytes: item.Size ?? 0, lastModified: item.LastModified ?? null }] : [],
+      );
 
       continuationToken = response.NextContinuationToken;
     } while (continuationToken);
-
-    return keys;
   }
 
   /** Closes the connections; for short-lived processes such as scripts and tests. */

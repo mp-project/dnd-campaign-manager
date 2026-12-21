@@ -38,8 +38,9 @@
     "fileVideo": "Size per video",
     "fileText": "Size per text file",
     "campaignBytes": "Storage per campaign",
-    "accountBytes": "Storage for all your campaigns",
-    "openUploads": "Uploads at the same time"
+    "accountBytes": "Storage for your campaigns and your library",
+    "openUploads": "Uploads at the same time",
+    "marketplacePackages": "Published packages in the marketplace"
   },
   "search": {
     "subscription": "Plan",

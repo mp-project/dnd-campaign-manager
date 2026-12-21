@@ -18,6 +18,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { CHALLENGE_RATING_CODES } from "@/core/rules/vocabulary";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { MonsterHabitat, RevealedSection } from "../api";
 import { MONSTER_HABITATS, MONSTER_KNOWLEDGE_LEVELS, REVEALED_SECTIONS } from "../model";
@@ -31,6 +32,7 @@ const props = defineProps<{
 
 // i18n-dynamic: monsters.habitats.*, monsters.knowledge.*, monsters.sections.*, monsters.editor.knowledgeHints.*, monsters.editor.seen.*
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const format = useFormat();
 const error = (path: string) => props.errors[path] ?? "";
 
@@ -154,7 +156,7 @@ const seen = computed(() => {
         <legend class="text-sm font-semibold text-ink">
           {{ t("monsters.editor.habitats") }}
         </legend>
-        <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
           <CheckBox
             v-for="habitat in MONSTER_HABITATS"
             :key="habitat"
@@ -167,7 +169,7 @@ const seen = computed(() => {
       <FormField
         :label="t('monsters.editor.status')"
         name="status"
-        :hint="t('monsters.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('monsters.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -196,7 +198,7 @@ const seen = computed(() => {
         <p class="meta">
           {{ form.knowledge === "FULL" ? t("monsters.editor.revealedHint") : t("monsters.editor.revealedOnlyFull") }}
         </p>
-        <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
           <CheckBox
             v-for="section in REVEALED_SECTIONS"
             :key="section"

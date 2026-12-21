@@ -27,29 +27,38 @@ export function listMediaLinks(campaignId: string, mediaIds: string[], variant?:
   );
 }
 
+/** The square part of a picture that is shown: left, top and side as shares of it. */
+export type PictureCrop = { x: number; y: number; width: number };
 export type AssetCover = ApiData<"listAssetCovers">["data"][number];
 export type AssetMedia = ApiData<"listAssetMedia">["data"][number];
 export type MediaFile = ApiData<"completeMediaUpload">;
 
-/** Which picture of an asset: its cover, or (places) its map. */
-export type PictureRole = "COVER" | "MAP";
+/** Which picture of an asset: its cover, (places) its map or (encounters) its battle map. */
+export type PictureRole = "COVER" | "MAP" | "BATTLEMAP";
 
-/** The cover pictures (or maps) of many assets; assets without one the viewer may see are left out. */
-export function listAssetCovers(campaignId: string, assetIds: string[], role: PictureRole = "COVER") {
+/** The cover pictures (or maps, battle maps) of many assets; assets without one the viewer may see are left out. */
+export function listAssetCovers(campaignId: string, assetIds: string[], role: PictureRole, variant: MediaVariant) {
   return unwrap(
-    api.POST("/api/v1/campaigns/{campaignId}/assets/covers", { params: { path: { campaignId } }, body: { assetIds, role } }),
+    api.POST("/api/v1/campaigns/{campaignId}/assets/covers", {
+      params: { path: { campaignId } },
+      body: { assetIds, role, variants: [variant] },
+    }),
   );
 }
 
 /** Pictures and documents attached to one asset (players only get what is attached for them). */
 export function listAssetMedia(campaignId: string, assetId: string) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/media", { params: { path: { campaignId, assetId } } }),
+    api.GET("/api/v1/campaigns/{campaignId}/assets/{assetId}/media", {
+      params: { path: { campaignId, assetId }, query: { languages: "all" } },
+    }),
   );
 }
 
+export type CreateMediaUploadBody = NonNullable<operations["createMediaUpload"]["requestBody"]>["content"]["application/json"];
+
 /** Announces an upload: size and type are checked before any byte is sent. */
-export function createMediaUpload(campaignId: string, body: { originalName: string; mimeType: string; sizeBytes: number }) {
+export function createMediaUpload(campaignId: string, body: CreateMediaUploadBody) {
   return unwrap(api.POST("/api/v1/campaigns/{campaignId}/media/uploads", { params: { path: { campaignId } }, body }));
 }
 
@@ -105,4 +114,19 @@ export function detachMedia(campaignId: string, assetId: string, assignmentId: s
       params: { path: { campaignId, assetId, assignmentId } },
     }),
   );
+}
+
+/** The campaign's picture: a link to its display variant once ready, the chosen file for game master and editors. */
+export function getCampaignPicture(campaignId: string) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/picture", { params: { path: { campaignId } } }));
+}
+
+/** The pictures of the account's active campaigns that are ready to show (dashboard). */
+export function listMyCampaignPictures() {
+  return unwrap(api.GET("/api/v1/me/campaign-pictures"));
+}
+
+/** The game master chooses one of the campaign's image files as its picture (null: none). */
+export function setCampaignPicture(campaignId: string, mediaId: string | null) {
+  return unwrap(api.PUT("/api/v1/campaigns/{campaignId}/picture", { params: { path: { campaignId } }, body: { mediaId } }));
 }

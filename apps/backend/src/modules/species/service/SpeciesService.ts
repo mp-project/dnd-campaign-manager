@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
@@ -189,6 +189,16 @@ export class SpeciesService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SpeciesWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
+  /** Variants by asset id, whatever their status. */
+  findVariantsByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SpeciesVariantWithAsset>> {
+    return this.repository.findVariantsByAssetIds(db, assetIds);
+  }
+
   async requireSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
     return this.content.require(db, speciesId);
   }
@@ -199,11 +209,6 @@ export class SpeciesService {
     path: { campaignId: string; speciesId: string },
   ): Promise<SpeciesWithAsset> {
     return this.content.requireIn(db, path.campaignId, path.speciesId);
-  }
-
-  /** A global species; custom species are 404 here. */
-  async requireSystemSpecies(db: AppDatabase, speciesId: string): Promise<SpeciesWithAsset> {
-    return this.content.requireIn(db, null, speciesId);
   }
 
   /** The species of a write route: a custom one of the campaign, or a global one without it. */
@@ -259,16 +264,20 @@ export class SpeciesService {
   }
 
   /**
-   * Custom features a released species or variant grants or targets. Players of the campaign may
-   * see them through it; global features are visible anyway. Read without parsing the
-   * definitions, so one stored definition that no longer parses cannot break player reads.
+   * Custom features a released species or variant grants or targets, and content its grants bind by
+   * hand, as a select of `id` (visibility provider). Players of the campaign may see them through
+   * the species; global content is visible anyway. Read without parsing the definitions, so one stored definition that no
+   * longer parses cannot break player reads.
    */
-  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
-  releasedFeatureIds(input: { campaignId: string }): SQL {
-    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+  releasedContentIds(input: { campaignId: string }): SQL {
+    const granted = this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
       campaignId: input.campaignId,
       types: ["FEATURE"],
     });
+    const bound = this.assets.campaignAssetsAmong(this.repository.releasedBoundIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+    });
+    return sql`${granted} union ${bound}`;
   }
 
   /** Edit routes for asset-links, for all custom species of one request in one query. */
@@ -757,8 +766,6 @@ export class SpeciesService {
       ),
       { lock: options.lock },
     );
-    const campaignRulesetId =
-      owner.campaignId === null ? null : await this.campaignAccess.findRulesetId(owner.campaignId, db);
     const abilityRuleApplies =
       grants.some((grant) => {
         const feature = inspected.get(grant.featureAssetId);
@@ -769,7 +776,6 @@ export class SpeciesService {
         await this.abilityRuleOwners(
           db,
           [owner],
-          new Map(owner.campaignId === null ? [] : [[owner.campaignId, campaignRulesetId]]),
         )
       ).size > 0;
 
@@ -845,7 +851,7 @@ export class SpeciesService {
 
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
 
@@ -854,42 +860,13 @@ export class SpeciesService {
 
   /**
    * Those of the owners that are used with a ruleset from 2024 on: the campaign ruleset for custom
-   * content; for global content one of its rulesets, or any when it is neutral. Loads the rulesets
-   * and edition years of all owners at once. `campaignRulesets` caches campaign rulesets a caller
-   * already loaded.
+   * content; for global and library content one of its rulesets, or any when it is neutral. Loads
+   * the rulesets and edition years of all owners at once.
    */
-  private async abilityRuleOwners(
-    db: AppDatabase,
-    owners: readonly GrantOwner[],
-    campaignRulesets: Map<string, string | null> = new Map(),
-  ): Promise<Set<string>> {
-    const unknownCampaigns = owners.flatMap((owner) =>
-      owner.campaignId !== null && !campaignRulesets.has(owner.campaignId) ? [owner.campaignId] : [],
-    );
-
-    if (unknownCampaigns.length > 0) {
-      const found = await this.campaignAccess.findRulesetIds(unknownCampaigns, db);
-
-      for (const campaignId of unknownCampaigns) {
-        campaignRulesets.set(campaignId, found.get(campaignId) ?? null);
-      }
-    }
-
-    const globalIds = owners.filter((owner) => owner.campaignId === null).map((owner) => owner.assetId);
-    const globalAssets = await this.assets.findMany(globalIds, db);
-    const globalRulesets = await this.assets.listRulesetIds(db, globalIds);
+  private async abilityRuleOwners(db: AppDatabase, owners: readonly GrantOwner[]): Promise<Set<string>> {
     // null: neutral, used with every ruleset.
-    const rulesetsOf = (owner: GrantOwner): readonly string[] | null => {
-      if (owner.campaignId !== null) {
-        const rulesetId = campaignRulesets.get(owner.campaignId);
-
-        return rulesetId ? [rulesetId] : [];
-      }
-
-      return globalAssets.get(owner.assetId)?.rulesetPolicy === "NEUTRAL"
-        ? null
-        : (globalRulesets.get(owner.assetId) ?? []);
-    };
+    const rulesets = await this.assets.rulesetsOfContents(db, owners);
+    const rulesetsOf = (owner: GrantOwner): readonly string[] | null => rulesets.get(owner.assetId) ?? [];
     const years = await this.rulesetEditions.listEditionYears(
       owners.flatMap((owner) => rulesetsOf(owner) ?? []),
       db,
@@ -918,7 +895,7 @@ export class SpeciesService {
     speciesAsset: AssetRow,
     variantAssetId: string,
   ): Promise<DefinitionIssue[]> {
-    if (speciesAsset.campaignId !== null || speciesAsset.rulesetPolicy === "NEUTRAL") {
+    if (speciesAsset.rulesetPolicy === "NEUTRAL" || !(await this.assets.namesOwnRulesets(db, speciesAsset.campaignId))) {
       return [];
     }
 
@@ -950,6 +927,7 @@ export class SpeciesService {
     }
 
     const speciesAsset = await this.assets.requireAsset(db, speciesAssetId);
+    const ownsRulesets = await this.assets.namesOwnRulesets(db, speciesAsset.campaignId);
     const rulesets = await this.assets.listRulesetIds(db, [
       speciesAssetId,
       ...variants.map(({ asset }) => asset.id),
@@ -970,7 +948,7 @@ export class SpeciesService {
           definition,
           siblingVariants(variants, asset.id),
         ),
-        ...rulesetCoverageIssues(speciesAsset, asset, rulesets),
+        ...(ownsRulesets ? rulesetCoverageIssues(speciesAsset, asset, rulesets) : []),
       ];
 
       issues.push(
@@ -1151,7 +1129,9 @@ function siblingVariants(
   exceptAssetId: string,
 ): SiblingVariant[] {
   return variants.flatMap(({ variant, asset }) => {
-    if (asset.id === exceptAssetId || asset.status === "ARCHIVED") {
+    // Archived ("deactivated") variants keep their keys: characters keep using them, and a
+    // selection names grants by key alone.
+    if (asset.id === exceptAssetId) {
       return [];
     }
 
@@ -1161,13 +1141,16 @@ function siblingVariants(
   });
 }
 
-/** Rule of `collectRulesetCoverageIssues` with the rulesets already loaded. */
+/**
+ * Rule of `collectRulesetCoverageIssues` with the rulesets already loaded; only for species naming
+ * their own rulesets (global and library ones).
+ */
 function rulesetCoverageIssues(
   speciesAsset: AssetRow,
   variantAsset: AssetRow,
   rulesets: ReadonlyMap<string, readonly string[]>,
 ): DefinitionIssue[] {
-  if (speciesAsset.campaignId !== null || speciesAsset.rulesetPolicy === "NEUTRAL") {
+  if (speciesAsset.rulesetPolicy === "NEUTRAL") {
     return [];
   }
 

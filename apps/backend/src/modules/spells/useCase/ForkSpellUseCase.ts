@@ -46,6 +46,11 @@ export class ForkSpellUseCase extends ContentMutation<SpellContent, ForkInput, R
     );
 
     const copy = await this.spellsService.forkSpell(scope, { actorId, campaignId: input.campaignId, source }, input.command);
+    await this.assetsService.copyLicenseAndTranslations(scope, {
+      campaignId: input.campaignId,
+      fromAssetId: source.asset.id,
+      toAssetId: copy.asset.id,
+    });
     await this.mediaService.copyAssignments(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,

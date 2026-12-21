@@ -21,9 +21,13 @@ const transform = {
   ],
 };
 
-// Worker counts come from the scripts (`--maxWorkers=50%` for both): unit tests share no state,
-// integration tests get one database (cloned by the global setup) and Redis index per worker.
+// Unit tests share no state (their script passes `--maxWorkers=50%`). Integration tests get one
+// database (cloned by the global setup) and one Redis index per worker; Redis has the databases
+// 1..15 for them (0 is refused), so they run on half the cores, at most 15 workers.
+const os = require("node:os");
+
 module.exports = {
+  maxWorkers: Math.max(1, Math.min(15, Math.floor(os.availableParallelism() / 2))),
   projects: [
     {
       displayName: "unit",

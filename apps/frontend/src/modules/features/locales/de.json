@@ -115,7 +115,8 @@
     "variables": {
       "param": "Parameter „{key}“",
       "scale": "Tabelle „{key}“",
-      "resource": "Maximum von „{key}“"
+      "resource": "Maximum von „{key}“",
+      "choice": "Antwort „{key}“ (1 oder 0)"
     },
     "valueType": "Art des Werts",
     "valueTypes": {
@@ -272,6 +273,8 @@
     "stat": "Wert",
     "advantageMode": "Art",
     "advantageOn": "Bei",
+    "maximumScore": "Höchstwert",
+    "maximumScoreHint": "Über diesen Attributswert hinaus erhöht der Bonus nicht, zum Beispiel 20. Leer: keine Grenze.",
     "amount": "Menge",
     "grantType": "Gewährt",
     "grantValue": "Was",

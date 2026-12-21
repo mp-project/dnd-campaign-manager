@@ -30,6 +30,9 @@ describe("short ids", () => {
     assert.equal(fromShortId("0".repeat(SHORT_ID_LENGTH)), null);
     assert.equal(fromShortId("z".repeat(SHORT_ID_LENGTH)), null, "larger than 128 bits");
     assert.throws(() => toShortId("not-a-uuid"), TypeError);
+    // A mistyped short id decodes to 128 bits that are no UUID the API takes (version, variant).
+    assert.equal(fromShortId(toShortId("11111111-1111-1111-1111-111111111111")), null);
+    assert.equal(fromShortId(toShortId("aaaaaaaa-aaaa-9aaa-8aaa-aaaaaaaaaaaa")), null);
   });
 
   it("builds and reads URL segments; only the short id counts", () => {

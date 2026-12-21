@@ -14,7 +14,7 @@ import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
 
 import type { FeatureForm } from "../featureEditing";
-import { blankStep, blankTrack, blankValue, renameVariable, SCALE_BY, TRACK_TYPES, type TrackRow, type TrackType } from "../featureParts";
+import { blankStep, blankTrack, blankValue, keyRenamer, renameVariable, SCALE_BY, TRACK_TYPES, type TrackRow, type TrackType } from "../featureParts";
 import TypedValueInput from "./TypedValueInput.vue";
 
 const form = defineModel<FeatureForm>("form", { required: true });
@@ -26,10 +26,10 @@ const error = (path: string) => props.partErrors[path] ?? "";
 const typeOptions = computed(() => TRACK_TYPES.map((value) => ({ value, label: t(`features.editor.valueTypes.${value}`) })));
 const scaleOptions = computed(() => SCALE_BY.map((value) => ({ value, label: t(`features.editor.scaleBy.${value}`) })));
 
-function rename(row: TrackRow, key: string): void {
-  renameVariable(form.value, `scale.${row.key}`, `scale.${key}`);
-  row.key = key;
-}
+const rename = keyRenamer<TrackRow>(
+  () => form.value.tracks,
+  (from, to) => renameVariable(form.value, `scale.${from}`, `scale.${to}`),
+);
 
 function changeType(row: TrackRow, type: TrackType): void {
   row.valueType = type;

@@ -14,7 +14,7 @@ import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
 
 import type { FeatureForm } from "../featureEditing";
-import { blankResource, RECOVERIES, renameVariable, type ResourceRow, vocabularyOf } from "../featureParts";
+import { blankResource, RECOVERIES, keyRenamer, renameVariable, type ResourceRow, vocabularyOf } from "../featureParts";
 import FormulaInput from "./FormulaInput.vue";
 
 const form = defineModel<FeatureForm>("form", { required: true });
@@ -24,15 +24,18 @@ const { t } = useAppI18n();
 const error = (path: string) => props.partErrors[path] ?? "";
 // i18n-dynamic: features.editor.recoveries.*
 const recoveryOptions = computed(() => RECOVERIES.map((value) => ({ value, label: t(`features.editor.recoveries.${value}`) })));
+const vocabulary = computed(() => vocabularyOf(form.value));
 /** A maximum can't count resources. */
-const variables = computed(() => [...vocabularyOf(form.value).base]);
+const variables = computed(() => [...vocabulary.value.base]);
 
-function rename(row: ResourceRow, key: string): void {
-  renameVariable(form.value, `resource.${row.key}.max`, `resource.${key}.max`);
-  for (const activation of form.value.activations) for (const cost of activation.costs) if (cost.resourceKey === row.key) cost.resourceKey = key;
-  for (const effect of form.value.effects) if (effect.resourceKey === row.key) effect.resourceKey = key;
-  row.key = key;
-}
+const rename = keyRenamer<ResourceRow>(
+  () => form.value.resources,
+  (from, to) => {
+    renameVariable(form.value, `resource.${from}.max`, `resource.${to}.max`);
+    for (const activation of form.value.activations) for (const cost of activation.costs) if (cost.resourceKey === from) cost.resourceKey = to;
+    for (const effect of form.value.effects) if (effect.resourceKey === from) effect.resourceKey = to;
+  },
+);
 </script>
 
 <template>
@@ -99,6 +102,7 @@ function rename(row: ResourceRow, key: string): void {
               :id="f.id"
               v-model="row.maximum"
               :variables="variables"
+              :option-names="vocabulary.names"
               :invalid="f.invalid"
               :describedby="f.describedby"
             />

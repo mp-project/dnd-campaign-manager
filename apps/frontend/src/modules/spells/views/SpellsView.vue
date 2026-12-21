@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * The spells of the campaign's catalog: global spells for its ruleset and its own ones. Game
- * master and editors (`/k/<campaign>/kompendium/zauber`) see every one with its source, release
- * and status, release custom spells to players, copy any spell into a custom draft and
- * archive/restore their own. Players (`…/spiel/kompendium/zauber`) see the player view of what
- * they may read. A row opens the spell dialog (`…/:spell`). Search and filters ask the server;
+ * The spells of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/zauber`) see every one with its
+ * release and status, release spells to players, copy any spell into a new draft and
+ * archive/restore them. Players (`…/spiel/kompendium/zauber`) see the player view of what
+ * they may read. A row opens the spell window (`…/:spell`). Search and filters ask the server;
  * the list is ordered by level, then code. The second tab holds the spell lists (`SpellListsView`).
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
@@ -32,8 +32,9 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
@@ -44,12 +45,21 @@ import { archiveSpell, forkSpell, restoreSpell, setSpellReleased, type SpellCata
 import SpellsTabs from "../components/SpellsTabs.vue";
 import { useSpellFormat } from "../format";
 import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
-import { spellListOptionsQuery, spellsQuery } from "../queries";
+import { LIST_FILTER_MAX, spellListOptionsQuery, spellsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("SPELL");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -71,16 +81,22 @@ const yesNo = (key: string) => {
   return values.length === 1 ? values[0] === "yes" : undefined;
 };
 
+// More lists than the API takes at once: the latest ticked one goes again, and a note says why.
+watch(
+  () => active.value.list?.length ?? 0,
+  (count) => {
+    if (count <= LIST_FILTER_MAX) return;
+    active.value = { ...active.value, list: active.value.list!.slice(0, LIST_FILTER_MAX) };
+    toast.show(t("spells.filter.listMax", { max: LIST_FILTER_MAX }), { tone: "info" });
+  },
+);
+
 const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const level = chosen<string>("level").map(Number);
   const school = chosen<NonNullable<SpellCatalogFilter["school"]>[number]>("school");
   const list = chosen<string>("list");
   const ritual = yesNo("ritual");
   const concentration = yesNo("concentration");
-  // Archived spells are all the campaign's own, so "Archiviert" shows only them; one of the two
-  // sources narrows the catalog, both together are the whole catalog.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(level.length ? { level } : {}),
@@ -88,10 +104,12 @@ const filter = computed<SpellCatalogFilter & { archived?: boolean }>(() => {
     ...(list.length ? { list } : {}),
     ...(ritual !== undefined ? { ritual } : {}),
     ...(concentration !== undefined ? { concentration } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const spells = useCampaignInfiniteQuery(campaignId, (id) => spellsQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (spells.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<SpellListItem[]>(() => spells.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page (a page is within the route's limit). */
@@ -113,7 +131,7 @@ const listOptions = useQuery(
   computed(() => ({ ...spellListOptionsQuery(campaignId.value ?? ""), enabled: !!campaignId.value })),
 );
 
-// i18n-dynamic: spells.schools.*, spells.source.*
+// i18n-dynamic: spells.schools.*
 const filters = computed(() => [
   { key: "level", label: t("spells.filter.level"), options: SPELL_LEVELS.map((level) => ({ value: String(level), label: format.level(level) })) },
   { key: "school", label: t("spells.filter.school"), options: SPELL_SCHOOLS.map((value) => ({ value, label: t(`spells.schools.${value}`) })) },
@@ -122,27 +140,17 @@ const filters = computed(() => [
     : []),
   { key: "ritual", label: t("spells.filter.ritual"), options: [{ value: "yes", label: t("spells.filter.yes") }, { value: "no", label: t("spells.filter.no") }] },
   { key: "concentration", label: t("spells.filter.concentration"), options: [{ value: "yes", label: t("spells.filter.yes") }, { value: "no", label: t("spells.filter.no") }] },
-  {
-    key: "source",
-    label: t("spells.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("spells.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("spells.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("spells.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("spells.filter.status"), options: [{ value: "archived", label: t("spells.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("spells.columns.name"), width: "26%" },
-  { key: "level", label: t("spells.columns.level"), class: "text-center" },
   { key: "school", label: t("spells.columns.school") },
-  { key: "castingTime", label: t("spells.columns.castingTime") },
-  { key: "range", label: t("spells.columns.range") },
+  { key: "castingTime", label: t("spells.columns.timeAndRange") },
   { key: "duration", label: t("spells.columns.duration") },
   // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
   { key: "lists", label: t("spells.columns.lists"), class: "hidden 2xl:table-cell" },
-  { key: "source", label: t("spells.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("spells.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -156,6 +164,7 @@ const editRoute = (spell: { id: string }) => ({
   params: { ...params.value, spell: toRefSegment(spell.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("spells.title") },
@@ -220,7 +229,7 @@ async function confirmArchive(): Promise<void> {
 function menu(spell: SpellListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("spells.actions.view"), icon: "aktion-ansehen", to: viewRoute(spell) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(spell)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(spell), ...publishAction.menuItems(spell)];
   const id = campaignId.value;
   if (spell.view !== "FULL" || !writable.value || !id) return head;
   if (spell.status === "ARCHIVED") {
@@ -228,11 +237,10 @@ function menu(spell: SpellListItem): DropdownItem[] {
       ? [...head, { label: t("spells.actions.restore"), icon: "ui-refresh", action: () => void restore(spell, spell.assetVersion, id) }]
       : head;
   }
-  const own = spell.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
-    ...(own && can("spells.update")
+    ...(can("spells.update") ? [{ label: t("spells.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(spell) }] : []),
+    ...(can("spells.update") && !inLibrary()
       ? [
           spell.releasedToPlayers
             ? { label: t("spells.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(spell, false, id) }
@@ -254,18 +262,21 @@ function menu(spell: SpellListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("spells.delete")
+    ...(can("spells.delete")
       ? [{ divider: true } as const, { label: t("spells.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = spell) }]
       : []),
   ];
 }
 
-/** Who sees the spell: global ones every player, own ones once released (or through a released list). */
-const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the spell: every player once released (or through a released list). */
+const visibilityOf = (spell: FullSpell) => (spell.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("spells");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('spells.title')"
     icon="nav-zauber"
     :subtitle="player ? t('spells.playerSubtitle') : t('spells.subtitle')"
@@ -285,7 +296,11 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
     v-model:active="active"
     :placeholder="t('spells.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -310,36 +325,32 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('spells.caption')"
       :loading="spells.isPending.value"
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            :icon="SPELL_SCHOOL_ICON[row.school]"
+            :icon-size="24"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              :name="SPELL_SCHOOL_ICON[row.school]"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -348,15 +359,6 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
             </p>
           </div>
         </div>
-      </template>
-      <template #cell-level="{ row }">
-        <Badge
-          tone="blue"
-          class="num min-w-9 justify-center"
-          :title="format.level(row.level)"
-        >
-          {{ format.levelShort(row.level) }}
-        </Badge>
       </template>
       <template #cell-school="{ row }">
         <span class="flex items-center gap-1.5 whitespace-nowrap">
@@ -367,6 +369,7 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
           />
           {{ t(`spells.schools.${row.school}`) }}
         </span>
+        <span class="meta num block whitespace-nowrap">{{ format.level(row.level) }}</span>
       </template>
       <template #cell-castingTime="{ row }">
         <span class="whitespace-nowrap">{{ format.castingTime(row) }}</span>
@@ -378,9 +381,7 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
         >
           {{ t("spells.ritualShort") }}
         </Badge>
-      </template>
-      <template #cell-range="{ row }">
-        <span class="whitespace-nowrap">{{ format.range(row) }}</span>
+        <span class="meta block whitespace-nowrap">{{ format.range(row) }}</span>
       </template>
       <template #cell-duration="{ row }">
         <span class="whitespace-nowrap">{{ format.duration(row) }}</span>
@@ -400,27 +401,21 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`spells.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -431,30 +426,26 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            :icon="SPELL_SCHOOL_ICON[row.school]"
+            :icon-size="28"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              :name="SPELL_SCHOOL_ICON[row.school]"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p class="meta">
               {{ format.level(row.level) }} · {{ t(`spells.schools.${row.school}`) }}
             </p>
@@ -512,11 +503,6 @@ const visibilityOf = (spell: FullSpell) => (spell.scope === "SYSTEM" || spell.re
               />
             </div>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('spells.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

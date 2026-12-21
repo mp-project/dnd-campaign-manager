@@ -1,0 +1,2 @@
+ALTER TABLE "assets" ADD COLUMN "translation_group_id" uuid;--> statement-breakpoint
+CREATE INDEX "assets_campaign_translation_idx" ON "assets" USING btree ("campaign_id","translation_group_id") WHERE "assets"."translation_group_id" is not null;

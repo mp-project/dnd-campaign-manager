@@ -17,9 +17,11 @@ export const CONDITION_TYPES = ["ABILITY_MIN", "PROFICIENCY", "CLASS", "SPECIES"
 type ConditionType = (typeof CONDITION_TYPES)[number];
 /** Proficiencies the editor names (`feats.proficiencies.*`); stored others stay as they are. */
 export const KNOWN_PROFICIENCIES = ["armor.light", "armor.medium", "armor.heavy", "armor.shield", "weapon.simple", "weapon.martial"] as const;
-/** Groups nest at most this deep in the editor (the API allows six levels with negations). */
+/** Groups nest at most this deep in the editor; negations count as levels too (`DEPTH_MAX`). */
 export const GROUP_MAX_DEPTH = 3;
 const NODES_MAX = 50;
+/** The API's deepest tree (root 1, a negation one level of its own). */
+const DEPTH_MAX = 6;
 const KEY_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
 
 export type GroupForm = { mode: "ALL" | "ANY"; rows: PrerequisiteRow[] };
@@ -136,9 +138,18 @@ export function prerequisitesOf(group: GroupForm): Node | null {
   return { type: group.mode, children: group.rows.map(nodeOf) };
 }
 
-/** How many nodes the API will count (negations included). */
-function countOf(rows: readonly PrerequisiteRow[]): number {
-  return rows.reduce((sum, row) => sum + 1 + (row.negated ? 1 : 0) + (row.type === "GROUP" ? countOf(row.group.rows) : 0), 0);
+/** How many nodes the API will count in the tree it gets (negations and the group around several rows included). */
+function nodesOf(node: Node): number {
+  if ("children" in node) return 1 + node.children.reduce((sum, child) => sum + nodesOf(child), 0);
+  if ("child" in node) return 1 + nodesOf(node.child);
+  return 1;
+}
+
+/** How deep the API will find the tree (root 1). */
+function depthOf(node: Node): number {
+  if ("children" in node) return 1 + Math.max(0, ...node.children.map(depthOf));
+  if ("child" in node) return 1 + depthOf(node.child);
+  return 1;
 }
 
 type Issue = { key: string; params?: Record<string, number> };
@@ -197,6 +208,8 @@ export function checkPrerequisites(group: GroupForm, featAssetId: string | null)
     });
 
   visit(group.rows, "prerequisites");
-  if (countOf(group.rows) > NODES_MAX) set("prerequisites", { key: "rowsMax", params: { max: NODES_MAX } });
+  const tree = prerequisitesOf(group);
+  if (tree && nodesOf(tree) > NODES_MAX) set("prerequisites", { key: "rowsMax", params: { max: NODES_MAX } });
+  if (tree && depthOf(tree) > DEPTH_MAX) set("prerequisites", { key: "tooDeep" });
   return issues;
 }

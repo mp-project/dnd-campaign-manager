@@ -53,6 +53,19 @@ const LETTER = {
   readAt: null,
   archivedAt: null,
 };
+const INVITATION = {
+  invitationId: INVITATION_ID,
+  campaignId: CAMPAIGN_ID,
+  campaignName: "Die Schatten von Elaria",
+  invitedByName: "Mira Falkenstein",
+  campaignDescriptionHtml: "<p>Worum es geht: alte Schatten</p>",
+  ruleset: { name: "D&D 5e 2024", editionYear: 2024 },
+  picture: null,
+  characterName: null,
+  role: "PLAYER",
+  expiresAt: "2026-12-05T14:32:00.000Z",
+  createdAt: "2026-11-28T09:00:00.000Z",
+};
 const page = (data: object[]) => ({ status: 200, body: { data, pageInfo: { limit: 25, nextCursor: null } } });
 const ME = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -108,7 +121,7 @@ describe("letters", () => {
     server.answers["POST /api/v1/me/notifications/" + LETTER.id + "/read"] = { status: 200, body: { ...LETTER, readAt: "2026-11-28T09:05:00.000Z" } };
     server.answers["GET /api/v1/me/invitations"] = {
       status: 200,
-      body: { data: [{ invitationId: INVITATION_ID, campaignId: CAMPAIGN_ID, campaignName: "Die Schatten von Elaria", invitedByName: "Mira Falkenstein", role: "PLAYER", expiresAt: "2026-12-05T14:32:00.000Z", createdAt: "2026-11-28T09:00:00.000Z" }] },
+      body: { data: [INVITATION] },
     };
     server.answers["GET /api/v1/campaigns"] = page([]);
 
@@ -182,7 +195,7 @@ describe("letters", () => {
     server.answers["GET /api/v1/me/notifications"] = page([{ ...LETTER, readAt: "2026-11-28T09:05:00.000Z" }]);
     server.answers["GET /api/v1/me/invitations"] = {
       status: 200,
-      body: { data: [{ invitationId: INVITATION_ID, campaignId: CAMPAIGN_ID, campaignName: "Die Schatten von Elaria", invitedByName: "Mira Falkenstein", role: "PLAYER", expiresAt: "2026-12-05T14:32:00.000Z", createdAt: "2026-11-28T09:00:00.000Z" }] },
+      body: { data: [INVITATION] },
     };
     server.answers["GET /api/v1/campaigns"] = page([]);
 
@@ -215,7 +228,7 @@ describe("letters", () => {
     button("Archivieren")!.click();
     await flushPromises();
     expect(called("POST", `/api/v1/me/notifications/${LETTER.id}/archive`)).toBe(true);
-    expect(dialog()).toBeNull();
+    await vi.waitFor(() => expect(dialog()).toBeNull());
     wrapper.unmount();
   });
 
@@ -226,11 +239,75 @@ describe("letters", () => {
 
     const { wrapper } = await open(InboxView, "/konto/postfach/archiv");
     expect(wrapper.text()).toContain("Einladung zu „Die Schatten von Elaria“");
-    expect(wrapper.text()).toContain("Von Mira Falkenstein");
+    expect(wrapper.text()).toContain("Mira Falkenstein");
 
-    await wrapper.findAll("button").find((entry) => entry.text() === "Wiederherstellen")!.trigger("click");
+    await wrapper.find("button[aria-label='„Einladung zu „Die Schatten von Elaria““ wiederherstellen']").trigger("click");
     await flushPromises();
     expect(called("POST", `/api/v1/me/notifications/${LETTER.id}/restore`)).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("opens a letter beside the list, answers in the row and marks everything read", async () => {
+    server.answers["GET /api/v1/me/notifications"] = page([LETTER]);
+    server.answers["GET /api/v1/me/notifications/unread-count"] = { status: 200, body: { unread: 1 } };
+    server.answers[`POST /api/v1/me/notifications/${LETTER.id}/read`] = { status: 200, body: { ...LETTER, readAt: "2026-11-28T09:05:00.000Z" } };
+    server.answers["POST /api/v1/me/notifications/read"] = { status: 200, body: { unread: 0 } };
+    server.answers["GET /api/v1/me/invitations"] = { status: 200, body: { data: [INVITATION] } };
+    server.answers[`POST /api/v1/me/invitations/${INVITATION_ID}/decline`] = { status: 204 };
+    server.answers["GET /api/v1/campaigns"] = page([]);
+
+    const { wrapper, router } = await open(InboxView, "/konto/postfach");
+    await vi.waitFor(() => expect(button("Alle als gelesen markieren")).toBeDefined());
+    button("Alle als gelesen markieren")!.click();
+    await flushPromises();
+    expect(called("POST", "/api/v1/me/notifications/read")).toBe(true);
+
+    await wrapper.find("li button").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.brief).toBe(LETTER.id);
+    await vi.waitFor(() => expect(wrapper.find("article").text()).toContain("Worum es geht: alte Schatten"));
+    expect(wrapper.find("article").text()).toContain("D&D 5e 2024");
+    expect(dialog()).toBeNull();
+
+    const decline = () => wrapper.findAll("li button").find((entry) => entry.text() === "Ablehnen");
+    await vi.waitFor(() => expect(decline()).toBeDefined());
+    await decline()!.trigger("click");
+    await flushPromises();
+    expect(called("POST", `/api/v1/me/invitations/${INVITATION_ID}/decline`)).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("leafs through the unread letters and goes on to the next once one is archived", async () => {
+    const team = (id: string, subject: string, createdAt: string) => ({
+      ...LETTER,
+      id,
+      kind: "ADMIN_MESSAGE",
+      campaignId: null,
+      subjectId: null,
+      messageKey: "notifications.letters.adminMessage",
+      params: { subject, body: "Hallo." },
+      createdAt,
+    });
+    const first = team(LETTER.id, "Erster Brief", "2026-11-28T10:00:00.000Z");
+    const second = team("ffffffff-ffff-4fff-8fff-ffffffffffff", "Zweiter Brief", "2026-11-28T09:00:00.000Z");
+    server.answers["GET /api/v1/me/notifications"] = page([first, second]);
+    for (const letter of [first, second]) server.answers[`POST /api/v1/me/notifications/${letter.id}/read`] = { status: 200, body: letter };
+    server.answers[`POST /api/v1/me/notifications/${first.id}/archive`] = { status: 200, body: first };
+
+    const { wrapper } = await open(LetterStack);
+    await vi.waitFor(() => expect(wrapper.find("button[aria-label='Ungelesener Brief: Erster Brief']").exists()).toBe(true));
+    await wrapper.find("button[aria-label='Ungelesener Brief: Erster Brief']").trigger("click");
+    await flushPromises();
+    expect(dialog()?.getAttribute("aria-label")).toBe("Brief 1 von 2");
+
+    dialog()!.querySelector<HTMLButtonElement>("button[aria-label='Nächster Brief']")!.click();
+    await flushPromises();
+    expect(dialog()?.querySelector("h3")?.textContent).toContain("Zweiter Brief");
+    dialog()!.querySelector<HTMLButtonElement>("button[aria-label='Vorheriger Brief']")!.click();
+    await flushPromises();
+
+    button("Archivieren")!.click();
+    await vi.waitFor(() => expect(dialog()?.querySelector("h3")?.textContent).toContain("Zweiter Brief"));
     wrapper.unmount();
   });
 
@@ -257,6 +334,61 @@ describe("letters", () => {
       body: "Mira Falkenstein hat die Kampagne „Die Schatten von Elaria“ gelöscht. Sie ist nicht mehr spielbar.",
       from: "Questaria",
     });
+    wrapper.unmount();
+  });
+
+  it("tells authors what the review decided about their package; the reason stands apart in the letter", async () => {
+    const texts: ReturnType<ReturnType<typeof useLetterText>>[] = [];
+    const marketplaceLetter = (kind: Letter["kind"], messageKey: string, reason: string | null) =>
+      ({
+        ...LETTER,
+        kind,
+        campaignId: null,
+        messageKey,
+        params: { packageTitle: "Die Grauen Pfade", versionLabel: "1.1", reason },
+      }) as Letter;
+    const Probe = defineComponent({
+      setup() {
+        const textOf = useLetterText();
+        texts.push(
+          textOf(marketplaceLetter("MARKETPLACE_APPROVED", "notifications.letters.marketplaceApproved", null)),
+          textOf(marketplaceLetter("MARKETPLACE_REJECTED", "notifications.letters.marketplaceRevoked", "Fremde Texte")),
+        );
+        return () => h("div");
+      },
+    });
+    const { wrapper } = await mountWithApp(Probe);
+
+    expect(texts[0]).toEqual({
+      title: "Paket freigegeben: Die Grauen Pfade",
+      body: "„Die Grauen Pfade“ 1.1 ist geprüft und steht jetzt im Marktplatz.",
+      from: "Questaria",
+    });
+    expect(texts[1]?.title).toBe("Freigabe zurückgenommen: Die Grauen Pfade");
+    expect(texts[1]?.body).toBe("Die Freigabe von „Die Grauen Pfade“ 1.1 wurde zurückgenommen.");
+    wrapper.unmount();
+  });
+
+  it("shows a message of the Questaria team as written, with the reminder that the team never asks for passwords", async () => {
+    const message = {
+      ...LETTER,
+      kind: "ADMIN_MESSAGE",
+      campaignId: null,
+      subjectId: null,
+      messageKey: "notifications.letters.adminMessage",
+      params: { subject: "Deine Meldung", body: "Danke für den Hinweis.\n\nWir haben das Paket gesperrt." },
+    };
+    server.answers["GET /api/v1/me/notifications"] = page([message]);
+    server.answers[`POST /api/v1/me/notifications/${message.id}/read`] = { status: 200, body: { ...message, readAt: "2026-11-28T09:05:00.000Z" } };
+
+    const { wrapper } = await open(LetterStack);
+    await vi.waitFor(() => expect(wrapper.find("button[aria-label='Ungelesener Brief: Deine Meldung']").exists()).toBe(true));
+    await wrapper.find("button[aria-label='Ungelesener Brief: Deine Meldung']").trigger("click");
+    await flushPromises();
+
+    expect(dialog()?.textContent).toContain("Von Questaria-Team");
+    expect(dialog()?.textContent).toContain("Wir haben das Paket gesperrt.");
+    expect(dialog()?.textContent).toContain("Das Questaria-Team fragt dich nie nach deinem Passwort oder nach persönlichen Daten.");
     wrapper.unmount();
   });
 

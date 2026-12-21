@@ -81,6 +81,7 @@ function addSpell(): void {
         <ContentReferenceInput
           :id="f.id"
           v-model="spell.spellAssetId"
+          hide-remove
           :campaign-id="campaignId"
           :types="['SPELL']"
           icon="nav-zauber"

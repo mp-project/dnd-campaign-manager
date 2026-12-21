@@ -16,7 +16,7 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 
-import { HISTORY_FIELDS } from "../fields";
+import { HISTORY_FIELDS, historyFieldKey } from "../fields";
 import { shownValue } from "../model";
 import { versionQuery } from "../queries";
 
@@ -45,7 +45,7 @@ const lines = computed<Line[]>(() =>
     .map(([field, value]) => ({
       field,
       // i18n-dynamic: history.fields.*
-      label: t(`history.fields.${field}` as never),
+      label: t(historyFieldKey(props.entityType, field) as never),
       value: shownValue(field, value),
       text: typeof value === "string" ? value : null,
       count: Array.isArray(value) ? value.length : null,
@@ -55,7 +55,7 @@ const incomplete = computed(() =>
   (loaded.data.value?.incomplete ?? [])
     .filter((field) => HISTORY_FIELDS.has(field))
     // i18n-dynamic: history.fields.*
-    .map((field) => t(`history.fields.${field}` as never)),
+    .map((field) => t(historyFieldKey(props.entityType, field) as never)),
 );
 </script>
 

@@ -8,8 +8,12 @@ export {
   itemCurrencyEnum,
   itemToolCategoryEnum,
 } from "#src/modules/items/domain/entities/ItemsTable";
+export type { ItemInstanceRow, ItemWithAsset } from "#src/modules/items/domain/repository/ItemsRepository";
 export {
   itemCategoryProperty,
+  type ResolvedItem,
   ItemsService,
   toolCategoryProperty,
 } from "#src/modules/items/service/ItemsService";
+export { withBaseItem } from "#src/modules/items/domain/BaseItem";
+export { effectiveKnowledge } from "#src/modules/items/service/ItemInstancesService";

@@ -1,27 +1,35 @@
 <script setup lang="ts">
 /**
  * "Kampagne erstellen": name and ruleset are required, a short description is optional. The
- * ruleset can't be changed later. Afterwards the new campaign opens. Templates from the
- * marketplace follow with it.
+ * ruleset can't be changed later. With "Offizielle D&D-Inhalte übernehmen" (on by default) the
+ * ruleset's official rule content is copied into the campaign as its own, released content; the
+ * campaign stays read-only while that runs. Official packages the administrators offer for the
+ * chosen ruleset's edition can be ticked off; they are built after it, one after another, without a
+ * check. Afterwards the new campaign opens.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import CheckBox from "@/components/base/CheckBox.vue";
 import FormField from "@/components/base/FormField.vue";
 import Icon from "@/components/base/Icon.vue";
 import RadioCard from "@/components/base/RadioCard.vue";
 import TextInput from "@/components/base/TextInput.vue";
+import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import { cachePolicy } from "@/core/api/cachePolicy";
 import { errorMessageKey } from "@/core/api/errors";
+import { globalKey } from "@/core/api/queryClient";
 import { campaignHomePath, myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
+import { listMarketplacePackages } from "@/modules/marketplace/api";
 
 import { createCampaign } from "../api";
 import { rulesetsQuery } from "../queries";
@@ -33,7 +41,7 @@ const router = useRouter();
 const queryClient = useQueryClient();
 const rulesets = useQuery(rulesetsQuery);
 
-const form = reactive({ name: "", rulesetId: "", description: "" });
+const form = reactive({ name: "", rulesetId: "", description: "", officialContent: true, packages: [] as string[] });
 const errors = reactive({ name: "", rulesetId: "" });
 const failure = ref("");
 const busy = ref(false);
@@ -46,12 +54,31 @@ function preselectRuleset(): void {
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
-  Object.assign(form, { name: "", rulesetId: "", description: "" });
+  Object.assign(form, { name: "", rulesetId: "", description: "", officialContent: true, packages: [] });
   Object.assign(errors, { name: "", rulesetId: "" });
   failure.value = "";
   preselectRuleset();
 });
 watch(() => rulesets.data.value?.data, preselectRuleset, { immediate: true });
+
+const editionYear = computed(() => rulesets.data.value?.data.find((ruleset) => ruleset.id === form.rulesetId)?.editionYear ?? null);
+/** Official packages offered for the chosen ruleset's edition. */
+const offered = useQuery(
+  computed(() => ({
+    queryKey: globalKey("marketplace", "offered", editionYear.value ?? 0),
+    queryFn: () => listMarketplacePackages({ offered: true, editionYear: [editionYear.value ?? 0], sort: "name", limit: 50 }),
+    enabled: open.value && editionYear.value !== null,
+    ...cachePolicy("list"),
+  })),
+);
+const offeredPackages = computed(() => (editionYear.value === null ? [] : (offered.data.value?.data ?? [])));
+// Another ruleset offers other packages: what it doesn't offer is no longer chosen.
+watch(offeredPackages, (list) => {
+  form.packages = form.packages.filter((id) => list.some((entry) => entry.id === id));
+});
+function choosePackage(id: string, chosen: boolean): void {
+  form.packages = chosen ? [...form.packages, id] : form.packages.filter((entry) => entry !== id);
+}
 
 const createMutation = useMutation({ mutationFn: (body: Parameters<typeof createCampaign>[0]) => createCampaign(body) });
 
@@ -68,7 +95,13 @@ async function submit(): Promise<void> {
   busy.value = true;
   try {
     const description = form.description.trim();
-    const campaign = await createMutation.mutateAsync({ name, rulesetId: form.rulesetId, ...(description ? { description } : {}) });
+    const campaign = await createMutation.mutateAsync({
+      name,
+      rulesetId: form.rulesetId,
+      officialContent: form.officialContent,
+      ...(form.packages.length ? { officialPackages: form.packages } : {}),
+      ...(description ? { description } : {}),
+    });
     await queryClient.invalidateQueries({ queryKey: myCampaignsQuery.queryKey });
     open.value = false;
     await router.push(campaignHomePath(campaign));
@@ -169,6 +202,32 @@ async function submit(): Promise<void> {
         </p>
       </fieldset>
       <InfoNote>{{ t("campaigns.create.rulesetHint") }}</InfoNote>
+
+      <ToggleSwitch
+        v-model="form.officialContent"
+        :label="t('campaigns.create.officialContent')"
+        :description="t('campaigns.create.officialContentHint')"
+      />
+
+      <fieldset
+        v-if="offeredPackages.length"
+        class="grid gap-2"
+      >
+        <legend class="label mb-1">
+          {{ t("campaigns.create.packages") }}
+        </legend>
+        <p class="meta mb-1">
+          {{ t("campaigns.create.packagesHint") }}
+        </p>
+        <CheckBox
+          v-for="entry in offeredPackages"
+          :key="entry.id"
+          :model-value="form.packages.includes(entry.id)"
+          :label="entry.title"
+          :description="entry.summary"
+          @update:model-value="(chosen: boolean) => choosePackage(entry.id, chosen)"
+        />
+      </fieldset>
 
       <FormField
         v-slot="field"

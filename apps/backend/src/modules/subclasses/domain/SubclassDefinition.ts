@@ -120,6 +120,10 @@ export function validateSubclassDefinition(definition: SubclassDefinition): Defi
   definition.choices.forEach((choice, index) => {
     const path = ["choices", index];
 
+    if (choice.countTrackKey !== null && !definition.progressionTracks.some((track) => track.key === choice.countTrackKey && track.valueType === "INTEGER")) {
+      add([...path, "countTrackKey"], "The number of selections comes from a progression track with whole numbers");
+    }
+
     if (choice.choiceType === "SUBCLASS") {
       add([...path, "choiceType"], "A subclass has no subclass choice of its own");
     }

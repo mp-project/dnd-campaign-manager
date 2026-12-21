@@ -1,10 +1,9 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
-
-import { listSpellCatalog } from "./api";
 
 const list = () => import("./views/SpellsView.vue");
 const detail = () => import("./views/SpellDetailView.vue");
@@ -32,6 +31,7 @@ export const spellsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-spells" },
         children: [
+          importRoute("spells"),
           { path: "neu", name: "campaign-spells-new", component: editor },
           { path: ":spell/bearbeiten", name: "campaign-spells-edit", component: editor },
           { path: ":spell", name: "campaign-spells-spell", component: detail },
@@ -43,6 +43,7 @@ export const spellsModule = defineFrontendModule({
         component: lists,
         meta: { nav: "campaign-spells" },
         children: [
+          importRoute("spell-lists"),
           { path: "neu", name: "campaign-spell-lists-new", component: listEditor },
           { path: ":list/bearbeiten", name: "campaign-spell-lists-edit", component: listEditor },
           { path: ":list", name: "campaign-spell-lists-list", component: listDetail },
@@ -82,6 +83,7 @@ export const spellsModule = defineFrontendModule({
     {
       id: "player-spells",
       area: "player",
+      section: "compendium",
       label: "spells.nav.spells",
       icon: "nav-zauber",
       route: "player-spells",
@@ -129,8 +131,6 @@ export const spellsModule = defineFrontendModule({
       icon: "nav-zauber",
       routes: { campaign: "campaign-spells-asset", player: "player-spells-asset" },
       view: defineContentView({
-        resource: "spells",
-        find: async (campaignId, assetId) => (await listSpellCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/SpellContent.vue")),
         idProp: "spellId",
       }),

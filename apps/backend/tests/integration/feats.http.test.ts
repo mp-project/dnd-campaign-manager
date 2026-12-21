@@ -4,6 +4,7 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assets, campaignMemberships, campaigns, feats, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { givePlan } from "#test/helpers/plans";
+import { globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -90,7 +91,9 @@ describe("feats", () => {
 
   const campaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/feats`;
   const catalogUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/catalog/feats`;
-  const systemUrl = "/api/v1/feats";
+  /** Global feats have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
+  const global = () => globalContent(session.app);
 
   const inject = (as: TestActor, method: string, url: string, payload?: unknown) =>
     session.injectAs(as, {
@@ -99,7 +102,7 @@ describe("feats", () => {
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number) => {
+  const expectStatus = async <T>(response: { statusCode: number; json(): unknown }, status: number) => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -109,23 +112,23 @@ describe("feats", () => {
   };
 
   const create = (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
-    inject(as, "POST", url, { ...ALERT, ...payload });
+    url === GLOBAL ? global().create(as, "FEAT", { ...ALERT, ...payload }) : inject(as, "POST", url, { ...ALERT, ...payload });
 
   const createOk = async (payload: Record<string, unknown> = {}, as: TestActor = GM, url = campaignUrl()) =>
     expectStatus<FeatBody>(await create(payload, as, url), 201);
 
   const createSystem = (payload: Record<string, unknown> = {}, rulesetIds: string[] = [ID.ruleset]) =>
-    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, systemUrl);
+    createOk({ rulesetPolicy: "RESTRICTED", rulesetIds, ...payload }, ADMIN, GLOBAL);
 
-  const itemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: { id: string; campaignId: string | null }) => `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
-  const update = (item: FeatBody, payload: Record<string, unknown>, as: TestActor = GM) =>
-    inject(as, "PATCH", itemUrl(item), {
-      expectedVersion: item.version,
-      expectedAssetVersion: item.assetVersion,
-      ...payload,
-    });
+  const update = (item: FeatBody, payload: Record<string, unknown>, as: TestActor = GM) => {
+    const command = { expectedVersion: item.version, expectedAssetVersion: item.assetVersion, ...payload };
+
+    return item.campaignId
+      ? inject(as, "PATCH", itemUrl(item), command)
+      : global().update(as, "FEAT", item.id, command);
+  };
 
   const remove = (url: string, item: { assetVersion: number }, as: TestActor = GM) =>
     inject(as, "DELETE", `${url}?expectedAssetVersion=${item.assetVersion}`);
@@ -391,14 +394,14 @@ describe("feats", () => {
       expect((await create({ category: "ORIGIN" }, GM, campaignUrl(ID.oldCampaign))).statusCode).toBe(409);
       expect((await create({ category: "GENERAL" }, GM, campaignUrl(ID.oldCampaign))).statusCode).toBe(201);
       expect(
-        (await create({ category: "EPIC_BOON", rulesetPolicy: "NEUTRAL" }, ADMIN, systemUrl)).statusCode,
+        (await create({ category: "EPIC_BOON", rulesetPolicy: "NEUTRAL" }, ADMIN, GLOBAL)).statusCode,
       ).toBe(409);
       expect(
         (
           await create(
             { category: "EPIC_BOON", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset, ID.oldRuleset] },
             ADMIN,
-            systemUrl,
+            GLOBAL,
           )
         ).statusCode,
       ).toBe(409);
@@ -423,12 +426,12 @@ describe("feats", () => {
 
   describe("copies", () => {
     it("copies a feat of the catalog into a custom draft with the next free code", async () => {
-      const global = await createSystem({ ...ELEMENTAL_ADEPT });
+      const source = await createOk({ ...ELEMENTAL_ADEPT });
 
-      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${global.id}/fork`, {})).statusCode).toBe(403);
+      expect((await inject(PLAYER, "POST", `${catalogUrl()}/${source.id}/fork`, {})).statusCode).toBe(403);
 
       const fork = await expectStatus<FeatBody>(
-        await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { name: "Elemental Adept (house)" }),
+        await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { name: "Elemental Adept (house)" }),
         201,
       );
 
@@ -436,62 +439,74 @@ describe("feats", () => {
         campaignId: ID.campaign,
         scope: "CAMPAIGN",
         name: "Elemental Adept (house)",
-        code: global.code,
+        code: `${source.code}-2`,
         status: "DRAFT",
         releasedToPlayers: false,
-        category: global.category,
+        category: source.category,
       });
       expect(fork).toMatchObject(
-        Object.fromEntries((["repeatability", "choices", "prerequisites", "minimumCharacterLevel"] as const).map((key) => [key, (global as Record<string, unknown>)[key]])),
+        Object.fromEntries((["repeatability", "choices", "prerequisites", "minimumCharacterLevel"] as const).map((key) => [key, (source as Record<string, unknown>)[key]])),
       );
 
-      const again = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${fork.id}/fork`, {}), 201);
-      expect(again).toMatchObject({ name: "Elemental Adept (house)", code: `${global.code}-2` });
+      const again = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, {}), 201);
+      expect(again).toMatchObject({ name: source.name, code: `${source.code}-3` });
 
       // A code given by hand that is taken says so.
-      const taken = await inject(GM, "POST", `${catalogUrl()}/${global.id}/fork`, { code: global.code });
+      const taken = await inject(GM, "POST", `${catalogUrl()}/${source.id}/fork`, { code: source.code });
       expect(taken.statusCode).toBe(409);
       expect(taken.json().error.details).toEqual({ reason: "codeTaken" });
+    });
+
+    it("numbers copies of a code of the maximum length one after another", async () => {
+      const long = await createOk({ ...ELEMENTAL_ADEPT, code: "a".repeat(100) });
+      const first = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
+      const second = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
+      const third = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${long.id}/fork`, {}), 201);
+
+      expect([first.code, second.code, third.code]).toEqual([2, 3, 4].map((n) => `${"a".repeat(98)}-${n}`));
     });
   });
 
   describe("global feats", () => {
     it("are changed by administrators only and keep codes unique per ruleset", async () => {
-      expect((await create({}, GM, systemUrl)).statusCode).toBe(403);
+      expect((await create({}, GM, GLOBAL)).statusCode).toBe(403);
 
       const modern = await createSystem();
 
       expect(modern).toMatchObject({ campaignId: null, rulesetIds: [ID.ruleset] });
-      expect((await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, systemUrl)).statusCode).toBe(409);
+      expect((await create({ rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset] }, ADMIN, GLOBAL)).statusCode).toBe(409);
       expect((await createSystem({}, [ID.oldRuleset])).code).toBe("alert");
-
-      const asPlayer = await expectStatus<FeatBody>(await inject(PLAYER, "GET", itemUrl(modern)), 200);
-
-      expect(asPlayer.view).toBe("PLAYER");
+      expect(modern.view).toBe("FULL");
       expect((await update(modern, { description: "x" }, GM)).statusCode).toBe(403);
+      expect((await update(modern, { description: "x" }, ADMIN)).statusCode).toBe(200);
     });
   });
 
   describe("catalog and player view", () => {
-    it("shows players global feats of the ruleset and released custom ones", async () => {
-      const global = await createSystem({ name: "Global" });
-      await createSystem({ name: "Old" }, [ID.oldRuleset]);
+    it("shows players released custom feats and never global ones", async () => {
+      const globalFeat = await createSystem({ name: "Global" });
       const custom = await createOk({ name: "Custom" });
 
       const before = await expectStatus<{ data: FeatBody[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
-      expect(before.data.map((item) => item.name)).toEqual(["Global"]);
+      expect(before.data).toEqual([]);
       expect((await inject(PLAYER, "GET", `${catalogUrl()}/${custom.id}`)).statusCode).toBe(404);
 
       await expectStatus(await update(custom, { releasedToPlayers: true }), 200);
 
       const after = await expectStatus<{ data: FeatBody[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
-      expect(after.data.map((item) => [item.name, item.view])).toEqual([
-        ["Custom", "PLAYER"],
-        ["Global", "PLAYER"],
-      ]);
-      expect((await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}`)).statusCode).toBe(200);
+      expect(after.data.map((item) => [item.name, item.view])).toEqual([["Custom", "PLAYER"]]);
+      expect((await inject(PLAYER, "GET", `${catalogUrl()}/${globalFeat.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${globalFeat.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${campaignUrl()}/${globalFeat.id}`)).statusCode).toBe(404);
+
+      const asGm = await expectStatus<{ data: FeatBody[] }>(await inject(GM, "GET", catalogUrl()), 200);
+
+      expect(asGm.data.map((item) => item.name)).toEqual(["Custom"]);
+      expect(
+        (await create({ name: "Needs", prerequisites: { type: "FEAT", assetId: globalFeat.assetId } })).statusCode,
+      ).toBe(404);
     });
 
     it("hides references and options the player may not see; granted features come with the release", async () => {
@@ -637,6 +652,27 @@ describe("feats", () => {
       expect((await resolve({ choices: {} })).statusCode).toBe(409);
       expect((await resolve({ choices: { other: ["x"], element: ["fire"] } })).statusCode).toBe(409);
     });
+
+    it("lets players resolve a released feat whose grant binds content of the campaign by hand", async () => {
+      const relic = await createFeature({ name: "Test Hidden Relic" });
+      const feature = await createFeature({ parameters: [{ key: "relic", valueType: "ASSET_REF", required: true }] });
+      const item = await createOk({
+        ...ELEMENTAL_ADEPT,
+        status: "ACTIVE",
+        releasedToPlayers: true,
+        featureGrants: [
+          {
+            key: "relic",
+            featureAssetId: feature.assetId,
+            bindings: [{ parameterKey: "relic", bindingSource: "STATIC", staticValue: relic.assetId }],
+          },
+        ],
+      });
+
+      const resolved = await inject(PLAYER, "POST", `${catalogUrl()}/${item.id}/resolve`, { characterLevel: 4, choices: { element: ["fire"] } });
+      expect(resolved.statusCode).toBe(200);
+      expect(JSON.stringify((await inject(PLAYER, "GET", `${catalogUrl()}/${item.id}`)).json())).toContain(relic.assetId);
+    });
   });
 
   describe("validate", () => {
@@ -654,6 +690,154 @@ describe("feats", () => {
       expect(result.issues.length).toBeGreaterThan(0);
       expect((await inject(GM, "GET", `${catalogUrl()}/${item.id}/choices`)).statusCode).toBe(409);
       expect((await inject(PLAYER, "POST", `${itemUrl(item)}/validate`)).statusCode).toBe(403);
+    });
+  });
+
+  describe("in another language", () => {
+    const url = (item: FeatBody, part: string) => `/api/v1/campaigns/${ID.campaign}/assets/${item.assetId}/${part}`;
+    const inLanguage = async <T>(as: TestActor, language: string | null, path: string): Promise<T> => {
+      const response = await session.injectAs(as, { method: "GET", url: path, ...(language ? { headers: { "x-content-language": language } } : {}) });
+
+      return expectStatus<T>(response, 200);
+    };
+    type Translation = {
+      originalLanguage: string | null;
+      version: number | null;
+      texts: { path: string; original: string; translation: string | null; within: string[] }[];
+    };
+    const read = (item: FeatBody, language = "en") => inLanguage<Translation>(GM, null, url(item, `translations/${language}`));
+    const translate = (as: TestActor, item: FeatBody, texts: Record<string, string>, expectedVersion: number | null = null, language = "en") =>
+      inject(as, "PUT", url(item, `translations/${language}`), { expectedVersion, texts });
+    const create = async () => {
+      const feat = await createOk({
+        name: "Test Wachsam",
+        code: "test-wachsam",
+        summary: "Immer auf der Hut",
+        description: "Du bist **schwer** zu überraschen.",
+        choices: [
+          {
+            key: "way",
+            label: "Weg",
+            choiceType: "CUSTOM",
+            minimumSelections: 1,
+            maximumSelections: 1,
+            options: [{ code: "a", label: "Ruhig" }, { code: "b", label: "Wild" }],
+            displayOrder: 0,
+          },
+        ],
+      });
+      const state = async () => (await inLanguage<{ assetVersion: number }>(GM, null, url(feat, "license"))).assetVersion;
+
+      await expectStatus(await inject(GM, "PUT", url(feat, "language"), { expectedVersion: await state(), language: "de" }), 200);
+      return feat;
+    };
+    const TEXTS = { title: "Test Alert", description: "You are **hard** to surprise.", "choices/key:way/options/code:b/label": "Feral" };
+
+    it("shows the translated texts in the asked language and the original for everything else", async () => {
+      const feat = await create();
+
+      expect((await read(feat)).texts.map(({ path, original, translation }) => [path, original, translation])).toEqual([
+        ["title", "Test Wachsam", null],
+        ["summary", "Immer auf der Hut", null],
+        ["description", "Du bist **schwer** zu überraschen.", null],
+        ["choices/key:way/label", "Weg", null],
+        ["choices/key:way/options/code:a/label", "Ruhig", null],
+        ["choices/key:way/options/code:b/label", "Wild", null],
+      ]);
+      await expectStatus(await translate(EDITOR, feat, TEXTS), 200);
+
+      type Detail = Omit<FeatBody, "choices"> & { summary: string; choices: { options: { label: string }[] }[] };
+      const shown = await inLanguage<Detail>(GM, "en", `${catalogUrl()}/${feat.id}`);
+
+      expect(shown).toMatchObject({ name: "Test Alert", summary: "Immer auf der Hut", code: "test-wachsam", category: feat.category });
+      expect(shown.descriptionHtml).toContain("<strong>hard</strong>");
+      expect(shown.choices[0]?.options.map((option) => option.label)).toEqual(["Ruhig", "Feral"]);
+      expect((await inLanguage<FeatBody>(GM, "original", `${catalogUrl()}/${feat.id}`)).name).toBe("Test Wachsam");
+      expect((await inLanguage<FeatBody>(GM, null, `${catalogUrl()}/${feat.id}`)).name).toBe("Test Wachsam");
+      expect((await inLanguage<{ language: string; translations: string[] }>(GM, "en", url(feat, "license")))).toMatchObject({
+        language: "de",
+        translations: ["en"],
+      });
+      expect((await inLanguage<{ languages: string[] }>(GM, null, `/api/v1/campaigns/${ID.campaign}/content-languages`)).languages).toEqual(["de", "en"]);
+    });
+
+    it("finds, names and sorts content by its shown name and follows the campaign's language", async () => {
+      const feat = await create();
+      const other = await createOk({ name: "Test Bogen", code: "test-bogen" });
+
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+      const listed = async (language: string | null, query = "search=Test") =>
+        (await inLanguage<{ data: FeatBody[] }>(GM, language, `${catalogUrl()}?${query}`)).data.map((item) => item.name);
+
+      expect(await listed("en")).toEqual(["Test Alert", "Test Bogen"]);
+      expect(await listed("de")).toEqual(["Test Bogen", "Test Wachsam"]);
+      expect(await listed("de", "search=Alert")).toEqual(["Test Wachsam"]);
+      const found = async (language: string) =>
+        (await inLanguage<{ items: { id: string; name: string }[] }>(GM, language, `/api/v1/campaigns/${ID.campaign}/search?types=FEAT&q=alert`)).items;
+
+      expect(await found("en")).toMatchObject([{ id: feat.assetId, name: "Test Alert" }]);
+      expect(await found("de")).toMatchObject([{ id: feat.assetId, name: "Test Wachsam" }]);
+
+      const first = await inLanguage<{ data: FeatBody[]; pageInfo: { nextCursor: string } }>(GM, "en", `${catalogUrl()}?search=Test&limit=1`);
+      expect(first.data.map((item) => item.name)).toEqual(["Test Alert"]);
+      expect(await listed("en", `search=Test&limit=1&cursor=${encodeURIComponent(first.pageInfo.nextCursor)}`)).toEqual([other.name]);
+
+      await expectStatus(
+        await inject(GM, "PATCH", `/api/v1/campaigns/${ID.campaign}/settings/content-filter`, { language: "en", expectedVersion: 0 }),
+        200,
+      );
+      expect(await listed(null)).toEqual(["Test Alert", "Test Bogen"]);
+    });
+
+    it("never writes translated texts into the original and keeps translations in copies", async () => {
+      const feat = await create();
+
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+      const changed = await session.injectAs(GM, {
+        method: "PATCH",
+        url: itemUrl(feat),
+        headers: { "x-content-language": "en" },
+        payload: { name: "Test Hellwach", expectedVersion: feat.version, expectedAssetVersion: feat.assetVersion },
+      });
+
+      const stays = (changed.json() as { summary: string }).summary;
+
+      expect([changed.statusCode, stays]).toEqual([200, "Immer auf der Hut"]);
+      const copy = await expectStatus<FeatBody>(await inject(GM, "POST", `${catalogUrl()}/${feat.id}/fork`, {}), 201);
+
+      expect((await inLanguage<FeatBody>(GM, "en", `${catalogUrl()}/${copy.id}`)).name).toBe("Test Alert");
+      const [stored] = await db.select({ language: assets.language }).from(assets).where(eq(assets.id, copy.assetId));
+      expect(stored?.language).toBe("de");
+    });
+
+    it("takes translations only from whoever may edit, for texts the content has, and one change at a time", async () => {
+      const feat = await create();
+      const unstated = await createOk({ name: "Test Neutral", code: "test-neutral" });
+
+      await db.update(assets).set({ language: null }).where(eq(assets.id, unstated.assetId));
+      expect((await translate(PLAYER, feat, TEXTS)).statusCode).toBeGreaterThanOrEqual(403);
+      expect((await inject(PLAYER, "GET", url(feat, "translations/en"))).statusCode).toBeGreaterThanOrEqual(403);
+      expect((await translate(GM, unstated, { title: "Test" })).statusCode).toBe(409);
+      expect((await translate(GM, feat, { title: "Test" }, null, "de")).statusCode).toBe(409);
+      expect((await translate(GM, feat, { code: "other" })).statusCode).toBe(400);
+      expect((await translate(GM, feat, { title: "x".repeat(161) })).statusCode).toBe(400);
+
+      const first = await expectStatus<Translation>(await translate(GM, feat, TEXTS), 200);
+      expect((await translate(GM, feat, TEXTS)).statusCode).toBe(412);
+      const second = await expectStatus<Translation>(await translate(GM, feat, { title: "Test Watchful" }, first.version), 200);
+      expect(second.texts.filter((text) => text.translation).map((text) => text.path)).toEqual(["title"]);
+
+      expect((await expectStatus<Translation>(await translate(GM, feat, {}, second.version), 200)).version).toBeNull();
+      expect((await inLanguage<FeatBody>(GM, "en", `${catalogUrl()}/${feat.id}`)).name).toBe("Test Wachsam");
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+    });
+
+    it("shows players the translation of what they may read", async () => {
+      const feat = await create();
+
+      await expectStatus(await translate(GM, feat, TEXTS), 200);
+      await db.update(assets).set({ releasedToPlayers: true }).where(eq(assets.id, feat.assetId));
+      expect((await inLanguage<FeatBody>(PLAYER, "en", `${catalogUrl()}/${feat.id}`)).name).toBe("Test Alert");
     });
   });
 });

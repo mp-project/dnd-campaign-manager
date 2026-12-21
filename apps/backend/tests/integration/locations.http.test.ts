@@ -219,6 +219,18 @@ describe("locations", () => {
       expect((await create({ name: "Cellar", type: "ROOM", parentId: city.id })).statusCode).toBe(201);
     });
 
+    it("lets a site lie in a district, but no place inside itself", async () => {
+      const { city } = await hierarchy();
+      const district = await createOk({ name: "Brunnenviertel", type: "DISTRICT", parentId: city.id });
+      const site = await createOk({ name: "Salzbrunnen", type: "SITE", parentId: district.id });
+      const circle = await update(district, { parentId: site.id });
+
+      expect(site.parentId).toBe(district.id);
+      expect(circle.statusCode).toBe(409);
+      expect(circle.json().error.details.issues).toEqual([expect.objectContaining({ path: ["parentId"], code: "PARENT_CIRCLE" })]);
+      expect((await create({ name: "Grotte", type: "CAVE", parentId: district.id })).statusCode).toBe(409);
+    });
+
     it("checks the places inside again when a place changes its kind", async () => {
       const { city } = await hierarchy();
       const response = await update(city, { type: "ROOM" });

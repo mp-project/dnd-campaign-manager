@@ -1,10 +1,9 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
-
-import { listBackgroundCatalog } from "./api";
 
 const list = () => import("./views/BackgroundsView.vue");
 const detail = () => import("./views/BackgroundDetailView.vue");
@@ -28,6 +27,7 @@ export const backgroundsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-backgrounds" },
         children: [
+          importRoute("backgrounds"),
           { path: "neu", name: "campaign-backgrounds-new", component: editor },
           { path: ":background/bearbeiten", name: "campaign-backgrounds-edit", component: editor },
           { path: ":background", name: "campaign-backgrounds-background", component: detail },
@@ -60,6 +60,7 @@ export const backgroundsModule = defineFrontendModule({
     {
       id: "player-backgrounds",
       area: "player",
+      section: "compendium",
       label: "backgrounds.nav.backgrounds",
       icon: "nav-hintergruende",
       route: "player-backgrounds",
@@ -97,8 +98,6 @@ export const backgroundsModule = defineFrontendModule({
       icon: "nav-hintergruende",
       routes: { campaign: "campaign-backgrounds-asset", player: "player-backgrounds-asset" },
       view: defineContentView({
-        resource: "backgrounds",
-        find: async (campaignId, assetId) => (await listBackgroundCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/BackgroundContent.vue")),
         idProp: "backgroundId",
       }),

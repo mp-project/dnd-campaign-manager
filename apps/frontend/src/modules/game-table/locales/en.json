@@ -1,0 +1,250 @@
+{
+  "nav": {
+    "table": "Game table",
+    "board": "Board"
+  },
+  "search": {
+    "keywords": "Game table start session running live game master play"
+  },
+  "run": {
+    "label": "Running session",
+    "live": "Running",
+    "paused": "Paused",
+    "clock": "Time played",
+    "present": "At the table: {names}",
+    "open": "To the game table",
+    "start": "Start session",
+    "startHint": "Ready to play? Starting opens the game table and tells the invited players.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "end": "End session",
+    "withdraw": "Take start back",
+    "toTable": "Running session",
+    "backTo": "Back to the running session “{name}” ({campaign})"
+  },
+  "start": {
+    "title": "Start “{name}”",
+    "scene": "It begins with the scene “{name}”.",
+    "noScene": "No first scene is planned. The game table begins with free play, where you can pick a scene.",
+    "present": "Who is here?",
+    "presentHint": "You can change this during the session.",
+    "told": "The invited players see that the session is running. Those with push notifications get a message."
+  },
+  "present": {
+    "title": "Who sits at the table?",
+    "change": "Change who is here"
+  },
+  "withdraw": {
+    "title": "Take the start back?",
+    "text": "The session is planned again as before. Scenes played, outcomes and whereabouts stay."
+  },
+  "head": {
+    "back": "Back to the campaign",
+    "session": "Session {number} · {name}",
+    "menu": "More actions for the session"
+  },
+  "idle": {
+    "title": "Game table",
+    "text": "Run your session from here: the current scene, its outcome, where it goes on and where the group is. Start a session to begin.",
+    "none": "No session is planned. Plan one, then you can start it here."
+  },
+  "free": {
+    "title": "Free play",
+    "text": "No scene is being played. The group does as it likes; go on with a scene at any time.",
+    "begin": "Begin with “{name}”",
+    "resume": "Back to “{name}”",
+    "pick": "Pick a scene"
+  },
+  "path": {
+    "label": "Scenes played",
+    "now": "Now",
+    "earlier": "{count} earlier | {count} earlier | {count} earlier",
+    "open": "No outcome noted yet",
+    "entered": "Played from {date}",
+    "view": "View scene",
+    "takeBack": "Take change back",
+    "none": "No scene has been played yet."
+  },
+  "scene": {
+    "groupThere": "Group is there",
+    "partThere": "Part of the group is there",
+    "involved": "In this scene"
+  },
+  "variant": {
+    "title": "Variant of the scene",
+    "shown": "Variant: {name}",
+    "fits": "fits the story so far",
+    "noneFits": "no variant applies",
+    "onlyViewed": "only viewed, doesn’t apply right now"
+  },
+  "steps": {
+    "title": "Steps · {done} of {total}"
+  },
+  "outcome": {
+    "title": "How does the scene turn out?",
+    "hint": "Note what the group did. Later scenes can refer to it.",
+    "takeBack": "Tap again to take the outcome back.",
+    "none": "This scene has no outcomes."
+  },
+  "effects": {
+    "title": "Suggestions",
+    "apply": "Apply",
+    "applied": "Applied",
+    "receiver": "Who gets it?",
+    "stale": "Applied with another outcome. The change stays.",
+    "waiting": "Every effect is possible. | One more effect depends on the outcome. | {count} more effects depend on the outcome."
+  },
+  "ways": {
+    "title": "Where does it go on?",
+    "go": "Go here",
+    "goAnyway": "Go anyway",
+    "none": "No way is planned from here.",
+    "noneAtOutcome": "No way is planned for this outcome.",
+    "afterSide": "This is a side scene. Afterwards the main story goes on.",
+    "backTo": "Back to “{name}”",
+    "end": "The storyline ends here.",
+    "nextStoryline": "Go on with “{name}”",
+    "other": "Pick another scene",
+    "free": "Free play"
+  },
+  "check": {
+    "MET": "Met",
+    "UNMET": "Not met",
+    "UNKNOWN": "Not known",
+    "actual": "now: {value}"
+  },
+  "side": {
+    "label": "Group and preparation",
+    "title": "Side scenes",
+    "play": "Play",
+    "played": "Already played",
+    "visits": "Never played | Played once | Played {count} times",
+    "results": {
+      "MET": "Possible",
+      "UNMET": "Not possible yet",
+      "UNKNOWN": "You decide"
+    }
+  },
+  "picker": {
+    "title": "Pick a scene",
+    "search": "Search scenes …",
+    "storyline": "Storyline",
+    "all": "All storylines",
+    "empty": "No scene found."
+  },
+  "group": {
+    "title": "Where is the group?",
+    "empty": "The campaign has no characters yet.",
+    "nowhere": "Place unknown",
+    "absent": "not at the table",
+    "places": "Places visited",
+    "noPlaces": "The group hasn’t entered a place yet."
+  },
+  "place": {
+    "title": "Enter a place",
+    "titleOf": "Enter “{name}”",
+    "search": "Search places …",
+    "hits": "Results",
+    "noHits": "No place found.",
+    "none": "The campaign has no places yet.",
+    "ofScene": "Place of the scene",
+    "near": "Nearby",
+    "visitedBefore": "Visited before",
+    "all": "All places",
+    "visited": "Visited before",
+    "firstTime": "Never visited",
+    "other": "Another place",
+    "who": "Who goes there?",
+    "alreadyHere": "is already here",
+    "split": "Everybody comes along. | The group splits up: one stays behind. | The group splits up: {count} stay behind.",
+    "enter": "Enter place",
+    "entered": "Now at “{name}”: {names}"
+  },
+  "preparation": {
+    "content": "Prepared content",
+    "agenda": "Agenda",
+    "empty": "Nothing is prepared for this session. Add agenda and content in the session."
+  },
+  "errors": {
+    "notRunning": "No session is running any more.",
+    "sceneChanged": "The scene was changed meanwhile.",
+    "sameScene": "You are already in this scene.",
+    "sceneArchived": "This scene is archived.",
+    "nothingToTakeBack": "There is no change to take back.",
+    "outcomeMissing": "This outcome no longer exists.",
+    "stepMissing": "This step no longer exists.",
+    "placeArchived": "This place is archived.",
+    "notMember": "Not everybody named belongs to the campaign.",
+    "running": "The session is already running.",
+    "otherRunning": "Another session of this campaign is already running.",
+    "played": "The session is already closed.",
+    "cancelled": "The session was called off.",
+    "effectApplied": "This effect was already applied.",
+    "effectOutcome": "This effect belongs to another outcome.",
+    "characterMissing": "Choose who gets the item.",
+    "reputationDisabled": "The campaign keeps no reputation. You can turn it on in the settings.",
+    "atLimit": "The reputation is already at its limit.",
+    "notActive": "Only active content can be shown. This is still a draft or archived."
+  },
+  "chapters": {
+    "label": "Chapters",
+    "scene": "Scene",
+    "group": "Group",
+    "story": "Story",
+    "preparation": "Plan",
+    "notes": "Notes",
+    "chronicle": "Chronicle"
+  },
+  "characters": {
+    "label": "Players' characters",
+    "of": "{name}, played by {player}",
+    "more": "{count} more character | {count} more characters",
+    "back": "Back to {chapter}"
+  },
+  "flags": {
+    "label": "Content of the scene and the preparation",
+    "more": "No more content | One more | {count} more",
+    "inScene": "In this scene",
+    "prepared": "Prepared",
+    "group": "{kind}: {count} entries"
+  },
+  "book": {
+    "back": "Turn back",
+    "on": "Turn the page",
+    "spread": "Spread {spread} of {spreads}"
+  },
+  "wheel": {
+    "label": "Chapters and content",
+    "open": "Open chapters and content"
+  },
+  "notes": {
+    "create": "Write a note",
+    "empty": "No notes in this campaign yet.",
+    "noText": "This note has no text.",
+    "name": "Title",
+    "nameMissing": "Give the note a title.",
+    "text": "Text",
+    "hint": "Read by the game master and editors. Everything else can be set in its editor later.",
+    "save": "Save note",
+    "saved": "Note “{name}” saved.",
+    "hintPrivate": "Only you can read it. Everything else can be set in its editor later."
+  },
+  "board": {
+    "show": "Show on the board",
+    "hide": "Take off the board",
+    "now": "On the board: {name}",
+    "sceneHint": "Players only see the picture and the text to read aloud, not the name of the scene.",
+    "sceneEmpty": "The scene has neither a picture nor a text to read aloud that players could see.",
+    "revealTitle": "Show on the board?",
+    "revealText": "This reveals “{name}” to all players. It stays in their discoveries, even after you take it off the board. What only the game master sees stays hidden.",
+    "reveal": "Reveal and show"
+  },
+  "player": {
+    "nothing": "The game master is showing nothing right now. Whatever they put on the board appears here.",
+    "idleTitle": "No session is running",
+    "idleText": "During a session you see here what the game master shows you.",
+    "session": "Session {number}",
+    "discoveries": "Your discoveries",
+    "note": "Note"
+  }
+}

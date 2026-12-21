@@ -1,5 +1,6 @@
+import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
+import { assets, campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -35,7 +36,7 @@ type MonsterBody = {
   statBlock: {
     version: number;
     abilities: Record<string, { score: number }>;
-    traits: { key: string; descriptionHtml: string }[];
+    traits: { key: string; name: string; descriptionHtml: string }[];
     derived: { armorClass: number; hitPoints: number | null; proficiencyBonus: number; passivePerception: number };
   } & Record<string, unknown>;
   armorClass?: number;
@@ -276,6 +277,28 @@ describe("monsters", () => {
       expect(
         (await session.injectAs(PLAYER, { method: "POST", url: `${url}/${goblin.id}/duplicate`, payload: {} })).statusCode,
       ).toBe(403);
+    });
+
+    it("shows its stat block in another language, values and traits the same", async () => {
+      const goblin = await createOk(GOBLIN);
+      const [trait] = goblin.statBlock.traits;
+      const translations = `/api/v1/campaigns/${ID.campaign}/assets/${goblin.assetId}/translations/en`;
+
+      await db.update(assets).set({ language: "de" }).where(eq(assets.id, goblin.assetId));
+      const stored = await session.injectAs(GM, {
+        method: "PUT",
+        url: translations,
+        payload: { expectedVersion: null, texts: { title: "Goblin Scout", [`statBlock/traits/key:${trait?.key}/name`]: "Nimble" } },
+      });
+
+      expect(stored.statusCode).toBe(200);
+      const shown = (await session.injectAs(GM, { method: "GET", url: `${url}/${goblin.id}`, headers: { "x-content-language": "en" } })).json() as MonsterBody;
+
+      expect(shown.name).toBe("Goblin Scout");
+      expect(shown.statBlock.derived).toEqual(goblin.statBlock.derived);
+      expect(shown.statBlock.traits[0]?.name).toBe("Nimble");
+      const original = await session.injectAs(GM, { method: "GET", url: `${url}/${goblin.id}` });
+      expect((original.json() as MonsterBody).statBlock).toEqual(goblin.statBlock);
     });
 
     it("archives and restores a monster and refuses stat block changes while archived", async () => {

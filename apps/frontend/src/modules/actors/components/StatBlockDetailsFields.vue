@@ -63,20 +63,20 @@ function toggleLanguage(code: string, on: boolean): void {
       <p class="meta">
         {{ t("actors.editor.skillsHint") }}
       </p>
-      <div class="grid gap-2 md:grid-cols-2">
+      <div class="@container grid gap-2">
         <div
           v-for="skill in SKILLS"
           :key="skill"
-          class="card-sunk grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3"
+          class="card-sunk grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-x-3 gap-y-2 p-3 @md:grid-cols-[minmax(0,1fr)_2.5rem_10rem_5rem] @md:py-2"
           :class="form.skills[skill].proficiency === 'NONE' && !form.skills[skill].bonusOverride.trim() && 'opacity-80'"
         >
           <p class="min-w-0">
-            <span class="font-semibold">{{ rules.skill(skill) }}</span>
-            <span class="meta"> · {{ rules.ability(SKILL_ABILITIES[skill]) }}</span>
+            <span class="block font-semibold wrap-break-word">{{ rules.skill(skill) }}</span>
+            <span class="meta block">{{ rules.ability(SKILL_ABILITIES[skill]) }}</span>
           </p>
           <span
             v-if="bonusOf(skill) !== undefined"
-            class="num font-semibold"
+            class="num text-right font-semibold"
           >{{ statFormat.signed(bonusOf(skill) ?? 0) }}</span>
           <span v-else />
           <SelectInput
@@ -87,14 +87,13 @@ function toggleLanguage(code: string, on: boolean): void {
           <TextInput
             v-model="form.skills[skill].bonusOverride"
             inputmode="numeric"
-            class="w-24"
             :placeholder="t('actors.editor.ownBonus')"
             :aria-label="t('actors.editor.skillBonus', { skill: rules.skill(skill) })"
             :invalid="!!error(`skills.${skill}`)"
           />
           <p
             v-if="error(`skills.${skill}`)"
-            class="col-span-2 text-danger"
+            class="col-span-full text-danger"
             role="alert"
           >
             {{ error(`skills.${skill}`) }}
@@ -186,7 +185,7 @@ function toggleLanguage(code: string, on: boolean): void {
       <legend class="text-sm font-semibold text-ink">
         {{ t("actors.statBlock.languages") }}
       </legend>
-      <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
         <CheckBox
           v-for="code in languageCodes"
           :key="code"
@@ -202,7 +201,7 @@ function toggleLanguage(code: string, on: boolean): void {
         <p class="meta">
           {{ t("actors.editor.understandsOnlyHint") }}
         </p>
-        <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
           <CheckBox
             v-for="entry in form.languages.entries"
             :key="entry.code"
@@ -276,7 +275,7 @@ function toggleLanguage(code: string, on: boolean): void {
       <legend class="text-sm font-semibold text-ink">
         {{ t("actors.defenseTypes.CONDITION_IMMUNITY") }}
       </legend>
-      <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
         <CheckBox
           v-for="condition in CONDITIONS"
           :key="condition"

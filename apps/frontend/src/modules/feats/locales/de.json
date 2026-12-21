@@ -3,8 +3,8 @@
     "feats": "Talente"
   },
   "title": "Talente",
-  "subtitle": "Talente des Regelwerks und eigene Talente der Kampagne",
-  "playerSubtitle": "Talente aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Talente der Kampagne, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Talente, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Talente durchsuchen …",
     "page": "Talente",
@@ -16,12 +16,8 @@
     "repeatable": "Wiederholbar",
     "repeatableYes": "Wiederholbar",
     "repeatableNo": "Einmalig",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
-  },
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
   },
   "categories": {
     "ORIGIN": "Herkunftstalent",
@@ -35,7 +31,7 @@
     "prerequisites": "Voraussetzung",
     "hasPrerequisites": "weitere Bedingungen",
     "repeatability": "Wiederholung",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "fromLevel": "ab Stufe {level}",
   "repeatable": "Wiederholbar",
@@ -96,6 +92,7 @@
     "choices": "Wahlen",
     "choose": "eins wählen | {count} wählen",
     "chooseRange": "{min} bis {max} wählen",
+    "abilityIncrease": "+{total}, höchstens auf {maximum}",
     "fromCatalog": "Aus dem Kompendium der Kampagne.",
     "grants": "Gewährt",
     "description": "Beschreibung",
@@ -127,7 +124,7 @@
   "count": "Ein Talent | {count} Talente",
   "shown": "{count} Talent angezeigt | {count} Talente angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Talente. Das Regelwerk bringt keine mit; lege dein erstes eigenes Talent an.",
+  "empty": "Noch keine Talente. Lege dein erstes eigenes Talent an.",
   "emptyFilter": "Kein Talent passt zu Suche und Filtern.",
   "emptyPlayer": "Noch keine Talente sichtbar.",
   "caption": "Talente der Kampagne",
@@ -135,7 +132,6 @@
     "titleNew": "Talent erstellen",
     "titleEdit": "Talent bearbeiten",
     "save": "Talent speichern",
-    "edit": "Bearbeiten",
     "name": "Name",
     "namePlaceholder": "z. B. Wachsam",
     "summary": "Kurzbeschreibung",
@@ -217,7 +213,13 @@
     "choiceType": "Gewählt wird",
     "minimumSelections": "Mindestens",
     "maximumSelections": "Höchstens",
+    "raises": "Erhöht die gewählten Attribute",
+    "raisesHint": "Aus: Das Attribut wird nur benannt, zum Beispiel zum Zauberwirken.",
+    "increaseTotal": "Punkte insgesamt",
+    "increaseTotalHint": "Gleichmäßig auf die gewählten Attribute verteilt.",
+    "increaseMaximum": "Höchster Attributswert",
     "dependsOn": "Erst nach",
+    "forAnswers": "Nur angeboten bei (ohne Auswahl: immer):",
     "dependsOnHint": "Eine Wahl, die vorher beantwortet sein muss.",
     "dependsOnNone": "Keiner anderen Wahl",
     "fromCatalog": "Aus dem Kompendium",
@@ -257,6 +259,7 @@
       "range": "Eine ganze Zahl von {min} bis {max}.",
       "number": "Bitte eine Zahl eingeben.",
       "minAboveMax": "Mindestens darf nicht über Höchstens liegen.",
+      "increaseTooSmall": "Jedes gewählte Attribut braucht mindestens einen Punkt.",
       "duplicate": "Steht schon in der Liste.",
       "rowsMax": "Höchstens {max} Einträge.",
       "rows": "Bitte prüfe die markierten Einträge.",
@@ -271,7 +274,8 @@
       "selfTarget": "Ein Merkmal kann sich nicht selbst verbessern oder ersetzen.",
       "groupEmpty": "Eine Gruppe braucht mindestens eine Bedingung.",
       "selfPrerequisite": "Ein Talent kann nicht seine eigene Voraussetzung sein.",
-      "key": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben."
+      "key": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
+      "tooDeep": "Die Voraussetzungen sind zu tief verschachtelt: höchstens sechs Ebenen, jedes „nicht“ zählt als eigene Ebene."
     }
   },
   "create": "Talent erstellen"

@@ -476,7 +476,7 @@ export function toClassListResponse(params: {
     nextCursor:
       params.page.hasMore && last
         ? encodePaginationCursor({
-            sortValue: last.characterClass.code,
+            sortValue: last.asset.title,
             id: last.characterClass.id,
           })
         : null,

@@ -114,6 +114,10 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
   let keeping = false;
   /** Bumped on every fill, so `dirty` recomputes although `base` is no reactive value. */
   const filled = ref(0);
+  /** What the last save sent, per field, until the stored answer to it has reached the form. */
+  let sent: Partial<Record<keyof F, unknown>> = {};
+  /** The form as the last save sent it: only input after it can be lost. */
+  let lastSent: F | null = null;
 
   const keys = (): Array<keyof F> => Object.keys(base) as Array<keyof F>;
   const write = (key: keyof F, value: unknown) => ((form as Record<keyof F, unknown>)[key] = copyOf(value));
@@ -126,6 +130,8 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     conflict.value = false;
     conflictFields.value = [];
     origins = {};
+    sent = {};
+    lastSent = null;
     saved.value = false;
     asked.value = 0;
     for (const name of Object.keys(fieldSaves)) if (fieldSaves[name]?.status !== "saving") delete fieldSaves[name];
@@ -135,14 +141,20 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
   /**
    * Newer stored data: untouched fields follow, typed ones stay. When somebody else changed a
    * field that is being typed in too, that is a conflict right away: saving would otherwise send
-   * the own input against the new version and overwrite the other change unseen.
+   * the own input against the new version and overwrite the other change unseen. The answer to
+   * one's own save is no other change: a field still as it was sent takes the stored form (the
+   * server trims texts, gives rows their ids), one typed in since keeps its input.
    */
   function follow(): void {
     const stored = options.stored();
     const next = copyOf(current());
     const clashes: string[] = [];
     for (const key of Object.keys(next) as Array<keyof F>) {
-      if (same(form[key], base[key])) write(key, next[key]);
+      const answered = key in sent && !same(next[key], base[key]) && (same(form[key], sent[key]) || same(next[key], sent[key]));
+      if (answered) {
+        if (same(form[key], sent[key]) && !same(form[key], next[key])) write(key, next[key]);
+        delete sent[key];
+      } else if (same(form[key], base[key])) write(key, next[key]);
       else if (stored && !same(next[key], base[key]) && !same(form[key], next[key])) {
         clashes.push(String(key));
         if (!(key in origins)) origins[key] = copyOf(base[key]);
@@ -177,7 +189,8 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     if (open.length === 0) conflict.value = false;
   }
 
-  watch(() => options.key?.(), discard);
+  // Compared by value: a key built anew on every evaluation (an array) must not start the form over.
+  watch(() => JSON.stringify(options.key?.() ?? null), discard);
   watch(() => options.stored(), follow);
   watch(() => conflictFields.value.map((name) => JSON.stringify(form[name as keyof F])), settle);
   // Pages clear the marks themselves after saving; the start values go with them.
@@ -195,7 +208,10 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     if (isDirty) saved.value = false;
   });
   /** Input that would be lost on leaving: changed and not just saved (a new one stays "dirty"). */
-  const unsaved = computed(() => dirty.value && !saved.value);
+  const unsaved = computed(() => {
+    if (!dirty.value || !saved.value) return dirty.value;
+    return lastSent !== null && keys().some((key) => !same(form[key], lastSent![key]));
+  });
 
   /** The keys whose input differs from what is stored. */
   function changedKeys(): Array<keyof F> {
@@ -313,7 +329,11 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
     try {
       const result = await serial(async () => {
         await nextTick();
-        return send();
+        const values = copyOf(form) as F;
+        sent = Object.fromEntries(changedKeys().map((key) => [key, values[key]])) as Partial<Record<keyof F, unknown>>;
+        const answer = await send();
+        lastSent = values;
+        return answer;
       });
       saved.value = true;
       // Sent on purpose ("keep my change"): the marks at the fields are settled.
@@ -323,6 +343,7 @@ export function useVersionedForm<F extends Record<string, unknown>>(options: {
       for (const name of Object.keys(fieldSaves)) if (fieldSaves[name]?.status === "failed") tell(name, null);
       return result;
     } catch (error) {
+      sent = {};
       if (isVersionConflict(error)) {
         conflict.value = true;
         await handlers.reload();

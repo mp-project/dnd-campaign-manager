@@ -11,8 +11,6 @@ import {
   RequestCampaignBackgroundParamsSchema,
   RequestCampaignBackgroundsParamsSchema,
   RequestCampaignBackgroundsQuerySchema,
-  RequestSystemBackgroundParamsSchema,
-  RequestSystemBackgroundsQuerySchema,
   ResolveBackgroundSchema,
 } from "#src/modules/backgrounds/domain/dto/RequestBackgroundDto";
 import {
@@ -40,7 +38,6 @@ import type { GetBackgroundSectionController } from "#src/modules/backgrounds/ht
 import type { GetBackgroundUsagesController } from "#src/modules/backgrounds/http/controller/GetBackgroundUsagesController";
 import type { ListBackgroundCatalogController } from "#src/modules/backgrounds/http/controller/ListBackgroundCatalogController";
 import type { ListCampaignBackgroundsController } from "#src/modules/backgrounds/http/controller/ListCampaignBackgroundsController";
-import type { ListSystemBackgroundsController } from "#src/modules/backgrounds/http/controller/ListSystemBackgroundsController";
 import type { ResolveBackgroundController } from "#src/modules/backgrounds/http/controller/ResolveBackgroundController";
 import type { RestoreBackgroundController } from "#src/modules/backgrounds/http/controller/RestoreBackgroundController";
 import type { UpdateBackgroundController } from "#src/modules/backgrounds/http/controller/UpdateBackgroundController";
@@ -50,10 +47,8 @@ import { BACKGROUNDS_PERMISSIONS } from "#src/modules/backgrounds/permissions/Ba
 type BackgroundsRouteControllers = {
   listCampaignBackgroundsController: ListCampaignBackgroundsController;
   listBackgroundCatalogController: ListBackgroundCatalogController;
-  listSystemBackgroundsController: ListSystemBackgroundsController;
   getCampaignBackgroundController: GetBackgroundController;
   getCatalogBackgroundController: GetBackgroundController;
-  getSystemBackgroundController: GetBackgroundController;
   catalogSectionControllers: Record<BackgroundSection, GetBackgroundSectionController>;
   getCampaignBackgroundUsagesController: GetBackgroundUsagesController;
   getCatalogBackgroundUsagesController: GetBackgroundUsagesController;
@@ -87,10 +82,8 @@ const sectionOperation = (section: BackgroundSection) =>
 /**
  * Custom backgrounds under `/campaigns/:campaignId/backgrounds`, the catalog of everything a
  * campaign may choose under `/campaigns/:campaignId/catalog/backgrounds` (with sections and the
- * preview of a character's choices), global backgrounds under `/backgrounds`. Global backgrounds use
- * the same permissions; the use case only lets administrators change them. The parts of a
- * definition are replaced with `PATCH`, there are no separate routes per part. Assigning a
- * background to a character comes with the character modules.
+ * preview of a character's choices). The parts of a definition are replaced with `PATCH`, there
+ * are no separate routes per part.
  */
 export function registerBackgroundsRoutes(app: FastifyInstance, controllers: BackgroundsRouteControllers): void {
   // ---------------------------------------------------------------------------
@@ -308,7 +301,7 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
   app.post(
     "/campaigns/:campaignId/catalog/backgrounds/:backgroundId/resolve",
     {
-      config: { permission: campaignResolve, whileReadOnly: READS_ONLY },
+      config: { readsContent: true, permission: campaignResolve, whileReadOnly: READS_ONLY },
       schema: {
         tags,
         operationId: "resolveBackground",
@@ -335,117 +328,5 @@ export function registerBackgroundsRoutes(app: FastifyInstance, controllers: Bac
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.getBackgroundFeatOptionsController.handle(request)),
-  );
-
-  // ---------------------------------------------------------------------------
-  // Global backgrounds
-  // ---------------------------------------------------------------------------
-
-  app.get(
-    "/backgrounds",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "listSystemBackgrounds",
-        security,
-        querystring: RequestSystemBackgroundsQuerySchema,
-        response: { 200: ResponseBackgroundListSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.listSystemBackgroundsController.handle(request)),
-  );
-
-  app.post(
-    "/backgrounds",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.create } },
-      schema: {
-        tags,
-        operationId: "createSystemBackground",
-        security,
-        body: CreateBackgroundSchema,
-        response: { 201: ResponseBackgroundFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.createBackgroundController.handle(request)),
-  );
-
-  app.get(
-    "/backgrounds/:backgroundId",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "getSystemBackground",
-        security,
-        params: RequestSystemBackgroundParamsSchema,
-        response: { 200: ResponseBackgroundSchema, ...definitionReadErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.getSystemBackgroundController.handle(request)),
-  );
-
-  app.patch(
-    "/backgrounds/:backgroundId",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.update } },
-      schema: {
-        tags,
-        operationId: "updateSystemBackground",
-        security,
-        params: RequestSystemBackgroundParamsSchema,
-        body: UpdateBackgroundSchema,
-        response: { 200: ResponseUpdateBackgroundSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.updateBackgroundController.handle(request)),
-  );
-
-  app.delete(
-    "/backgrounds/:backgroundId",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.delete } },
-      schema: {
-        tags,
-        operationId: "deleteSystemBackground",
-        security,
-        params: RequestSystemBackgroundParamsSchema,
-        querystring: BackgroundLifecycleCommandSchema,
-        response: { 200: ResponseBackgroundFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.deleteBackgroundController.handle(request)),
-  );
-
-  app.post(
-    "/backgrounds/:backgroundId/restore",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.restore } },
-      schema: {
-        tags,
-        operationId: "restoreSystemBackground",
-        security,
-        params: RequestSystemBackgroundParamsSchema,
-        body: BackgroundLifecycleCommandSchema,
-        response: { 200: ResponseBackgroundFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.restoreBackgroundController.handle(request)),
-  );
-
-  app.post(
-    "/backgrounds/:backgroundId/validate",
-    {
-      config: { permission: { key: BACKGROUNDS_PERMISSIONS.validate } },
-      schema: {
-        tags,
-        operationId: "validateSystemBackground",
-        security,
-        params: RequestSystemBackgroundParamsSchema,
-        response: { 200: ResponseBackgroundValidationSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.validateBackgroundController.handle(request)),
   );
 }

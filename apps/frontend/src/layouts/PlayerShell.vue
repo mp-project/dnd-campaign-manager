@@ -13,6 +13,7 @@ import IconButton from "@/components/base/IconButton.vue";
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import MobileNavPanel from "@/components/layout/MobileNavPanel.vue";
+import PageMenuButton from "@/components/layout/PageMenuButton.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import ConnectionStatus from "@/components/layout/ConnectionStatus.vue";
 import ShellParts from "@/components/layout/ShellParts.vue";
@@ -21,9 +22,12 @@ import { usePinnedContent } from "@/core/content/pinnedContent";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { roleMessageKey, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { usePageMotion } from "@/core/motion/usePageMotion";
 import { useNavigation } from "@/core/navigation/navigation";
 import { useScrollToTopOnNewPage } from "@/core/ui/pageScroll";
 import { useShellStore } from "@/core/ui/shell";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 
 const { t } = useAppI18n();
 const route = useRoute();
@@ -35,13 +39,15 @@ const ruleset = useRuleset(() => campaign.value?.rulesetId);
 
 const scroller = ref<HTMLElement>();
 useScrollToTopOnNewPage(scroller);
+usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchment-frame"));
 </script>
 
 <template>
   <div class="flex h-dvh overflow-hidden bg-navy-950">
     <AppSidebar :header-height="64" />
     <div class="flex min-w-0 flex-1 flex-col">
-      <header class="shrink-0 border-b border-navy-line bg-navy-900 text-parchment">
+      <header class="relative shrink-0 border-b border-navy-line bg-navy-900 text-parchment">
+        <SeasonalDecor spot="topbar" />
         <div class="flex h-14 items-center gap-3 px-3 md:h-16 md:px-5">
           <IconButton
             size="md"
@@ -71,7 +77,7 @@ useScrollToTopOnNewPage(scroller);
             >{{ t(roleMessageKey(campaign.role)) }}</span>
           </template>
           <div class="ml-auto flex items-center gap-1">
-            <ConnectionStatus compact />
+            <ConnectionStatus compact="mobile" />
             <ShellParts place="header" />
             <UserMenu
               compact
@@ -99,7 +105,7 @@ useScrollToTopOnNewPage(scroller);
           </ParchmentFrame>
         </main>
         <ShellParts place="surface" />
-        <!-- Pinned windows: column on the right, edge icons, floating ones; on phones the button with the fan. -->
+        <!-- Pinned windows: column on the right, edge icons, floating ones; on phones in the fan of the bottom bar. -->
         <PinnedWindowsHost />
         <div
           id="overlay-host"
@@ -112,12 +118,18 @@ useScrollToTopOnNewPage(scroller);
         class="shrink-0 bg-backdrop empty:hidden"
       />
 
-      <BottomNav
-        v-if="nav.playerBottom.value.length > 1"
-        :targets="nav.playerBottom.value"
-        :active="nav.activeId.value"
-        :label="t('common.shell.playerNavigation')"
-      />
+      <MotionPresence effect="bar">
+        <BottomNav
+          v-if="!shell.editorOpen && nav.playerBottom.value.length > 1"
+          :targets="nav.playerBottom.value"
+          :active="nav.activeId.value"
+          :label="t('common.shell.playerNavigation')"
+        >
+          <template #more>
+            <PageMenuButton />
+          </template>
+        </BottomNav>
+      </MotionPresence>
     </div>
     <MobileNavPanel />
   </div>

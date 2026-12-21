@@ -1,3 +1,4 @@
+import { FACTION_TEXTS } from "#src/modules/factions/domain/texts";
 import type { PublicService } from "#core/app/publicService";
 import type { FastifyInstance } from "fastify";
 
@@ -25,6 +26,7 @@ import { factionsPermissionDefinitions } from "#src/modules/factions/permissions
 import { purgeCampaignFactions } from "#src/modules/factions/purge/purgeCampaignFactions";
 import { FACTION_RELATIONSHIP, MEMBER_OF } from "#src/modules/factions/service/factionRelations";
 import { FactionsService } from "#src/modules/factions/service/FactionsService";
+import { registerFactionImport } from "#src/modules/factions/imports/factionImport";
 import { CreateFactionUseCase } from "#src/modules/factions/useCase/CreateFactionUseCase";
 import { DeleteFactionUseCase } from "#src/modules/factions/useCase/DeleteFactionUseCase";
 import { GetFactionUsagesUseCase } from "#src/modules/factions/useCase/GetFactionUsagesUseCase";
@@ -32,6 +34,12 @@ import { GetFactionUseCase } from "#src/modules/factions/useCase/GetFactionUseCa
 import { ListFactionsUseCase } from "#src/modules/factions/useCase/ListFactionsUseCase";
 import { RestoreFactionUseCase } from "#src/modules/factions/useCase/RestoreFactionUseCase";
 import { UpdateFactionUseCase } from "#src/modules/factions/useCase/UpdateFactionUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { factions } from "#src/modules/factions/domain/entities/FactionsTable";
 
 async function registerFactionsModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("factions", factionsPermissionDefinitions);
@@ -50,7 +58,8 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
     campaigns.access,
   );
 
-  container.dependencies.set<FactionsModuleDependencies>(FACTIONS_MODULE_DEPENDENCIES, { service });
+  const listFactions = new ListFactionsUseCase(service, assetsService);
+  container.dependencies.set<FactionsModuleDependencies>(FACTIONS_MODULE_DEPENDENCIES, { service, useCases: { listFactions } });
   history.register(service.trackedFaction);
   assetLinks.service.relations.register(MEMBER_OF);
   assetLinks.service.relations.register(FACTION_RELATIONSHIP);
@@ -58,6 +67,7 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
   assetsService.registerContentType({
     assetType: "FACTION",
     kind: "STORY",
+    texts: FACTION_TEXTS,
     playerView: {
       schema: FactionPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),
@@ -68,15 +78,18 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
   container.ports.eventBus.register(new PublishFactionChangesHandler(container.ports.realtime));
   campaigns.purge.register({ module: "factions", purge: purgeCampaignFactions });
 
+  const createFactionUseCase = new CreateFactionUseCase(history, service.writer, service);
+  const updateFactionUseCase = new UpdateFactionUseCase(history, service.writer, service);
+
   app.register(async (factionsApp) => {
     registerFactionsRoutes(factionsApp, {
-      listFactionsController: new ListFactionsController(new ListFactionsUseCase(service, assetsService)),
+      listFactionsController: new ListFactionsController(listFactions),
       createFactionController: new CreateFactionController(
-        new CreateFactionUseCase(history, service.writer, service),
+        createFactionUseCase,
       ),
       getFactionController: new GetFactionController(new GetFactionUseCase(service, assetsService)),
       updateFactionController: new UpdateFactionController(
-        new UpdateFactionUseCase(history, service.writer, service),
+        updateFactionUseCase,
       ),
       deleteFactionController: new DeleteFactionController(
         new DeleteFactionUseCase(history, service.writer, service),
@@ -89,6 +102,10 @@ async function registerFactionsModule(app: FastifyInstance, container: AppContai
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("factions", "factions", factions, { content: true }));
+  registerFactionImport(importExport, service, { create: createFactionUseCase, update: updateFactionUseCase });
 }
 
 export const FACTIONS_MODULE_DEPENDENCIES = "factions.module.dependencies";
@@ -96,10 +113,11 @@ export const FACTIONS_MODULE_DEPENDENCIES = "factions.module.dependencies";
 /** For modules that follow a faction to its seat (the group's reputation). */
 export type FactionsModuleDependencies = {
   service: PublicService<FactionsService>;
+  useCases: { listFactions: ListFactionsUseCase };
 };
 
 export const factionsModule: AppModule = {
   name: "factions",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links"],
   register: registerFactionsModule,
 };

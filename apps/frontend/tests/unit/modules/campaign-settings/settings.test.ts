@@ -34,7 +34,7 @@ import ArchivedCampaignsCard from "@/modules/campaigns/components/ArchivedCampai
 import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
 import GeneralTab from "@/modules/campaign-settings/views/GeneralTab.vue";
 import TableRulesTab from "@/modules/campaign-settings/views/TableRulesTab.vue";
-import TableRulesView from "@/modules/campaign-settings/views/TableRulesView.vue";
+import RulebookView from "@/modules/ruleset/views/RulebookView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -117,7 +117,7 @@ describe("campaign settings", () => {
   });
 
   it("saves the units at once, and distance fields then take metres while the form keeps feet", async () => {
-    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 0, tableRules: RULES, playerRights: { shareNotes: true }, units: { distance: "FEET" } };
+    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 0, tableRules: RULES, playerRights: { shareNotes: true, changeHitPoints: true }, units: { distance: "FEET" }, gameTable: { view: "BOOK" }, contentFilter: { language: null } };
     server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
     server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: SETTINGS };
     server.answers[`PATCH /api/v1/campaigns/${CAMPAIGN_ID}/settings/units`] = { status: 200, body: { ...SETTINGS, version: 1, units: { distance: "METRES" } } };
@@ -142,6 +142,19 @@ describe("campaign settings", () => {
     expect(feet).toBe("32");
     // What was typed stays while it means the same distance.
     expect((input.element as HTMLInputElement).value).toBe("9,5");
+  });
+
+  it("saves at once how the game table looks", async () => {
+    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 2, tableRules: RULES, units: { distance: "FEET" }, gameTable: { view: "BOOK" }, contentFilter: { language: null } };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: SETTINGS };
+    const path = `/api/v1/campaigns/${CAMPAIGN_ID}/settings/game-table`;
+    server.answers[`PATCH ${path}`] = { status: 200, body: { ...SETTINGS, version: 3, gameTable: { view: "SCROLL" } } };
+    await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`);
+
+    [...document.body.querySelectorAll<HTMLElement>("[role=radio]")].find((entry) => entry.textContent?.trim() === "Scrollen")!.click();
+    await flushPromises();
+    expect(server.calls.filter((call) => call.method === "PATCH")).toMatchObject([{ path, body: { view: "SCROLL", expectedVersion: 2 } }]);
   });
 
   it("archives the campaign after asking and leads to the dashboard", async () => {
@@ -256,7 +269,7 @@ describe("campaign settings", () => {
       status: 200,
       body: { campaignId: CAMPAIGN_ID, version: 2, tableRules: RULES },
     };
-    const { wrapper } = await open(TableRulesView, `/k/${SEGMENT}/spiel/tischregeln`);
+    const { wrapper } = await open(RulebookView, `/k/${SEGMENT}/spiel/regelwerk?kapitel=tischregeln`);
 
     expect(wrapper.find("strong").text()).toBe("verdoppeln");
     expect(wrapper.text()).toContain("Gewalt gegen Kinder");

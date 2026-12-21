@@ -20,6 +20,7 @@ import {
   CONDITIONS,
   DAMAGE_TYPES,
   DIE_FACES,
+  isAbilityScore,
   MODIFIER_STATS,
   MOVEMENT_MODES,
   SENSES,
@@ -180,6 +181,21 @@ const damageGrant = (row: EffectRow) => ["RESISTANCE", "IMMUNITY", "VULNERABILIT
             <TextInput
               :id="f.id"
               v-model="row.amount"
+              inputmode="numeric"
+              :invalid="f.invalid"
+              :aria-describedby="f.describedby"
+            />
+          </FormField>
+          <FormField
+            v-if="row.type === 'MODIFIER' && isAbilityScore(row.stat)"
+            v-slot="f"
+            :label="t('items.parts.maximumScore')"
+            :hint="t('items.parts.maximumScoreHint')"
+            :error="error(index, 'maximumScore')"
+          >
+            <TextInput
+              :id="f.id"
+              v-model="row.maximumScore"
               inputmode="numeric"
               :invalid="f.invalid"
               :aria-describedby="f.describedby"

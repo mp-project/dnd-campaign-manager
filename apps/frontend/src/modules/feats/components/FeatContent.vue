@@ -6,10 +6,8 @@
  * the feat grants (by their current name) and the description. Shared by the lists of game master
  * and players; character sheets will open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
-import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -22,13 +20,13 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { prerequisiteAssets, useFeatFormat } from "../format";
-import { FEAT_CATEGORY_TONE } from "../model";
 import { featQuery } from "../queries";
+import FeatBadges from "./FeatBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -41,13 +39,7 @@ const sectionId = useId();
 const format = useFeatFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => featQuery(id, props.featId));
 const feat = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, feat.value ? [feat.value.assetId] : []),
-    enabled: !!feat.value,
-  })),
-);
-const cover = computed(() => (feat.value ? (covers.data.value?.get(feat.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => feat.value?.assetId);
 
 /** Classes, species and feats of the prerequisites and the granted features, by their current name. */
 const referenced = computed(() => {
@@ -74,14 +66,17 @@ const choices = computed(() => [...(feat.value?.choices ?? [])].sort((a, b) => a
 const grants = computed(() => [...(feat.value?.featureGrants ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
 
 // i18n-dynamic: feats.choiceTypes.*, feats.grantOperations.*
-/** Type and number of a choice; the type only when the label doesn't already say it. */
+/** Type, number and ability increase of a choice; the type only when the label doesn't already say it. */
 const choiceDetails = (choice: (typeof choices.value)[number]) => {
   const type = t(`feats.choiceTypes.${choice.choiceType}`);
-  return [...(type === choice.label ? [] : [type]), howMany(choice)].join(" · ");
+  const increase = choice.abilityIncrease
+    ? [t("feats.dialog.abilityIncrease", { total: number(choice.abilityIncrease.total), maximum: number(choice.abilityIncrease.maximumScore) })]
+    : [];
+  return [...(type === choice.label ? [] : [type]), howMany(choice), ...increase].join(" · ");
 };
 const howMany = (choice: { minimumSelections: number; maximumSelections: number }) =>
   choice.minimumSelections === choice.maximumSelections
-    ? t("feats.dialog.choose", { count: number(choice.maximumSelections) })
+    ? t("feats.dialog.choose", choice.maximumSelections, { count: number(choice.maximumSelections) })
     : t("feats.dialog.chooseRange", { min: number(choice.minimumSelections), max: number(choice.maximumSelections) });
 </script>
 
@@ -117,42 +112,20 @@ const howMany = (choice: { minimumSelections: number; maximumSelections: number 
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-talente"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-talente"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-36 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="FEAT_CATEGORY_TONE[feat.category]">
-                {{ t(`feats.categories.${feat.category}`) }}
-              </Badge>
-              <Badge
-                v-if="feat.minimumCharacterLevel"
-                tone="outline"
-                icon="ui-star"
-              >
-                {{ t("feats.fromLevel", { level: number(feat.minimumCharacterLevel) }) }}
-              </Badge>
-              <Badge
-                v-if="feat.repeatability.mode !== 'ONCE'"
-                tone="sand"
-                icon="ui-refresh"
-              >
-                {{ format.repeatability(feat.repeatability) }}
-              </Badge>
+              <FeatBadges :entry="feat" />
               <StatusBadge
                 v-if="feat.view === 'FULL' && feat.status !== 'ACTIVE'"
                 :status="feat.status"

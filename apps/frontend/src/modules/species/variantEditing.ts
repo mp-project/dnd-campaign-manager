@@ -137,7 +137,8 @@ export function checkVariant(
   const keys = new Set<string>();
   form.featureGrants.forEach((row, index) => {
     const at = (field: string) => `featureGrants.${index}.${field}`;
-    if (keys.has(row.key) || taken.has(row.key)) add(`featureGrants.${index}`, { key: "duplicate" });
+    // A stored clash (written before the check, or a variant added meanwhile) shows at the row's feature: the key itself isn't shown.
+    if (keys.has(row.key) || taken.has(row.key)) add(at("featureAssetId"), { key: "grantKeyTaken" });
     keys.add(row.key);
     add(at("level"), whole(row.level, 1, LEVEL_MAX));
     checkGrant(row, at, add);

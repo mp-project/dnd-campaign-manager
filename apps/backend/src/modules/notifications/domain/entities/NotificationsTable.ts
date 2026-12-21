@@ -5,10 +5,22 @@ import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js"
 import { users } from "../../../users/domain/entities/UsersTable.js";
 
 /**
- * What a letter is about. Only kinds with a source today; system messages, marketplace and session
- * invitations come with their modules.
+ * What a letter is about. Only kinds with a source today. `ADMIN_MESSAGE` is written by the admin
+ * website (subject and text as `params`, from the "Questaria-Team").
  */
-export const notificationKinds = ["CAMPAIGN_INVITATION", "CAMPAIGN_DELETED"] as const;
+export const notificationKinds = [
+  "CAMPAIGN_INVITATION",
+  "CAMPAIGN_DELETED",
+  "SESSION_INVITATION",
+  "SESSION_RESCHEDULED",
+  "SESSION_CANCELLED",
+  "SESSION_REMINDER",
+  "MARKETPLACE_APPROVED",
+  "MARKETPLACE_REJECTED",
+  "MARKETPLACE_LOCKED",
+  "CONTENT_UPDATE",
+  "ADMIN_MESSAGE",
+] as const;
 
 export const notificationKindEnum = pgEnum("notification_kind", notificationKinds);
 
@@ -35,7 +47,8 @@ export const notifications = pgTable(
     subjectId: uuid("subject_id"),
     /** The event the letter came from: handling it twice gives one letter. */
     sourceEventId: uuid("source_event_id").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Milliseconds, like the paging cursor: finer times would hide letters of the same millisecond.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
     /**
      * When a letter written inside another action (`writeLetters`) was announced (realtime, push,

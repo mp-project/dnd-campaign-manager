@@ -10,21 +10,21 @@ import {
 } from "#src/modules/media/domain/dto/ResponseMediaDto";
 import type { MediaQuotaService } from "#src/modules/media/service/MediaQuotaService";
 import { MediaUploadService } from "#src/modules/media/service/MediaUploadService";
+import type { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
 
 export class CreateMediaUploadUseCase {
   constructor(
     private readonly uploadService: MediaUploadService,
     private readonly assetsService: PublicService<AssetsService>,
     private readonly quota: MediaQuotaService,
+    private readonly writeRules: MediaWriteRules,
   ) {}
 
   async execute(
     context: RequestContext,
     input: { campaignId: string; command: CreateMediaUploadDto },
   ): Promise<ResponseCreateMediaUploadDto> {
-    await this.assetsService.assertCanWrite(context, "EDIT", input.campaignId,
-      this.uploadService.db,
-    );
+    await this.writeRules.assertCanUpload(context, input.campaignId, input.command.assetId, this.uploadService.db);
 
     const upload = await this.uploadService.create({
       campaignId: input.campaignId,

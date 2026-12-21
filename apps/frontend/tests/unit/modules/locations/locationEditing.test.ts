@@ -35,6 +35,7 @@ const stored = {
   secret: "Schmuggel",
   secretRevealedAt: "2026-12-01T10:00:00.000Z",
   gmNotes: null,
+  ambienceAssetIds: [],
   connections: [
     { key: "way-1", targetId: TOWER, kind: "TRADE_ROAD", travelMinutes: 270, travelMode: "MOUNT", danger: null, bidirectional: true, note: null },
   ],
@@ -76,6 +77,7 @@ describe("location editing", () => {
       description: "",
       secret: "x",
       connections: [],
+      ambienceAssetIds: [],
     });
   });
 

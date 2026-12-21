@@ -258,6 +258,7 @@ export const ResponseSpeciesSelectionSchema = z.strictObject({
   /** Passive effects of applied grants, added up; e.g. ability score increases of 2014 races. */
   totals: z.strictObject({
     modifiers: z.record(z.string(), z.number()),
+    cappedModifiers: z.array(z.strictObject({ stat: z.string(), amount: z.number(), maximumScore: z.number() })),
     baseValues: z.record(z.string(), z.number()),
     grants: z.array(z.strictObject({ grantType: z.string(), value: z.string() })),
     advantages: z.array(
@@ -426,7 +427,7 @@ export function toSpeciesListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.species.code, id: last.species.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.species.id })
         : null,
   });
 }

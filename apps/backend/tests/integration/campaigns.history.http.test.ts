@@ -167,12 +167,13 @@ describe("campaigns history", () => {
         name: "North Reach II",
         description: "Cold",
         version: 3,
-        merged: ["name"],
+        // The address follows the name, so it is kept along with it.
+        merged: ["name", "slug"],
       });
       expect((await patch({ expectedVersion: 1, name: "Other" })).statusCode).toBe(412);
     });
 
-    it("answers 409 when undoing a slug that is taken by now", async () => {
+    it("undoes a slug although another campaign has it by now: addresses count only the id", async () => {
       await patch({ expectedVersion: 1, slug: "renamed" });
 
       const eventId = await latestEventId();
@@ -183,7 +184,7 @@ describe("campaigns history", () => {
       });
 
       expect(other.statusCode).toBe(201);
-      expect((await revert(eventId)).statusCode).toBe(409);
+      expect((await revert(eventId)).statusCode).toBe(200);
     });
   });
 

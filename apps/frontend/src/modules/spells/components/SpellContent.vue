@@ -7,10 +7,8 @@
  * higher levels and the spell's own sections. Shared by the lists of game master and players;
  * character sheets will open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
-import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -21,14 +19,15 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 import { useDistance } from "@/modules/campaign-settings/distance";
 
 import { useSpellFormat } from "../format";
 import { SPELL_SCHOOL_ICON } from "../model";
 import { spellListsOfSpellQuery, spellQuery } from "../queries";
 import SpellWorkings from "./SpellWorkings.vue";
+import SpellBadges from "./SpellBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -42,13 +41,7 @@ const format = useSpellFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => spellQuery(id, props.spellId));
 const spell = computed(() => query.data.value);
 const lists = useCampaignQuery(() => props.campaignId, (id) => spellListsOfSpellQuery(id, props.spellId));
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, spell.value ? [spell.value.assetId] : []),
-    enabled: !!spell.value,
-  })),
-);
-const cover = computed(() => (spell.value ? (covers.data.value?.get(spell.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => spell.value?.assetId);
 
 type Row = { label: string; value: string; hint?: string };
 
@@ -102,6 +95,9 @@ const facts = computed<Row[]>(() => {
   return rows;
 });
 
+/** Texts of several lines stand below their label, left-aligned; short values beside it. */
+const isLong = (row: Row) => row.value.length > 40;
+
 const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) => a.displayOrder - b.displayOrder));
 </script>
 
@@ -141,49 +137,30 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[10rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-40 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              :name="SPELL_SCHOOL_ICON[spell.school]"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            :icon="SPELL_SCHOOL_ICON[spell.school]"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-40 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <p class="eyebrow flex items-center gap-1.5 text-gold">
               <Icon
                 :name="SPELL_SCHOOL_ICON[spell.school]"
                 :size="16"
               />
-              {{ spell.level === 0 ? t("spells.dialog.cantripOf", { school: t(`spells.schools.${spell.school}`) }) : t("spells.dialog.levelOf", { level: spell.level, school: t(`spells.schools.${spell.school}`) }) }}
+              {{ format.kind(spell) }}
             </p>
             <div
               v-if="spell.isRitual || spell.requiresConcentration || (spell.view === 'FULL' && spell.status !== 'ACTIVE')"
               class="flex flex-wrap gap-2"
             >
-              <Badge
-                v-if="spell.isRitual"
-                tone="outline"
-                icon="orig-buch"
-              >
-                {{ t("spells.ritual") }}
-              </Badge>
-              <Badge
-                v-if="spell.requiresConcentration"
-                tone="outline"
-                icon="ui-target"
-              >
-                {{ t("spells.concentration") }}
-              </Badge>
+              <SpellBadges :entry="spell" />
               <StatusBadge
                 v-if="spell.view === 'FULL' && spell.status !== 'ACTIVE'"
                 :status="spell.status"
@@ -245,13 +222,14 @@ const sections = computed(() => [...(spell.value?.sections ?? [])].sort((a, b) =
             <div
               v-for="(row, index) in facts"
               :key="index"
-              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+              class="border-b border-line py-1.5"
+              :class="!isLong(row) && 'flex items-baseline justify-between gap-4'"
             >
               <dt class="shrink-0 text-ink-2">
                 {{ row.label }}
               </dt>
-              <dd class="text-right">
-                <span class="font-semibold">{{ row.value }}</span>
+              <dd :class="!isLong(row) && 'text-right'">
+                <span :class="!isLong(row) && 'font-semibold'">{{ row.value }}</span>
                 <span
                   v-if="row.hint"
                   class="meta block"

@@ -1,48 +1,71 @@
 <script setup lang="ts">
 /**
- * A campaign on the dashboard, as in the clickdummy. Desktop: card with a banner on top, role,
- * ruleset and state, the number of members and "Öffnen" at the bottom, all cards of a row equally
- * high; mobile: a row with the banner on the left. Campaigns have no picture yet, so the banner
- * shows the wing seal on navy.
+ * A campaign on the dashboard, as in the clickdummy. The whole card opens the campaign (the name is
+ * the link, stretched over the card). Laid out by the width of the dashboard's column (an
+ * `@container` around the grid): from `@xl` a card with the campaign's picture on top (`CampaignPicture`:
+ * the wing seal on a colour of its own without one), role, ruleset and state, when it is played next
+ * and was played last, the members as avatars and "Öffnen" at the bottom, all cards of a row equally
+ * high; narrower a row with the picture on the left.
  */
+import Avatar from "@/components/base/Avatar.vue";
 import Badge from "@/components/base/Badge.vue";
-import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
-import WingSeal from "@/components/layout/WingSeal.vue";
+import type { AvatarTone } from "@/components/base/types";
 import { type Campaign, campaignHomePath } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
+import { initialsOf } from "@/core/ui/initials";
+import type { MediaLink } from "@/modules/media/api";
+import CampaignPicture from "@/modules/media/components/CampaignPicture.vue";
+import type { CampaignSessionDates } from "@/modules/sessions/api";
 
 import type { CampaignSearchMatch } from "../api";
 import RoleBadge from "./RoleBadge.vue";
 
-defineProps<{
-  campaign: Campaign & { memberCount?: number };
+const props = defineProps<{
+  campaign: Campaign & { memberCount?: number; members?: Array<{ userId: string; displayName: string; isOwner: boolean }> };
+  /** The campaign's picture, once ready. */
+  picture?: MediaLink | null;
+  /** When it is played next and was played last; undefined while unknown (nothing shown). */
+  dates?: CampaignSessionDates | null;
   rulesetName?: string;
   /** Why the campaign fits the dashboard's search; shown when it was a member, not the name. */
   match?: CampaignSearchMatch | null;
+  /** Whether to show the account's role. */
+  showRole?: boolean;
 }>();
 const { t } = useAppI18n();
+const format = useFormat();
+
+const AVATAR_TONES: readonly AvatarTone[] = ["gold", "teal", "blue", "brown", "violet"];
+const MEMBERS_SHOWN = 4;
+/** Members beyond the avatars shown, counted. */
+const moreMembers = () => Math.max(0, (props.campaign.memberCount ?? 0) - Math.min(MEMBERS_SHOWN, props.campaign.members?.length ?? 0));
 </script>
 
 <template>
-  <article class="card flex h-full gap-3 p-2 md:flex-col md:gap-0 md:p-1.5">
-    <div
-      class="flex h-[88px] w-[112px] shrink-0 items-center justify-center rounded-[6px] bg-navy-900 sm:w-[140px] md:h-[124px] md:w-full"
-      aria-hidden="true"
-    >
-      <WingSeal
-        :size="48"
-        tone="navy"
+  <article
+    class="card relative flex h-full gap-3 p-2 transition-colors hover:border-gold has-[a:focus-visible]:border-gold @xl:flex-col @xl:gap-0 @xl:p-1.5"
+  >
+    <div class="h-[88px] w-[112px] shrink-0 overflow-hidden rounded-[6px] sm:w-[140px] @xl:h-32 @xl:w-full">
+      <CampaignPicture
+        :campaign-id="campaign.id"
+        :link="picture"
       />
     </div>
-    <div class="flex min-w-0 flex-1 flex-col md:px-3 md:pt-2.5 md:pb-2">
-      <h3 class="name-link text-[1.125rem] leading-tight break-words">
-        {{ campaign.name }}
+    <div class="flex min-w-0 flex-1 flex-col @xl:px-3 @xl:pt-2.5 @xl:pb-2.5">
+      <h3 class="text-[1.125rem] leading-tight break-words">
+        <RouterLink
+          :to="campaignHomePath(campaign)"
+          class="name-link after:absolute after:inset-0 hover:underline"
+        >
+          {{ campaign.name }}
+        </RouterLink>
       </h3>
-      <div class="mt-1.5 flex flex-wrap items-center gap-1.5 md:gap-2">
+      <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
         <RoleBadge
-          v-if="campaign.role"
+          v-if="campaign.role && showRole"
           :role="campaign.role"
         />
         <Badge
@@ -61,13 +84,11 @@ const { t } = useAppI18n();
           v-if="campaign.readOnly === 'PLAN_LIMIT'"
           status="READ_ONLY"
         />
-        <span
-          v-if="campaign.memberCount !== undefined"
-          class="num inline-flex items-center gap-1.5 text-[0.875rem] text-ink-2 md:hidden"
-        ><Icon
-          name="ui-users"
-          :size="16"
-        />{{ t("campaigns.card.members", campaign.memberCount, { count: campaign.memberCount }) }}</span>
+        <!-- Still being built from an export (how far: the imports above the campaigns). -->
+        <StatusBadge
+          v-else-if="campaign.readOnly === 'IMPORTING'"
+          status="IMPORTING"
+        />
       </div>
       <p
         v-if="match?.member"
@@ -82,25 +103,68 @@ const { t } = useAppI18n();
             : t("campaigns.dashboard.matchedMember", { name: match.member.displayName })
         }}
       </p>
-      <p
-        v-if="campaign.memberCount !== undefined"
-        class="mt-2 hidden items-center gap-2 text-[0.9375rem] text-ink-2 md:mb-3 md:flex"
+      <div
+        v-if="dates"
+        class="mt-2 flex flex-col gap-0.5 text-[0.9375rem]"
       >
-        <Icon
+        <p class="flex items-center gap-1.5 text-info">
+          <Icon
+            name="ui-clock"
+            :size="16"
+            class="shrink-0 text-ink"
+          /><span class="truncate">{{
+            dates.nextStartsAt ? t("campaigns.card.nextSession", { date: format.date(dates.nextStartsAt, "dateTime") }) : t("campaigns.card.noSession")
+          }}</span>
+        </p>
+        <p
+          v-if="dates.lastPlayedAt"
+          class="meta"
+        >
+          {{ t("campaigns.card.lastPlayed", { when: format.relative(dates.lastPlayedAt) }) }}
+        </p>
+      </div>
+      <div class="mt-auto flex items-center justify-between gap-2 pt-2 text-[0.9375rem] text-ink-2 @xl:pt-3">
+        <span
+          v-if="campaign.members?.length"
+          class="flex items-center"
+          :title="t('campaigns.card.members', campaign.memberCount ?? 0, { count: campaign.memberCount ?? 0 })"
+        >
+          <span class="sr-only">{{ t("campaigns.card.members", campaign.memberCount ?? 0, { count: campaign.memberCount ?? 0 }) }}:
+            {{ format.list(campaign.members.map((member) => member.displayName)) }}</span>
+          <Avatar
+            v-for="(member, index) in campaign.members.slice(0, MEMBERS_SHOWN)"
+            :key="member.userId"
+            :initials="initialsOf(member.displayName)"
+            :tone="member.isOwner ? 'burgundy' : AVATAR_TONES[index % AVATAR_TONES.length]"
+            :size="28"
+            ring
+            class="-ml-1.5 first:ml-0"
+            aria-hidden="true"
+          />
+          <span
+            v-if="moreMembers() > 0"
+            class="num ml-1.5 text-[0.875rem]"
+            aria-hidden="true"
+          >+{{ moreMembers() }}</span>
+        </span>
+        <span
+          v-else-if="campaign.memberCount !== undefined"
+          class="num inline-flex items-center gap-1.5"
+        ><Icon
           name="ui-users"
-          :size="18"
-        /><span class="num">{{ t("campaigns.card.members", campaign.memberCount, { count: campaign.memberCount }) }}</span>
-      </p>
-      <BaseButton
-        variant="primary"
-        icon="aktion-ansehen"
-        size="md"
-        class="mt-2 self-end md:mt-auto md:w-full md:self-stretch md:pt-0"
-        :to="campaignHomePath(campaign)"
-        :aria-label="t('campaigns.card.openLabel', { name: campaign.name })"
-      >
-        {{ t("campaigns.card.open") }}
-      </BaseButton>
+          :size="16"
+        />{{ t("campaigns.card.members", campaign.memberCount, { count: campaign.memberCount }) }}</span>
+        <!-- The card itself is the link; "Öffnen" only says so. -->
+        <span
+          class="ml-auto inline-flex items-center gap-1 font-semibold text-brand"
+          aria-hidden="true"
+        >
+          {{ t("campaigns.card.open") }}<Icon
+            name="ui-chevron-right"
+            :size="16"
+          />
+        </span>
+      </div>
     </div>
   </article>
 </template>

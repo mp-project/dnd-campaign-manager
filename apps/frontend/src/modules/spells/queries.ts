@@ -21,17 +21,18 @@ import {
 const PAGE_SIZE = 50;
 /** The filter offers at most this many lists; campaigns have a handful. */
 const LIST_OPTIONS = 100;
+/** At most this many lists filter at once (the API's limit). */
+export const LIST_FILTER_MAX = 20;
 
 /** Pages of the catalog, by level and code; the archived ones come from the campaign list. */
 export function spellsQuery(campaignId: string, filter: SpellCatalogFilter & { archived?: boolean }) {
-  // The archived ones are all the campaign's own; `scope` and `list` only apply to the catalog.
-  const { archived, scope, list, ...query } = filter;
+  const { archived, list, ...query } = filter;
   return infiniteQueryOptions({
     queryKey: campaignKey(campaignId, "spells", "list", filter),
     queryFn: ({ pageParam }) => {
       const paging = { limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) };
-      if (!archived) return listSpellCatalog(campaignId, { ...query, ...(scope ? { scope } : {}), ...(list ? { list } : {}), ...paging });
-      return listCampaignSpells(campaignId, { ...query, status: "ARCHIVED", ...paging });
+      if (!archived) return listSpellCatalog(campaignId, { ...query, ...(list ? { list } : {}), ...paging });
+      return listCampaignSpells(campaignId, { ...query, ...(list ? { list } : {}), status: "ARCHIVED", ...paging });
     },
     initialPageParam: "",
     getNextPageParam: (page) => page.pageInfo.nextCursor ?? undefined,
@@ -80,12 +81,12 @@ export function editableSpellQuery(campaignId: string, spellId: string) {
  * `spells`, so a change of spells (realtime) reloads the lists too (entries, counts).
  */
 export function spellListsQuery(campaignId: string, filter: SpellListFilter & { archived?: boolean }) {
-  const { archived, scope, ...query } = filter;
+  const { archived, ...query } = filter;
   return infiniteQueryOptions({
     queryKey: campaignKey(campaignId, "spells", "lists", filter),
     queryFn: ({ pageParam }) => {
       const paging = { limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) };
-      if (!archived) return listSpellListCatalog(campaignId, { ...query, ...(scope ? { scope } : {}), ...paging });
+      if (!archived) return listSpellListCatalog(campaignId, { ...query, ...paging });
       return listCampaignSpellLists(campaignId, { ...query, status: "ARCHIVED", ...paging });
     },
     initialPageParam: "",

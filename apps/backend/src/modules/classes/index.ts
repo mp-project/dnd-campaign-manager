@@ -27,3 +27,6 @@ export { CLASS_MAX_LEVEL } from "#src/modules/classes/domain/entities/ClassesTab
 export { parseClassDefinition } from "#src/modules/classes/history/TrackedClass";
 export { expectedAssetVersionDto } from "#src/modules/classes/domain/dto/UpdateClassDto";
 export { ClassesService } from "#src/modules/classes/service/ClassesService";
+export type { SubclassPart } from "#src/modules/classes/service/ClassSelectionService";
+export type { ClassAnswers, ProgressionIssue } from "#src/modules/classes/domain/ClassProgression";
+export { choicesDueAt } from "#src/modules/classes/domain/ClassProgression";

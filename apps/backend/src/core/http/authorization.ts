@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
-import { assertCampaignWritable } from "#core/campaign/campaignWrites";
+import { assertCampaignWritable, assertSupportWritable, READS_ONLY, withSupportWrites } from "#core/campaign/campaignWrites";
+import { isSysAdminRole } from "#core/permissions/roles";
 import { NotFoundError } from "#core/error/http/index";
 import { markHiddenByRights } from "#core/http/accessEvents";
 import type { CampaignContext } from "#core/http/requestContext";
@@ -120,6 +121,27 @@ export function registerAuthorizationPlugin(
       !config.whileReadOnly
     ) {
       await assertCampaignWritable(campaignWrites, request.campaignContext.campaignId);
+    }
+
+    // An administrator outside the campaign sees it read-only until changes are unlocked; only
+    // routes that store nothing run anyway. Reading notes the access.
+    if (
+      campaignWrites &&
+      request.campaignContext &&
+      hasCampaignRouteParam(request) &&
+      request.campaignContext.campaignRole === null &&
+      isSysAdminRole(request.campaignContext.systemRole)
+    ) {
+      const context = request.campaignContext;
+      if (READING_METHODS.has(request.method) || config.whileReadOnly === READS_ONLY) {
+        if (await campaignWrites.supportViewOf(context.campaignId, context)) {
+          await campaignWrites.noteSupportAccess(context.campaignId, context.actorId!, context.supportEdits?.includes(context.campaignId) ?? false);
+        }
+      } else {
+        if (await assertSupportWritable(campaignWrites, context.campaignId, context)) {
+          request.requestContext = withSupportWrites(request.requestContext, [context.campaignId]);
+        }
+      }
     }
   });
 }

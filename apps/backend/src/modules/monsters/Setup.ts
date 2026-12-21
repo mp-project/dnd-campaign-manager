@@ -1,6 +1,8 @@
+import { MONSTER_TEXTS } from "#src/modules/monsters/domain/texts";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
+import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
   ASSET_LINKS_MODULE_DEPENDENCIES,
@@ -26,6 +28,7 @@ import { registerMonstersRoutes } from "#src/modules/monsters/http/routes/v1/Mon
 import { monstersPermissionDefinitions } from "#src/modules/monsters/permissions/MonstersPermissions";
 import { purgeCampaignMonsters } from "#src/modules/monsters/purge/purgeCampaignMonsters";
 import { MonstersService } from "#src/modules/monsters/service/MonstersService";
+import { registerMonsterImport } from "#src/modules/monsters/imports/monsterImport";
 import { CreateMonsterUseCase } from "#src/modules/monsters/useCase/CreateMonsterUseCase";
 import { DuplicateMonsterUseCase } from "#src/modules/monsters/useCase/DuplicateMonsterUseCase";
 import { DeleteMonsterUseCase } from "#src/modules/monsters/useCase/DeleteMonsterUseCase";
@@ -34,6 +37,19 @@ import { GetMonsterUseCase } from "#src/modules/monsters/useCase/GetMonsterUseCa
 import { ListMonstersUseCase } from "#src/modules/monsters/useCase/ListMonstersUseCase";
 import { RestoreMonsterUseCase } from "#src/modules/monsters/useCase/RestoreMonsterUseCase";
 import { UpdateMonsterUseCase } from "#src/modules/monsters/useCase/UpdateMonsterUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { monsters } from "#src/modules/monsters/domain/entities/MonstersTable";
+
+export const MONSTERS_MODULE_DEPENDENCIES = "monsters.module.dependencies";
+
+/** For modules that use monsters (encounters count their experience). */
+export type MonstersModuleDependencies = {
+  service: PublicService<MonstersService>;
+};
 
 async function registerMonstersModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("monsters", monstersPermissionDefinitions);
@@ -59,6 +75,7 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
   assetsService.registerContentType({
     assetType: "MONSTER",
     kind: "STORY",
+    texts: MONSTER_TEXTS,
     playerView: {
       schema: MonsterPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),
@@ -71,17 +88,21 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
     usesContent: true,
   });
   container.ports.eventBus.register(new PublishMonsterChangesHandler(container.ports.realtime));
+  container.dependencies.set<MonstersModuleDependencies>(MONSTERS_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "monsters", purge: purgeCampaignMonsters });
+
+  const createMonsterUseCase = new CreateMonsterUseCase(history, service.writer, service);
+  const updateMonsterUseCase = new UpdateMonsterUseCase(history, service.writer, service);
 
   app.register(async (monstersApp) => {
     registerMonstersRoutes(monstersApp, {
       listMonstersController: new ListMonstersController(new ListMonstersUseCase(service, assetsService)),
       createMonsterController: new CreateMonsterController(
-        new CreateMonsterUseCase(history, service.writer, service),
+        createMonsterUseCase,
       ),
       getMonsterController: new GetMonsterController(new GetMonsterUseCase(service, assetsService)),
       updateMonsterController: new UpdateMonsterController(
-        new UpdateMonsterUseCase(history, service.writer, service),
+        updateMonsterUseCase,
       ),
       deleteMonsterController: new DeleteMonsterController(
         new DeleteMonsterUseCase(history, service.writer, service),
@@ -90,17 +111,21 @@ async function registerMonstersModule(app: FastifyInstance, container: AppContai
         new RestoreMonsterUseCase(history, service.writer, service),
       ),
       duplicateMonsterController: new DuplicateMonsterController(
-        new DuplicateMonsterUseCase(history, service.writer, service, media.service),
+        new DuplicateMonsterUseCase(history, service.writer, service, assetsService, media.service),
       ),
       getMonsterUsagesController: new GetMonsterUsagesController(
         new GetMonsterUsagesUseCase(service, assetsService, assetLinks.service),
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("monsters", "monsters", monsters, { content: true }));
+  registerMonsterImport(importExport, service, actors.service, { create: createMonsterUseCase, update: updateMonsterUseCase });
 }
 
 export const monstersModule: AppModule = {
   name: "monsters",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "media", "actors"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "media", "actors"],
   register: registerMonstersModule,
 };

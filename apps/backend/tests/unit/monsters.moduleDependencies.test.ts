@@ -19,12 +19,13 @@ describe("actors and monsters module dependency injection", () => {
       await registerAppModules(app, container);
 
       expect(container.dependencies.get<ActorsModuleDependencies>(ACTORS_MODULE_DEPENDENCIES)?.service).toBeDefined();
-      expect(actorsModule.dependencies).toEqual(["system", "history", "campaigns", "assets"]);
+      expect(actorsModule.dependencies).toEqual(["system", "history", "campaigns", "import-export", "assets"]);
       expect(monstersModule.dependencies).toEqual([
         "system",
         "auth",
         "history",
         "campaigns",
+        "import-export",
         "assets",
         "asset-links",
         "media",

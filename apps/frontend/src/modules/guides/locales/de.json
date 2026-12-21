@@ -1,0 +1,259 @@
+{
+  "breadcrumb": "Werkzeuge",
+  "hub": {
+    "meta": {
+      "title": "DM-Tools für D&D 5E – Encounter, XP, Point-Buy, Würfel",
+      "description": "Kostenlose Werkzeuge für Spielleiter (DM) und Spieler: Encounter berechnen, XP und Stufe nachschlagen, Attribute per Point-Buy verteilen, online würfeln und NPC-Namen finden. Ohne Anmeldung."
+    },
+    "eyebrow": "Kostenlos · ohne Anmeldung",
+    "title": "Werkzeuge für Spielleiter und Spieler",
+    "lead": "Kleine Helfer für die Vorbereitung und den Spieltisch – kostenlos, ohne Anmeldung, nach den Regeln von 2014 und 2024. Alles, was du hier ausrechnest, kann Questaria auch für deine ganze Kampagne festhalten.",
+    "open": "Öffnen"
+  },
+  "page": {
+    "howItWorks": "So funktioniert's",
+    "faq": "Häufige Fragen",
+    "bridgeTitle": "Mehr davon in Questaria",
+    "demo": "Demo ansehen",
+    "waitlist": "Vorab registrieren",
+    "related": "Weitere Werkzeuge",
+    "source": "Quelle der Regelwerte",
+    "edition": "Regeln",
+    "editions": {
+      "2014": "2014",
+      "2024": "2024"
+    }
+  },
+  "tools": {
+    "encounter": {
+      "name": "Encounter-Rechner",
+      "card": "Wie gefährlich ist der Kampf für deine Gruppe? Schwierigkeit und XP auf einen Blick.",
+      "meta": {
+        "title": "Encounter-Rechner für D&D 5E (2014 & 2024) – Begegnungen berechnen",
+        "description": "Berechne die Schwierigkeit eines Encounters für deine Gruppe: Gegner nach CR eintragen, Stufe und Größe der Gruppe wählen, Ergebnis nach den Regeln von 2014 oder 2024 sehen."
+      },
+      "subline": "Begegnungen für D&D 5E berechnen – nach den Regeln von 2014 und 2024",
+      "lead": "Trag deine Gruppe und die Gegner ein – der Rechner zeigt, wie schwer der Encounter (die Begegnung) nach den Regeln von 2014 oder 2024 wird und wie viele XP er bringt.",
+      "ui": {
+        "party": "Gruppe",
+        "size": "Anzahl der Charaktere",
+        "level": "Stufe",
+        "monsters": "Gegner",
+        "rating": "HG (CR)",
+        "count": "Anzahl",
+        "addMonster": "Gegner hinzufügen",
+        "removeMonster": "Gegner entfernen",
+        "result": "Ergebnis",
+        "noMonsters": "Füge mindestens einen Gegner hinzu.",
+        "experience": "XP gesamt",
+        "perCharacter": "XP pro Charakter",
+        "adjusted": "Angepasste XP (× {multiplier})",
+        "thresholds": "Schwellen deiner Gruppe",
+        "ratings2014": {
+          "TRIVIAL": "Trivial",
+          "EASY": "Leicht",
+          "MEDIUM": "Mittel",
+          "HARD": "Schwer",
+          "DEADLY": "Tödlich"
+        },
+        "ratings2024": {
+          "EASY": "Niedrig",
+          "MEDIUM": "Moderat",
+          "HARD": "Hoch",
+          "DEADLY": "Über hoch"
+        },
+        "budgetTable": "XP-Budget je Charakter (2024)",
+        "budgetLevel": "Stufe",
+        "budgetLow": "Niedrig",
+        "budgetModerate": "Moderat",
+        "budgetHigh": "Hoch",
+        "ratingOption": "HG {rating} ({experience} XP)"
+      },
+      "how": {
+        "2024": "Regeln von 2024: Jede Gruppe hat ein XP-Budget für niedrige, moderate und hohe Schwierigkeit, je Charakter und Stufe. Zähl die XP aller Gegner zusammen und vergleiche: Der Encounter hat die niedrigste Stufe, deren Budget er nicht überschreitet.",
+        "2014": "Regeln von 2014: Die XP der Gegner werden mit einem Faktor für ihre Anzahl multipliziert – viele schwache Gegner sind gefährlicher, als ihre XP vermuten lassen. Kleine Gruppen rechnen eine Stufe höher, große eine tiefer. Das Ergebnis wird mit den Schwellen der Gruppe verglichen.",
+        "limits": "Was der Rechner nicht weiß: Gelände, Überraschung, Zauber und Gegenstände der Gruppe, die Taktik der Gegner. Die Schwierigkeit ist ein Startpunkt, kein Urteil."
+      },
+      "faq": {
+        "q1": "Welche Regeln soll ich nehmen, 2014 oder 2024?",
+        "a1": "Die deiner Runde. Die Methode von 2024 rechnet einfacher und gibt mehr Spielraum nach oben; die von 2014 bestraft große Gegnergruppen stärker.",
+        "q2": "Warum ist mein „mittlerer“ Encounter so tödlich?",
+        "a2": "Meist liegt es an vielen Gegnern mit Fernkampf oder an Zuständen wie Liegend oder Gelähmt. Plane solche Kämpfe eine Stufe härter ein.",
+        "q3": "Wie viele Encounter pro Tag?",
+        "a3": "Nach 2014 sind es sechs bis acht mittlere bis schwere Begegnungen zwischen zwei langen Rasten; 2024 überlässt das dem DM. Viele Runden spielen weniger, dafür härtere Kämpfe.",
+        "q4": "Zählen Verbündete mit?",
+        "a4": "Nicht im Rechner. Ein starker Verbündeter senkt die Schwierigkeit spürbar – zähl ihn im Zweifel als zusätzlichen Charakter."
+      },
+      "bridge": "In Questaria hängen Encounter an deiner Kampagne: Gruppe und Stufe kommen aus den Einstellungen, Gegner aus deinem Kompendium, die Schwierigkeit rechnet sich bei jeder Änderung neu – und nach dem Kampf bucht die App XP und Ruf."
+    },
+    "xp": {
+      "name": "XP- und Stufenrechner",
+      "card": "Wie viele XP fehlen bis zur nächsten Stufe? Mit Übungsbonus und Aufteilung nach dem Kampf.",
+      "meta": {
+        "title": "XP-Tabelle und Stufenrechner für D&D 5E (EP)",
+        "description": "Wie viele XP (Erfahrungspunkte) brauchst du für die nächste Stufe? XP eingeben, Stufe und Übungsbonus sehen und XP nach dem Kampf fair aufteilen."
+      },
+      "subline": "Erfahrungspunkte (EP) und Stufen für D&D 5E",
+      "lead": "Gib die XP (Erfahrungspunkte) eines Charakters ein – der Rechner zeigt Stufe, Übungsbonus und wie viele XP bis zur nächsten Stufe fehlen. Darunter steht die ganze XP-Tabelle von Stufe 1 bis 20.",
+      "ui": {
+        "experience": "XP des Charakters",
+        "level": "Stufe",
+        "proficiency": "Übungsbonus",
+        "toNext": "Bis Stufe {level}",
+        "maxLevel": "Höchste Stufe erreicht",
+        "split": "XP nach dem Kampf aufteilen",
+        "earned": "XP aus dem Kampf",
+        "characters": "Anzahl der Charaktere",
+        "each": "XP pro Charakter",
+        "table": "XP-Tabelle",
+        "tableLevel": "Stufe",
+        "tableExperience": "Benötigte XP",
+        "tableProficiency": "Übungsbonus",
+        "amount": "{amount} XP",
+        "lookup": "Stufe nachschlagen"
+      },
+      "how": {
+        "one": "Charaktere steigen auf, sobald ihre gesammelten XP die Schwelle der nächsten Stufe erreichen. XP aus Kämpfen werden gleichmäßig auf alle Beteiligten verteilt. Der Übungsbonus steigt alle vier Stufen um eins, von +2 bis +6."
+      },
+      "faq": {
+        "q1": "XP oder Meilensteine?",
+        "a1": "Mit Meilensteinen steigt die Gruppe an wichtigen Punkten der Geschichte gemeinsam auf – weniger Buchhaltung, mehr Erzählung. XP belohnen auch Nebenwege. Beides ist üblich; entscheidet vor der ersten Session.",
+        "q2": "Gibt es XP auch ohne Kampf?",
+        "a2": "Ja. Viele DMs vergeben Erfahrung für gelöste Rätsel, Verhandlungen und erreichte Ziele, etwa so viel wie für einen Encounter ähnlicher Schwierigkeit.",
+        "q3": "Was passiert mit überzähligen XP?",
+        "a3": "Sie bleiben erhalten und zählen für die nächste Stufe. Wann genau der Aufstieg passiert – sofort oder erst bei der nächsten Rast –, legt eure Runde fest."
+      },
+      "bridge": "Questaria führt XP oder Meilensteine je Kampagne, bucht die XP beim Abschluss einer Session und zeigt jedem Spieler auf seinem Charakterbogen, wann die nächste Stufe kommt."
+    },
+    "pointBuy": {
+      "name": "Point-Buy-Rechner",
+      "card": "27 Punkte, sechs Attribute: verteilen, vergleichen, Modifikatoren sehen.",
+      "meta": {
+        "title": "Point-Buy-Rechner für D&D 5E – Attributswerte verteilen",
+        "description": "Verteile 27 Punkte auf Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit und Charisma. Mit Kosten, Modifikatoren, Standardreihe und Boni nach 2014 und 2024."
+      },
+      "subline": "Attributswerte für D&D 5E verteilen",
+      "lead": "Jedes Attribut beginnt bei 8. Mit 27 Punkten kaufst du Werte bis 15; der Rechner zeigt die verbleibenden Punkte und die Modifikatoren.",
+      "ui": {
+        "left": "Verbleibende Punkte",
+        "overspent": "{count} Punkte zu viel",
+        "ability": "Attribut",
+        "score": "Wert",
+        "cost": "Kosten",
+        "bonus": "Bonus",
+        "total": "Endwert",
+        "modifier": "Modifikator",
+        "standardArray": "Standardreihe",
+        "reset": "Zurücksetzen",
+        "bonus2014": "Bonus des Volks frei eintragen",
+        "bonus2024": "Bonus aus dem Hintergrund",
+        "spread21": "+2 / +1",
+        "spread111": "+1 / +1 / +1",
+        "standardNote": "Die Standardreihe (15, 14, 13, 12, 10, 8) kostet genau 27 Punkte.",
+        "bonusInvalid21": "Für +2 / +1: ein Attribut +2, ein anderes +1.",
+        "bonusInvalid111": "Für +1 / +1 / +1: drei verschiedene Attribute je +1."
+      },
+      "how": {
+        "one": "Werte bis 13 kosten einen Punkt pro Schritt, 14 und 15 je zwei. Der Modifikator ist der Wert minus 10, halbiert und abgerundet. Nach den Regeln von 2014 kommt der Bonus aus dem Volk, nach 2024 aus dem Hintergrund."
+      },
+      "faq": {
+        "q1": "Point-Buy, Standardreihe oder Würfeln?",
+        "a1": "Point-Buy und Standardreihe sind fair – alle starten gleich stark. Würfeln ist spannender, kann aber große Unterschiede am Tisch erzeugen.",
+        "q2": "Lohnt sich eine ungerade Zahl?",
+        "a2": "Nur, wenn ein späterer Bonus sie gerade macht. Ein Wert von 15 bringt denselben Modifikator wie 14.",
+        "q3": "Darf ich über 15 gehen?",
+        "a3": "Nicht mit Point-Buy. Erst die Boni aus Volk oder Hintergrund heben Werte auf 16 oder 17."
+      },
+      "bridge": "Der Charakter-Assistent in Questaria führt durch Volk, Klasse, Hintergrund und Attribute – mit Standardreihe, Würfeln oder freier Eingabe – und rechnet den ganzen Bogen daraus."
+    },
+    "dice": {
+      "name": "Würfel online",
+      "card": "W20 mit Vorteil, 8W6 für den Feuerball oder 4W6 für neue Attribute.",
+      "meta": {
+        "title": "Würfel online für D&D – Dice Roller mit W20, Vorteil, 4W6",
+        "description": "Online würfeln: W4 bis W100, ganze Ausdrücke wie 2W6+3 oder 2d6+3, mit Vorteil oder Nachteil – oder Attributswerte mit 4W6. Kostenloser Dice Roller ohne Anmeldung."
+      },
+      "subline": "Dice Roller für D&D und andere Rollenspiele",
+      "lead": "Tippe einen Würfelausdruck wie 1W20+5 oder 8d6 oder klicke auf einen Würfel. Jeder Wurf zeigt die einzelnen Augen und die Summe.",
+      "ui": {
+        "die": "W{sides}",
+        "rollDie": "Einen W{sides} würfeln",
+        "expression": "Würfelausdruck",
+        "placeholder": "z. B. 2W6+3",
+        "roll": "Würfeln",
+        "invalid": "Das verstehe ich nicht. Beispiele: 1W20+5, 2d6+3, 4W6.",
+        "mode": "Vorteil",
+        "normal": "Normal",
+        "advantage": "Vorteil",
+        "disadvantage": "Nachteil",
+        "abilities": "Attribute auswürfeln",
+        "abilitiesResult": "Attributswerte (4W6, niedrigster fällt weg)",
+        "history": "Letzte Würfe",
+        "empty": "Noch nicht gewürfelt.",
+        "kept": "behalten: {value}",
+        "example": "1W20+5",
+        "sum": "Summe {total}",
+        "withModifier": "(mit {modifier})",
+        "natural20": "Natürliche 20!",
+        "natural1": "Natürliche 1"
+      },
+      "how": {
+        "one": "2W6+3 heißt zwei sechsseitige Würfel plus drei. Bei Vorteil würfelst du zwei W20 und nimmst den höheren, bei Nachteil den niedrigeren. Die Würfe entstehen im Browser mit einem kryptografischen Zufallsgenerator."
+      },
+      "faq": {
+        "q1": "W oder d?",
+        "a1": "Beides ist richtig: deutsche Regelwerke schreiben W (Würfel), englische d (die). Der Dice Roller versteht beides.",
+        "q2": "Was ist eine natürliche 20?",
+        "a2": "Eine 20 auf dem Würfel selbst, vor allen Boni. Bei Angriffen ist sie ein kritischer Treffer.",
+        "q3": "Sind die Würfe wirklich zufällig?",
+        "a3": "Ja, so zufällig wie der Browser es kann – faire Würfel, kein Zinken."
+      },
+      "bridge": "Am Spieltisch in Questaria würfeln Spieler direkt aus ihrem Charakterbogen; Angriffe, Rettungswürfe und Schaden kennen ihre Boni schon."
+    },
+    "names": {
+      "name": "NPC-Namensgenerator",
+      "card": "Namen für NPCs, Tavernen und Orte, wenn die Spieler wieder fragen: „Wie heißt der Wirt?“",
+      "meta": {
+        "title": "NPC-Namensgenerator für D&D – Fantasy-Namen für Personen, Tavernen, Orte",
+        "description": "Fantasy-Namen für NPCs – Menschen, Elfen, Zwerge und mehr –, für Tavernen und für Orte. Zehn auf einmal, eigene Namen ohne Lizenzsorgen. Kostenlos für deine Spielrunde."
+      },
+      "subline": "Fantasy-Namen für Personen, Tavernen und Orte",
+      "lead": "Wähle, was einen Namen braucht – einen NPC (Nichtspielercharakter), eine Taverne oder einen Ort – und bekomme zehn Vorschläge. Gefällt einer, kopierst du ihn mit einem Klick.",
+      "ui": {
+        "kind": "Was braucht einen Namen?",
+        "kinds": {
+          "npc": "NPCs",
+          "tavern": "Tavernen",
+          "place": "Orte"
+        },
+        "species": "Volk",
+        "speciesNames": {
+          "human": "Mensch",
+          "elf": "Elf",
+          "dwarf": "Zwerg",
+          "halfling": "Halbling",
+          "gnome": "Gnom",
+          "dragonborn": "Drachenblütiger",
+          "half-orc": "Halbork",
+          "tiefling": "Tiefling",
+          "goliath": "Goliath",
+          "half-elf": "Halbelf"
+        },
+        "again": "Neue Namen",
+        "copy": "{name} kopieren",
+        "copied": "„{name}“ kopiert.",
+        "copyFailed": "Kopieren ging nicht – markiere den Namen von Hand."
+      },
+      "how": {
+        "one": "Die Namen setzen sich aus eigenen Silben- und Wortlisten zusammen, die für Questaria geschrieben wurden. Sie klingen nach ihrem Volk, ohne aus Büchern oder Filmen zu stammen – du darfst sie frei verwenden."
+      },
+      "faq": {
+        "q1": "Kann ich die Namen in meinem Abenteuer veröffentlichen?",
+        "a1": "Ja. Die Listen gehören Questaria, die Namen gehören dir.",
+        "q2": "Tipp für spontane NPCs?",
+        "a2": "Leg dir vor der Session eine Liste mit fünf Namen pro Volk und drei Tavernennamen an – die Spieler fragen immer."
+      },
+      "bridge": "In Questaria legst du jeden benannten NPC mit einem Klick als Eintrag an, mit Ort, Fraktion und Notizen – und findest ihn wieder, wenn die Gruppe nach drei Wochen nach dem Wirt fragt."
+    }
+  }
+}

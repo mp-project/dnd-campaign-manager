@@ -1,10 +1,9 @@
-import { and, asc, eq, ilike, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { escapeLike } from "#core/db/escapeLike";
+import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeNumberCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, titleContains, translatedContent } from "#src/modules/assets/index";
 import { notes } from "#src/modules/notes/domain/entities/NotesTable";
 import type { NoteCategory, NoteVisibility } from "#src/modules/notes/domain/dto/BaseNoteDto";
 
@@ -94,7 +93,7 @@ export class NotesRepository {
           filter.pinned !== undefined ? eq(notes.pinned, filter.pinned) : undefined,
           filter.authorId ? eq(assets.createdBy, filter.authorId) : undefined,
           filter.assetIds ? inArray(notes.assetId, [...filter.assetIds]) : undefined,
-          filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
+          filter.search ? titleContains(filter.search) : undefined,
           ascendingAfter(filter.cursor, decodeNumberCursor, LIST_POSITION, notes.id),
         ),
       )
@@ -105,10 +104,13 @@ export class NotesRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ note: notes, asset: assets })
-      .from(notes)
-      .innerJoin(assets, and(eq(assets.id, notes.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ note: notes, asset: assets })
+        .from(notes)
+        .innerJoin(assets, and(eq(assets.id, notes.assetId), isNull(assets.deletedAt))),
+    );
   }
 
   /**

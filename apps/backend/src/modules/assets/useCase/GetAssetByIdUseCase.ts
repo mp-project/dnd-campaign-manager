@@ -20,15 +20,13 @@ export class GetAssetByIdUseCase {
     const record = await this.assetsService.toRecord(this.assetsService.db, asset);
 
     if (isSysAdminRole(context.systemRole)) {
+      // Content private to somebody else doesn't exist for administrators either.
+      await this.assetsService.assertNotPrivateToOther(context.actorId, asset, this.assetsService.db);
       return toAssetFullResponse(record);
     }
 
     if (asset.scope === "SYSTEM") {
-      if (asset.status !== "ACTIVE") {
-        throw new NotFoundError("Asset not found");
-      }
-
-      return toAssetPlayerResponse(record);
+      throw new NotFoundError("Asset not found");
     }
 
     const access = await this.assetsService

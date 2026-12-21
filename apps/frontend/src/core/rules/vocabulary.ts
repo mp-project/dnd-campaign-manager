@@ -134,19 +134,28 @@ export const DIE_FACES = [2, 3, 4, 6, 8, 10, 12, 20, 100] as const;
 /** Values a bonus (`MODIFIER`) changes. */
 export const MODIFIER_STATS = [
   "ac",
+  "ac.armored",
   "attack",
+  "attack.melee",
+  "attack.ranged",
   "damage",
+  "damage.melee",
+  "damage.ranged",
   "spell.attack",
   "spell.dc",
   "save.all",
   ...ABILITIES.map((ability) => `save.${ability}`),
   ...ABILITIES.map((ability) => `ability.${ability}`),
+  "check.unproficient",
   "initiative",
   "speed",
+  "speed.unarmored",
   "hp.max",
 ] as const;
+/** Whether a value is an ability score itself, so a bonus on it may stop at a score. */
+export const isAbilityScore = (stat: string) => ABILITIES.some((ability) => stat === `ability.${ability}`);
 /** Values an effect sets (`BASE_VALUE`, the highest applies). */
-export const BASE_VALUE_STATS = [...ABILITIES.map((ability) => `ability.${ability}`), "ac", "speed"] as const;
+export const BASE_VALUE_STATS = [...ABILITIES.map((ability) => `ability.${ability}`), "ac", "ac.unarmored", "speed"] as const;
 /** Rolls with advantage or disadvantage. */
 export const ADVANTAGE_TARGETS = [
   "attack",

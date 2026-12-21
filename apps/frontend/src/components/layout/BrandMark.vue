@@ -3,12 +3,14 @@
  * The Questaria logo (dragon Q and word mark; for the navy surfaces it sits on the white ring and
  * word mark with the red, gold-contoured dragon) with the motto below; leads to the start page in the active language. `compact` drops the
  * motto and makes the logo smaller. The link's label names the brand, so the picture is
- * decoration. The files are in `public/assets/brand` (from the brand package).
+ * decoration. The files are in `public/assets/brand` (from the brand package). `seasonal` lets the
+ * running season decorate it (public pages).
  */
 import { useAppI18n } from "@/core/i18n";
 import { useHomePath } from "@/core/i18n/localizedRoutes";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 
-defineProps<{ compact?: boolean }>();
+defineProps<{ compact?: boolean; seasonal?: boolean }>();
 const { t } = useAppI18n();
 const home = useHomePath();
 const logo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.svg`;
@@ -18,7 +20,7 @@ const logo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.svg`;
   <RouterLink
     data-track="brand.home"
     :to="home"
-    class="flex flex-col items-start text-parchment"
+    class="relative flex flex-col items-start text-parchment"
     :aria-label="t('common.shell.toHome')"
   >
     <img
@@ -33,5 +35,9 @@ const logo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.svg`;
       v-if="!compact"
       class="-mt-1 text-[0.78125rem] whitespace-nowrap text-gold-bright"
     >{{ t("common.app.tagline") }}</span>
+    <SeasonalDecor
+      v-if="seasonal"
+      spot="brand"
+    />
   </RouterLink>
 </template>

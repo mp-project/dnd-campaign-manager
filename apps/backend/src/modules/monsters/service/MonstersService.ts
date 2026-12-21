@@ -1,3 +1,4 @@
+import type { ContentLanguage } from "#core/content/language";
 import type { PublicService } from "#core/app/publicService";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { editRoutePrefix } from "#core/content/editRoutes";
@@ -19,6 +20,7 @@ import {
 import { MonsterLootSchema } from "#src/modules/monsters/domain/dto/BaseMonsterDto";
 import type { CreateMonsterDto } from "#src/modules/monsters/domain/dto/CreateMonsterDto";
 import {
+  experienceOf,
   type MonsterView,
   type ResponseMonsterFullDto,
   type ResponseMonsterPlayerDto,
@@ -122,7 +124,7 @@ export class MonstersService {
   ): Promise<MonsterWithAsset> {
     const found = await this.requireCampaignMonster(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -130,13 +132,13 @@ export class MonstersService {
   /** The monsters the viewer reads (`archived`: the archived ones instead), by name. */
   async list(
     access: ContentAccess,
-    input: { campaignId: string; archived?: boolean | undefined; assetId?: string | undefined },
+    input: { campaignId: string; archived?: boolean | undefined; assetId?: string | undefined; language?: readonly ContentLanguage[] | undefined },
     db: AppDatabase = this.db,
   ): Promise<MonsterWithAsset[]> {
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds: input.assetId ? [input.assetId] : undefined,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -255,6 +257,16 @@ export class MonstersService {
    * A copy of a monster in the same campaign, with its own asset and stat block. It starts without
    * a share, tags or links; the import's `sourceRef` stays with the original.
    */
+  /**
+   * The experience each monster is worth (the given points or those of its challenge rating), by
+   * asset id; assets without a monster are missing. For encounters weighing their opponents.
+   */
+  async experienceOf(assetIds: readonly string[], db: AppDatabase = this.db): Promise<Map<string, number>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+
+    return new Map([...found].map(([assetId, { monster }]) => [assetId, experienceOf(monster)]));
+  }
+
   async duplicateMonster(
     scope: ActionScope,
     params: { actorId: string; source: MonsterWithAsset; name: string | undefined },
@@ -367,7 +379,6 @@ export class MonstersService {
       {
         assetId: asset.id,
         campaignId: asset.campaignId,
-        campaignRulesetId: asset.campaignId ? await this.campaignAccess.findRulesetId(asset.campaignId, db) : null,
       },
       references.map((reference) => ({ assetId: reference.assetId, path: [...reference.path], assetTypes: ["ITEM"] })),
     );

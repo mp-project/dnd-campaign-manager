@@ -34,7 +34,7 @@ describe("tags module dependency injection", () => {
       expect(
         container.dependencies.get<TagsModuleDependencies>(TAGS_MODULE_DEPENDENCIES)?.service,
       ).toBeDefined();
-      expect(tagsModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "assets"]);
+      expect(tagsModule.dependencies).toEqual(["system", "auth", "history", "campaigns", "import-export", "assets"]);
 
       const asset = container.ports.history?.listEntities().find((item) => item.type === "asset");
 

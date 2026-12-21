@@ -1,4 +1,5 @@
 import { campaignKey } from "@/core/api/queryClient";
+import { importRoute } from "@/modules/import-export/importEntry";
 import { defineFrontendModule } from "@/core/modules";
 
 import type { CampaignSettings } from "./api";
@@ -7,7 +8,7 @@ import { settingsQuery } from "./queries";
 /**
  * Campaign settings (`/k/<campaign>/einstellungen`, game master): general (name, description, game
  * state, archiving) and the table rules. Players read the table rules in the player view
- * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes) and the reputation (on/off) are tabs of their own. Further sections come with the modules that use them.
+ * (`/k/<campaign>/spiel/tischregeln`). Player rights (sharing notes), the reputation (on/off) and the group encounters are planned for are tabs of their own. Further sections come with the modules that use them.
  */
 export const campaignSettingsModule = defineFrontendModule({
   name: "campaign-settings",
@@ -35,15 +36,33 @@ export const campaignSettingsModule = defineFrontendModule({
             name: "campaign-settings-reputation",
             component: () => import("./views/ReputationTab.vue"),
           },
+          {
+            path: "gruppe",
+            name: "campaign-settings-party",
+            component: () => import("./views/PartyTab.vue"),
+          },
+          {
+            path: "fortschritt",
+            name: "campaign-settings-progression",
+            component: () => import("./views/ProgressionTab.vue"),
+          },
+          {
+            // Exports (and later imports) of the whole campaign, also for editors.
+            path: "daten",
+            name: "campaign-settings-data",
+            component: () => import("@/modules/import-export/views/ExportsTab.vue"),
+            // „Inhalte importieren“: every kind a file holds, in a drawer over the tab.
+            children: [importRoute("content")],
+          },
         ],
       },
     ],
     player: [
       {
+        // The table rules are a chapter of the rules lookup now; the old address leads there.
         path: "tischregeln",
         name: "player-table-rules",
-        component: () => import("./views/TableRulesView.vue"),
-        meta: { nav: "player-table-rules" },
+        redirect: (to) => ({ name: "player-rulebook", params: to.params, query: { kapitel: "tischregeln" } }),
       },
     ],
   },
@@ -79,6 +98,26 @@ export const campaignSettingsModule = defineFrontendModule({
       permission: "campaignSettings.update",
     },
     {
+      id: "campaign-party-setting",
+      kind: "page",
+      label: "campaign-settings.search.party",
+      keywords: "campaign-settings.search.partyKeywords",
+      icon: "ui-users",
+      route: "campaign-settings-party",
+      area: "campaign",
+      permission: "campaignSettings.update",
+    },
+    {
+      id: "campaign-progression-setting",
+      kind: "page",
+      label: "campaign-settings.search.progression",
+      keywords: "campaign-settings.search.progressionKeywords",
+      icon: "ui-star",
+      route: "campaign-settings-progression",
+      area: "campaign",
+      permission: "campaignSettings.update",
+    },
+    {
       id: "campaign-archive",
       kind: "action",
       label: "campaign-settings.search.archive",
@@ -98,14 +137,6 @@ export const campaignSettingsModule = defineFrontendModule({
       route: "campaign-settings",
       order: 20,
       permission: "campaignSettings.update",
-    },
-    {
-      id: "player-table-rules",
-      area: "player",
-      label: "campaign-settings.nav.tableRules",
-      icon: "orig-buch",
-      route: "player-table-rules",
-      order: 80,
     },
   ],
   features: [

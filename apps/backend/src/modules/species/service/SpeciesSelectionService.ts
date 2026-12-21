@@ -6,6 +6,7 @@ import {
   type FeaturesService,
   type ResolvedFeatureGraph,
   toResolvedFeatureResponse,
+  type FeatureInstance,
 } from "#src/modules/features/index";
 import type { ContentAccess } from "#src/modules/assets/index";
 import type { SpeciesSelectionDto } from "#src/modules/species/domain/dto/RequestSpeciesDto";
@@ -122,6 +123,8 @@ export class SpeciesSelectionService {
     offered: readonly OfferedVariant[],
     selection: SpeciesSelectionDto,
     isVisible: (assetId: string) => boolean = () => true,
+    keepInactive = false,
+    answersOpen = false,
   ) {
     const stored = readSpeciesDefinition(found.species);
     const definition = { ...stored, featureGrants: toPlayerGrants(stored.featureGrants, isVisible) };
@@ -129,9 +132,10 @@ export class SpeciesSelectionService {
       { assetId: found.asset.id, definition },
       offered,
       selection,
+      answersOpen,
     );
 
-    if (found.asset.status !== "ACTIVE") {
+    if (found.asset.status !== "ACTIVE" && !keepInactive) {
       result.issues.unshift({ path: [], message: "Only active species can be chosen" });
     }
 
@@ -153,18 +157,36 @@ export class SpeciesSelectionService {
       offered: readonly OfferedVariant[];
       selection: SpeciesSelectionDto;
       db?: AppDatabase | undefined;
+      /** Receives each applied feature, for a character combining the effects of all its sources. */
+      collect?: ((instance: FeatureInstance) => void) | undefined;
+      /**
+       * A character's stored choice: species and variants stay valid after they were archived (a
+       * new choice takes only active ones).
+       */
+      stored?: boolean | undefined;
+      /**
+       * A character in the making: unanswered choices (size, variants, choices of features) are
+       * open, not wrong; the size is then null until chosen.
+       */
+      answersOpen?: boolean | undefined;
     },
-  ): Promise<Omit<ResponseSpeciesSelectionDto, "speciesId" | "assetId" | "view">> {
+  ): Promise<
+    Omit<ResponseSpeciesSelectionDto, "speciesId" | "assetId" | "view" | "size"> & {
+      size: ResponseSpeciesSelectionDto["size"] | null;
+    }
+  > {
     const { selection } = input;
     const db = input.db ?? this.db;
     const { issues, size, chosen, definition } = this.validateSpeciesSelection(
       found,
-      input.offered,
+      input.stored ? input.offered.map((variant) => ({ ...variant, selectable: true })) : input.offered,
       selection,
       input.isVisible,
+      input.stored ?? false,
+      input.answersOpen ?? false,
     );
 
-    if (issues.length > 0 || size === null) {
+    if (issues.length > 0 || (size === null && !input.answersOpen)) {
       throw new ConflictError("Species selection is invalid", { issues });
     }
 
@@ -201,6 +223,7 @@ export class SpeciesSelectionService {
                 .filter((choice) => choice.grantKey === item.grant.key)
                 .map((choice) => [choice.choiceKey, [...choice.values]]),
             ),
+            openChoices: input.answersOpen,
           },
           actor,
           db,
@@ -211,14 +234,14 @@ export class SpeciesSelectionService {
     const applied = [...resolvedByIndex.entries()].filter(
       ([index]) => statuses[index]?.status === "APPLIED",
     );
-    const evaluated = this.features.evaluateEffects(
-      applied.map(([index, resolved]) => ({
-        found: featureRows.get(statuses[index]?.grant.featureAssetId as string) as NonNullable<
-          ReturnType<typeof featureRows.get>
-        >,
-        resolved,
-      })),
-    );
+    const instances = applied.map(([index, resolved]) => ({
+      found: featureRows.get(statuses[index]?.grant.featureAssetId as string) as NonNullable<
+        ReturnType<typeof featureRows.get>
+      >,
+      resolved,
+    }));
+    instances.forEach((instance) => input.collect?.(instance));
+    const evaluated = this.features.evaluateEffects(instances);
     const evaluatedStatus = new Map(
       evaluated.instances.map((instance) => [applied[instance.index]?.[0], instance.status]),
     );

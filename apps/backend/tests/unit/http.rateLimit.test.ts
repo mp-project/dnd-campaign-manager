@@ -6,6 +6,7 @@ import {
   normalizeClientIp,
 } from "#core/http/rateLimit";
 import type { AppModule } from "#core/app/moduleSystem";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
 import { buildTestApp } from "#test/helpers/buildTestApp";
 
 const USER_A = { actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", systemRole: "USER" } as const;
@@ -17,8 +18,9 @@ const rateLimitTestModule: AppModule = {
   register: async (app: FastifyInstance) => {
     app.get("/first", { config: { public: "test probe" } }, async () => ({ ok: true }));
     app.get("/second", { config: { public: "test probe" } }, async () => ({ ok: true }));
-    app.get("/items/:id", { config: { public: "test probe" } }, async () => ({ ok: true }));
+    app.get("/probes/:id", { config: { public: "test probe" } }, async () => ({ ok: true }));
     app.patch("/write", { config: { public: "test probe" } }, async () => ({ ok: true }));
+    app.post("/calculate", { config: { public: "test probe", whileReadOnly: READS_ONLY } }, async () => ({ ok: true }));
     app.post("/sensitive", { config: { rateLimit: SENSITIVE_ROUTE_RATE_LIMIT, public: "test probe" } }, async () => ({
       ok: true,
     }));
@@ -67,10 +69,20 @@ describe("route rate limit", () => {
     expect(response.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
   });
 
-  it("counts all ids of a route pattern together", async () => {
-    await exhaust(USER_A, "/api/v1/items/1", max);
+  it("counts a POST that only calculates like a read", async () => {
+    const statusCodes: number[] = [];
+    for (let request = 0; request < max + 1; request += 1) {
+      statusCodes.push((await injectAs(USER_A, { method: "POST", url: "/api/v1/calculate" })).statusCode);
+    }
 
-    expect(await exhaust(USER_A, "/api/v1/items/2", 1)).toEqual([429]);
+    expect(statusCodes.filter((code) => code === 200)).toHaveLength(max);
+    expect(statusCodes.at(-1)).toBe(429);
+  });
+
+  it("counts all ids of a route pattern together", async () => {
+    await exhaust(USER_A, "/api/v1/probes/1", max);
+
+    expect(await exhaust(USER_A, "/api/v1/probes/2", 1)).toEqual([429]);
   });
 
   it("falls back to the forwarded client IP for anonymous requests", async () => {

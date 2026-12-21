@@ -8,17 +8,18 @@ const USER_ENTITY_TYPE = "user";
 export const USER_ACTIONS = actionNames(ACTION_EVENTS.user);
 
 /**
- * History rules of a user. It only covers what administrators change, so it shows who granted or
- * took away which rights. The own profile and everything in the auth module are written directly,
- * so entries can have gaps in their versions. Administrators pass every check in the history
- * anyway, so everybody else is denied here. Nothing can be undone: rights must not come back that
- * way, and the other fields keep no value.
+ * History rules of a user. It only covers what administrators change in the admin website, which
+ * writes through this definition and shows the history itself; the own profile and everything in
+ * the auth module are written directly, so entries can have gaps in their versions. In this app
+ * nobody reads, undoes or restores it, administrators included (`hiddenFrom`): rights must not come
+ * back that way, and the other fields keep no value.
  */
 export const trackedUser = defineTrackedEntity({
   type: USER_ENTITY_TYPE,
   table: users,
   access: {
     read: () => false,
+    hiddenFrom: () => true,
   },
   fields: {
     systemRole: field.value({ revertible: false }),

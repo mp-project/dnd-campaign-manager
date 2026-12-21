@@ -23,11 +23,10 @@ import type { AddressInfo } from "node:net";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { localizedPath } from "@dnd/i18n";
 import { chromium } from "@playwright/test";
 import { loadEnv } from "vite";
 
-import { PUBLIC_PAGES } from "../src/core/seo/publicPages.ts";
+import { pageAddress, PUBLIC_PAGES } from "../src/core/seo/publicPages.ts";
 
 const TIMEOUT_MS = 20_000;
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -137,7 +136,7 @@ let notFound = template;
 try {
   for (const page of PUBLIC_PAGES.filter((entry) => entry.prerender)) {
     for (const locale of page.locales) {
-      const address = localizedPath(page.path, locale);
+      const address = pageAddress(page, locale);
       try {
         const html = await render(address, locale);
         const missing = Object.entries(REQUIRED)

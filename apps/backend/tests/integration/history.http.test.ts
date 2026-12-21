@@ -260,6 +260,9 @@ describe("history module", () => {
 
   afterAll(async () => {
     await app.close();
+    // The worker's database serves its later test files too: they must not find these tables
+    // (the export test lists every table with campaign rows).
+    await pool.query("DROP TABLE IF EXISTS history_test_children, history_test_items");
     await pool.end();
   });
 

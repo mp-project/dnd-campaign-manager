@@ -12,17 +12,27 @@ const GRANT_KINDS = [
   "SENSE",
   "LANGUAGE",
   "PROFICIENCY",
+  "ITEM_PROFICIENCY",
+  "SPELL",
 ] as const;
 
 const PLAIN_STATS: Record<string, string> = {
   ac: "common.rules.stats.ac",
+  "ac.armored": "common.rules.stats.acArmored",
+  "ac.unarmored": "common.rules.stats.acUnarmored",
+  "check.unproficient": "common.rules.stats.checkUnproficient",
   attack: "common.rules.stats.attack",
+  "attack.melee": "common.rules.stats.attackMelee",
+  "attack.ranged": "common.rules.stats.attackRanged",
   damage: "common.rules.stats.damage",
+  "damage.melee": "common.rules.stats.damageMelee",
+  "damage.ranged": "common.rules.stats.damageRanged",
   "spell.attack": "common.rules.stats.spellAttack",
   "spell.dc": "common.rules.stats.spellDc",
   "save.all": "common.rules.stats.saveAll",
   initiative: "common.rules.stats.initiative",
   speed: "common.rules.stats.speed",
+  "speed.unarmored": "common.rules.stats.speedUnarmored",
   "hp.max": "common.rules.stats.hpMax",
   concentration: "common.rules.stats.concentration",
 };
@@ -65,10 +75,12 @@ export function useRuleLabels() {
       const plain = PLAIN_STATS[stat];
       // i18n-dynamic: common.rules.stats.*
       if (plain) return t(plain as never);
-      const [group, key] = stat.split(".");
+      const [group, key, variant] = stat.split(".");
+      if (group === "check" && key && variant === "unproficient") return t("common.rules.stats.checkAbilityUnproficient", { ability: ability(key) });
       if (key && (ABILITIES as readonly string[]).includes(key) && (group === "save" || group === "ability" || group === "check")) {
         return t(`common.rules.stats.${group}`, { ability: ability(key) });
       }
+      if (group === "skill" && key) return t("common.rules.stats.skill", { skill: labelOf(SKILLS, "common.rules.skills")(key) });
       return stat;
     },
   };

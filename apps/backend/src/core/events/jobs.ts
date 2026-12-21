@@ -53,6 +53,7 @@ function toJobData(row: EventOutboxRow): EventJobData {
       occurredAt: row.occurredAt.toISOString(),
       campaignId: row.campaignId,
       actorId: row.actorId,
+      actionId: row.actionId,
       payload: row.payload,
     },
   };
@@ -92,6 +93,7 @@ async function expandReportedEvents(
       name: event.name,
       campaignId: event.campaignId,
       actorId: event.actorId,
+      actionId: event.actionId,
       occurredAt: event.occurredAt,
       payload: event.payload,
       createdAt: event.createdAt,

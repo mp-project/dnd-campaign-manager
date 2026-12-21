@@ -1,0 +1,176 @@
+{
+  "nav": {
+    "chronicle": "Chronik"
+  },
+  "title": "Chronik",
+  "subtitle": "Was in der Kampagne geschah, nach Sessions geordnet",
+  "playerSubtitle": "Was eure Gruppe erlebt hat",
+  "create": "Eintrag schreiben",
+  "search": {
+    "page": "Chronik",
+    "pageKeywords": "Verlauf Ereignisse Tagebuch Logbuch Fäden Geschehen",
+    "placeholder": "In der Chronik suchen …"
+  },
+  "kinds": {
+    "STORY": "Story",
+    "NPC": "Personen",
+    "LOCATION": "Orte",
+    "ITEM": "Gegenstände",
+    "QUEST": "Quests",
+    "COMBAT": "Kämpfe",
+    "REWARD": "Belohnungen",
+    "REPUTATION": "Ruf",
+    "NOTE": "Notizen",
+    "CHARACTER": "Charakterwerte",
+    "OTHER": "Sonstiges"
+  },
+  "filter": {
+    "kind": "Art",
+    "show": "Anzeigen",
+    "threads": "Nur offene Fäden",
+    "characterValues": "Charakterwerte einblenden"
+  },
+  "characterValuesHidden": "Charakterwerte (Schaden, Heilung, Rasten …) sind ausgeblendet.",
+  "showCharacterValues": "Einblenden",
+  "session": "Session {number}: {name}",
+  "sessionUnknown": "Eine Session",
+  "betweenSessions": "Zwischen den Sessions",
+  "entries": "{count} Eintrag | {count} Einträge",
+  "loadMore": "Ältere Einträge laden",
+  "empty": "Noch keine Einträge. Was in der Kampagne geschieht, landet hier, und eigene Einträge kannst du jederzeit schreiben.",
+  "emptyPlayer": "Noch keine Einträge, die ihr sehen könnt.",
+  "emptyFilter": "Keine Einträge für diese Suche oder Filter.",
+  "badges": {
+    "gmOnly": "Nur SL",
+    "chosen": "Ausgewählte Spieler",
+    "openThread": "Offener Faden",
+    "resolved": "Erledigt"
+  },
+  "actions": {
+    "menu": "Aktionen zum Eintrag",
+    "edit": "Bearbeiten",
+    "resolve": "Als erledigt markieren",
+    "reopen": "Wieder öffnen",
+    "delete": "Löschen"
+  },
+  "toast": {
+    "created": "Eintrag geschrieben.",
+    "saved": "Eintrag gespeichert.",
+    "resolved": "Faden erledigt.",
+    "reopened": "Faden wieder offen.",
+    "deleted": "Eintrag gelöscht."
+  },
+  "dialog": {
+    "newTitle": "Eintrag schreiben",
+    "editTitle": "Eintrag bearbeiten",
+    "recordedTitle": "Automatischer Eintrag",
+    "recordedHint": "Dieser Eintrag entstand aus dem Spiel. Du kannst ihn einer anderen Session zuordnen, die Sichtbarkeit ändern oder ihn als Faden führen.",
+    "text": "Text",
+    "textHint": "Markdown; mit {'@'} erwähnst du Inhalte und Mitspieler.",
+    "kind": "Art",
+    "session": "Session",
+    "sessionByTime": "Nach Zeitpunkt zuordnen",
+    "sessionHint": "Ohne Auswahl landet der Eintrag in der Session, die gerade läuft oder eben lief.",
+    "subject": "Worum es geht",
+    "subjectHint": "Spieler sehen den Eintrag nur, wenn sie diesen Inhalt sehen dürfen.",
+    "visibility": "Sichtbar für",
+    "gmOnly": "Nur SL",
+    "players": "Alle Spieler",
+    "chosen": "Ausgewählte",
+    "readers": "Spieler",
+    "readersRequired": "Wähle mindestens einen Spieler.",
+    "thread": "Offener Faden",
+    "threadHint": "Etwas, das noch nicht geklärt ist; du kannst es später als erledigt markieren.",
+    "resolved": "Erledigt",
+    "textRequired": "Schreib, was geschehen ist.",
+    "tooLong": "Höchstens {max} Zeichen."
+  },
+  "deleteTitle": "Eintrag löschen?",
+  "deleteText": "Der Eintrag wird endgültig gelöscht.",
+  "deleteConfirm": "Endgültig löschen",
+  "errors": {
+    "sessionMissing": "Diese Session gibt es in der Kampagne nicht (mehr).",
+    "subjectMissing": "Diesen Inhalt gibt es nicht (mehr) oder du darfst ihn nicht sehen.",
+    "notMember": "Ein ausgewählter Spieler ist nicht mehr in der Kampagne.",
+    "recorded": "Ein automatischer Eintrag behält, was geschah.",
+    "notThread": "Nur offene Fäden lassen sich erledigen."
+  },
+  "sessionSection": {
+    "title": "Chronik dieser Session",
+    "empty": "Zu dieser Session gibt es noch keine Einträge.",
+    "all": "Ganze Chronik"
+  },
+  "codes": {
+    "unknown": "Ein Ereignis",
+    "quest": {
+      "PLANNED": "Quest {name} wieder in Planung",
+      "OFFERED": "Quest {name} angeboten",
+      "ACCEPTED": "Quest {name} angenommen",
+      "COMPLETED": "Quest {name} abgeschlossen",
+      "FAILED": "Quest {name} gescheitert"
+    },
+    "encounter": {
+      "PLANNED": "Encounter {name} wieder in Planung",
+      "ACTIVE": "Encounter {name} beginnt",
+      "COMPLETED": "Encounter {name} beendet",
+      "DISCARDED": "Encounter {name} verworfen",
+      "outcome": {
+        "VICTORY": "Sieg: {name}",
+        "DEFEAT": "Niederlage: {name}",
+        "ESCAPE": "Flucht: {name}",
+        "OTHER": "Encounter {name} beendet"
+      }
+    },
+    "character": {
+      "experience": "{name} erhält {amount} EP (jetzt {total})",
+      "experienceLost": "{name} verliert {amount} EP (jetzt {total})",
+      "milestone": "{name} erreicht per Meilenstein Stufe {level}",
+      "level": "{name} steigt auf Stufe {level} ({className} {classLevel})",
+      "DAMAGE": "{name} erleidet {amount} Schaden ({hitPoints}/{maxHitPoints} TP)",
+      "HEAL": "{name} wird um {amount} TP geheilt ({hitPoints}/{maxHitPoints} TP)",
+      "STABILIZE": "{name} ist stabilisiert",
+      "SHORT_REST": "{name} hält eine kurze Rast ({hitPoints}/{maxHitPoints} TP)",
+      "LONG_REST": "{name} hält eine lange Rast ({hitPoints}/{maxHitPoints} TP)",
+      "dead": "{name} ist tot",
+      "deathSave": {
+        "SUCCESS": "{name} besteht einen Todesrettungswurf",
+        "FAILURE": "{name} scheitert an einem Todesrettungswurf",
+        "CRITICAL_SUCCESS": "{name} kommt mit einer natürlichen 20 wieder zu sich",
+        "CRITICAL_FAILURE": "{name} scheitert mit einer natürlichen 1 doppelt"
+      },
+      "conditionOn": "{name} ist jetzt {condition}",
+      "conditionOff": "{name} ist nicht mehr {condition}",
+      "EXHAUSTION": "Erschöpfung von {name}: Stufe {level}",
+      "castSpell": "{name} wirkt {spell}",
+      "castSpellSlot": "{name} wirkt {spell} (Grad {slot})",
+      "pactSlot": "Paktmagie"
+    },
+    "item": {
+      "given": "{name} gibt {quantity} × {item} an {to}"
+    },
+    "reputation": {
+      "entry": "Ruf bei {name}: {delta} (jetzt {points}, {tier})",
+      "reversal": "Ruf bei {name} zurückgenommen: {delta} (jetzt {points}, {tier})"
+    },
+    "content": {
+      "shared": "{name} freigegeben",
+      "sharedTemporary": "{name} vorübergehend freigegeben",
+      "secretRevealed": "Geheimnis von {name} aufgedeckt"
+    },
+    "npc": {
+      "attitude": "Haltung von {name}: {from} → {to}"
+    },
+    "scene": {
+      "entered": "Szene {name}"
+    },
+    "location": {
+      "entered": "{character} erreicht {name}",
+      "some": "{count} Charaktere erreichen {name}",
+      "group": "Die Gruppe erreicht {name}"
+    }
+  },
+  "protocolDraft": {
+    "button": "Vorschlag aus der Chronik",
+    "hint": "Übernimmt {count} Eintrag dieser Session als Stichpunkt. | Übernimmt {count} Einträge dieser Session als Stichpunkte."
+  }
+}

@@ -1,3 +1,5 @@
+import type { ContentLanguagePort } from "#core/content/shownLanguage";
+import { createScheduledTasks, type ScheduledTasks } from "#core/app/scheduledTasks";
 import type { HistoryPort } from "#core/history/types";
 import type { CampaignRole } from "#core/http/requestContext";
 import type { AccountPort, IdentityPort } from "#core/auth/identity";
@@ -29,6 +31,7 @@ import type { Redis } from "#core/redis/client";
 import { InProcessEventBus, type EventBus } from "#core/events/EventBus";
 import { createPushPortFromEnv, type PushPort } from "#core/push/index";
 import { createRealtimeBroker, type RealtimeBroker } from "#core/realtime/index";
+import { createPresencePort, type PresencePort } from "#core/realtime/presence";
 import type { CampaignWritesPort } from "#core/campaign/campaignWrites";
 import { createEntitlementsPort, type EntitlementsPort } from "#core/entitlements/index";
 import { createProcessMemory, type ProcessMemory } from "#core/app/processMemory";
@@ -77,8 +80,12 @@ export type AppPublicPorts = {
   pushPort?: PushPort;
   /** What each account's plan allows; the subscriptions module registers where plans come from. */
   entitlements?: EntitlementsPort;
+  /** When accounts were last seen with the app open (realtime presence; nobody without Redis). */
+  presence?: PresencePort;
   /** Whether a campaign is read-only (archived, over its owner's plan); set by the campaigns module. */
   campaignWrites?: CampaignWritesPort;
+  /** The language a campaign's content is shown and written in; set by the campaign settings module. */
+  contentLanguage?: ContentLanguagePort;
 };
 
 type DependencyRegistry = {
@@ -99,6 +106,7 @@ type AppPorts = AppPublicPorts & {
   realtime: RealtimeBroker;
   pushPort: PushPort;
   entitlements: EntitlementsPort;
+  presence: PresencePort;
 };
 
 export type AppContainer = {
@@ -116,6 +124,8 @@ export type AppContainer = {
   dependencies: DependencyRegistry;
   /** In-process shortcuts beyond the cache store, which tests forget between cases. */
   memory: ProcessMemory;
+  /** Regular work of the modules, run by the worker only. */
+  schedules: ScheduledTasks;
 };
 
 type CreateAppContainerParams = {
@@ -179,6 +189,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
   const pushPort = params.publicPorts?.pushPort ?? createPushPortFromEnv(params.config);
 
   const entitlements = params.publicPorts?.entitlements ?? createEntitlementsPort();
+  const presence = params.publicPorts?.presence ?? createPresencePort(params.redis);
 
   const ports: AppPorts = {
     ...params.publicPorts,
@@ -192,6 +203,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     realtime,
     pushPort,
     entitlements,
+    presence,
   };
 
   return {
@@ -201,6 +213,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     transactionManager: createTransactionManager(db),
     dependencies: createDependencyRegistry(),
     memory: createProcessMemory(),
+    schedules: createScheduledTasks(),
     ports,
     requirePort: (name) => {
       const port = ports[name];

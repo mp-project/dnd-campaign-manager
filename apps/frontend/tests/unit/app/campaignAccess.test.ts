@@ -1,4 +1,5 @@
-import { flushPromises } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
+import { defineComponent } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The API client keeps the fetch it finds when it is created, so the fake server comes first.
@@ -21,7 +22,7 @@ const server = vi.hoisted(() => {
 });
 
 import { toRefSegment } from "@dnd/contracts";
-import { QueryClient } from "@tanstack/vue-query";
+import { QueryClient, QueryObserver, VueQueryPlugin } from "@tanstack/vue-query";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import { watchCampaignAccess } from "@/app/campaignAccess";
@@ -29,7 +30,7 @@ import { installGuards } from "@/app/guards";
 import { buildRoutes } from "@/app/router";
 import { api, unwrap } from "@/core/api/client";
 import { campaignKey } from "@/core/api/queryClient";
-import { lastCampaignId, rememberCampaign } from "@/core/campaign/campaign";
+import { lastCampaignId, rememberCampaign, useCurrentCampaign } from "@/core/campaign/campaign";
 import { defineFrontendModule } from "@/core/modules";
 import { authModule } from "@/modules/auth";
 
@@ -75,6 +76,42 @@ describe("role and access changes while the app is open", () => {
     await reloadCampaign(queryClient);
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${SEGMENT}/spiel`));
     expect(queryClient.getQueryData(campaignKey(CAMPAIGN_ID, "locations"))).toBeUndefined();
+    stop();
+  });
+
+  it("loads an open page's data again with the new rights instead of leaving it frozen", async () => {
+    const { queryClient, router, stop } = await openCampaign();
+    let loads = 0;
+    // The open page: an observer that stays subscribed while the route stays allowed.
+    const observer = new QueryObserver(queryClient, {
+      queryKey: campaignKey(CAMPAIGN_ID, "notes"),
+      queryFn: async () => ({ loadedAs: ++loads }),
+    });
+    const seen: unknown[] = [];
+    const unsubscribe = observer.subscribe((result) => seen.push(result.data));
+    await vi.waitFor(() => expect(seen).toContainEqual({ loadedAs: 1 }));
+
+    server.campaign.role = "EDITOR";
+    await reloadCampaign(queryClient);
+    await vi.waitFor(() => expect(seen).toContainEqual({ loadedAs: 2 }));
+    expect(router.currentRoute.value.name).toBe("locations");
+    unsubscribe();
+    stop();
+  });
+
+  it("keeps the current campaign when only a reload of it fails", async () => {
+    const { queryClient, router, stop } = await openCampaign();
+    let current: ReturnType<typeof useCurrentCampaign> | null = null;
+    const wrapper = mount(defineComponent({ setup: () => ((current = useCurrentCampaign()), () => null) }), {
+      global: { plugins: [router, [VueQueryPlugin, { queryClient }]] },
+    });
+    await vi.waitFor(() => expect(current!.campaign.value?.id).toBe(CAMPAIGN_ID));
+
+    server.campaign.status = 503;
+    await reloadCampaign(queryClient);
+    await flushPromises();
+    expect(current!.campaign.value?.id).toBe(CAMPAIGN_ID);
+    wrapper.unmount();
     stop();
   });
 

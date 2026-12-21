@@ -8,6 +8,8 @@
     "rootDir": "src",
     "outDir": "dist",
     "sourceMap": true,
+    // Declarations for the kernel package (`exports` ./kernel), used by the admin website.
+    "declaration": true,
     "inlineSources": true
   },
   "include": ["src/**/*.ts"],

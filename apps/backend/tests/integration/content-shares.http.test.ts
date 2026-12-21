@@ -5,7 +5,6 @@ import type { AppModule } from "#core/app/moduleSystem";
 import { ConflictError } from "#core/error/http/index";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
-  assetRulesets,
   assets,
   campaignMemberships,
   campaigns,
@@ -27,7 +26,6 @@ const TEST_DB_URL =
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000002024",
-  otherRuleset: "10000000-0000-4000-8000-000000002014",
   gm: "a0000000-0000-4000-8000-000000000001",
   player: "a0000000-0000-4000-8000-000000000002",
   otherPlayer: "a0000000-0000-4000-8000-000000000003",
@@ -77,13 +75,13 @@ const shareableModule: AppModule = {
 
     // Loads more than players may see; the schema decides what leaves the server.
     service.registerContentType({
-      assetType: "QUEST",
+      assetType: "MONSTER_DEFINITION",
       kind: "STORY",
       editRoutes: () => new Map(),
       playerView: {
         schema: z.object({ title: z.string(), content: z.string() }),
         load: async ({ assetId }) => ({
-          title: assetId === ID.globalNote ? "Rules" : "Note",
+          title: "Note",
           content: `Content of ${assetId}`,
           gmNotes: "The baron lies",
         }),
@@ -251,19 +249,19 @@ describe("content shares", () => {
     const own = { scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, status: "ACTIVE" } as const;
 
     await db.insert(assets).values([
-      { ...own, id: ID.note, assetType: "QUEST", title: "Letter", slug: "letter" },
-      { ...own, id: ID.secondNote, assetType: "QUEST", title: "Map", slug: "map" },
-      { ...own, id: ID.draftNote, assetType: "QUEST", title: "Draft", slug: "draft", status: "DRAFT" },
+      { ...own, id: ID.note, assetType: "MONSTER_DEFINITION", title: "Letter", slug: "letter" },
+      { ...own, id: ID.secondNote, assetType: "MONSTER_DEFINITION", title: "Map", slug: "map" },
+      { ...own, id: ID.draftNote, assetType: "MONSTER_DEFINITION", title: "Draft", slug: "draft", status: "DRAFT" },
       { ...own, id: ID.location, assetType: "EVENT", title: "Inn", slug: "inn" },
       { ...own, id: ID.lockedLocation, assetType: "EVENT", title: "Locked", slug: "locked" },
-      { ...own, id: ID.npc, assetType: "ENCOUNTER", title: "Spy", slug: "spy" },
+      { ...own, id: ID.npc, assetType: "INTERACTION", title: "Spy", slug: "spy" },
       {
         scope: "SYSTEM",
         origin: "DEFAULT",
         campaignId: null,
         status: "ACTIVE",
         id: ID.globalNote,
-        assetType: "QUEST",
+        assetType: "MONSTER_DEFINITION",
         title: "Rules",
         slug: "rules",
       },
@@ -271,7 +269,7 @@ describe("content shares", () => {
         ...own,
         campaignId: ID.foreignCampaign,
         id: ID.foreignNote,
-        assetType: "QUEST",
+        assetType: "MONSTER_DEFINITION",
         title: "Foreign",
         slug: "foreign",
       },
@@ -364,41 +362,10 @@ describe("content shares", () => {
       expect(await db.select().from(contentShares)).toEqual([]);
     });
 
-    it("refuses content of other campaigns and unknown content", async () => {
+    it("refuses content of other campaigns, global content and unknown content", async () => {
       expect((await share({ assetId: ID.foreignNote, audience: "ALL_PLAYERS" })).statusCode).toBe(404);
+      expect((await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" })).statusCode).toBe(404);
       expect((await share({ assetId: ID.unknown, audience: "ALL_PLAYERS" })).statusCode).toBe(404);
-    });
-
-    it("shares global content to draw attention to it, separately per campaign", async () => {
-      const created = await shareTo([ID.playerMember], ID.globalNote);
-
-      expect(created).toMatchObject({ assetId: ID.globalNote, asset: { title: "Rules" } });
-      expect((await list(PLAYER)).data.map((item) => item.assetId)).toEqual([ID.globalNote]);
-      expect((await list(OTHER_PLAYER)).data).toEqual([]);
-      expect(
-        (await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" }, FOREIGN_GM, ID.foreignCampaign))
-          .statusCode,
-      ).toBe(201);
-      expect((await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" })).statusCode).toBe(409);
-    });
-
-    it("refuses global content that does not fit the ruleset of the campaign", async () => {
-      await db.insert(rulesets).values({
-        id: ID.otherRuleset,
-        code: "SHARES_OTHER",
-        name: "Other",
-        status: "ACTIVE",
-        editionYear: 2014,
-        sourceReference: {},
-        licenseCode: "TEST",
-      });
-      await db
-        .update(assets)
-        .set({ rulesetPolicy: "RESTRICTED" })
-        .where(eq(assets.id, ID.globalNote));
-      await db.insert(assetRulesets).values({ assetId: ID.globalNote, rulesetId: ID.otherRuleset });
-
-      expect((await share({ assetId: ID.globalNote, audience: "ALL_PLAYERS" })).statusCode).toBe(409);
     });
 
     it("shares several contents at the same time", async () => {
@@ -429,7 +396,7 @@ describe("content shares", () => {
       const refused = await share({ assetId: ID.npc, audience: "ALL_PLAYERS" });
 
       expect(refused.statusCode).toBe(409);
-      expect(refused.json().error.details).toEqual({ assetType: "ENCOUNTER" });
+      expect(refused.json().error.details).toEqual({ assetType: "INTERACTION" });
     });
 
     it("lets the module refuse a single asset", async () => {
@@ -643,7 +610,7 @@ describe("content shares", () => {
         assetId: expect.any(String),
         expiresAt: null,
         revealedAt: expect.any(String),
-        asset: { id: expect.any(String), assetType: "QUEST", title: expect.any(String) },
+        asset: { id: expect.any(String), assetType: "MONSTER_DEFINITION", title: expect.any(String) },
       });
       expect(JSON.stringify(own)).not.toContain(ID.otherPlayerMember);
 
@@ -742,6 +709,29 @@ describe("content shares", () => {
       expect(all.data.find((item) => item.id === created.id)).toMatchObject({ recipientMemberIds: [] });
     });
 
+    it("changes only the end of a share although a chosen player left the campaign", async () => {
+      const created = await shareTo([ID.playerMember, ID.otherPlayerMember]);
+
+      await db
+        .update(campaignMemberships)
+        .set({ status: "REVOKED", revokedAt: new Date(), revokedBy: ID.gm })
+        .where(eq(campaignMemberships.id, ID.otherPlayerMember));
+
+      const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
+      const changed = await patch(created.id, { expiresAt, expectedVersion: created.version });
+
+      expect(changed.statusCode).toBe(200);
+      // Naming the player who left anew is still refused.
+      expect(
+        (
+          await patch(created.id, {
+            recipientMemberIds: [ID.playerMember, ID.otherPlayerMember],
+            expectedVersion: changed.json().version,
+          })
+        ).statusCode,
+      ).toBe(409);
+    });
+
     it("tells players about shares in the usages only when the share reaches them", async () => {
       await shareTo([ID.otherPlayerMember]);
 
@@ -773,20 +763,11 @@ describe("content shares", () => {
       expect(response.json()).toEqual({
         shareId: created.id,
         assetId: ID.note,
-        assetType: "QUEST",
+        assetType: "MONSTER_DEFINITION",
         title: "Letter",
         content: { title: "Note", content: `Content of ${ID.note}` },
       });
       expect(response.body).not.toContain("baron");
-    });
-
-    it("works for global content as well", async () => {
-      const created = await shareToAll(ID.globalNote);
-
-      expect((await content(created.id, PLAYER)).json()).toMatchObject({
-        assetType: "QUEST",
-        content: { title: "Rules" },
-      });
     });
 
     it("gives editors the same view as a preview", async () => {

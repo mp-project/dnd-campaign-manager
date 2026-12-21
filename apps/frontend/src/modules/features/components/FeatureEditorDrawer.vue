@@ -18,6 +18,7 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -105,6 +106,15 @@ async function save(): Promise<void> {
     layer="top"
     @save="save"
   >
+    <template
+      v-if="item"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="props.campaignId"
+        :asset-id="item.assetId"
+      />
+    </template>
     <template #default="{ section: shown }">
       <SkeletonSwitch
         v-if="loading"
@@ -184,6 +194,7 @@ async function save(): Promise<void> {
         <FeatureEffectsSection
           v-else-if="shown === 'effects'"
           v-model:form="editing.form"
+          :campaign-id="props.campaignId"
           :part-errors="editing.partErrors"
         />
         <FeatureSupersedesSection

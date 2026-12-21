@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
+import { quantityDto } from "#core/rules/quantity";
 import { CHALLENGE_RATING_CODES, CURRENCIES } from "#core/rules/vocabulary";
 import { AssetBaseSchema } from "#src/modules/assets/index";
 import {
@@ -16,11 +17,6 @@ import {
 const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable();
 
 const MONSTER_LOOT_MAX = 30;
-
-/** A number or dice, optionally multiplied and with a bonus: `3`, `2d6`, `4d6 x 10`, `1d4 + 1`. */
-const QUANTITY_EXPRESSION = /^(?:\d{1,5}|\d{1,2}d(?:4|6|8|10|12|20|100)(?:\s*[x*]\s*\d{1,5})?(?:\s*[+-]\s*\d{1,5})?)$/;
-
-const quantityDto = z.string().trim().regex(QUANTITY_EXPRESSION, { message: "Use a number or dice such as 2d6 x 10" });
 
 /** An item of the compendium the monster may carry, with the chance (in percent) that it does. */
 const LootItemSchema = z.strictObject({

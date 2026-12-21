@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestItemParamsSchema } from "#src/modules/items/domain/dto/RequestItemDto";
+import { RequestCampaignItemParamsSchema } from "#src/modules/items/domain/dto/RequestItemDto";
 import { ItemLifecycleCommandSchema } from "#src/modules/items/domain/dto/UpdateItemDto";
 import type { RestoreItemUseCase } from "#src/modules/items/useCase/RestoreItemUseCase";
 
@@ -15,7 +15,7 @@ export class RestoreItemController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId, itemId } = RequestItemParamsSchema.parse(request.params);
+      const { campaignId, itemId } = RequestCampaignItemParamsSchema.parse(request.params);
       const command = ItemLifecycleCommandSchema.parse(request.body);
 
       return this.ok(

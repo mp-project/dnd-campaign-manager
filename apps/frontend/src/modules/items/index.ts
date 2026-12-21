@@ -1,10 +1,9 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
-
-import { listItemCatalog } from "./api";
 
 const list = () => import("./views/ItemsView.vue");
 const detail = () => import("./views/ItemDetailView.vue");
@@ -27,6 +26,7 @@ export const itemsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-items" },
         children: [
+          importRoute("items"),
           { path: "neu", name: "campaign-items-new", component: editor },
           { path: ":item/bearbeiten", name: "campaign-items-edit", component: editor },
           { path: ":item", name: "campaign-items-item", component: detail },
@@ -59,6 +59,7 @@ export const itemsModule = defineFrontendModule({
     {
       id: "player-items",
       area: "player",
+      section: "compendium",
       label: "items.nav.items",
       icon: "nav-gegenstaende",
       route: "player-items",
@@ -96,8 +97,6 @@ export const itemsModule = defineFrontendModule({
       icon: "nav-gegenstaende",
       routes: { campaign: "campaign-items-asset", player: "player-items-asset" },
       view: defineContentView({
-        resource: "items",
-        find: async (campaignId, assetId) => (await listItemCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/ItemContent.vue")),
         idProp: "itemId",
       }),

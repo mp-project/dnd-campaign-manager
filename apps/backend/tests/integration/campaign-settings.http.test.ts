@@ -1,7 +1,7 @@
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { eq } from "drizzle-orm";
 
-import { campaignMemberships, campaignSettings, campaigns, rulesets, users } from "#core/db/schema";
+import { campaignMemberships, campaignSettings, campaigns, rulesets, userSettings, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { givePlan } from "#test/helpers/plans";
 
@@ -94,9 +94,13 @@ describe("campaign settings and archive over HTTP", () => {
         campaignId: ID.campaign,
         version: 0,
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
-        playerRights: { shareNotes: true },
+        playerRights: { shareNotes: true, changeHitPoints: true, manageInventory: true },
         units: { distance: "FEET" },
+        contentFilter: { language: "de" },
         reputation: { enabled: false, sharePercent: 25 },
+        party: { size: 4, level: 1 },
+        progression: { mode: "XP", rollHitPoints: false },
+        gameTable: { view: "BOOK" },
       });
     }
     expect((await read(OUTSIDER)).statusCode).toBe(404);
@@ -139,12 +143,12 @@ describe("campaign settings and archive over HTTP", () => {
 
     const first = await writeRights(GM, { shareNotes: false, expectedVersion: 0 });
     expect(first.statusCode).toBe(200);
-    expect(first.json().playerRights).toEqual({ shareNotes: false });
+    expect(first.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
 
     const rules = await writeRules(GM, { notes: "Be kind", expectedVersion: 1 });
-    expect(rules.json().playerRights).toEqual({ shareNotes: false });
+    expect(rules.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
     // Players know their rights.
-    expect((await read(PLAYER)).json().playerRights).toEqual({ shareNotes: false });
+    expect((await read(PLAYER)).json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
 
     for (const actor of [EDITOR, PLAYER]) {
       expect((await writeRights(actor, { shareNotes: true, expectedVersion: 2 })).statusCode).toBe(403);
@@ -170,6 +174,64 @@ describe("campaign settings and archive over HTTP", () => {
     expect((await writeUnits(GM, { expectedVersion: 1 })).statusCode).toBe(400);
     // Another section keeps them.
     expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES" });
+  });
+
+  it("lets only the game master choose how the game table looks, a book until then", async () => {
+    const write = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/game-table`, payload });
+
+    expect((await read(EDITOR)).json().gameTable).toEqual({ view: "BOOK" });
+    expect((await write(GM, { view: "SCROLL", expectedVersion: 0 })).json().gameTable).toEqual({ view: "SCROLL" });
+    expect((await read(EDITOR)).json().gameTable).toEqual({ view: "SCROLL" });
+    expect((await write(EDITOR, { view: "BOOK", expectedVersion: 1 })).statusCode).toBe(403);
+    expect((await write(GM, { view: "SCROLLS", expectedVersion: 1 })).statusCode).toBe(400);
+  });
+
+  it("lets only the game master choose the language content lists start with, the owner's until then", async () => {
+    const write = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/content-filter`, payload });
+
+    expect((await read(PLAYER)).json().contentFilter).toEqual({ language: "de" });
+    await db.insert(userSettings).values({ userId: ID.gm, locale: "en-GB", createdBy: ID.gm });
+    expect((await read(PLAYER)).json().contentFilter).toEqual({ language: "en" });
+    expect((await write(GM, { language: "de", expectedVersion: 0 })).json().contentFilter).toEqual({ language: "de" });
+    expect((await read(PLAYER)).json().contentFilter).toEqual({ language: "de" });
+    expect((await write(EDITOR, { language: "en", expectedVersion: 1 })).statusCode).toBe(403);
+    expect((await write(GM, { language: "fr", expectedVersion: 1 })).statusCode).toBe(400);
+    expect((await write(GM, { language: null, expectedVersion: 1 })).json().contentFilter).toEqual({ language: null });
+  });
+
+  it("lets only the game master name the group encounters are planned for, part by part", async () => {
+    const writeParty = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/party`, payload });
+
+    const first = await writeParty(GM, { level: 5, expectedVersion: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().party).toEqual({ size: 4, level: 5 });
+    expect((await writeParty(GM, { size: 3, expectedVersion: 1 })).json().party).toEqual({ size: 3, level: 5 });
+
+    for (const actor of [EDITOR, PLAYER]) {
+      expect((await writeParty(actor, { size: 5, expectedVersion: 2 })).statusCode).toBe(403);
+    }
+    for (const payload of [{ size: 0 }, { size: 11 }, { level: 21 }, { level: 2.5 }, {}]) {
+      expect((await writeParty(GM, { ...payload, expectedVersion: 2 })).statusCode).toBe(400);
+    }
+  });
+
+  it("lets only the game master decide how characters advance", async () => {
+    const writeProgression = (actor: TestActor, payload: object) =>
+      injectAs(actor, { method: "PATCH", url: `${settingsUrl}/progression`, payload });
+
+    const first = await writeProgression(GM, { mode: "MILESTONE", expectedVersion: 0 });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().progression).toEqual({ mode: "MILESTONE", rollHitPoints: false });
+
+    for (const actor of [EDITOR, PLAYER]) {
+      expect((await writeProgression(actor, { rollHitPoints: true, expectedVersion: 1 })).statusCode).toBe(403);
+    }
+    for (const payload of [{ mode: "LEVEL" }, { rollHitPoints: "yes" }, {}]) {
+      expect((await writeProgression(GM, { ...payload, expectedVersion: 1 })).statusCode).toBe(400);
+    }
   });
 
   it("refuses unknown or repeated safety tools and empty changes", async () => {
@@ -218,7 +280,7 @@ describe("campaign settings and archive over HTTP", () => {
     expect((await read(GM)).json()).toEqual(settingsRow);
   });
 
-  it("names the slug when an archived campaign can't come back because its slug is taken", async () => {
+  it("restores an archived campaign although another one took its slug: addresses count only the id", async () => {
     expect((await injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}` })).statusCode).toBe(204);
     const again = await injectAs(GM, {
       method: "POST",
@@ -228,8 +290,7 @@ describe("campaign settings and archive over HTTP", () => {
     expect(again.statusCode).toBe(201);
 
     const restored = await injectAs(GM, { method: "POST", url: `/api/v1/campaigns/${ID.campaign}/restore` });
-    expect(restored.statusCode).toBe(409);
-    expect(restored.json().error.message).toBe("Campaign slug is already in use for this owner");
+    expect(restored.statusCode).toBe(204);
   });
 
   it("changes the game state with the status values", async () => {

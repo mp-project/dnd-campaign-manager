@@ -32,6 +32,7 @@ type Directive =
   | "script-src"
   | "style-src"
   | "img-src"
+  | "media-src"
   | "font-src"
   | "connect-src"
   | "frame-src"
@@ -50,11 +51,14 @@ export function originOf(address: string | undefined): string | null {
   return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
 }
 
-/** Clerk's Frontend API host, encoded in the publishable key (`pk_live_<base64 of "host$">`). */
+/**
+ * Clerk's Frontend API host, encoded in the publishable key (`pk_live_<base64 of "host$">`; Clerk
+ * leaves the base64 padding off, so it is put back before decoding).
+ */
 export function clerkFrontendApi(publishableKey: string | undefined): string | null {
-  const encoded = /^pk_(?:test|live)_([A-Za-z0-9+/]+={0,2})$/.exec(publishableKey?.trim() ?? "")?.[1];
-  if (!encoded || encoded.length % 4 !== 0) return null;
-  const host = atob(encoded).replace(/\$$/, "");
+  const encoded = /^pk_(?:test|live)_([A-Za-z0-9+/]+)={0,2}$/.exec(publishableKey?.trim() ?? "")?.[1];
+  if (!encoded || encoded.length % 4 === 1) return null;
+  const host = atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=")).replace(/\$$/, "");
   return /^[a-z0-9.-]+$/i.test(host) ? `https://${host}` : null;
 }
 
@@ -83,6 +87,9 @@ export function cspDirectives(settings: CspSettings): Record<Directive, string[]
     // wherever it stores them, so the frontend doesn't need to know the storage. data: and blob:
     // for generated pictures (previews, Sentry Replay's snapshots).
     "img-src": ["'self'", "data:", "blob:", "https:"],
+    // Music and sounds come through the same signed links as pictures; blob: for files played
+    // before they are uploaded.
+    "media-src": ["'self'", "blob:", "https:"],
     "font-src": ["'self'"],
     "connect-src": ["'self'"],
     "frame-src": ["'self'"],
@@ -104,8 +111,10 @@ export function cspDirectives(settings: CspSettings): Record<Directive, string[]
 
   const clerk = clerkFrontendApi(settings.VITE_CLERK_PUBLISHABLE_KEY);
   if (clerk) {
-    add("script-src", clerk, "https://challenges.cloudflare.com");
-    add("connect-src", clerk);
+    // Its bot protection loads from Clerk's CDN and its client hosts (a loader script there too) and
+    // probes those on several ports.
+    add("script-src", clerk, "https://challenges.cloudflare.com", "https://cdn.protect.clerk.com", "https://*.client.protect.clerk.com:*");
+    add("connect-src", clerk, "https://*.client.protect.clerk.com:*");
     add("frame-src", "https://challenges.cloudflare.com");
   }
   if (set(settings.VITE_COOKIEBOT_ID)) {
@@ -146,6 +155,11 @@ export function cspNginxSnippet(settings: CspSettings): string {
   return [
     "# Written by the build (scripts/csp-header.ts) from the frontend's build settings; don't edit.",
     `add_header Content-Security-Policy-Report-Only "${value}" always;`,
+    // Enforced now, unlike the policy above: no page in a frame of another site (clickjacking), no guessed types, addresses
+    // to other sites without path.
+    'add_header X-Frame-Options "DENY" always;',
+    'add_header X-Content-Type-Options "nosniff" always;',
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
     "",
   ].join("\n");
 }

@@ -43,15 +43,21 @@ import {
   NOTIFICATIONS_MODULE_DEPENDENCIES,
   type NotificationsModuleDependencies,
 } from "#src/modules/notifications/index";
+import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
+import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import {
   USERS_MODULE_DEPENDENCIES,
   type UsersModuleDependencies,
 } from "#src/modules/users/index";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
-const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
+export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
-type CampaignInvitationsModuleDependencies = {
+export type CampaignInvitationsModuleDependencies = {
   service: PublicService<CampaignInvitationsService>;
 };
 
@@ -121,7 +127,11 @@ async function registerCampaignInvitationsModule(
         new AcceptCampaignInvitationUseCase(history, service),
       ),
       listMyCampaignInvitationsController: new ListMyCampaignInvitationsController(
-        new ListMyCampaignInvitationsUseCase(service),
+        new ListMyCampaignInvitationsUseCase(
+          service,
+          container.dependencies.require<RulesetModuleDependencies>(RULESET_MODULE_DEPENDENCIES).service,
+          container.dependencies.require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES).service,
+        ),
       ),
       acceptMyCampaignInvitationController: new AcceptMyCampaignInvitationController(
         new AcceptMyCampaignInvitationUseCase(history, service),
@@ -137,6 +147,11 @@ async function registerCampaignInvitationsModule(
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.exclude(
+    { module: "campaign-invitations", tables: ["campaign_invitations"], reason: "Invitations name people of this campaign" },
+  );
 }
 
 export const campaignInvitationsModule: AppModule = {
@@ -147,8 +162,11 @@ export const campaignInvitationsModule: AppModule = {
     "history",
     "users",
     "campaigns",
+    "import-export",
     "campaign-memberships",
     "notifications",
+    "ruleset",
+    "media",
   ],
   register: registerCampaignInvitationsModule,
 };

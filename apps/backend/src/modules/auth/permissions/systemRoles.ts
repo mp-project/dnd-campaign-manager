@@ -25,7 +25,3 @@ export function isSysAdminRole(role: SystemRole): boolean {
     role === SYSTEM_ROLE.ADMIN
   );
 }
-
-export function isAdminRole(role: SystemRole): boolean {
-  return role === SYSTEM_ROLE.ADMIN;
-}

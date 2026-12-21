@@ -9,7 +9,7 @@ const calls = vi.hoisted(() => {
     list.push(`${url.pathname}${url.search}`);
     return new Response(
       JSON.stringify({
-        items: [{ id: "x", assetType: "SPELL", name: `Treffer für ${url.searchParams.get("q")}`, summary: null, status: "ACTIVE", scope: "SYSTEM", matched: "name" }],
+        items: [{ id: "x", assetType: "SPELL", name: `Treffer für ${url.searchParams.get("q")}`, summary: null, status: "ACTIVE", scope: "CAMPAIGN", matched: "name" }],
       }),
       { status: 200, headers: { "content-type": "application/json" } },
     );

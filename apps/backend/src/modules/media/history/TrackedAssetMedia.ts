@@ -46,6 +46,8 @@ export function createTrackedAssetMedia(deps: TrackedAssetMediaDeps) {
     table: assetMedia,
     baseSchema: AssetMediaBaseSchema,
     campaignId: (row) => row.campaignId,
+    // The role, so handlers can tell tracks of playlists from pictures.
+    kind: (row) => row.role,
     root: (row) => ({ type: ASSET_ENTITY_TYPE, id: row.assetId }),
     // Hangs off the asset; changing it doesn't change the asset's content.
     contentOfRoot: false,
@@ -59,6 +61,8 @@ export function createTrackedAssetMedia(deps: TrackedAssetMediaDeps) {
       title: field.value(),
       caption: field.value(),
       altText: field.value(),
+      translations: field.value({ addedLater: true }),
+      crop: field.value({ addedLater: true }),
       visibility: field.value(),
       isPrimary: field.value(),
       displayOrder: field.position(),
@@ -67,10 +71,16 @@ export function createTrackedAssetMedia(deps: TrackedAssetMediaDeps) {
       assetId: field.ignore(),
       mediaId: field.ignore(),
       isImage: field.ignore(),
+      language: field.ignore(),
     },
     validate: (next) => {
       if (!next.deletedAt) {
         assertAltTextForPlayers(next);
+
+        // Undoing or restoring can't turn a picture into a track (the service checks other files).
+        if (next.role === "TRACK" && next.isImage) {
+          throw new ValidationError("Only audio files can be tracks");
+        }
       }
     },
     guard: async (next, _current, db) => {

@@ -32,7 +32,8 @@ export type ChangeFieldInsert = Omit<
 
 export type EntityRef = { entityType: string; entityId: string };
 
-type FieldValueAt = { known: true; value: unknown } | { known: false };
+/** `trimmed`: the value is unknown because older entries were removed, else it was never recorded. */
+type FieldValueAt = { known: true; value: unknown } | { known: false; trimmed?: boolean };
 
 /** Keep this many entries beyond the limit before deleting, so not every write has to delete. */
 export const TRIM_BUFFER = 20;
@@ -54,6 +55,87 @@ export class HistoryRepository {
         .where(ofCampaign)})`,
     );
     await db.delete(entityChangeEvents).where(ofCampaign);
+  }
+
+  /** The newest entry of each asset's history (its own row and the rows hanging off it), by `seq`. */
+  async latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>> {
+    if (assetIds.length === 0) return new Map();
+    const asset = sql<string>`coalesce(${entityChangeEvents.rootId}, ${entityChangeEvents.entityId})`;
+    const rows = await db
+      .select({ assetId: asset, seq: sql<string>`max(${entityChangeEvents.seq})` })
+      .from(entityChangeEvents)
+      .where(this.ofAssets([...assetIds]))
+      .groupBy(asset);
+
+    return new Map(rows.map((row) => [row.assetId, Number(row.seq)]));
+  }
+
+  /**
+   * The assets (own row or rows hanging off it) an account changed in the given campaigns, the
+   * most recently changed first, with when it changed them last.
+   */
+  async listRecentAssetsOf(
+    db: AppDatabase,
+    actorId: string,
+    campaignIds: readonly string[],
+    limit: number,
+  ): Promise<Array<{ assetId: string; campaignId: string; changedAt: Date }>> {
+    if (campaignIds.length === 0) return [];
+    const asset = sql<string>`case when ${entityChangeEvents.rootType} = 'asset' then ${entityChangeEvents.rootId} else ${entityChangeEvents.entityId} end`;
+    const changedAt = sql<Date>`max(${entityChangeEvents.createdAt})`;
+    const rows = await db
+      .select({ assetId: asset, campaignId: sql<string>`(array_agg(${entityChangeEvents.campaignId}))[1]`, changedAt })
+      .from(entityChangeEvents)
+      .where(
+        and(
+          eq(entityChangeEvents.actorId, actorId),
+          inArray(entityChangeEvents.campaignId, [...campaignIds]),
+          // Recent work only: keeps the scan on the actor's newest rows.
+          sql`${entityChangeEvents.createdAt} > now() - interval '90 days'`,
+          or(eq(entityChangeEvents.entityType, "asset"), eq(entityChangeEvents.rootType, "asset")),
+        ),
+      )
+      .groupBy(asset)
+      .orderBy(desc(changedAt))
+      .limit(limit);
+
+    return rows.map((row) => ({ assetId: row.assetId, campaignId: row.campaignId, changedAt: new Date(row.changedAt) }));
+  }
+
+  /** The fields changed in each asset's history after the given `seq` (baselines left out). */
+  async assetFieldsChangedAfter(
+    db: AppDatabase,
+    after: ReadonlyMap<string, number>,
+  ): Promise<Map<string, { entityType: string; field: string }[]>> {
+    const result = new Map<string, { entityType: string; field: string }[]>();
+
+    if (after.size === 0) return result;
+    const asset = sql<string>`coalesce(${entityChangeEvents.rootId}, ${entityChangeEvents.entityId})`;
+    const rows = await db
+      .selectDistinct({ assetId: asset, seq: entityChangeEvents.seq, entityType: entityChangeFields.entityType, field: entityChangeFields.field })
+      .from(entityChangeFields)
+      .innerJoin(entityChangeEvents, eq(entityChangeFields.eventId, entityChangeEvents.id))
+      .where(and(this.ofAssets([...after.keys()]), eq(entityChangeFields.isBaseline, false)));
+
+    for (const row of rows) {
+      if (row.seq <= (after.get(row.assetId) ?? Number.MAX_SAFE_INTEGER)) continue;
+      const fields = result.get(row.assetId) ?? [];
+
+      if (!fields.some((known) => known.entityType === row.entityType && known.field === row.field)) {
+        fields.push({ entityType: row.entityType, field: row.field });
+      }
+      result.set(row.assetId, fields);
+    }
+
+    return result;
+  }
+
+  /** Entries of these assets' own rows and of the rows hanging off them. */
+  private ofAssets(assetIds: string[]) {
+    return or(
+      and(eq(entityChangeEvents.entityType, "asset"), inArray(entityChangeEvents.entityId, assetIds)),
+      and(eq(entityChangeEvents.rootType, "asset"), inArray(entityChangeEvents.rootId, assetIds)),
+    );
   }
 
   /** Only finds rows that still exist; the history of deleted rows is not available. */
@@ -292,8 +374,9 @@ export class HistoryRepository {
       )
       .orderBy(entityChangeFields.field, desc(entityChangeFields.entityVersion));
 
-    // Only an entry older than the version can have trimmed entries between it and the version.
-    const older = rows.filter((row) => row.version !== version).map((row) => row.field);
+    // An entry of the version itself is the value; every other field may have lost entries up to it.
+    const exact = new Set(rows.filter((row) => row.version === version).map((row) => row.field));
+    const older = fields.filter((field) => !exact.has(field));
     const horizons = new Map<string, number>();
 
     if (older.length > 0) {
@@ -324,6 +407,10 @@ export class HistoryRepository {
       }
     }
 
+    for (const field of horizons.keys()) {
+      if (!result.get(field)?.known) result.set(field, { known: false, trimmed: true });
+    }
+
     return result;
   }
 
@@ -333,6 +420,8 @@ export class HistoryRepository {
       field?: string;
       limit: number;
       before?: number;
+      /** Only the rows of the event with this `seq` (the rest of an event cut at a page end). */
+      atSeq?: number;
       includeChildren?: boolean;
     },
   ) {
@@ -359,6 +448,7 @@ export class HistoryRepository {
           scope,
           params.field ? eq(entityChangeFields.field, params.field) : undefined,
           params.before !== undefined ? lt(entityChangeEvents.seq, params.before) : undefined,
+          params.atSeq !== undefined ? eq(entityChangeEvents.seq, params.atSeq) : undefined,
         ),
       )
       .orderBy(desc(entityChangeEvents.seq), entityChangeFields.field)

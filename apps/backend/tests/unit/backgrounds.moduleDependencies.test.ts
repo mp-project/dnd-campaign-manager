@@ -49,6 +49,7 @@ describe("backgrounds module dependency injection", () => {
         "history",
         "ruleset",
         "campaigns",
+        "import-export",
         "assets",
         "asset-links",
         "features",

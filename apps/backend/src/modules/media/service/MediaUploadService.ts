@@ -128,6 +128,7 @@ export class MediaUploadService {
           mimeType,
           sizeBytes: input.sizeBytes,
           partSizeBytes: PART_SIZE_BYTES,
+          durationSeconds: input.durationSeconds ?? null,
           title: input.title ?? null,
           altText: input.altText ?? null,
           expiresAt: new Date(now.getTime() + UPLOAD_LIFETIME_MS),
@@ -206,6 +207,17 @@ export class MediaUploadService {
   }
 
   async abort(upload: MediaUploadRow): Promise<void> {
+    if (isStaleCompletion(upload, new Date())) {
+      // A completion that never finished (the process stopped): its parts may be joined already,
+      // so the object goes too; `media:cleanup` repeats what fails here.
+      await this.storage
+        .abortMultipartUpload(upload.storageKey, upload.storageUploadId)
+        .catch((error: unknown) => warnFallback(error, "Could not abort the parts of a stale upload", { uploadId: upload.id }));
+      await this.storage.delete(upload.storageKey);
+      await this.repository.deleteUpload(this.db, upload.id);
+      return;
+    }
+
     this.assertActive(upload);
 
     await this.storage.abortMultipartUpload(upload.storageKey, upload.storageUploadId);
@@ -233,6 +245,11 @@ export class MediaUploadService {
       const inspection = await this.inspect(claimed);
 
       return await this.transactionManager.inTransaction(async (tx) => {
+        // Under the owner's quota lock, so an announce counting the space sees this upload either
+        // as an upload or as a file, never as neither.
+        const locked = await this.repository.lockCampaignWithOwner(tx, claimed.campaignId);
+        if (locked) await this.quota.lockOwner(tx, locked.ownerUserId);
+
         await this.repository.createFile(tx, {
           id: claimed.id,
           campaignId: claimed.campaignId,
@@ -244,6 +261,8 @@ export class MediaUploadService {
           sha256: inspection.sha256,
           status: this.config.scanUploads ? "PENDING" : "READY",
           uploadedBy: claimed.createdBy,
+          // Only for what still is audio or video after the type check of the content.
+          durationSeconds: isTimedMedia(inspection.contentType) ? claimed.durationSeconds : null,
           title: claimed.title,
           altText: claimed.altText,
           createdBy: claimed.createdBy,
@@ -338,4 +357,15 @@ export class MediaUploadService {
       throw new ConflictError("The upload is already being completed");
     }
   }
+}
+
+/** A completion claimed this long ago without finishing was interrupted (a completion takes minutes at most). */
+const STALE_COMPLETION_MS = 15 * 60 * 1000;
+
+function isStaleCompletion(upload: Pick<MediaUploadRow, "status" | "updatedAt">, now: Date): boolean {
+  return upload.status === "COMPLETING" && now.getTime() - upload.updatedAt.getTime() >= STALE_COMPLETION_MS;
+}
+
+function isTimedMedia(mimeType: string): boolean {
+  return mimeType.startsWith("audio/") || mimeType.startsWith("video/");
 }

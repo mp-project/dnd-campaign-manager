@@ -238,7 +238,6 @@ describe("assetContentWriter", () => {
 });
 
 describe("readContent", () => {
-  const ADMIN: RequestContext = { actorId: "admin-1", systemRole: "ADMIN" };
 
   function buildAssets(isFullView: boolean) {
     const calls: unknown[][] = [];
@@ -260,34 +259,11 @@ describe("readContent", () => {
   }
 
   const lookups = (status: string, calls: unknown[][]) => ({
-    global: async () => ({ asset: { status } }),
     readable: async (access: ContentAccess, purpose: string) => {
       calls.push(["readable", access, purpose]);
 
       return { asset: { status } };
     },
-    notFound: "Sample not found",
-  });
-
-  it("gives administrators the full view of global content, also of drafts", async () => {
-    const { assets } = buildAssets(false);
-
-    const readable = await readContent(assets, ADMIN, "system", undefined, lookups("DRAFT", []));
-
-    expect(readable).toEqual({ found: { asset: { status: "DRAFT" } }, view: "FULL", access: null });
-  });
-
-  it("gives everybody else the player view of active global content and 404 otherwise", async () => {
-    const { assets } = buildAssets(false);
-
-    await expect(readContent(assets, CONTEXT, "system", undefined, lookups("ACTIVE", []))).resolves.toEqual({
-      found: { asset: { status: "ACTIVE" } },
-      view: "PLAYER",
-      access: null,
-    });
-    await expect(readContent(assets, CONTEXT, "system", undefined, lookups("DRAFT", []))).rejects.toThrow(
-      "Sample not found",
-    );
   });
 
   it("reads in a campaign through the access session, with the purpose of the mode", async () => {
@@ -320,7 +296,6 @@ describe("ContentListing", () => {
   type Types = {
     campaignQuery: Query;
     catalogQuery: Query;
-    systemQuery: Query;
     filter: { limit: number; search: string | undefined };
     page: { items: string[] };
     response: { fullView: boolean; items: string[]; limit: number };
@@ -356,11 +331,6 @@ describe("ContentListing", () => {
           return `where:${purpose}`;
         },
       }),
-      globalListWhere: (context: RequestContext, query: unknown) => {
-        calls.push(["globalListWhere", context, query]);
-
-        return "where:global";
-      },
     } as unknown as AssetsService;
 
     return { assets, calls };
@@ -382,19 +352,5 @@ describe("ContentListing", () => {
     ]);
     expect(listing.pages[0]).toEqual({ limit: 10, search: "x", where: "where:MANAGE" });
     expect(own).toEqual({ fullView: true, items: ["a", "b"], limit: 10 });
-  });
-
-  it("lists global content with the global rule; only administrators get the full view", async () => {
-    const { assets, calls } = buildAssets(false);
-    const listing = new SampleListing(assets);
-    const query = { limit: 20 };
-
-    const forUser = await listing.listSystem(CONTEXT, query);
-    const forAdmin = await listing.listSystem({ actorId: "admin-1", systemRole: "ADMIN" }, query);
-
-    expect(calls[0]).toEqual(["globalListWhere", CONTEXT, query]);
-    expect(listing.pages[0]).toEqual({ limit: 20, search: undefined, where: "where:global" });
-    expect(forUser.fullView).toBe(false);
-    expect(forAdmin.fullView).toBe(true);
   });
 });

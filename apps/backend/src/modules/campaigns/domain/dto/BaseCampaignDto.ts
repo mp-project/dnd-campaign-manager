@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { baseEntityResponseDto, isoDateTimeDto, uuidDto } from "#core/http/dto";
-import { campaignStatusEnum } from "#src/modules/campaigns/domain/entities/CampaignsTable";
+import { campaignKindEnum, campaignStatusEnum } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 
 /**
  * All campaign fields with their validation rules.
@@ -10,6 +10,8 @@ import { campaignStatusEnum } from "#src/modules/campaigns/domain/entities/Campa
 export const CampaignBaseSchema = baseEntityResponseDto.extend({
   ownerUserId: uuidDto,
   rulesetId: uuidDto,
+  /** `WORKBENCH`: an official workbench of a ruleset; `OFFICIAL`: an official campaign (both administrators only); `LIBRARY`: an account's library; else `CAMPAIGN`. */
+  kind: z.enum(campaignKindEnum.enumValues),
   name: z.string().trim().min(1).max(160),
   slug: z
     .string()

@@ -16,16 +16,18 @@ import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
-import { ADVANTAGE_TARGETS, BASE_VALUE_STATS, CONDITIONS, DAMAGE_TYPES, LANGUAGES, MODIFIER_STATS, MOVEMENT_MODES, SENSES } from "@/core/rules/vocabulary";
+import { ADVANTAGE_TARGETS, BASE_VALUE_STATS, CONDITIONS, DAMAGE_TYPES, isAbilityScore, LANGUAGES, MODIFIER_STATS, MOVEMENT_MODES, SENSES } from "@/core/rules/vocabulary";
 import { freeKey } from "@/core/ui/formRows";
 
+import ContentReferenceInput from "@/modules/search/components/ContentReferenceInput.vue";
+
 import type { FeatureForm } from "../featureEditing";
-import { blankEffect, DIE_FACE_VALUES, EFFECT_TYPES, type EffectRow, type EffectType, GRANT_TYPES, vocabularyOf } from "../featureParts";
+import { blankEffect, CONTENT_GRANTS, DIE_FACE_VALUES, EFFECT_TYPES, type EffectRow, type EffectType, GRANT_TYPES, vocabularyOf } from "../featureParts";
 import { useVariableLabels } from "../variables";
 import FormulaInput from "./FormulaInput.vue";
 
 const form = defineModel<FeatureForm>("form", { required: true });
-const props = defineProps<{ partErrors: Record<string, string> }>();
+const props = defineProps<{ campaignId: string; partErrors: Record<string, string> }>();
 
 const { t } = useAppI18n();
 const rules = useRuleLabels();
@@ -189,6 +191,17 @@ function changeGrantType(row: EffectRow, grantType: EffectRow["grantType"]): voi
                   :invalid="f.invalid"
                   :aria-describedby="f.describedby"
                 />
+                <ContentReferenceInput
+                  v-else-if="CONTENT_GRANTS[row.grantType]"
+                  :id="f.id"
+                  :key="row.grantType"
+                  :model-value="row.grantValue || null"
+                  :campaign-id="campaignId"
+                  :types="[CONTENT_GRANTS[row.grantType]!]"
+                  icon="orig-verknuepfung"
+                  :invalid="f.invalid"
+                  @update:model-value="row.grantValue = $event ?? ''"
+                />
                 <TextInput
                   v-else
                   :id="f.id"
@@ -271,6 +284,7 @@ function changeGrantType(row: EffectRow, grantType: EffectRow["grantType"]): voi
                     :id="f.id"
                     v-model="row.diceCount"
                     :variables="variables"
+                    :option-names="vocabulary.names"
                     :invalid="f.invalid"
                     :describedby="f.describedby"
                   />
@@ -334,8 +348,25 @@ function changeGrantType(row: EffectRow, grantType: EffectRow["grantType"]): voi
                 :id="f.id"
                 v-model="row.amount"
                 :variables="variables"
+                :option-names="vocabulary.names"
                 :invalid="f.invalid"
                 :describedby="f.describedby"
+              />
+            </FormField>
+
+            <FormField
+              v-if="row.type === 'MODIFIER' && isAbilityScore(row.stat)"
+              v-slot="f"
+              :label="t('features.editor.maximumScore')"
+              :hint="t('features.editor.maximumScoreHint')"
+              :error="error(`effects.${index}.maximumScore`)"
+            >
+              <TextInput
+                :id="f.id"
+                v-model="row.maximumScore"
+                inputmode="numeric"
+                :invalid="f.invalid"
+                :aria-describedby="f.describedby"
               />
             </FormField>
 

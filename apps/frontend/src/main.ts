@@ -18,15 +18,18 @@ import { watchPushDevice } from "./app/pushDevice";
 import { saveSidebarPreference } from "./app/sidebarPreference";
 import { router } from "./app/router";
 import { onSessionExpired } from "./core/api/client";
-import { clearSessionCache } from "./core/api/queryClient";
+import { resetSessionCache } from "./core/api/queryClient";
 import { installClerk, onClerkSessionChange } from "./core/auth/clerk";
 import { forgetRecentMentions } from "./core/content/recentMentions";
 import { startConsent } from "./core/consent/consent";
 import { createAppI18n, devLocaleOverride, initialLocale, setLocale } from "./core/i18n";
 import { createAppQueryClient } from "./core/api/queryClient";
+import { forgetRecentLog, installRecentLog, noteRecent } from "./core/log/recentLog";
 import { installErrorHandlers } from "./core/log/errorHandlers";
+import { installMotion } from "./core/motion/effects";
 import { installReducedMotion } from "./core/motion/reducedMotion";
 import { startRealtime } from "./core/realtime/connection";
+import { startSeason } from "./core/seasonal/season";
 import { installAppHead } from "./core/seo/appHead";
 import { useShellStore } from "./core/ui/shell";
 import { CAMPAIGN_FEATURES, campaignFeaturesOf } from "./core/campaign/campaignFeatures";
@@ -37,21 +40,32 @@ import { installAnalytics } from "./core/telemetry/analytics";
 import { installFaro } from "./core/telemetry/faro";
 import { installPostHog } from "./core/telemetry/posthog";
 import { installSentry } from "./core/telemetry/sentry";
+import { forgetSupportEdits } from "./core/campaign/supportEdit";
+
+installRecentLog();
 
 const app = createApp(App);
 const queryClient = createAppQueryClient();
 const i18n = createAppI18n();
 
 installErrorHandlers(app, router);
+router.afterEach((to) => noteRecent("info", "Seite", to.matched.at(-1)?.path ?? to.path));
 installSentry(queryClient);
 installReducedMotion();
 onSessionExpired(() => handleSessionExpired(router, queryClient));
 // Clerk loads only on the sign-in pages and in the app; a new or ended session clears the cache
 // and what the last account left in this browser.
 installClerk(app, router, () => i18n.global.locale.value);
-onClerkSessionChange(() => {
-  clearSessionCache(queryClient);
+onClerkSessionChange((sessionId) => {
+  // Signed in (or as somebody else, also from another tab): open pages load again for this
+  // session. Signed out: app pages go to the sign-in, nothing of the account stays.
+  if (sessionId) resetSessionCache(queryClient);
+  else {
+    forgetSupportEdits();
+    handleSessionExpired(router, queryClient);
+  }
   forgetRecentMentions();
+  forgetRecentLog();
 });
 
 installGuards(router, queryClient);
@@ -89,6 +103,8 @@ watchPushDevice(queryClient);
 installLocaleRoutes(router, i18n, { keepLocale: override !== null, after: startLocale });
 void startLocale.finally(() => {
   app.mount("#app");
+  installMotion();
+  startSeason(queryClient);
   // After the first paint, in the page's language; Faro and Google Analytics start once statistics
   // are allowed.
   startConsent(i18n.global.locale.value);

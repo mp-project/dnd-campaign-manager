@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { CAMPAIGN_READ_ONLY_REASONS } from "#core/campaign/campaignWrites";
-import { standardListResponseDto } from "#core/http/dto";
+import { CAMPAIGN_VIEW_READ_ONLY_REASONS } from "#core/campaign/campaignWrites";
+import { standardListResponseDto, uuidDto } from "#core/http/dto";
 import { createStandardListResponse } from "#core/http/listResponse";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
 import { CampaignBaseSchema } from "#src/modules/campaigns/domain/dto/BaseCampaignDto";
@@ -19,10 +19,11 @@ export const ResponseCampaignSchema = CampaignBaseSchema.extend({
   /** Keys the viewer may use in this campaign, already limited to their role. */
   effectivePermissions: z.array(z.string().min(1)),
   /**
-   * Why nothing in the campaign may change right now: archived, or beyond its owner's plan (the
-   * owner chooses which campaigns stay writable); null while writable.
+   * Why nothing in the campaign may change right now: archived, beyond its owner's plan (the owner
+   * chooses which campaigns stay writable), being imported, or, for an administrator outside it, a
+   * support view not unlocked for changes; null while writable.
    */
-  readOnly: z.enum(CAMPAIGN_READ_ONLY_REASONS).nullable(),
+  readOnly: z.enum(CAMPAIGN_VIEW_READ_ONLY_REASONS).nullable(),
 });
 
 /** Why a listed campaign fits the search (`search`): its name or a member; null without a search. */
@@ -37,6 +38,8 @@ export const ResponseCampaignListItemSchema = ResponseCampaignSchema.extend({
   searchMatch: CampaignSearchMatchSchema.nullable(),
   /** Active members with an active account, the game master included (dashboard cards). */
   memberCount: z.number().int().min(0),
+  /** The first five of them by name, the game master first (avatars on the card). */
+  members: z.array(z.strictObject({ userId: uuidDto, displayName: z.string(), isOwner: z.boolean() })),
 });
 
 export const ResponseCampaignListSchema = standardListResponseDto(ResponseCampaignListItemSchema);
@@ -63,6 +66,7 @@ export function toCampaignResponse(aggregate: CampaignAggregate): ResponseCampai
     updatedBy: campaign.updatedBy,
     ownerUserId: campaign.ownerUserId,
     rulesetId: campaign.rulesetId,
+    kind: campaign.kind,
     name: campaign.name,
     slug: campaign.slug,
     description: campaign.description,
@@ -89,6 +93,7 @@ export function toCampaignListResponse(
       ...toCampaignResponse(aggregate),
       searchMatch: matches.get(aggregate.campaign.id) ?? null,
       memberCount: aggregate.memberCount ?? 0,
+      members: aggregate.members ?? [],
     })),
     limit,
     nextCursor: null,

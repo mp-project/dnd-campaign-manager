@@ -9,6 +9,7 @@ import { api, type ApiData, unwrap } from "@/core/api/client";
 import { isApiError } from "@/core/api/errors";
 import { campaignKey, globalKey, meKey } from "@/core/api/queryClient";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { LIBRARY_SEGMENT, libraryId } from "@/core/campaign/library";
 import { realtimeCampaign } from "@/core/realtime/status";
 
 /**
@@ -45,13 +46,25 @@ export function useMyCampaigns() {
   return useQuery(myCampaignsQuery);
 }
 
-/** URL segment of a campaign; only the short id counts, the slug is for people. */
-export function campaignSegment(campaign: Pick<Campaign, "id" | "slug">): string {
-  return toRefSegment(campaign.id, campaign.slug);
+/**
+ * The account's own library (the official library, kept by administrators, is another
+ * account's): it has its fixed address `/bibliothek`.
+ */
+export function isOwnLibrary(campaign: { kind?: Campaign["kind"]; isOwner?: boolean }): boolean {
+  return campaign.kind === "LIBRARY" && campaign.isOwner !== false;
 }
 
-/** Players get the player view; game master, editors and administrators the campaign area. */
-export function campaignHomePath(campaign: Pick<Campaign, "id" | "slug" | "role">): string {
+/** URL segment of a campaign; only the short id counts, the slug is for people. The own library has its fixed one. */
+export function campaignSegment(campaign: Pick<Campaign, "id" | "slug"> & { kind?: Campaign["kind"]; isOwner?: boolean }): string {
+  return isOwnLibrary(campaign) ? LIBRARY_SEGMENT : toRefSegment(campaign.id, campaign.slug);
+}
+
+/**
+ * Players get the player view; game master, editors and administrators the campaign area; a
+ * library leads to the library page.
+ */
+export function campaignHomePath(campaign: Pick<Campaign, "id" | "slug" | "role"> & { kind?: Campaign["kind"]; isOwner?: boolean }): string {
+  if (isOwnLibrary(campaign)) return "/bibliothek";
   const base = `/k/${campaignSegment(campaign)}`;
   return campaign.role === "PLAYER" ? `${base}/spiel` : base;
 }
@@ -81,7 +94,13 @@ export function rememberCampaign(campaignId: string | null): void {
 
 /** The id in the URL, or null when the route has none or it isn't a valid short id. */
 export function campaignIdOfParam(param: unknown): string | null {
+  if (param === LIBRARY_SEGMENT) return libraryId.value;
   return typeof param === "string" ? (parseRefSegment(param)?.id ?? null) : null;
+}
+
+/** A campaign that is played: not an official workbench or campaign, not a library. */
+export function isPlayedCampaign(campaign: Pick<Campaign, "kind">): boolean {
+  return campaign.kind !== "WORKBENCH" && campaign.kind !== "OFFICIAL" && campaign.kind !== "LIBRARY";
 }
 
 /**
@@ -98,14 +117,22 @@ export function useCurrentCampaign() {
     // While the realtime channel has joined this campaign, it reports changes instead.
     refetchInterval: fromUrl.value && realtimeCampaign.value !== fromUrl.value ? CAMPAIGN_ACCESS_CHECK_MS : (false as const),
   }));
-  const loaded = computed(() => (campaignId.value && !query.isError.value ? (query.data.value ?? null) : null));
-  // An archived campaign is only current where its address is open; the remembered one is dropped.
-  const campaign = computed(() => (loaded.value?.archivedAt && !fromUrl.value ? null : loaded.value));
+  // Only lost access (403/404) drops the campaign; a failed refetch (5xx, network) keeps what was
+  // loaded, so rights, the read-only flag and forms don't flicker to "no campaign".
+  const gone = computed(() => {
+    const error = query.error.value;
+    return isApiError(error) && (error.status === 403 || error.status === 404);
+  });
+  const loaded = computed(() => (campaignId.value && !gone.value ? (query.data.value ?? null) : null));
+  // An archived campaign, an official workbench or campaign, or a library is only current where its
+  // address is open; remembered, it is dropped.
+  const onlyInUrl = (current: Campaign | null) => Boolean(current && (current.archivedAt || !isPlayedCampaign(current)));
+  const campaign = computed(() => (onlyInUrl(loaded.value) && !fromUrl.value ? null : loaded.value));
 
   watch(
     loaded,
     (current) => {
-      if (current?.archivedAt && !fromUrl.value) rememberCampaign(null);
+      if (onlyInUrl(current) && !fromUrl.value) rememberCampaign(null);
     },
     { immediate: true },
   );

@@ -253,7 +253,7 @@ export function useSubclassEditing(options: {
     stored: () => (options.item.value && options.base.value ? formOf(options.item.value, options.base.value) : null),
     blank: () => blankSubclassForm(options.base.value),
     // The class decides the levels: the form starts over once it has loaded.
-    key: () => [options.key(), !!options.base.value],
+    key: () => `${options.key()}:${options.base.value ? "class" : "none"}`,
     same,
   });
   const form = editing.form as SubclassForm;

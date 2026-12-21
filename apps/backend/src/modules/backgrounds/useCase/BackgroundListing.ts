@@ -5,7 +5,6 @@ import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestBackgroundCatalogQueryDto,
   RequestCampaignBackgroundsQueryDto,
-  RequestSystemBackgroundsQueryDto,
 } from "#src/modules/backgrounds/domain/dto/RequestBackgroundDto";
 import {
   type ResponseBackgroundListDto,
@@ -23,7 +22,6 @@ import type { BackgroundsService } from "#src/modules/backgrounds/service/Backgr
 type BackgroundListTypes = {
   campaignQuery: RequestCampaignBackgroundsQueryDto;
   catalogQuery: RequestBackgroundCatalogQueryDto;
-  systemQuery: RequestSystemBackgroundsQueryDto;
   filter: Omit<BackgroundListFilter, "where">;
   page: BackgroundPage;
   response: ResponseBackgroundListDto;

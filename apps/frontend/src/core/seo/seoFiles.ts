@@ -1,6 +1,6 @@
-import { DEFAULT_LOCALE, localizedPath } from "@dnd/i18n";
+import { DEFAULT_LOCALE } from "@dnd/i18n";
 
-import type { PublicPage } from "./publicPages.ts";
+import { pageAddress, type PublicPage } from "./publicPages.ts";
 
 /*
  * robots.txt and sitemap.xml of the production site, written into `dist/` by the build
@@ -35,8 +35,8 @@ export function sitemapXml(siteUrl: string, pages: readonly PublicPage[]): strin
         const alternates =
           page.locales.length > 1
             ? [
-                ...page.locales.map((other) => [other, localizedPath(page.path, other)] as const),
-                ["x-default", localizedPath(page.path, DEFAULT_LOCALE)] as const,
+                ...page.locales.map((other) => [other, pageAddress(page, other)] as const),
+                ["x-default", pageAddress(page, DEFAULT_LOCALE)] as const,
               ].map(
                 ([hreflang, path]) =>
                   `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeXml(siteUrl + path)}"/>`,
@@ -44,7 +44,7 @@ export function sitemapXml(siteUrl: string, pages: readonly PublicPage[]): strin
             : [];
         return [
           "  <url>",
-          `    <loc>${escapeXml(siteUrl + localizedPath(page.path, locale))}</loc>`,
+          `    <loc>${escapeXml(siteUrl + pageAddress(page, locale))}</loc>`,
           ...alternates,
           "  </url>",
         ].join("\n");

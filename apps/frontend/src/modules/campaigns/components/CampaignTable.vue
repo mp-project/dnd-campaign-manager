@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * The dashboard's campaigns as a list: name (with why the search found it), role, ruleset, game
- * state and members, "Öffnen" at the end; a table on desktop, records on mobile (`DataTable`). The
- * row opens the campaign too.
+ * The dashboard's campaigns as a list: name with the start of its description (and why the search
+ * found it), role (`showRole`: left out where the section already says it), ruleset, game state,
+ * members and (where wide enough) when the campaign itself last changed, "Öffnen" as an icon at the
+ * end; a table on desktop, records on mobile (`DataTable`). The row opens the campaign too.
  */
 import { computed } from "vue";
 
@@ -12,6 +13,7 @@ import StatusBadge from "@/components/base/StatusBadge.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
 import { type Campaign, campaignHomePath } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
 
 import type { CampaignSearchMatch } from "../api";
 import RoleBadge from "./RoleBadge.vue";
@@ -23,15 +25,20 @@ const props = defineProps<{
   rulesetNames: ReadonlyMap<string, string>;
   matches: ReadonlyMap<string, CampaignSearchMatch | null | undefined>;
   caption: string;
+  /** Whether to show the account's role (false under "Von dir erstellt", where every row leads). */
+  showRole?: boolean;
 }>();
 const { t } = useAppI18n();
+const { relative, date } = useFormat();
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("campaigns.table.name") },
-  { key: "role", label: t("campaigns.table.role"), width: "9rem" },
+  ...(props.showRole ? [{ key: "role", label: t("campaigns.table.role"), width: "9rem" }] : []),
   { key: "ruleset", label: t("campaigns.table.ruleset"), width: "12rem" },
-  { key: "status", label: t("campaigns.table.status"), width: "9rem" },
-  { key: "members", label: t("campaigns.table.members"), width: "8rem", class: "num" },
+  { key: "status", label: t("campaigns.table.status"), width: "10rem" },
+  { key: "members", label: t("campaigns.table.members"), width: "7rem", class: "num" },
+  // Only where the column is wide (the dashboard's sections are `@container`s), else names wrap.
+  { key: "updated", label: t("campaigns.table.updated"), width: "9rem", class: "hidden @5xl:table-cell" },
 ]);
 const matchHint = (row: Row) => {
   const member = props.matches.get(row.id)?.member;
@@ -56,6 +63,11 @@ const matchHint = (row: Row) => {
       >
         {{ row.name }}
       </RouterLink>
+      <span
+        v-if="row.description"
+        class="meta block max-w-[60ch] truncate"
+        :title="row.description"
+      >{{ row.description }}</span>
       <span
         v-if="matchHint(row)"
         class="meta block"
@@ -82,6 +94,13 @@ const matchHint = (row: Row) => {
     <template #cell-members="{ row }">
       {{ row.memberCount ?? "—" }}
     </template>
+    <template #cell-updated="{ row }">
+      <time
+        :datetime="row.updatedAt"
+        :title="date(row.updatedAt, 'dateTime')"
+        class="text-ink-2"
+      >{{ relative(row.updatedAt) }}</time>
+    </template>
     <template #mobile="{ row }">
       <span class="flex min-w-0 flex-col gap-1.5">
         <RouterLink
@@ -90,7 +109,7 @@ const matchHint = (row: Row) => {
         >{{ row.name }}</RouterLink>
         <span class="flex flex-wrap items-center gap-1.5">
           <RoleBadge
-            v-if="row.role"
+            v-if="row.role && showRole"
             :role="row.role!"
           />
           <StatusBadge
@@ -106,13 +125,13 @@ const matchHint = (row: Row) => {
     </template>
     <template #actions="{ row }">
       <BaseButton
+        variant="ghost"
         size="sm"
         icon="aktion-ansehen"
+        icon-only
         :to="campaignHomePath(row)"
-        :aria-label="t('campaigns.card.openLabel', { name: row.name })"
-      >
-        {{ t("campaigns.card.open") }}
-      </BaseButton>
+        :label="t('campaigns.card.openLabel', { name: row.name })"
+      />
     </template>
   </DataTable>
 </template>

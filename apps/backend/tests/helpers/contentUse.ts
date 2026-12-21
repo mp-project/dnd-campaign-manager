@@ -10,9 +10,10 @@ import {
 } from "#src/modules/assets/index";
 
 /**
- * Stands in for the character modules, which don't exist yet: characters that use assets. They are
- * content of type `PLAYER_CHARACTER` that `usesContent`, so what they refer to stays in use while they are
- * not archived; `shownToPlayers` decides whether players may read them (and so see that use).
+ * Stands in for content that uses other content (as characters do), with a visibility a test can
+ * switch: content of the otherwise unused type `EVENT` that `usesContent`, so what it
+ * refers to stays in use while it is not archived; `shownToPlayers` decides whether players may
+ * read it (and so see that use). Real characters can't be hidden from players, so they don't fit.
  */
 export function createContentUse(db: AppDatabase) {
   let shownToPlayers = true;
@@ -27,7 +28,7 @@ export function createContentUse(db: AppDatabase) {
       );
 
       service.registerContentType({
-        assetType: "PLAYER_CHARACTER",
+        assetType: "EVENT",
         kind: "STORY",
         editRoutes: () => new Map(),
         usesContent: true,
@@ -38,7 +39,7 @@ export function createContentUse(db: AppDatabase) {
         // Asked per request, so a test can switch it between requests.
         visibleIds: ({ campaignId }) =>
           sql`select ${assets.id} as id from ${assets}
-            where ${assets.campaignId} = ${campaignId} and ${assets.assetType} = 'PLAYER_CHARACTER' and ${shownToPlayers}`,
+            where ${assets.campaignId} = ${campaignId} and ${assets.assetType} = 'EVENT' and ${shownToPlayers}`,
       });
     },
   };
@@ -52,7 +53,7 @@ export function createContentUse(db: AppDatabase) {
       const [character] = await db
         .insert(assets)
         .values({
-          assetType: "PLAYER_CHARACTER",
+          assetType: "EVENT",
           title: `User ${counter}`,
           slug: `test-user-${counter}`,
           status: "ACTIVE",

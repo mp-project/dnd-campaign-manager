@@ -23,15 +23,6 @@ export function factionQuery(campaignId: string, factionId: string) {
   });
 }
 
-/** A person's factions with its membership in each (`membership`). */
-export function factionsOfPersonQuery(campaignId: string, personAssetId: string) {
-  return queryOptions({
-    queryKey: campaignKey(campaignId, "factions", "of-person", personAssetId),
-    queryFn: async () => (await listFactions(campaignId, { memberAssetId: personAssetId })).data,
-    ...cachePolicy("content"),
-  });
-}
-
 /** One faction in the full view, for its editor. */
 export function editableFactionQuery(campaignId: string, factionId: string) {
   return queryOptions({

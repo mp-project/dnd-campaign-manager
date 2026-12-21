@@ -96,5 +96,9 @@ volumeMounts:
 {{- define "app.tmpVolume" -}}
 volumes:
   - name: tmp
-    emptyDir: {}
+    emptyDir:
+      {{- with .sizeLimit }}
+      sizeLimit: {{ . }}
+      {{- else }} {}
+      {{- end }}
 {{- end }}

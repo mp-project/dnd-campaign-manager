@@ -1,0 +1,2 @@
+ALTER TABLE "entity_change_events" ADD COLUMN "via_support" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "entity_change_events_support_idx" ON "entity_change_events" USING btree ("campaign_id","seq") WHERE "entity_change_events"."via_support";

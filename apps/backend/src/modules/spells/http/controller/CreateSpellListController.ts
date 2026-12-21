@@ -1,7 +1,7 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
 import { CreateSpellListSchema } from "#src/modules/spells/domain/dto/CreateSpellDto";
-import { RequestScopeParamsSchema } from "#src/modules/spells/domain/dto/RequestSpellDto";
+import { RequestCampaignParamsSchema } from "#src/modules/spells/domain/dto/RequestSpellDto";
 import type { CreateSpellListUseCase } from "#src/modules/spells/useCase/CreateSpellListUseCase";
 
 export class CreateSpellListController extends AbstractController {
@@ -15,11 +15,11 @@ export class CreateSpellListController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId } = RequestScopeParamsSchema.parse(request.params ?? {});
+      const { campaignId } = RequestCampaignParamsSchema.parse(request.params);
       const command = CreateSpellListSchema.parse(request.body);
 
       return this.created(
-        await this.useCase.execute(request.requestContext, { campaignId: campaignId ?? null, command }),
+        await this.useCase.execute(request.requestContext, { campaignId, command }),
       );
     });
 }

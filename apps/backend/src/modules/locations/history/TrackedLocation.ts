@@ -88,6 +88,7 @@ export function createTrackedLocation(deps: TrackedLocationDeps) {
       accessibility: field.value(),
       accessCondition: field.value(),
       epithet: field.value(),
+      ambienceAssetIds: field.value(),
       condition: field.value(),
       // Long texts and lists, so fewer versions are kept.
       description: field.value({ history: "low" }),

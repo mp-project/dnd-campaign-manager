@@ -31,10 +31,17 @@ import { buildRoutes } from "@/app/router";
 import type { Campaign } from "@/core/campaign/campaign";
 import { authModule } from "@/modules/auth";
 import { campaignsModule } from "@/modules/campaigns";
+import { charactersModule } from "@/modules/characters";
+import { chronicleModule } from "@/modules/chronicle";
+import { contentSharesModule } from "@/modules/content-shares";
+import { questsModule } from "@/modules/quests";
+import { sessionsModule } from "@/modules/sessions";
 import CampaignOverviewView from "@/modules/campaigns/views/CampaignOverviewView.vue";
 import DashboardView from "@/modules/campaigns/views/DashboardView.vue";
+import PlayerOverviewView from "@/modules/campaigns/views/PlayerOverviewView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
+import { chooseOption } from "../../helpers/select";
 
 const RULESET = { id: "11111111-1111-4111-8111-111111111111", name: "D&D 5e (2024)", description: "SRD 5.2", status: "ACTIVE" };
 
@@ -49,6 +56,7 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
     updatedBy: null,
     ownerUserId: "u1",
     rulesetId: RULESET.id,
+    kind: "CAMPAIGN",
     name,
     slug: name.toLowerCase().replaceAll(" ", "-"),
     description: null,
@@ -64,12 +72,42 @@ function campaign(id: string, name: string, role: Campaign["role"]): Campaign {
   };
 }
 
+function quest(id: string, name: string, state: string, progress: { done: number; total: number }) {
+  return { view: "PLAYER", id, assetId: `a-${id}`, name, summary: null, type: "MAIN", state, giverAssetId: null, handInAssetId: null, locationAssetId: null, rewards: {}, repeatable: false, maxRuns: null, run: 1, progress, references: [], updatedAt: "2026-12-01T00:00:00Z" };
+}
+
 const ELARIA = campaign("3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "Die Schatten von Elaria", "OWNER");
 const NORDMARK = campaign("4a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "Nordmark", "PLAYER");
 
+/** A session in the list's player or full view; `days` from now. */
+function session(id: string, number: number, name: string, state: string, days: number, extra: object = {}) {
+  const startsAt = new Date(Date.now() + days * 86_400_000).toISOString();
+  return {
+    view: "PLAYER",
+    id,
+    assetId: id,
+    number,
+    name,
+    summary: null,
+    state,
+    startsAt,
+    endsAt: null,
+    mode: "IN_PERSON",
+    place: "Taverne",
+    participantIds: ["u1"],
+    answers: [],
+    ownResponse: null,
+    played: null,
+    ...extra,
+  };
+}
+
 async function open(component: Component, url: string, permissions: string[] = ["campaigns.create"]) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, campaignsModule, questsModule, sessionsModule, chronicleModule, charactersModule, contentSharesModule]) });
   await router.push(url);
+  for (const id of [ELARIA.id, NORDMARK.id]) {
+    server.answers[`GET /api/v1/campaigns/${id}/sessions`] ??= { status: 200, body: { data: [] } };
+  }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["me", "profile"], { id: "u1", displayName: "Ada", effectiveGlobalPermissions: permissions });
   // In the app the page sits below its shells, so its own RouterView shows its child routes.
@@ -101,9 +139,9 @@ describe("dashboard", () => {
     expect(links).toContain(`/k/${toRefSegment(ELARIA.id, ELARIA.slug)}`);
     expect(links).toContain(`/k/${toRefSegment(NORDMARK.id, NORDMARK.slug)}/spiel`);
 
-    await wrapper.find("#dashboard-filter").setValue("joined");
+    await chooseOption(wrapper.find("#dashboard-filter").element, "joined");
     expect(wrapper.find("#dashboard-owned").exists()).toBe(false);
-    await wrapper.find("#dashboard-filter").setValue("all");
+    await chooseOption(wrapper.find("#dashboard-filter").element, "all");
     server.answers["GET /api/v1/campaigns?search=zzz&limit=100"] = { status: 200, body: { data: [], limit: 100, nextCursor: null, total: 0 } };
     await wrapper.find("#dashboard-search").setValue("zzz");
     await vi.waitFor(() => expect(wrapper.text()).toContain("Keine Kampagne passt zu deiner Suche."));
@@ -184,7 +222,7 @@ describe("dashboard", () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/k/${toRefSegment(created.id, created.slug)}`));
 
     // The only ruleset is chosen by itself.
-    expect(server.calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Der Kupferkrug", rulesetId: RULESET.id });
+    expect(server.calls.find((call) => call.method === "POST")?.body).toEqual({ name: "Der Kupferkrug", rulesetId: RULESET.id, officialContent: true });
   });
 });
 
@@ -202,9 +240,31 @@ describe("campaign overview", () => {
         ],
       },
     };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/quests`] = {
+      status: 200,
+      body: {
+        data: [
+          quest("5f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e51", "Das Siegel des Nordtors", "ACCEPTED", { done: 2, total: 4 }),
+          quest("5f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e52", "Kräuter für Mara", "OFFERED", { done: 0, total: 0 }),
+          quest("5f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e53", "Das verlorene Buch", "COMPLETED", { done: 3, total: 3 }),
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${ELARIA.id}/sessions`] = {
+      status: 200,
+      body: { data: [session("6a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e61", 3, "Der Weg nach Norden", "INVITED", 2)] },
+    };
     const { wrapper } = await open(CampaignOverviewView, `/k/${segment}`);
 
     expect(wrapper.find("h1").text()).toBe("Die Schatten von Elaria");
+    // The next session with the participants' answers.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Der Weg nach Norden"));
+    expect(wrapper.text()).toContain("Session 3");
+    // Running quests: accepted before offered, finished ones left out.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Kräuter für Mara"));
+    const running = wrapper.findAll("a.name-link").map((link) => link.text());
+    expect(running).toEqual(["Das Siegel des Nordtors", "Kräuter für Mara"]);
+    expect(wrapper.text()).toContain("2 von 4");
     expect(wrapper.text()).toContain("Kampagne · D&D 5e (2024)");
     expect(wrapper.text()).toContain("Spielleitung");
     expect(wrapper.text()).toContain("Mara Lichtwacht");
@@ -256,5 +316,92 @@ describe("campaign overview", () => {
 
     const invite = wrapper.findAll("a").find((link) => link.text() === "Spieler einladen");
     expect(invite?.attributes("href")).toBe(`/k/${segment}/einladen`);
+  });
+});
+
+describe("player overview", () => {
+  it("shows the planned sessions to answer, the played ones, own characters, discoveries and the group", async () => {
+    const segment = toRefSegment(NORDMARK.id, NORDMARK.slug);
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}`] = { status: 200, body: NORDMARK };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [RULESET], limit: 20, nextCursor: null, total: 1 } };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/sessions`] = {
+      status: 200,
+      body: {
+        data: [
+          session("6a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e71", 5, "Das Tor im Eis", "INVITED", 3),
+          session("6a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e72", 4, "Ankunft in Nordmark", "PLAYED", -4, {
+            played: { minutes: 200, attendeeIds: ["u1"], recapHtml: "<p>Die Gruppe erreichte die Mauer.</p>" },
+          }),
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/quests`] = { status: 200, body: { data: [] } };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/members`] = {
+      status: 200,
+      body: {
+        data: [
+          { id: "m0", userId: "u9", displayName: "Sera", role: "EDITOR", isOwner: true },
+          { id: "m1", userId: "u1", displayName: "Ada", role: "PLAYER", isOwner: false },
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/characters`] = {
+      status: 200,
+      body: {
+        data: [
+          {
+            view: "FULL",
+            id: "7a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e81",
+            assetId: "7a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e82",
+            name: "Brannoc",
+            status: "ACTIVE",
+            playerId: "u1",
+            level: 3,
+            species: { assetId: "s", name: "Zwerg" },
+            classes: [{ class: { assetId: "c", name: "Kämpfer" }, subclass: null, level: 3 }],
+          },
+        ],
+      },
+    };
+    server.answers[`GET /api/v1/campaigns/${NORDMARK.id}/shares`] = {
+      status: 200,
+      body: {
+        data: [
+          {
+            view: "PLAYER",
+            id: "8a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e91",
+            assetId: "8a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e92",
+            expiresAt: null,
+            revealedAt: new Date(Date.now() - 3_600_000).toISOString(),
+            asset: { id: "8a1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e92", assetType: "LOCATION", title: "Die Eismauer" },
+          },
+        ],
+        pageInfo: { nextCursor: null },
+      },
+    };
+    const { wrapper } = await open(PlayerOverviewView, `/k/${segment}/spiel`);
+
+    expect(wrapper.find("h1").text()).toBe(NORDMARK.name);
+    // The banner names the game master, the sessions played and the party's characters.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Spielleitung Sera · 1 Session gespielt · 1 Charakter"));
+    expect(wrapper.find('a[href$="/spiel/charakter"]').text()).toContain("Mein Charakter");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Das Tor im Eis"));
+    expect(wrapper.text()).toContain("Geplante Sessions");
+    // Invited and not answered yet: the answer buttons stand right there.
+    expect(wrapper.text()).toContain("Bin dabei");
+    expect(wrapper.text()).toContain("Ankunft in Nordmark");
+    // The newest played session stands open with its recap.
+    expect(wrapper.text()).toContain("Vergangene Sessions");
+    expect(wrapper.text()).toContain("Die Gruppe erreichte die Mauer.");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Brannoc"));
+    expect(wrapper.text()).toContain("Zwerg · Kämpfer 3");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Die Eismauer"));
+    // A tile per kind leads to its tab of the discoveries; the rows name the kind in the singular.
+    const tile = wrapper.find('a[href$="/spiel/entdeckungen?art=orte"]');
+    expect(tile.text()).toMatch(/orte\s*1/i);
+    expect(wrapper.text()).toContain("Ort");
+    // The game master first, then the others with their characters.
+    expect(wrapper.text()).toContain("Spielleitung");
+    expect(wrapper.text()).toMatch(/Ada\s*\(du\)/);
   });
 });

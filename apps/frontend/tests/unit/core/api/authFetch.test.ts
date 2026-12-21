@@ -82,6 +82,30 @@ describe("createAuthFetch", () => {
     expect(onSessionExpired).toHaveBeenCalledOnce();
   });
 
+  it("keeps the session when no fresh token can be fetched", async () => {
+    const server = fakeServer([() => json(401)]);
+    const onSessionExpired = vi.fn();
+    const sessionToken = vi.fn(async (options?: { fresh?: boolean }) => {
+      if (options?.fresh) throw new Error("Too many requests");
+      return "old";
+    });
+    const authFetch = createAuthFetch({ fetch: server.fetch, sessionToken, onSessionExpired });
+
+    await expect(authFetch(post())).rejects.toThrow("Too many requests");
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("fetches one fresh token for requests refused together", async () => {
+    const server = fakeServer([() => json(401), () => json(401), () => json(200), () => json(200)]);
+    const sessionToken = vi.fn(async (options?: { fresh?: boolean }) => (options?.fresh ? "new" : "old"));
+    const authFetch = createAuthFetch({ fetch: server.fetch, sessionToken });
+
+    const answers = await Promise.all([authFetch(post()), authFetch(post())]);
+
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(sessionToken.mock.calls.filter(([options]) => options?.fresh)).toHaveLength(1);
+  });
+
   it("passes other answers on untouched", async () => {
     const server = fakeServer([() => json(403)]);
     const authFetch = createAuthFetch({ fetch: server.fetch, sessionToken: tokens("t1") });

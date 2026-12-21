@@ -1,5 +1,5 @@
 import type { AppDatabase } from "#core/db/pool";
-import { NotFoundError, UnauthenticatedError } from "#core/error/http/index";
+import { ConflictError, NotFoundError, UnauthenticatedError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
@@ -24,6 +24,15 @@ import type { NotificationRow } from "#src/modules/notifications/domain/entities
 const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> = {
   CAMPAIGN_INVITATION: "campaignInvitation",
   CAMPAIGN_DELETED: "campaignDeleted",
+  SESSION_INVITATION: "sessions",
+  SESSION_RESCHEDULED: "sessions",
+  SESSION_CANCELLED: "sessions",
+  SESSION_REMINDER: "sessions",
+  MARKETPLACE_APPROVED: "marketplace",
+  MARKETPLACE_REJECTED: "marketplace",
+  MARKETPLACE_LOCKED: "marketplace",
+  CONTENT_UPDATE: "marketplace",
+  ADMIN_MESSAGE: "adminMessages",
 };
 
 /** Where a push message leads: the letters of the account. */
@@ -99,6 +108,40 @@ export class NotificationsService {
     }
   }
 
+  /**
+   * A letter of the Questaria team, written by the admin website inside its transaction (subject and
+   * text as typed, shown as they are). Record `ADMIN_MESSAGE_SENT_EVENT` in the same transaction;
+   * its handler announces the letter.
+   */
+  async writeAdminLetter(
+    tx: AppDatabase,
+    input: { userId: string; subject: string; body: string; sourceEventId: string },
+  ): Promise<NotificationRow> {
+    const row = await this.repository.create(tx, {
+      userId: input.userId,
+      campaignId: null,
+      kind: "ADMIN_MESSAGE",
+      messageKey: "notifications.letters.adminMessage",
+      params: { subject: input.subject, body: input.body },
+      subjectId: null,
+      sourceEventId: input.sourceEventId,
+    });
+
+    if (!row) {
+      throw new ConflictError("A letter of this source exists already", { reason: "letterExists" });
+    }
+
+    return row;
+  }
+
+  /**
+   * Takes back a letter of the Questaria team its recipient hasn't read yet; null when it was read
+   * or is gone. Hand the result to `withdrawn` after the commit.
+   */
+  withdrawUnreadAdminLetter(tx: AppDatabase, notificationId: string): Promise<NotificationRow | null> {
+    return this.repository.deleteUnread(tx, "ADMIN_MESSAGE", notificationId);
+  }
+
   /** Accounts whose letters about the campaign go with it, so their inbox can be told. */
   listRecipientsOfCampaign(tx: AppDatabase, campaignId: string): Promise<string[]> {
     return this.repository.listRecipientsOfCampaign(tx, campaignId);
@@ -163,7 +206,7 @@ export class NotificationsService {
    */
   async pushHint(
     userId: string,
-    preference: "reputationTierChanged",
+    preference: "reputationTierChanged" | "sessions",
     message: (locale: MessageLocale) => { title: string; body: string },
     path: string,
   ): Promise<void> {
@@ -240,10 +283,24 @@ export class NotificationsService {
     return row;
   }
 
-  changed(userId: string, notificationId: string): void {
+  /** Marks all unread current letters of the account read and tells its other open apps once. */
+  async readAll(userId: string): Promise<void> {
+    const rows = await this.repository.updateAllRead(this.db, userId, new Date());
+
+    if (rows.length === 0) {
+      return;
+    }
+
+    for (const row of rows) {
+      this.record("read", row);
+    }
+    this.changed(userId);
+  }
+
+  changed(userId: string, notificationId?: string): void {
     this.realtime.invalidate(
       { kind: "user", userId },
-      { resource: "notifications", campaignId: null, ids: [notificationId] },
+      { resource: "notifications", campaignId: null, ...(notificationId ? { ids: [notificationId] } : {}) },
     );
   }
 

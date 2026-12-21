@@ -6,7 +6,7 @@ import type { FrontendModule } from "@/core/modules";
 import { useCurrentCampaign } from "./campaign";
 
 /**
- * A part of a campaign the game master switches on or off (the reputation …). The module owning
+ * A part of a campaign the game master switches on or off (the reputation …), or a state it is in (a running session). The module owning
  * the switch names the query telling it (`query`) and how its answer says "on" (`enabled`); navigation
  * entries and search entries naming the feature show only while it is on in the current campaign.
  */
@@ -14,7 +14,7 @@ export type CampaignFeature = {
   id: string;
   /** Query options as `queryOptions` builds them (key, fetch, cache rule). */
   query: (campaignId: string) => { queryKey: QueryKey };
-  enabled: (data: never) => boolean;
+  enabled: (data: never, campaignId: string) => boolean;
 };
 
 /** The modules' campaign features, provided once in `main.ts`. */
@@ -39,7 +39,7 @@ export function useCampaignFeatures() {
     isOn: (id: string): boolean => {
       const index = features.findIndex((feature) => feature.id === id);
       const data = results.value[index]?.data;
-      return index >= 0 && data !== undefined && features[index]!.enabled(data as never);
+      return index >= 0 && data !== undefined && !!campaignId.value && features[index]!.enabled(data as never, campaignId.value);
     },
   };
 }

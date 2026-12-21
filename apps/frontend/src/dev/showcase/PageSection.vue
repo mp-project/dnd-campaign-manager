@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
+import BaseButton from "@/components/base/BaseButton.vue";
 import FormField from "@/components/base/FormField.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import BackLink from "@/components/page/BackLink.vue";
@@ -9,6 +10,7 @@ import FormFooter from "@/components/page/FormFooter.vue";
 import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
 import PageHeader from "@/components/page/PageHeader.vue";
+import PagedSlider from "@/components/page/PagedSlider.vue";
 import PaginationBar from "@/components/page/PaginationBar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
@@ -230,6 +232,30 @@ const takeOver = [
             @more="manyPage++"
           />
         </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="PagedSlider"
+      description="Viele Einträge auf gleichem Platz: Seiten mit wenigen Zeilen; passt alles auf eine Seite, ein schlichtes Raster"
+    >
+      <ShowcaseVariant
+        v-for="count in [17, 3]"
+        :key="count"
+        :label="`${count} Einträge`"
+        wide
+      >
+        <PagedSlider
+          v-slot="{ item }"
+          class="w-full"
+          :items="Array.from({ length: count }, (_, index) => `Eintrag ${index + 1}`)"
+          :item-key="(item) => item"
+          label="Einträge"
+        >
+          <div class="card p-4">
+            {{ item }}
+          </div>
+        </PagedSlider>
       </ShowcaseVariant>
     </ShowcaseComponent>
 

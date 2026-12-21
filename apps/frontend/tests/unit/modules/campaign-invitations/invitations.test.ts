@@ -44,6 +44,7 @@ import InvitationsView from "@/modules/campaign-invitations/views/InvitationsVie
 import InviteView from "@/modules/campaign-invitations/views/InviteView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
+import { chooseOption } from "../../helpers/select";
 
 const CAMPAIGN_ID = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const SEGMENT = toRefSegment(CAMPAIGN_ID, "elaria");
@@ -188,9 +189,7 @@ describe("inviting", () => {
     const email = document.body.querySelector<HTMLInputElement>("input[type=email]")!;
     email.value = " jonas@example.test ";
     email.dispatchEvent(new Event("input"));
-    const selects = document.body.querySelectorAll<HTMLSelectElement>("select");
-    selects[0]!.value = "EDITOR";
-    selects[0]!.dispatchEvent(new Event("change"));
+    await chooseOption(document.body.querySelector("[role=combobox]")!, "EDITOR");
     await flushPromises();
     expect(document.body.textContent).toContain("Arbeitet an Welt und Inhalten mit");
 

@@ -153,6 +153,8 @@ test-results/
 
 # clickdummy
 clickdummy/
+# admin website (private repo of its own)
+admin/
 # local refactoring plan (not committed)
 docs/plan/
 
@@ -168,3 +170,6 @@ auth.local.json
 
 # Accounts and campaigns of the local load tests (npm run load:seed)
 tests/load/.seed.json
+
+# Files of the local storage driver (STORAGE_DRIVER=local), never content of the repository
+apps/backend/var/

@@ -16,6 +16,7 @@ export const ENTITLEMENT_LABELS: Record<EntitlementKey, MessageKey> = {
   "media.campaignBytes": "subscriptions.entitlements.campaignBytes",
   "media.accountBytes": "subscriptions.entitlements.accountBytes",
   "media.openUploads": "subscriptions.entitlements.openUploads",
+  "marketplace.packages": "subscriptions.entitlements.marketplacePackages",
 };
 
 export const PLAN_LABELS: Record<Plan, MessageKey> = {

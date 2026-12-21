@@ -5,6 +5,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import { withBaseGroup } from "#core/history/baseGroup";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { AssetLinkRow, AssetLinksService } from "#src/modules/asset-links/index";
 import {
@@ -134,7 +135,7 @@ export class FactionsService {
   ): Promise<FactionWithAsset> {
     const found = await this.requireCampaignFaction(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -160,7 +161,7 @@ export class FactionsService {
       if (!access.isFullView) {
         const [person] = (await this.assets.findMany([input.memberAssetId], db)).values();
 
-        if (!person || !(await access.allows("READ", person, db))) return { rows: [], memberships };
+        if (!person || !(await access.allows("READ", person))) return { rows: [], memberships };
       }
 
       const links = await this.links.linksOfRelation(
@@ -185,7 +186,7 @@ export class FactionsService {
     const rows = await this.repository.list(db, {
       campaignId: input.campaignId,
       assetIds,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
 
     return { rows, memberships };
@@ -208,7 +209,7 @@ export class FactionsService {
   ): Promise<Map<string, FactionNamed>> {
     const loaded = await this.loadNamed(rows, db);
 
-    return this.toNamed(rows, loaded, await this.readableOf(access, loaded.candidates, db));
+    return this.toNamed(rows, loaded, await this.readableOf(access, loaded.candidates));
   }
 
   /**
@@ -238,7 +239,7 @@ export class FactionsService {
 
     const visible = await this.visibleToAll(input.campaignId, input.readerIds, db);
     const readable = (asset: AssetRow) =>
-      asset.status === "ACTIVE" && (asset.campaignId === null || visible.has(asset.id));
+      asset.status === "ACTIVE" && visible.has(asset.id);
     const loaded = await this.loadNamed([found], db);
 
     return toFactionPlayerResponse(
@@ -287,12 +288,12 @@ export class FactionsService {
     return { seats, members, relationships, candidates };
   }
 
-  private async readableOf(access: ContentAccess, candidates: readonly AssetRow[], db: AppDatabase): Promise<Readable> {
+  private async readableOf(access: ContentAccess, candidates: readonly AssetRow[]): Promise<Readable> {
     if (access.isFullView) {
       return null;
     }
 
-    const readable = await access.readableIds("READ", candidates, db);
+    const readable = await access.readableIds("READ", candidates);
 
     return (asset) => readable.has(asset.id);
   }
@@ -472,6 +473,17 @@ export class FactionsService {
       }));
 
       merged.push(...result.merged.map((field) => ROW_FIELD_NAMES[field] ?? field));
+      if (faction.secretRevealedAt === null && result.row.secretRevealedAt !== null) {
+        // The chronicle: the players who read the faction learn its secret now.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.secretRevealed,
+            faction.campaignId,
+            { kind: "STORY", code: "content.secretRevealed", params: { assetType: asset.assetType }, subjectAssetId: asset.id, visibility: "PLAYERS" },
+            { factionId: faction.id },
+          ),
+        );
+      }
     }
 
     return { record: await this.requireFaction(scope.tx, faction.id), merged };

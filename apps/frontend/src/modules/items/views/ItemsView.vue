@@ -1,19 +1,18 @@
 <script setup lang="ts">
 /**
- * The items of the campaign's catalog: global items for its ruleset and its own ones. Game master
- * and editors (`/k/<campaign>/kompendium/gegenstaende`) see every one with its source, release and
- * status, release custom items to players, copy any item into a custom draft and archive/restore
- * their own. Players (`…/spiel/kompendium/gegenstaende`) see the player view of what they may
- * read. A row opens the item dialog (`…/:item`). Search and filters ask the server.
+ * The items of the campaign's catalog, all of them its own (the ruleset's official ones are copies
+ * too). Game master and editors (`/k/<campaign>/kompendium/gegenstaende`) see every one with its
+ * release and status, release items to players, copy any item into a new draft and archive/restore
+ * them. Players (`…/spiel/kompendium/gegenstaende`) see the player view of what they may
+ * read. A row opens the item window (`…/:item`). Search and filters ask the server.
  */
 import { toRefSegment } from "@dnd/contracts";
-import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
@@ -24,18 +23,21 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import ListPageHeader from "@/components/page/ListPageHeader.vue";
 import ListToolbar from "@/components/page/ListToolbar.vue";
 import ResultBar from "@/components/page/ResultBar.vue";
-import { errorMessageKey } from "@/core/api/errors";
+import { blockingUsagesOf, errorMessageKey, hiddenUsagesOf, isApiError } from "@/core/api/errors";
 import { useErrorText } from "@/core/api/errorText";
 import { campaignKey } from "@/core/api/queryClient";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -43,11 +45,18 @@ import { archiveItem, forkItem, type ItemCatalogFilter, type ItemListItem, resto
 import { useItemFormat } from "../format";
 import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORIES, ITEM_CATEGORY_LOOK, ITEM_RARITIES, ITEM_RARITY_TONE } from "../model";
 import { itemsQuery } from "../queries";
+import { rulesetsQuery } from "@/modules/campaigns/queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
+const { list: formatList } = useFormat();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("ITEM");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -56,6 +65,11 @@ const format = useItemFormat();
 const { campaign, campaignId, segment } = useCurrentCampaign();
 
 const player = computed(() => route.meta.area === "player");
+/** The account's library: nobody plays there, so no release to players; items name their rulesets. */
+const library = computed(() => campaign.value?.kind === "LIBRARY");
+const rulesets = useQuery({ ...rulesetsQuery, enabled: library });
+const rulesetNames = (ids: readonly string[]) =>
+  ids.map((id) => rulesets.data.value?.data.find((ruleset) => ruleset.id === id)?.name ?? "").filter(Boolean);
 const writable = computed(() => !player.value && !campaign.value?.readOnly);
 
 const term = ref("");
@@ -65,22 +79,20 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<ItemCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const category = chosen<NonNullable<ItemCatalogFilter["category"]>[number]>("category");
   const rarity = chosen<NonNullable<ItemCatalogFilter["rarity"]>[number]>("rarity");
   const attunement = chosen<NonNullable<ItemCatalogFilter["attunement"]>[number]>("attunement");
-  // Archived items are all the campaign's own, so "Archiviert" shows only them; one of the two
-  // sources narrows the catalog, both together are the whole catalog.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(category.length ? { category } : {}),
     ...(rarity.length ? { rarity } : {}),
     ...(attunement.length ? { attunement } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const items = useCampaignInfiniteQuery(campaignId, (id) => itemsQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (items.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<ItemListItem[]>(() => items.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page (a page is within the route's limit). */
@@ -99,20 +111,12 @@ const coverOf = (row: ItemListItem) => {
   return null;
 };
 
-// i18n-dynamic: items.categories.*, items.rarities.*, items.source.*
+// i18n-dynamic: items.categories.*, items.rarities.*
 const filters = computed(() => [
   { key: "category", label: t("items.filter.category"), options: ITEM_CATEGORIES.map((value) => ({ value, label: t(`items.categories.${value}`) })) },
   { key: "rarity", label: t("items.filter.rarity"), options: ITEM_RARITIES.map((value) => ({ value, label: t(`items.rarities.${value}`) })) },
   { key: "attunement", label: t("items.filter.attunement"), options: [{ value: ATTUNEMENT_REQUIRED, label: t(ATTUNEMENT_LABEL) }] },
-  {
-    key: "source",
-    label: t("items.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("items.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("items.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("items.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("items.filter.status"), options: [{ value: "archived", label: t("items.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -122,7 +126,11 @@ const columns = computed<TableColumn[]>(() => [
   // Only on wide screens: below that the table would scroll; the filter and the dialog still show it.
   { key: "attunement", label: t("items.columns.attunement"), class: "hidden 2xl:table-cell" },
   { key: "cost", label: t("items.columns.cost") },
-  { key: "source", label: t("items.columns.source") },
+  ...(library.value
+    ? [{ key: "rulesets", label: t("items.columns.rulesets") }]
+    : player.value
+      ? []
+      : [{ key: "visibility", label: t("items.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -136,12 +144,19 @@ const editRoute = (item: { id: string }) => ({
   params: { ...params.value, item: toRefSegment(item.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("items.title") },
 ]);
 
 const failure = ref("");
+/** How many copies keep the item from being archived (409 `itemHeld`); 0 otherwise. */
+function heldCopiesOf(error: unknown): number {
+  if (!isApiError(error) || error.status !== 409) return 0;
+  const details = error.details as { reason?: unknown; instances?: unknown } | null;
+  return details?.reason === "itemHeld" && typeof details.instances === "number" ? details.instances : 0;
+}
 const refresh = () => queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value ?? "", "items") });
 const busy = ref(false);
 async function run(work: () => Promise<unknown>): Promise<void> {
@@ -150,7 +165,9 @@ async function run(work: () => Promise<unknown>): Promise<void> {
   try {
     await work();
   } catch (error) {
-    failure.value = errorText(error);
+    // Copies nobody holds have no name to give: the count says what blocks archiving.
+    const held = heldCopiesOf(error);
+    failure.value = held && !blockingUsagesOf(error).length && !hiddenUsagesOf(error) ? t("items.archive.held", held, { count: held }) : errorText(error);
   } finally {
     busy.value = false;
     await refresh();
@@ -198,7 +215,7 @@ async function confirmArchive(): Promise<void> {
 function menu(item: ItemListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("items.actions.view"), icon: "aktion-ansehen", to: viewRoute(item) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(item)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(item), ...publishAction.menuItems(item)];
   const id = campaignId.value;
   if (item.view !== "FULL" || !writable.value || !id) return head;
   if (item.status === "ARCHIVED") {
@@ -206,13 +223,12 @@ function menu(item: ItemListItem): DropdownItem[] {
       ? [...head, { label: t("items.actions.restore"), icon: "ui-refresh", action: () => void restore(item, item.assetVersion, id) }]
       : head;
   }
-  const own = item.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("items.update")
+    ...(can("items.update")
       ? [{ label: t("items.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }]
       : []),
-    ...(own && can("items.update")
+    ...(can("items.update") && !library.value
       ? [
           item.releasedToPlayers
             ? { label: t("items.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }
@@ -234,22 +250,24 @@ function menu(item: ItemListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("items.delete")
+    ...(can("items.delete")
       ? [{ divider: true } as const, { label: t("items.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = item) }]
       : []),
   ];
 }
 
-/** Who sees the item: global ones every player, own ones once released. */
-const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
-  item.scope === "SYSTEM" || item.releasedToPlayers ? ("all" as const) : ("gm" as const);
+/** Who sees the item: every player once released. */
+const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) => (item.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("items");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('items.title')"
     icon="nav-gegenstaende"
-    :subtitle="player ? t('items.playerSubtitle') : t('items.subtitle')"
+    :subtitle="library ? t('items.librarySubtitle') : player ? t('items.playerSubtitle') : t('items.subtitle')"
     :breadcrumb="breadcrumb"
     :create-label="writable && can('items.create') ? t('items.create') : undefined"
     :create-to="{ name: 'campaign-items-new', params, query: route.query }"
@@ -264,7 +282,11 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
     v-model:active="active"
     :placeholder="t('items.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -289,37 +311,32 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
-      :caption="t('items.caption')"
+      :row-to="entryRoute"
+      :caption="library ? t('items.libraryCaption') : t('items.caption')"
       :loading="items.isPending.value"
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            fit="contain"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            :icon="ITEM_CATEGORY_LOOK[row.category].icon"
+            :icon-size="24"
+            icon-class="text-gold"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-gold"
-          >
-            <Icon
-              :name="ITEM_CATEGORY_LOOK[row.category].icon"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -369,27 +386,35 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`items.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-rulesets="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <span class="text-[0.8125rem] text-ink-2">{{
+            row.rulesetPolicy === "NEUTRAL" ? t("items.rulesets.neutral") : formatList(rulesetNames(row.rulesetIds))
+          }}</span>
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
+        </div>
+      </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -400,31 +425,26 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            fit="contain"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            :icon="ITEM_CATEGORY_LOOK[row.category].icon"
+            :icon-size="28"
+            icon-class="text-gold"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-gold"
-          >
-            <Icon
-              :name="ITEM_CATEGORY_LOOK[row.category].icon"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="mt-0.5 line-clamp-2 text-ink-2"
@@ -454,11 +474,6 @@ const visibilityOf = (item: Extract<ItemListItem, { view: "FULL" }>) =>
               />
             </div>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('items.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

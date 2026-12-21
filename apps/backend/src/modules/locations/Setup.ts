@@ -1,5 +1,7 @@
+import { LOCATION_TEXTS } from "#src/modules/locations/domain/texts";
 import type { FastifyInstance } from "fastify";
 
+import { registerMapParts } from "#src/modules/locations/imports/mapParts";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -11,6 +13,7 @@ import {
   ASSETS_MODULE_DEPENDENCIES,
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
+import { AUDIO_MODULE_DEPENDENCIES, type AudioModuleDependencies } from "#src/modules/audio/index";
 import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
@@ -45,6 +48,7 @@ import { ListLocationMarkersUseCase } from "#src/modules/locations/useCase/ListL
 import { ListLocationPositionsUseCase } from "#src/modules/locations/useCase/ListLocationPositionsUseCase";
 import { SaveLocationPositionsUseCase } from "#src/modules/locations/useCase/SaveLocationPositionsUseCase";
 import { UpdateLocationMarkerUseCase } from "#src/modules/locations/useCase/UpdateLocationMarkerUseCase";
+import { registerLocationImport } from "#src/modules/locations/imports/locationImport";
 import { CreateLocationUseCase } from "#src/modules/locations/useCase/CreateLocationUseCase";
 import { DeleteLocationUseCase } from "#src/modules/locations/useCase/DeleteLocationUseCase";
 import { GetLocationUseCase } from "#src/modules/locations/useCase/GetLocationUseCase";
@@ -52,6 +56,13 @@ import { GetLocationUsagesUseCase } from "#src/modules/locations/useCase/GetLoca
 import { ListLocationsUseCase } from "#src/modules/locations/useCase/ListLocationsUseCase";
 import { RestoreLocationUseCase } from "#src/modules/locations/useCase/RestoreLocationUseCase";
 import { UpdateLocationUseCase } from "#src/modules/locations/useCase/UpdateLocationUseCase";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { locations } from "#src/modules/locations/domain/entities/LocationsTable";
+import { locationMarkers, locationPositions } from "#src/modules/locations/domain/entities/LocationMapTables";
 
 export const LOCATIONS_MODULE_DEPENDENCIES = "locations.module.dependencies";
 
@@ -68,13 +79,17 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   const assetLinks = container.dependencies.require<AssetLinksModuleDependencies>(ASSET_LINKS_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
   const assetsService = assets.service;
+  const audio = container.dependencies.require<AudioModuleDependencies>(AUDIO_MODULE_DEPENDENCIES);
   const service = new LocationsService(
     container.db,
     container.transactionManager,
     new LocationsRepository(),
     assetsService,
     campaigns.access,
+    audio.service,
   );
+
+  audio.service.registerMusicUsage((db, input) => service.repository.listNamingMusic(db, input));
 
   const map = new LocationMapService(new LocationMapRepository(), service, assetsService, campaigns.access);
 
@@ -85,6 +100,7 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   assetsService.registerContentType({
     assetType: "LOCATION",
     kind: "STORY",
+    texts: LOCATION_TEXTS,
     playerView: {
       schema: LocationPlayerViewSchema,
       load: (input, db) => service.loadPlayerView(input, db),
@@ -98,16 +114,15 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
   campaigns.purge.register({ module: "locations", purge: purgeCampaignLocations });
   container.dependencies.set<LocationsModuleDependencies>(LOCATIONS_MODULE_DEPENDENCIES, { service });
 
+  const createLocationUseCase = new CreateLocationUseCase(history, service.writer, service);
+  const updateLocationUseCase = new UpdateLocationUseCase(history, service.writer, service);
+
   app.register(async (locationsApp) => {
     registerLocationsRoutes(locationsApp, {
       listLocationsController: new ListLocationsController(new ListLocationsUseCase(service, assetsService)),
-      createLocationController: new CreateLocationController(
-        new CreateLocationUseCase(history, service.writer, service),
-      ),
+      createLocationController: new CreateLocationController(createLocationUseCase),
       getLocationController: new GetLocationController(new GetLocationUseCase(service, assetsService)),
-      updateLocationController: new UpdateLocationController(
-        new UpdateLocationUseCase(history, service.writer, service),
-      ),
+      updateLocationController: new UpdateLocationController(updateLocationUseCase),
       deleteLocationController: new DeleteLocationController(
         new DeleteLocationUseCase(history, service.writer, service),
       ),
@@ -139,10 +154,20 @@ async function registerLocationsModule(app: FastifyInstance, container: AppConta
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("locations", "locations", locations, { content: true }));
+  importExport.exports.registerFile(tableFile("locations", "location-positions", locationPositions));
+  importExport.exports.registerFile(tableFile("locations", "location-markers", locationMarkers));
+  registerLocationImport(importExport, service, { create: createLocationUseCase, update: updateLocationUseCase });
+  registerMapParts(importExport, {
+    savePositions: new SaveLocationPositionsUseCase(history, map, service, assetsService),
+    createMarker: new CreateLocationMarkerUseCase(history, map, service, assetsService),
+  });
 }
 
 export const locationsModule: AppModule = {
   name: "locations",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "audio"],
   register: registerLocationsModule,
 };

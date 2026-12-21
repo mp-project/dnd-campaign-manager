@@ -33,7 +33,7 @@ describe("checkSpecies", () => {
     const key = form.featureGrants[0]!.key;
     const issues = checkSpecies(form, [{ variantGroupCode: "lineage", featureGrants: [{ key }] }]);
     expect(issues.get("variantGroups")?.key).toBe("groupInUse");
-    expect(issues.get("featureGrants.0")?.key).toBe("duplicate");
+    expect(issues.get("featureGrants.0.featureAssetId")?.key).toBe("grantKeyTaken");
   });
 
   it("changes only features the species grants, not earlier", () => {
@@ -93,12 +93,19 @@ describe("refusalOf", () => {
       fields: ["featureGrants", "name"],
       parts: ["featureGrants.1.level"],
       forbidden: {},
+      variants: [],
     });
     expect(refusalOf(refused(409, { issues: [{ path: ["featureGrants", 0, "featureAssetId"] }] }))).toEqual({
       fields: ["featureGrants"],
       parts: ["featureGrants.0.featureAssetId"],
       forbidden: {},
+      variants: [],
     });
+  });
+
+  it("names the variants that no longer fit", () => {
+    const refusal = refusalOf(refused(409, { issues: [{ path: ["variants", "drow", "featureGrants", 0, "targetFeatureAssetId"] }] }));
+    expect(refusal).toMatchObject({ fields: [], variants: ["drow"] });
   });
 
   it("names the rule a forbidden feature breaks at its row", () => {
@@ -116,6 +123,7 @@ describe("refusalOf", () => {
       fields: ["featureGrants"],
       parts: ["featureGrants.0.featureAssetId", "featureGrants.2.featureAssetId", "featureGrants.3.featureAssetId"],
       forbidden: { "featureGrants.0.featureAssetId": "USES_CLASS_LEVEL", "featureGrants.2.featureAssetId": "RAISES_ABILITY_SCORE" },
+      variants: [],
     });
   });
 

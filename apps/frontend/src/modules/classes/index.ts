@@ -4,8 +4,6 @@ import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 
-import { listCatalogSubclasses, listClassCatalog } from "./api";
-
 const list = () => import("./views/ClassesView.vue");
 const detail = () => import("./views/ClassDetailView.vue");
 const byAsset = () => import("./views/ClassByAssetView.vue");
@@ -65,6 +63,7 @@ export const classesModule = defineFrontendModule({
     {
       id: "player-classes",
       area: "player",
+      section: "compendium",
       label: "classes.nav.classes",
       icon: "nav-klassen",
       route: "player-classes",
@@ -92,8 +91,6 @@ export const classesModule = defineFrontendModule({
       icon: "nav-klassen",
       routes: { campaign: "campaign-classes-asset", player: "player-classes-asset" },
       view: defineContentView({
-        resource: "classes",
-        find: async (campaignId, assetId) => (await listClassCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/ClassContent.vue")),
         idProp: "classId",
         width: "760px",
@@ -107,8 +104,6 @@ export const classesModule = defineFrontendModule({
       icon: "nav-klassen",
       routes: {},
       view: defineContentView({
-        resource: "classes",
-        find: async (campaignId, assetId) => (await listCatalogSubclasses(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/SubclassContent.vue")),
         idProp: "subclassId",
         width: "640px",

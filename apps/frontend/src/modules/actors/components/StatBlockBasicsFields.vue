@@ -105,7 +105,7 @@ const hitPointsHint = computed(() =>
       <p class="meta">
         {{ t("actors.editor.abilitiesHint") }}
       </p>
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))] gap-3">
         <div
           v-for="ability in ABILITIES"
           :key="ability"

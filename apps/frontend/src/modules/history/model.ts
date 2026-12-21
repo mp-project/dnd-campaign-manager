@@ -113,7 +113,7 @@ export function shownValue(field: string, value: unknown): ShownValue {
 }
 
 const ACTION_KEYS = [
-  "create", "update", "delete", "archive", "restore", "fork", "updateTags", "purge",
+  "create", "update", "delete", "archive", "restore", "fork", "updateTags", "updateLicense", "updateLanguage", "updateTranslation", "purge",
   "history_revert", "history_restore", "link_create", "link_update", "link_delete",
   "media_attach", "media_update", "media_detach",
   "reputation_createAccount", "reputation_adjust", "reputation_reverse", "other",
@@ -130,7 +130,7 @@ export function actionKey(action: string): ActionKey {
 }
 
 /** Rows that hang off the content (links, pictures, the group's reputation with it) or are its asset; the rest is its own row. */
-const ATTACHED_ROWS = new Set(["asset", "assetLink", "assetMedia", "reputationAccount", "reputationEntry"]);
+const ATTACHED_ROWS = new Set(["asset", "assetLink", "assetMedia", "assetTranslation", "reputationAccount", "reputationEntry"]);
 
 /** The content's own row an entry changed (a class row of a class), with its version. */
 export function contentRowOf(entry: HistoryEntry): ChangedRow | null {
@@ -149,10 +149,10 @@ export function latestVersions(entries: readonly HistoryEntry[]): Map<string, nu
   return latest;
 }
 
-/** The part of the content a row is: the content itself, a link or a picture. */
-export function rowPart(entityType: string): "asset" | "assetLink" | "assetMedia" | "reputation" | "other" {
+/** The part of the content a row is: the content itself, a link, a picture or a translation. */
+export function rowPart(entityType: string): "asset" | "assetLink" | "assetMedia" | "assetTranslation" | "reputation" | "other" {
   if (entityType === "reputationAccount" || entityType === "reputationEntry") return "reputation";
-  return entityType === "asset" || entityType === "assetLink" || entityType === "assetMedia" ? entityType : "other";
+  return entityType === "asset" || entityType === "assetLink" || entityType === "assetMedia" || entityType === "assetTranslation" ? entityType : "other";
 }
 
 /**

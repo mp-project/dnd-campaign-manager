@@ -1,5 +1,8 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations, paths } from "@/core/api/generated/schema";
+
+/** Asset ids the server takes at once; kept low so the address stays short. */
+const ASSETS_PER_REQUEST = 50;
 
 /**
  * The feature of one asset, with its parameters (what a grant binds), if the campaign may use it:
@@ -7,19 +10,32 @@ import type { operations, paths } from "@/core/api/generated/schema";
  * feature isn't readable (archived, not released, gone).
  */
 export async function getCatalogFeatureOfAsset(campaignId: string, assetId: string) {
-  const feature = await findCatalogFeatureOfAsset(campaignId, assetId);
+  const page = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features", { params: { path: { campaignId }, query: { assetId: [assetId], limit: 1 } } }));
+  const feature = page.data[0];
   return feature ? getCatalogFeature(campaignId, feature.id) : null;
 }
+
+/** The features of these assets the viewer may read, as the list shows them (name, kind, summary). */
+export async function listCatalogFeaturesOfAssets(campaignId: string, assetIds: readonly string[]) {
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil(assetIds.length / ASSETS_PER_REQUEST) }, (_, index) =>
+      unwrap(
+        api.GET("/api/v1/campaigns/{campaignId}/catalog/features", {
+          params: {
+            path: { campaignId },
+            query: { assetId: assetIds.slice(index * ASSETS_PER_REQUEST, (index + 1) * ASSETS_PER_REQUEST), limit: ASSETS_PER_REQUEST },
+          },
+        }),
+      ),
+    ),
+  );
+  return pages.flatMap((page) => page.data);
+}
+export type FeatureListItem = Awaited<ReturnType<typeof listCatalogFeaturesOfAssets>>[number];
 
 /** One feature of the campaign's catalog, in the view the viewer gets. */
 export function getCatalogFeature(campaignId: string, featureId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features/{featureId}", { params: { path: { campaignId, featureId } } }));
-}
-
-/** The catalog entry of an asset, if the campaign may use it (for opening a reference). */
-export async function findCatalogFeatureOfAsset(campaignId: string, assetId: string) {
-  const page = await unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/features", { params: { path: { campaignId }, query: { assetId, limit: 1 } } }));
-  return page.data[0] ?? null;
 }
 
 type CreateBody = NonNullable<paths["/api/v1/campaigns/{campaignId}/features"]["post"]["requestBody"]>["content"]["application/json"];
@@ -38,7 +54,7 @@ export type UpdateFeatureBody = NonNullable<operations["updateCampaignFeature"][
 
 /** One of the campaign's own features as its editor needs it. */
 export function getCampaignFeature(campaignId: string, featureId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/features/{featureId}", { params: { path: { campaignId, featureId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/features/{featureId}", { params: { path: { campaignId, featureId } } }));
 }
 
 /** Changes the sent fields of one of the campaign's own features; both versions from the last answer. */

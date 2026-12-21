@@ -45,6 +45,7 @@ const activationOptions = computed(() => PASSIVE_ACTIVATIONS.map((value) => ({ v
         <ContentReferenceInput
           :id="`spell-${row.key}`"
           v-model="row.spellAssetId"
+          hide-remove
           :campaign-id="campaignId"
           :types="['SPELL']"
           icon="nav-zauber"

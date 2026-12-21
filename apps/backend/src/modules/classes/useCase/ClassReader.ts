@@ -29,13 +29,11 @@ export class ClassReader {
   async read(
     context: RequestContext,
     mode: ClassReadMode,
-    input: { campaignId?: string | undefined; classId: string },
+    input: { campaignId: string; classId: string },
   ): Promise<ReadableClass> {
     const { db } = this.classesService;
     const { found, view, access } = await readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.classesService.requireSystemClass(db, input.classId),
       readable: (access, purpose) => this.classesService.requireReadableClass(access, input.classId, purpose),
-      notFound: "Class not found",
     });
 
     return {

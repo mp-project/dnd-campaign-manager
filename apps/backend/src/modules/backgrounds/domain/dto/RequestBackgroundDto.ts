@@ -14,19 +14,6 @@ export const RequestCampaignBackgroundParamsSchema = RequestCampaignBackgroundsP
   backgroundId: uuidDto,
 });
 
-export const RequestSystemBackgroundParamsSchema = z.strictObject({
-  backgroundId: uuidDto,
-});
-
-/** Params of routes shared by custom and global backgrounds; without a campaign it is global. */
-export const RequestBackgroundScopeParamsSchema = z.strictObject({
-  campaignId: uuidDto.optional(),
-});
-
-export const RequestBackgroundParamsSchema = RequestBackgroundScopeParamsSchema.extend({
-  backgroundId: uuidDto,
-});
-
 const listFilterShape = BackgroundBaseSchema.pick({ status: true, customizationMode: true })
   .partial()
   .extend({
@@ -50,12 +37,6 @@ export const RequestCampaignBackgroundsQuerySchema = z
 export const RequestBackgroundCatalogQuerySchema = z
   .strictObject(listFilterShape)
   .extend({ scope: AssetBaseSchema.shape.scope.optional() })
-  .extend(paginationDto.shape);
-
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemBackgroundsQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
   .extend(paginationDto.shape);
 
 /** A proficiency as a code (`insight`, `elvish`) or, for tools, an item asset id. */
@@ -142,6 +123,5 @@ export const BackgroundFeatOptionsSchema = ResolveBackgroundSchema.pick({ existi
 
 export type RequestCampaignBackgroundsQueryDto = z.infer<typeof RequestCampaignBackgroundsQuerySchema>;
 export type RequestBackgroundCatalogQueryDto = z.infer<typeof RequestBackgroundCatalogQuerySchema>;
-export type RequestSystemBackgroundsQueryDto = z.infer<typeof RequestSystemBackgroundsQuerySchema>;
 export type ResolveBackgroundDto = z.infer<typeof ResolveBackgroundSchema>;
 export type BackgroundFeatOptionsDto = z.infer<typeof BackgroundFeatOptionsSchema>;

@@ -14,19 +14,6 @@ export const RequestCampaignClassParamsSchema = RequestCampaignClassesParamsSche
   classId: uuidDto,
 });
 
-export const RequestSystemClassParamsSchema = z.strictObject({
-  classId: uuidDto,
-});
-
-/** Params of routes shared by custom and global classes; without a campaign it is global. */
-export const RequestClassScopeParamsSchema = z.strictObject({
-  campaignId: uuidDto.optional(),
-});
-
-export const RequestClassParamsSchema = RequestClassScopeParamsSchema.extend({
-  classId: uuidDto,
-});
-
 const listFilterShape = ClassBaseSchema.pick({ status: true })
   .partial()
   .extend({
@@ -52,12 +39,5 @@ export const RequestClassCatalogQuerySchema = z
   .extend({ scope: AssetBaseSchema.shape.scope.optional() })
   .extend(paginationDto.shape);
 
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemClassesQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
-  .extend(paginationDto.shape);
-
 export type RequestCampaignClassesQueryDto = z.infer<typeof RequestCampaignClassesQuerySchema>;
 export type RequestClassCatalogQueryDto = z.infer<typeof RequestClassCatalogQuerySchema>;
-export type RequestSystemClassesQueryDto = z.infer<typeof RequestSystemClassesQuerySchema>;

@@ -1,5 +1,5 @@
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assetRulesets, assets, assetTags, campaignMemberships, campaigns, rulesets, tags, users } from "#core/db/schema";
+import { assets, assetTags, campaignMemberships, campaigns, rulesets, tags, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -8,7 +8,6 @@ const TEST_DB_URL =
 
 const ID = {
   ruleset: "10000000-0000-4000-8000-000000006001",
-  otherRuleset: "10000000-0000-4000-8000-000000006002",
   gm: "a0000000-0000-4000-8000-000000006001",
   player: "a0000000-0000-4000-8000-000000006002",
   outsider: "a0000000-0000-4000-8000-000000006003",
@@ -48,17 +47,17 @@ describe("search over HTTP", () => {
 
   beforeEach(async () => {
     await db.insert(rulesets).values(
-      [ID.ruleset, ID.otherRuleset].map((id, index) => ({
-        id,
-        code: `DND_IT_SEARCH_${index}`,
-        name: `Ruleset ${index}`,
+      {
+        id: ID.ruleset,
+        code: "DND_IT_SEARCH",
+        name: "Ruleset",
         description: null,
         status: "ACTIVE" as const,
         editionYear: 2024,
         sourceReference: {},
         licenseCode: "TEST",
         attribution: null,
-      })),
+      },
     );
     await db.insert(users).values(
       [ID.gm, ID.player, ID.outsider].map((id, index) => ({
@@ -94,28 +93,30 @@ describe("search over HTTP", () => {
       origin: "CUSTOM" as const,
       campaignId: ID.campaign,
     });
-    const global = (id: string, title: string, policy: "NEUTRAL" | "RESTRICTED") => ({
-      id,
+    const spell = (id: string, title: string, status: "ACTIVE" | "ARCHIVED") => ({
+      ...own(id, title, status),
       assetType: "SPELL" as const,
-      title,
-      slug: id,
-      status: "ACTIVE" as const,
-      scope: "SYSTEM" as const,
-      origin: "DEFAULT" as const,
-      campaignId: null,
-      rulesetPolicy: policy,
+      releasedToPlayers: true,
     });
     await db.insert(assets).values([
       own(ID.merchant, "Händler Borun", "ACTIVE", "Verkauft Tränke am Markt"),
       own(ID.secret, "Geheimer Plan", "DRAFT"),
       own(ID.archived, "Alte Spur", "ARCHIVED"),
       own(ID.percent, "100% Erfolg", "ACTIVE"),
-      global(ID.fireball, "Feuerball", "NEUTRAL"),
-      global(ID.firewall, "Feuerwand", "RESTRICTED"),
+      spell(ID.fireball, "Feuerball", "ACTIVE"),
+      {
+        id: ID.firewall,
+        assetType: "SPELL" as const,
+        title: "Feuerwand",
+        slug: ID.firewall,
+        status: "ACTIVE" as const,
+        scope: "SYSTEM" as const,
+        origin: "DEFAULT" as const,
+        campaignId: null,
+      },
       { ...own(ID.unreleased, "Klinge der Wacht", "ACTIVE"), assetType: "ITEM" as const },
-      { ...global(ID.oldRule, "Alter Bannspruch", "NEUTRAL"), status: "ARCHIVED" as const },
+      spell(ID.oldRule, "Alter Bannspruch", "ARCHIVED"),
     ]);
-    await db.insert(assetRulesets).values({ assetId: ID.firewall, rulesetId: ID.otherRuleset });
     await db.insert(tags).values({ id: ID.tag, campaignId: ID.campaign, name: "Hafenviertel", normalizedName: "hafenviertel", createdBy: ID.gm });
     await db.insert(assetTags).values({ campaignId: ID.campaign, assetId: ID.merchant, tagId: ID.tag, createdBy: ID.gm });
   });
@@ -135,9 +136,10 @@ describe("search over HTTP", () => {
     expect(await hits(GM, "q=tranke")).toEqual([expect.objectContaining({ id: ID.merchant, matched: "summary" })]);
   });
 
-  it("gives the game master drafts but no archived content, and global content only of the ruleset", async () => {
+  it("gives the game master drafts but neither archived nor global content", async () => {
     expect(await names(GM, "q=geheim")).toEqual(["Geheimer Plan"]);
     expect(await names(GM, "q=alte spur")).toEqual([]);
+    expect(await names(GM, "q=bannspruch")).toEqual([]);
     expect(await names(GM, "q=feuer")).toEqual(["Feuerball"]);
   });
 
@@ -246,7 +248,7 @@ describe("search over HTTP", () => {
     expect(forGm.items.map((item: { id: string }) => item.id).sort()).toEqual(
       [ID.merchant, ID.secret, ID.archived, ID.fireball, ID.unreleased, ID.oldRule].sort(),
     );
-    // The full view reads archived content; it comes with its status.
+    // The full view reads archived content; it comes with its status. Global content is never the campaign's.
     expect(forGm.items.find((item: { id: string }) => item.id === ID.oldRule).status).toBe("ARCHIVED");
     expect(reasons(forGm)).toEqual({ [ID.firewall]: "UNAVAILABLE", [ID.unknown]: "UNAVAILABLE" });
     expect(forGm.unavailable[0]).toEqual({ id: expect.any(String), available: false, reason: expect.any(String) });
@@ -255,7 +257,7 @@ describe("search over HTTP", () => {
     expect(forPlayer.items).toEqual([
       { id: ID.fireball, assetType: "SPELL", name: "Feuerball", summary: null, status: "ACTIVE", facet: null },
     ]);
-    // Notes nobody shared and the archived one were never theirs to know: as unknown as a gone id.
+    // Notes nobody shared and archived content were never theirs to know: as unknown as a gone id.
     expect(reasons(forPlayer)).toEqual({
       [ID.merchant]: "UNAVAILABLE",
       [ID.secret]: "UNAVAILABLE",
@@ -263,7 +265,7 @@ describe("search over HTTP", () => {
       [ID.firewall]: "UNAVAILABLE",
       [ID.unknown]: "UNAVAILABLE",
       [ID.unreleased]: "NOT_RELEASED",
-      [ID.oldRule]: "ARCHIVED",
+      [ID.oldRule]: "UNAVAILABLE",
     });
     expect((await lookup(OUTSIDER, ids)).statusCode).toBe(404);
   });

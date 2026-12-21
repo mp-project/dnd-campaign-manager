@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestFeatParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
+import { RequestCampaignFeatParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
 import { UpdateFeatSchema } from "#src/modules/feats/domain/dto/UpdateFeatDto";
 import type { UpdateFeatUseCase } from "#src/modules/feats/useCase/UpdateFeatUseCase";
 
@@ -15,7 +15,7 @@ export class UpdateFeatController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId, featId } = RequestFeatParamsSchema.parse(request.params);
+      const { campaignId, featId } = RequestCampaignFeatParamsSchema.parse(request.params);
       const command = UpdateFeatSchema.parse(request.body);
 
       return this.ok(

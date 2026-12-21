@@ -54,11 +54,15 @@ async function restore(campaignId: string): Promise<void> {
     busy.value = null;
   }
 }
+
+// Two roots (the card and its dialog): attributes such as the page's spacing go to the card.
+defineOptions({ inheritAttrs: false });
 </script>
 
 <template>
   <SectionCard
     v-if="list.length"
+    v-bind="$attrs"
     :title="t('campaigns.archived.title', list.length, { count: list.length })"
     icon="orig-truhe"
   >

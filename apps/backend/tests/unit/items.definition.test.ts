@@ -5,6 +5,7 @@ import {
   UpdateItemSchema,
 } from "#src/modules/items/domain/dto/UpdateItemDto";
 import { abilityModifier, resolveItem, type ResolvableItem } from "#src/modules/items/domain/ItemResolution";
+import { fitsBaseChoice, withBaseItem } from "#src/modules/items/domain/BaseItem";
 import { effectiveKnowledge } from "#src/modules/items/service/ItemInstancesService";
 
 const ASSET_ID = "d0000000-0000-4000-8000-000000000001";
@@ -99,6 +100,15 @@ describe("item create DTO per category", () => {
     expect(issuesOf({ name: "Rope", category: "ADVENTURING_GEAR", damageType: "FIRE" }).length).toBeGreaterThan(0);
     expect(issuesOf({ name: "Armor", category: "ARMOR", armorCategory: "SHIELD", baseArmorClass: 2, dexterityMode: "NONE" }).length).toBeGreaterThan(0);
     expect(issuesOf({ name: "Ring", category: "MAGIC_ITEM", magicItemType: "RING", attunementMode: "NONE" }).length).toBeGreaterThan(0);
+  });
+
+  it("lets only magic items leave their base open, with filters of the base's category", () => {
+    const sword = { name: "Weapon +1", category: "MAGIC_ITEM", magicItemType: "WEAPON", rarity: "UNCOMMON", attunementMode: "NONE", magicBonus: 1 };
+
+    expect(issuesOf({ ...sword, baseItem: { category: "WEAPON", combatTypes: ["MELEE"] } })).toEqual([]);
+    expect(issuesOf(sword)).toContain("Only weapons, armor and shields have a magic bonus");
+    expect(issuesOf({ ...sword, baseItem: { category: "WEAPON", armorCategories: ["HEAVY"] } })).toContain("Only armor has armor categories");
+    expect(issuesOf({ ...DAGGER, baseItem: { category: "WEAPON" } }).length).toBeGreaterThan(0);
   });
 
   it("checks weapon properties, ranges and damage", () => {
@@ -252,6 +262,7 @@ describe("item calculation", () => {
 
     expect(resolved.totals).toEqual({
       modifiers: { ac: 1, "ability.str": 2 },
+      cappedModifiers: [],
       baseValues: {},
       grants: [{ grantType: "resistance", value: "fire" }],
       advantages: [],
@@ -260,11 +271,40 @@ describe("item calculation", () => {
     expect(resolveItem(ring, { actor: {}, state: { ...state, carried: false }, attack: { twoHanded: false } }).totals.modifiers).toEqual({});
     // Requiring attunement, it does nothing until attuned.
     const unattuned = resolveItem(ring, { actor: {}, state: { carried: true, equipped: true, attuned: false, currentCharges: 2 }, attack: { twoHanded: false } });
-    expect(unattuned.totals).toEqual({ modifiers: {}, baseValues: {}, grants: [], advantages: [] });
+    expect(unattuned.totals).toEqual({ modifiers: {}, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] });
   });
 
   it("computes ability modifiers like the rules", () => {
     expect([1, 8, 9, 10, 11, 18, 20].map(abilityModifier)).toEqual([-5, -1, -1, 0, 0, 4, 5]);
+  });
+});
+
+describe("base of a magic item", () => {
+  const choice = { category: "WEAPON" as const, weaponCategories: [], combatTypes: [], armorCategories: [], itemAssetIds: [] };
+
+  it("fits mundane items within every list, an empty list allowing any", () => {
+    expect(fitsBaseChoice(choice, item())).toBe(true);
+    expect(fitsBaseChoice({ ...choice, combatTypes: ["RANGED"] }, item())).toBe(false);
+    expect(fitsBaseChoice({ ...choice, itemAssetIds: [FEATURE_ID] }, item())).toBe(false);
+    expect(fitsBaseChoice({ ...choice, itemAssetIds: [ASSET_ID] }, item())).toBe(true);
+    expect(fitsBaseChoice(choice, item({ isMagical: true }))).toBe(false);
+    expect(fitsBaseChoice({ ...choice, category: "ARMOR" }, item())).toBe(false);
+  });
+
+  it("attacks with the base's values, its proficiency and the item's own bonus", () => {
+    const base = { ...item(), weight: 1 } as never;
+    const magic = {
+      ...item({ category: "MAGIC_ITEM", code: "weapon-1", assetId: FEATURE_ID, isMagical: true, magicBonus: 1, weaponCategory: null, weaponCombatType: null, damageDiceCount: null, damageDiceFaces: null, damageType: null, rangeNormal: null, rangeLong: null, weaponProperties: [] }),
+      weight: null,
+      baseItem: choice,
+    };
+    const actor = { proficiencyBonus: 2, abilities: { str: 10, dex: 16 }, proficiencies: ["dagger"] };
+    const made = withBaseItem(magic as never, base) as ResolvableItem & { weight: number };
+    const resolved = resolveItem({ ...made, base: { code: "dagger", assetId: ASSET_ID } }, { actor, state, attack: { twoHanded: false } });
+
+    expect(made.weight).toBe(1);
+    expect(resolved.weapon).toMatchObject({ attackBonus: 6, proficient: true, damage: { dice: { count: 1, faces: 4 }, bonus: 4 } });
+    expect(resolveItem(withBaseItem(magic as never, null), { actor, state, attack: { twoHanded: false } }).weapon).toBeNull();
   });
 });
 

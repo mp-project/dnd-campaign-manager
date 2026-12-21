@@ -1,7 +1,4 @@
-import {
-  RULESET_PERMISSION_KEYS,
-  RULESET_READ_PERMISSION_KEYS,
-} from "#src/modules/ruleset/permissions/RulesetPermissions";
+import { RULESET_PERMISSION_KEYS } from "#src/modules/ruleset/permissions/RulesetPermissions";
 import {
   CAMPAIGNS_PERMISSION_KEYS,
   CAMPAIGNS_USER_PERMISSION_KEYS,
@@ -13,6 +10,7 @@ import {
 import {
   CAMPAIGN_INVITATION_PERMISSION_KEYS,
 } from "#src/modules/campaign-invitations/permissions/CampaignInvitationsPermissions";
+import { FEEDBACK_PERMISSION_KEYS } from "#src/modules/feedback/permissions/FeedbackPermissions";
 import { NOTIFICATIONS_PERMISSION_KEYS } from "#src/modules/notifications/permissions/NotificationsPermissions";
 import { SUBSCRIPTIONS_PERMISSION_KEYS } from "#src/modules/subscriptions/permissions/SubscriptionsPermissions";
 import { CAMPAIGN_SETTINGS_PERMISSION_KEYS } from "#src/modules/campaign-settings/permissions/CampaignSettingsPermissions";
@@ -42,9 +40,22 @@ import {
 } from "#src/modules/notes/permissions/NotesPermissions";
 import { LOCATIONS_PERMISSION_KEYS } from "#src/modules/locations/permissions/LocationsPermissions";
 import { NPCS_PERMISSION_KEYS } from "#src/modules/npcs/permissions/NpcsPermissions";
+import { CHARACTERS_PERMISSION_KEYS } from "#src/modules/characters/permissions/CharactersPermissions";
 import { FACTIONS_PERMISSION_KEYS } from "#src/modules/factions/permissions/FactionsPermissions";
+import { ENCOUNTERS_PERMISSION_KEYS } from "#src/modules/encounters/permissions/EncountersPermissions";
+import { STORYLINES_PERMISSION_KEYS } from "#src/modules/storylines/permissions/StorylinesPermissions";
+import { QUESTS_PERMISSION_KEYS } from "#src/modules/quests/permissions/QuestsPermissions";
 import { REPUTATION_PERMISSION_KEYS } from "#src/modules/reputation/permissions/ReputationPermissions";
+import { CAMPAIGN_STATE_PERMISSION_KEYS } from "#src/modules/campaign-state/permissions/CampaignStatePermissions";
+import { MARKETPLACE_PERMISSION_KEYS } from "#src/modules/marketplace/permissions/MarketplacePermissions";
+import { OFFICIAL_PERMISSION_KEYS } from "#src/modules/official/permissions/OfficialPermissions";
+import { IMPORT_EXPORT_PERMISSION_KEYS } from "#src/modules/import-export/permissions/ImportExportPermissions";
 import { MONSTERS_PERMISSION_KEYS } from "#src/modules/monsters/permissions/MonstersPermissions";
+import { AUDIO_PERMISSION_KEYS } from "#src/modules/audio/permissions/AudioPermissions";
+import { SESSIONS_PERMISSION_KEYS } from "#src/modules/sessions/permissions/SessionsPermissions";
+import { CONTENT_FRAME_PERMISSION_KEYS } from "#src/modules/content-frame/permissions/ContentFramePermissions";
+import { GAME_TABLE_PERMISSION_KEYS } from "#src/modules/game-table/permissions/GameTablePermissions";
+import { CHRONICLE_PERMISSION_KEYS } from "#src/modules/chronicle/permissions/ChroniclePermissions";
 import {
   FEATURES_PERMISSION_KEYS,
   FEATURES_USER_PERMISSION_KEYS,
@@ -82,19 +93,18 @@ import {
   HISTORY_USER_PERMISSION_KEYS,
 } from "#src/modules/history/permissions/HistoryPermissions";
 import {
-  USERS_PERMISSIONS,
   USERS_PERMISSION_KEYS,
   USERS_SELF_SERVICE_PERMISSION_KEYS,
 } from "#src/modules/users/permissions/UsersPermissions";
 
 export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   ...USERS_SELF_SERVICE_PERMISSION_KEYS,
-  USERS_PERMISSIONS.read,
-  ...RULESET_READ_PERMISSION_KEYS,
+  ...RULESET_PERMISSION_KEYS,
   ...CAMPAIGNS_USER_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_USER_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,
   ...NOTIFICATIONS_PERMISSION_KEYS,
+  ...FEEDBACK_PERMISSION_KEYS,
   ...SUBSCRIPTIONS_PERMISSION_KEYS,
   ...CAMPAIGN_SETTINGS_PERMISSION_KEYS,
   ...ASSETS_USER_PERMISSION_KEYS,
@@ -106,9 +116,21 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
   // Campaign roles decide (game master and editors write); every account may hold them.
   ...LOCATIONS_PERMISSION_KEYS,
   ...NPCS_PERMISSION_KEYS,
+  ...CHARACTERS_PERMISSION_KEYS,
   ...FACTIONS_PERMISSION_KEYS,
+  ...QUESTS_PERMISSION_KEYS,
+  ...ENCOUNTERS_PERMISSION_KEYS,
+  ...STORYLINES_PERMISSION_KEYS,
   ...REPUTATION_PERMISSION_KEYS,
+  ...CAMPAIGN_STATE_PERMISSION_KEYS,
+  ...IMPORT_EXPORT_PERMISSION_KEYS,
+  ...MARKETPLACE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
+  ...AUDIO_PERMISSION_KEYS,
+  ...SESSIONS_PERMISSION_KEYS,
+  ...CHRONICLE_PERMISSION_KEYS,
+  ...CONTENT_FRAME_PERMISSION_KEYS,
+  ...GAME_TABLE_PERMISSION_KEYS,
   ...FEATURES_USER_PERMISSION_KEYS,
   ...CLASSES_USER_PERMISSION_KEYS,
   ...SUBCLASSES_USER_PERMISSION_KEYS,
@@ -121,10 +143,12 @@ export const APPLICATION_USER_PERMISSIONS: readonly Permission[] = [
 ];
 
 export const ALL_PERMISSIONS = [
+  ...OFFICIAL_PERMISSION_KEYS,
   ...CAMPAIGNS_PERMISSION_KEYS,
   ...CAMPAIGN_MEMBERSHIP_PERMISSION_KEYS,
   ...CAMPAIGN_INVITATION_PERMISSION_KEYS,
   ...NOTIFICATIONS_PERMISSION_KEYS,
+  ...FEEDBACK_PERMISSION_KEYS,
   ...SUBSCRIPTIONS_PERMISSION_KEYS,
   ...CAMPAIGN_SETTINGS_PERMISSION_KEYS,
   ...USERS_PERMISSION_KEYS,
@@ -137,9 +161,21 @@ export const ALL_PERMISSIONS = [
   ...NOTES_PERMISSION_KEYS,
   ...LOCATIONS_PERMISSION_KEYS,
   ...NPCS_PERMISSION_KEYS,
+  ...CHARACTERS_PERMISSION_KEYS,
   ...FACTIONS_PERMISSION_KEYS,
+  ...QUESTS_PERMISSION_KEYS,
+  ...ENCOUNTERS_PERMISSION_KEYS,
+  ...STORYLINES_PERMISSION_KEYS,
   ...REPUTATION_PERMISSION_KEYS,
+  ...CAMPAIGN_STATE_PERMISSION_KEYS,
+  ...IMPORT_EXPORT_PERMISSION_KEYS,
+  ...MARKETPLACE_PERMISSION_KEYS,
   ...MONSTERS_PERMISSION_KEYS,
+  ...AUDIO_PERMISSION_KEYS,
+  ...SESSIONS_PERMISSION_KEYS,
+  ...CHRONICLE_PERMISSION_KEYS,
+  ...CONTENT_FRAME_PERMISSION_KEYS,
+  ...GAME_TABLE_PERMISSION_KEYS,
   ...FEATURES_PERMISSION_KEYS,
   ...CLASSES_PERMISSION_KEYS,
   ...SUBCLASSES_PERMISSION_KEYS,

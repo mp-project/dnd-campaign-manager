@@ -1,3 +1,5 @@
+import { defineAsyncComponent } from "vue";
+
 import { defineFrontendModule } from "@/core/modules";
 
 /**
@@ -6,6 +8,7 @@ import { defineFrontendModule } from "@/core/modules";
  */
 export const campaignsModule = defineFrontendModule({
   name: "campaigns",
+  shell: { header: defineAsyncComponent(() => import("./components/SupportNotice.vue")) },
   routes: {
     account: [
       {
@@ -36,11 +39,12 @@ export const campaignsModule = defineFrontendModule({
       {
         path: "",
         name: "player-overview",
-        component: () => import("./views/CampaignOverviewView.vue"),
+        component: () => import("./views/PlayerOverviewView.vue"),
         meta: { nav: "player-overview" },
       },
     ],
   },
+  letters: [{ kind: "CAMPAIGN_DELETED", component: defineAsyncComponent(() => import("./components/CampaignDeletedLetter.vue")) }],
   search: [
     {
       id: "campaign-create",
@@ -68,6 +72,7 @@ export const campaignsModule = defineFrontendModule({
     {
       id: "player-overview",
       area: "player",
+      section: "start",
       label: "campaigns.nav.overview",
       mobileLabel: "campaigns.nav.overview",
       icon: "nav-uebersicht",

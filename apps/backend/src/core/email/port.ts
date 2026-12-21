@@ -7,6 +7,14 @@ export type EmailMessage = {
   html?: string;
   /** Address the recipient's answer goes to (e.g. the sender of a contact form). */
   replyTo?: string;
+  /** Files sent along (a calendar entry); small text only, built by the sender. */
+  attachments?: EmailAttachment[];
+};
+
+type EmailAttachment = {
+  filename: string;
+  contentType: string;
+  content: string;
 };
 
 export type EmailPort = {

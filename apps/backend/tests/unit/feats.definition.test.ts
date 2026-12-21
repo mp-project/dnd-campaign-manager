@@ -14,6 +14,7 @@ import {
   toPlayerPrerequisites,
   validateFeatDefinition,
 } from "#src/modules/feats/domain/FeatDefinition";
+import { featAnswersOf } from "#src/modules/feats/domain/FeatAnswers";
 import {
   evaluateFeatEligibility,
   evaluatePrerequisite,
@@ -367,6 +368,34 @@ describe("evaluateFeatEligibility", () => {
 });
 
 describe("validateFeatChoices", () => {
+  it("offers options tied to an answer only with that answer", () => {
+    const parts = {
+      choices: [
+        { key: "list", label: "List", choiceType: "CUSTOM", minimumSelections: 1, maximumSelections: 1, options: [{ code: "wizard", label: "Wizard" }, { code: "cleric", label: "Cleric" }] },
+        {
+          key: "spell",
+          label: "Spell",
+          choiceType: "SPELL",
+          minimumSelections: 1,
+          maximumSelections: 1,
+          dependsOnChoiceKey: "list",
+          options: [{ code: "light", label: "Light" }, { code: "shield", label: "Shield", forAnswers: ["wizard"] }],
+        },
+      ],
+    } as unknown as Partial<FeatDefinition>;
+    const tied = definition(parts);
+
+    expect(validateFeatDefinition(tied)).toEqual([]);
+    expect(validateFeatChoices(tied.choices, { list: ["wizard"], spell: ["shield"] })).toEqual([]);
+    expect(validateFeatChoices(tied.choices, { list: ["cleric"], spell: ["light"] })).toEqual([]);
+    expect(validateFeatChoices(tied.choices, { list: ["cleric"], spell: ["shield"] })).toEqual([
+      { path: ["choices", "spell"], message: "'shield' is no option of the choice" },
+    ]);
+
+    tied.choices[1]!.options[1]!.forAnswers = ["druid"];
+    expect(validateFeatDefinition(tied).map((issue) => issue.path)).toEqual([["choices", 1, "options", 1, "forAnswers"]]);
+  });
+
   const spellList = {
     key: "list",
     label: "List",
@@ -442,5 +471,59 @@ describe("player projection", () => {
 
     expect(toPlayerChoices(def.choices, visible)[0]?.options.map((option) => option.code)).toEqual(["seen"]);
     expect(toPlayerGrants(def.featureGrants, visible).map((grant) => grant.key)).toEqual(["a"]);
+  });
+});
+
+describe("feat answers", () => {
+  const choice = (parts: Record<string, unknown>) => ({ label: "Choice", minimumSelections: 1, maximumSelections: 2, ...parts });
+  const abilities = choice({
+    key: "ability",
+    choiceType: "ABILITY_SCORE",
+    abilityIncrease: { total: 2, maximumScore: 20 },
+    options: ["str", "dex", "con"].map((code) => ({ code, label: code })),
+  });
+
+  it("raises one ability by every point or spreads them", () => {
+    const parsed = definition({ choices: [abilities] as never });
+
+    expect(featAnswersOf(parsed, { ability: ["dex"] }).abilityIncreases).toEqual([{ ability: "dex", amount: 2, maximumScore: 20 }]);
+    expect(featAnswersOf(parsed, { ability: ["str", "con"] }).abilityIncreases).toEqual([
+      { ability: "str", amount: 1, maximumScore: 20 },
+      { ability: "con", amount: 1, maximumScore: 20 },
+    ]);
+    expect(featAnswersOf(parsed, {}).abilityIncreases).toEqual([]);
+  });
+
+  it("raises nothing without an increase and refuses increases that can't be spread", () => {
+    const named = definition({ choices: [{ ...abilities, abilityIncrease: null }] as never });
+
+    expect(featAnswersOf(named, { ability: ["dex"] }).abilityIncreases).toEqual([]);
+    expect(() => definition({ choices: [{ ...abilities, maximumSelections: 3 }] as never })).toThrow("at least one point");
+    expect(() => definition({ choices: [{ ...abilities, choiceType: "SAVING_THROW" }] as never })).toThrow("Only ability score choices");
+  });
+
+  it("gives skills, tools and spells, also skills offered among tools", () => {
+    const parsed = definition({
+      choices: [
+        choice({
+          key: "skilled",
+          choiceType: "TOOL_PROFICIENCY",
+          options: [
+            { code: "animal_handling", label: "Animal Handling" },
+            { code: "tool_kit", label: "Kit", linkedAssetId: TARGET_ID },
+          ],
+        }),
+        choice({ key: "spell", choiceType: "SPELL", optionFilter: { assetTypes: ["SPELL"], criteria: {} } }),
+      ] as never,
+    });
+
+    expect(featAnswersOf(parsed, { skilled: ["animal_handling", "tool_kit"], spell: [FEATURE_ID, "nonsense"] })).toEqual({
+      abilityIncreases: [],
+      proficiencies: [
+        { proficiencyType: "SKILL", code: "animal-handling", assetId: null },
+        { proficiencyType: "TOOL", code: null, assetId: TARGET_ID },
+      ],
+      spellAssetIds: [FEATURE_ID],
+    });
   });
 });

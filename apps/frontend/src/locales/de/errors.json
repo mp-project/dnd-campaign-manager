@@ -22,8 +22,10 @@
   "reasons": {
     "campaignArchived": "Die Kampagne ist archiviert und kann nicht geändert werden.",
     "campaignOverPlan": "Die Kampagne ist schreibgeschützt, weil das Abo ihrer Spielleitung weniger aktive Kampagnen erlaubt.",
+    "campaignImporting": "Die Kampagne wird gerade aus einem Export aufgebaut und lässt sich erst danach ändern.",
     "campaignLimit": "Das Abo erlaubt keine weitere aktive Kampagne. Archiviere zuerst eine andere Kampagne.",
     "inUse": "Wird noch verwendet von: {names}. Entferne es dort zuerst.",
-    "hiddenUsages": "keinem weiteren Inhalt | einem weiteren Inhalt, den du nicht siehst | {count} weiteren Inhalten, die du nicht siehst"
+    "hiddenUsages": "keinem weiteren Inhalt | einem weiteren Inhalt, den du nicht siehst | {count} weiteren Inhalten, die du nicht siehst",
+    "campaignSupport": "Du siehst diese Kampagne als Administrator nur zum Lesen. Erlaube zuerst das Bearbeiten."
   }
 }

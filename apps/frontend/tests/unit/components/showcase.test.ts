@@ -16,6 +16,7 @@ const SHOWN_IN_SHELL = new Set([
   "ConnectionStatus",
   "MobileHeader",
   "MobileNavPanel",
+  "PageMenuButton",
   "ShellNavigation",
   "ShellParts",
   "SidebarCampaign",

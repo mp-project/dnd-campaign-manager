@@ -1,9 +1,8 @@
 import { defineAsyncComponent } from "vue";
 
+import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
-
-import { findCatalogFeatureOfAsset } from "./api";
 
 /**
  * Features: what species, feats, backgrounds, classes and items grant. No page of their own yet
@@ -22,12 +21,18 @@ export const featuresModule = defineFrontendModule({
       icon: "nav-regelwerk",
       routes: {},
       view: defineContentView({
-        resource: "features",
-        find: findCatalogFeatureOfAsset,
         body: defineAsyncComponent(() => import("./components/FeatureContent.vue")),
         idProp: "featureId",
         width: "600px",
       }),
+    },
+  ],
+  realtime: [
+    {
+      // A feature changed; the message names none, because what players see depends on releases.
+      resource: "features",
+      invalidate: (message, queryClient) =>
+        message.campaignId ? queryClient.invalidateQueries({ queryKey: campaignKey(message.campaignId, "features") }) : undefined,
     },
   ],
 });

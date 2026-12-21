@@ -1,0 +1,3 @@
+ALTER TABLE "campaign_imports" ALTER COLUMN "campaign_id" DROP NOT NULL;--> statement-breakpoint
+CREATE INDEX "campaign_imports_requested_created_idx" ON "campaign_imports" USING btree ("requested_by","created_at");--> statement-breakpoint
+ALTER TABLE "campaign_imports" ADD CONSTRAINT "campaign_imports_campaign_check" CHECK ("campaign_imports"."campaign_id" is not null or "campaign_imports"."content_type" = 'campaign');

@@ -28,6 +28,8 @@ export const entityChangeEvents = pgTable(
     rootType: text("root_type"),
     rootId: uuid("root_id"),
     actorId: uuid("actor_id"),
+    /** Written by an administrator in a campaign's support view (`RequestContext.supportWrites`). */
+    viaSupport: boolean("via_support").notNull().default(false),
     reason: text("reason"),
     revertible: boolean("revertible").notNull().default(true),
     revertsEventId: uuid("reverts_event_id"),
@@ -44,6 +46,12 @@ export const entityChangeEvents = pgTable(
     index("entity_change_events_action_id_idx").on(table.actionId),
     index("entity_change_events_root_idx").on(table.rootType, table.rootId, table.seq),
     index("entity_change_events_campaign_idx").on(table.campaignId, table.seq),
+    // What an account did (the admin website's account activity).
+    index("entity_change_events_actor_idx").on(table.actorId, table.seq),
+    // Support changes of a campaign (the admin website's account activity).
+    index("entity_change_events_support_idx")
+      .on(table.campaignId, table.seq)
+      .where(sql`${table.viaSupport}`),
     index("entity_change_events_reverts_idx")
       .on(table.revertsEventId)
       .where(sql`${table.revertsEventId} is not null`),

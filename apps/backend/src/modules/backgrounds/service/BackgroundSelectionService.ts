@@ -28,6 +28,7 @@ import {
   type ActorSnapshot,
   type ResolvedFeatureGraph,
   toResolvedFeatureResponse,
+  type FeatureInstance,
 } from "#src/modules/features/index";
 
 type Header = "backgroundId" | "assetId" | "view";
@@ -136,6 +137,15 @@ export class BackgroundSelectionService {
       definition: BackgroundDefinition;
       command: ResolveBackgroundDto;
       db?: AppDatabase | undefined;
+      /** Receives each applied feature, for a character combining the effects of all its sources. */
+      collect?: ((instance: FeatureInstance) => void) | undefined;
+      /**
+       * A character's stored choice: the background and the feats it names stay valid after they
+       * were archived (a new choice takes only active ones).
+       */
+      stored?: boolean | undefined;
+      /** A character in the making: what is not answered yet is open, not wrong. */
+      answersOpen?: boolean | undefined;
     },
   ): Promise<Omit<ResponseBackgroundResolutionDto, Header>> {
     const db = input.db ?? this.backgrounds.db;
@@ -143,16 +153,17 @@ export class BackgroundSelectionService {
     const selection = validateBackgroundSelection(
       { customizationMode: found.background.customizationMode, definition },
       command,
+      input.answersOpen ?? false,
     );
     const issues = [...selection.issues];
 
-    if (found.asset.status !== "ACTIVE") {
+    if (found.asset.status !== "ACTIVE" && !input.stored) {
       issues.unshift({ path: [], message: "Only active backgrounds can be chosen" });
     }
 
     const conflicts: BackgroundConflict[] = [...selection.conflicts];
     const featureSource = await this.featureSource(found, input, issues);
-    const featRows = await this.checkFeats(selection, definition, access, db, { issues, conflicts }, command);
+    const featRows = await this.checkFeats(selection, definition, access, db, { issues, conflicts }, command, input.stored ?? false);
 
     await this.checkItems(selection, access, db, issues);
 
@@ -165,7 +176,7 @@ export class BackgroundSelectionService {
       characterLevel: command.characterLevel,
       sourceLevel: command.characterLevel,
     };
-    const features = await this.resolveFeatures(featureSource.grants, access, command, actor, db);
+    const features = await this.resolveFeatures(featureSource.grants, access, command, actor, db, input.collect, input.answersOpen);
 
     return {
       sourceAssetId: found.asset.id,
@@ -272,7 +283,7 @@ export class BackgroundSelectionService {
       const rows = [...(await feats.findByAssetIds(db, filter.featAssetIds)).values()].filter(
         (row) => row.asset.status === "ACTIVE" && filter.categories.includes(row.feat.category),
       );
-      const readable = await access.readableIds("CATALOG", rows.map((row) => row.asset), db);
+      const readable = await access.readableIds("CATALOG", rows.map((row) => row.asset));
 
       return {
         items: rows.filter((row) => readable.has(row.asset.id)).sort((a, b) => a.feat.code.localeCompare(b.feat.code)),
@@ -303,7 +314,13 @@ export class BackgroundSelectionService {
    */
   private async featureSource(
     found: BackgroundWithAsset,
-    input: { access: ContentAccess; definition: BackgroundDefinition; command: ResolveBackgroundDto; db?: AppDatabase | undefined },
+    input: {
+      access: ContentAccess;
+      definition: BackgroundDefinition;
+      command: ResolveBackgroundDto;
+      db?: AppDatabase | undefined;
+      stored?: boolean | undefined;
+    },
     issues: DefinitionIssue[],
   ): Promise<{ assetId: string; grants: readonly BackgroundFeatureGrant[] }> {
     const otherId = input.command.customization?.featureBackgroundAssetId ?? null;
@@ -316,14 +333,14 @@ export class BackgroundSelectionService {
 
     const path = ["customization", "featureBackgroundAssetId"];
     const other = (await this.backgrounds.repository.findByAssetIds(db, [otherId])).get(otherId);
-    const readable = other ? await input.access.allows("CATALOG", other.asset, db) : false;
+    const readable = other ? await input.access.allows("CATALOG", other.asset) : false;
 
     if (!other || !readable) {
       issues.push({ path, message: "Background not found" });
       return own;
     }
 
-    if (other.asset.status !== "ACTIVE") {
+    if (other.asset.status !== "ACTIVE" && !input.stored) {
       issues.push({ path, message: "Only features of active backgrounds can be taken" });
       return own;
     }
@@ -353,11 +370,12 @@ export class BackgroundSelectionService {
     db: AppDatabase,
     report: { issues: DefinitionIssue[]; conflicts: BackgroundConflict[] },
     command: ResolveBackgroundDto,
+    stored: boolean,
   ): Promise<Map<string, string>> {
     const { issues } = report;
     const ids = selection.feats.map((feat) => feat.featAssetId);
     const rows = await this.backgrounds.feats.findByAssetIds(db, ids);
-    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset), db);
+    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset));
     // Fixed feats first, so a choice that repeats one of them is the one refused.
     const ordered = [...selection.feats].sort((a, b) => Number(a.chosen) - Number(b.chosen));
     const taken = countOccurrences(command.existingFeatAssetIds);
@@ -398,7 +416,7 @@ export class BackgroundSelectionService {
         continue;
       }
 
-      if (row.asset.status !== "ACTIVE") {
+      if (row.asset.status !== "ACTIVE" && !stored) {
         issues.push({ path, message: "Only active feats can be taken" });
         continue;
       }
@@ -428,7 +446,7 @@ export class BackgroundSelectionService {
     const equipment = selection.equipment?.items ?? [];
     const ids = [...tools.map((tool) => tool.assetId as string), ...equipment.map((item) => item.itemAssetId)];
     const rows = await this.backgrounds.items.findByAssetIds(db, ids);
-    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset), db);
+    const readable = await access.readableIds("CATALOG", [...rows.values()].map(({ asset }) => asset));
     const usable = (assetId: string): { category: string; toolCategory: string | null; asset: AssetRow } | null => {
       const row = rows.get(assetId);
 
@@ -470,6 +488,8 @@ export class BackgroundSelectionService {
     command: ResolveBackgroundDto,
     actor: ActorSnapshot,
     db: AppDatabase,
+    collect?: (instance: FeatureInstance) => void,
+    answersOpen?: boolean,
   ): Promise<Pick<ResponseBackgroundResolutionDto, "totals"> & {
     grants: Omit<ResponseBackgroundResolutionDto["features"][number], "sourceAssetId">[];
   }> {
@@ -498,6 +518,7 @@ export class BackgroundSelectionService {
                 .filter((choice) => choice.grantKey === grant.key)
                 .map((choice) => [choice.choiceKey, [...choice.values]]),
             ),
+            openChoices: answersOpen,
           },
           actor,
           db,
@@ -506,14 +527,14 @@ export class BackgroundSelectionService {
     }
 
     const resolved = [...resolvedByIndex.entries()];
-    const evaluated = features.evaluateEffects(
-      resolved.map(([index, graph]) => ({
-        found: featureRows.get(grants[index]?.featureAssetId as string) as NonNullable<
-          ReturnType<typeof featureRows.get>
-        >,
-        resolved: graph,
-      })),
-    );
+    const instances = resolved.map(([index, graph]) => ({
+      found: featureRows.get(grants[index]?.featureAssetId as string) as NonNullable<
+        ReturnType<typeof featureRows.get>
+      >,
+      resolved: graph,
+    }));
+    instances.forEach((instance) => collect?.(instance));
+    const evaluated = features.evaluateEffects(instances);
     const evaluatedStatus = new Map(
       evaluated.instances.map((instance) => [resolved[instance.index]?.[0], instance.status]),
     );

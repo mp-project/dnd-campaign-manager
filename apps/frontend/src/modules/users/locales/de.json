@@ -45,7 +45,9 @@
     "previewTitle": "Vorschau",
     "previewText": "Der Nebel über Grauhafen lichtet sich, als die Gruppe das Nordtor erreicht.",
     "sidebarCollapsed": "Seitenleiste eingeklappt",
-    "sidebarCollapsedHint": "Gilt auf größeren Bildschirmen. Der Knopf unten in der Seitenleiste ändert das ebenfalls.",
+    "sidebarCollapsedHint": "Gilt auf größeren Bildschirmen; auf schmalen Tablets ist sie anfangs immer eingeklappt. Der Knopf unten in der Seitenleiste ändert das ebenfalls.",
+    "seasonalDecor": "Saisonale Deko",
+    "seasonalDecorHint": "Zu Festzeiten wie dem Julfest schmücken Schnee, Lichter und eigene Vignetten die App und die öffentlichen Seiten. Ausgeschaltet bleibt alles wie gewohnt.",
     "save": "Darstellung speichern",
     "saved": "Deine Darstellung ist gespeichert."
   },
@@ -58,8 +60,14 @@
       "campaignInvitationHint": "Wenn dich jemand über deinen Benutzer-Tag an einen Spieltisch einlädt. Einladungen an deine E-Mail-Adresse kommen immer per E-Mail.",
       "campaignDeleted": "Gelöschte Kampagnen",
       "campaignDeletedHint": "Wenn eine Kampagne, in der du mitspielst, endgültig gelöscht wird. Den Brief im Postfach bekommst du immer.",
+      "sessions": "Sessions",
+      "sessionsHint": "Wenn dich die Spielleitung zu einer Session einlädt, Termin oder Ort ändert oder sie absagt. Den Brief im Postfach bekommst du immer.",
       "reputationTierChanged": "Ruf-Stufen",
-      "reputationTierChangedHint": "Nur als Spielleitung: wenn jemand anderes den Ruf der Gruppe in eine andere Stufe bringt. Du siehst es auch unter Welt › Ruf; ein Brief kommt dafür nicht."
+      "reputationTierChangedHint": "Nur als Spielleitung: wenn jemand anderes den Ruf der Gruppe in eine andere Stufe bringt. Du siehst es auch unter Welt › Ruf; ein Brief kommt dafür nicht.",
+      "marketplace": "Marktplatz",
+      "marketplaceHint": "Wenn deine Pakete im Marktplatz geprüft, freigegeben, abgelehnt oder gesperrt werden. Den Brief im Postfach bekommst du immer.",
+      "adminMessages": "Nachrichten des Questaria-Teams",
+      "adminMessagesHint": "Wenn dir das Team schreibt, etwa zu einer Meldung oder einer Support-Anfrage. Den Brief im Postfach bekommst du immer; eine E-Mail schickt das Team nur, wenn es nötig ist."
     },
     "channels": {
       "email": "E-Mail",

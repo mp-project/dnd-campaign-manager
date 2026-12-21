@@ -46,6 +46,8 @@ function createAssetRow(overrides: Partial<AssetRow> = {}): AssetRow {
     assetFamilyId: null,
     rulesetPolicy: "NEUTRAL",
     sourceReference: null,
+    license: null,
+    language: null,
     releasedToPlayers: false,
     ...overrides,
   };
@@ -84,8 +86,9 @@ function createCampaignAccess(
   return {
     findCampaignRole: async (campaignId) =>
       campaignId === CAMPAIGN_ID
-        ? { campaignId, rulesetId: RULESET_ID, role, isOwner: false }
+        ? { campaignId, rulesetId: RULESET_ID, kind: "CAMPAIGN" as const, role, isOwner: false }
         : null,
+    findKind: async (campaignId) => (campaignId === CAMPAIGN_ID ? "CAMPAIGN" : null),
     findRulesetId: async (campaignId) => (campaignId === CAMPAIGN_ID ? RULESET_ID : null),
     findRulesetIds: async (campaignIds) =>
       new Map(campaignIds.filter((id) => id === CAMPAIGN_ID).map((id) => [id, RULESET_ID])),
@@ -265,6 +268,7 @@ describe("releasing assets to players", () => {
       {} as AssetsRepository,
       {
         findCampaignRole: async () => null,
+        findKind: async () => null,
         findRulesetId: async () => null,
         findRulesetIds: async () => new Map(),
       },

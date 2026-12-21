@@ -24,8 +24,17 @@ export class CreateCampaignInvitationUseCase {
     campaignId: string,
     input: CreateCampaignInvitationDto,
   ): Promise<CampaignInvitationResponseDto> {
-    const { actorId, actorEmail, campaignName } =
+    const { actorId, actorEmail, campaignName, kind } =
       await this.invitationsService.assertOwnerOrSysAdmin(context, campaignId);
+
+    if (kind === "WORKBENCH" || kind === "OFFICIAL") {
+      throw new ConflictError("An official workbench has no members", { reason: "workbench" });
+    }
+
+    if (kind === "LIBRARY") {
+      throw new ConflictError("A library has no members", { reason: "library" });
+    }
+
     const target = await this.invitationsService.resolveTarget(input);
     this.invitationsService.assertNotSelf(target, { actorId, actorEmail });
     const mail = await this.invitationsService.planInvitationMail(target, actorId);
@@ -59,6 +68,10 @@ export class CreateCampaignInvitationUseCase {
           throw new ConflictError("A pending invitation already exists for this target");
         }
 
+        if (input.characterId) {
+          await this.invitationsService.assertCharacterInvitable(tx, campaignId, input.characterId);
+        }
+
         return repository.create(tx, {
           campaignId,
           email: target.email,
@@ -69,6 +82,7 @@ export class CreateCampaignInvitationUseCase {
           tokenHash,
           expiresAt,
           actorId,
+          characterId: input.characterId ?? null,
         });
       });
     } catch (error) {
@@ -123,6 +137,10 @@ export class CreateCampaignInvitationUseCase {
     // Only after the mail went out: an invitation taken back for a failed mail gets no letter.
     await this.invitationsService.announceCreated(invitation, actorId);
 
-    return toCampaignInvitationResponse(invitation, target.userTag);
+    return toCampaignInvitationResponse(
+      invitation,
+      target.userTag,
+      invitation.characterId ? ((await this.invitationsService.characterNamesOf([invitation])).get(invitation.characterId) ?? null) : null,
+    );
   }
 }

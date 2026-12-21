@@ -37,7 +37,11 @@ export function createTrackedCampaignSettings(deps: {
       // Rights, so never undone or restored by the history.
       playerRights: field.value({ revertible: false }),
       units: field.value(),
+      contentFilter: field.value({ addedLater: true }),
       reputation: field.value(),
+      party: field.value(),
+      progression: field.value(),
+      gameTable: field.value({ addedLater: true }),
       // Set once when the settings are first stored.
       campaignId: field.ignore(),
     },

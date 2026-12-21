@@ -31,12 +31,13 @@ const choosing = ref(!props.compact && shell.mobileNavOpen && shell.mobileNavFoc
 const list = computed(() => campaigns.data.value?.data ?? []);
 const subline = computed(() => {
   if (!props.campaign) return t("common.shell.campaignCount", list.value.length, { count: list.value.length });
+  if (props.campaign.kind === "LIBRARY") return props.campaign.isOwner ? t("common.shell.libraryHint") : t("common.shell.officialLibraryHint");
   const role = props.campaign.role ? t(roleMessageKey(props.campaign.role)) : "";
   return [ruleset.data.value?.name, role].filter(Boolean).join(" · ");
 });
 
 function expand(): void {
-  shell.setNavCollapsed(false);
+  shell.expandNav();
   choosing.value = true;
 }
 

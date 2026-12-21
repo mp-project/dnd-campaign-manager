@@ -15,6 +15,8 @@ import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES } from "@/core/rules/vocabulary";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import type { ClassErrors, ClassForm } from "../classEditing";
 import { useClassFormat } from "../format";
@@ -24,6 +26,7 @@ const form = defineModel<ClassForm>("form", { required: true });
 defineProps<{ errors: ClassErrors; part: "basics" | "text" }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const rules = useRuleLabels();
 const format = useClassFormat();
 const statusOptions = computed(() => [
@@ -77,7 +80,7 @@ function toggleAbility(ability: (typeof ABILITIES)[number], on: boolean): void {
       <FormField
         :label="t('classes.editor.status')"
         name="status"
-        :hint="t('classes.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('classes.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -85,7 +88,9 @@ function toggleAbility(ability: (typeof ABILITIES)[number], on: boolean): void {
           :label="t('classes.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('classes.editor.release')"
         :description="t('classes.editor.releaseHint')"
@@ -189,7 +194,7 @@ function toggleAbility(ability: (typeof ABILITIES)[number], on: boolean): void {
         :error="errors.primaryAbilities"
       >
         <div class="flex flex-col gap-3">
-          <div class="grid grid-cols-2 gap-x-4 md:grid-cols-3">
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-x-4">
             <CheckBox
               v-for="ability in ABILITIES"
               :key="ability"

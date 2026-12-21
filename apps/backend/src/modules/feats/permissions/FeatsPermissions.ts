@@ -29,27 +29,27 @@ export const featsPermissionDefinitions: readonly PermissionDefinition[] = [
     key: FEATS_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
-      "Read feats; players only active global feats and released custom ones, in the player view",
+      "Read feats of a campaign; players only released ones, in the player view",
   },
   {
     key: FEATS_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create feats; global ones administrators only, custom ones per campaign",
+    description: "Create feats of a campaign (GMs and editors)",
   },
   {
     key: FEATS_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update feats; global ones administrators only, custom ones per campaign",
+    description: "Update feats of a campaign (GMs and editors)",
   },
   {
     key: FEATS_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive feats; global ones administrators only, custom ones per campaign",
+    description: "Archive feats of a campaign (GMs and editors)",
   },
   {
     key: FEATS_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Restore archived feats; global ones administrators only, custom ones per campaign",
+    description: "Restore archived feats of a campaign (GMs and editors)",
   },
   {
     key: FEATS_PERMISSIONS.validate,

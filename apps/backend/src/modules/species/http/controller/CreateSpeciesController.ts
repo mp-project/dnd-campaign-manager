@@ -11,11 +11,11 @@ export class CreateSpeciesController extends AbstractController {
 
   handle = async (request: { params: unknown; body: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId } = RequestCampaignSpeciesListParamsSchema.partial().parse(request.params ?? {});
+      const { campaignId } = RequestCampaignSpeciesListParamsSchema.parse(request.params);
       const command = CreateSpeciesSchema.parse(request.body);
 
       return this.created(await this.useCase.execute(request.requestContext, {
-        campaignId: campaignId ?? null,
+        campaignId,
         command,
       }));
     });

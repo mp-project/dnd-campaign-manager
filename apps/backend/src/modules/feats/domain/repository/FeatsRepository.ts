@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, asc, eq, ilike, inArray, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 
 import { lockForKey } from "#core/db/advisoryLock";
@@ -5,7 +6,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import { feats } from "#src/modules/feats/domain/entities/FeatsTable";
 import type { FeatCategory } from "#src/modules/feats/domain/FeatDefinition";
 
@@ -86,7 +87,7 @@ export class FeatsRepository {
         and(
           isNull(feats.deletedAt),
           eq(feats.campaignId, input.campaignId),
-          or(eq(feats.code, input.base), ilike(feats.code, `${escapeLike(input.base)}-%`)),
+          or(eq(feats.code, input.base), ilike(feats.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 
@@ -129,14 +130,14 @@ export class FeatsRepository {
               : sql`${feats.repeatability} ->> 'mode' = 'ONCE'`,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(feats.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, feats.code, feats.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), feats.id),
         ),
       )
-      .orderBy(asc(feats.code), asc(feats.id))
+      .orderBy(asc(shownTitle()), asc(feats.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -144,10 +145,9 @@ export class FeatsRepository {
 
   /**
    * Asset ids that active released custom feats of the campaign grant, upgrade or offer as choice
-   * options. Read straight from the stored json, so a definition that no longer parses cannot
-   * break what players see elsewhere.
+   * options, as a select of text `id` (for `AssetsService.campaignAssetsAmong`). Read straight from
+   * the stored json, so a definition that no longer parses cannot break what players see elsewhere.
    */
-  /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
   releasedReferencedIdsQuery(campaignId: string): SQL {
     return sql`
       select distinct ids.id
@@ -165,6 +165,26 @@ export class FeatsRepository {
         and ${assets.status} = 'ACTIVE'
         and ${assets.releasedToPlayers} = true
         and ids.id is not null
+    `;
+  }
+
+  /** Values active released custom feats bind by hand (any content), as a select of text `id`. */
+  releasedBoundIdsQuery(campaignId: string): SQL {
+    return sql`
+      select distinct ids.id
+      from ${feats}
+      join ${assets} on ${assets.id} = ${feats.assetId} and ${assets.deletedAt} is null
+      cross join lateral jsonb_path_query(
+        ${feats.featureGrants},
+        '$[*].bindings[*] ? (@.bindingSource == "STATIC" && @.staticValue.type() == "string").staticValue'
+      ) as bound(value)
+      cross join lateral (select bound.value #>> '{}') as ids(id)
+      where ${feats.deletedAt} is null
+        and ${feats.campaignId} = ${campaignId}
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.releasedToPlayers} = true
+        -- Bound values may be free text; only ids can be assets.
+        and ids.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     `;
   }
 
@@ -195,9 +215,12 @@ export class FeatsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ feat: feats, asset: assets })
-      .from(feats)
-      .innerJoin(assets, and(eq(assets.id, feats.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ feat: feats, asset: assets })
+        .from(feats)
+        .innerJoin(assets, and(eq(assets.id, feats.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

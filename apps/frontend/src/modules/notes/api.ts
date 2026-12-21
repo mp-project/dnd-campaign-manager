@@ -18,8 +18,8 @@ export function listNotes(campaignId: string, query: NotesFilter & { limit: numb
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/notes", { params: { path: { campaignId }, query } }));
 }
 
-export function getNote(campaignId: string, noteId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/notes/{noteId}", { params: { path: { campaignId, noteId } } }));
+export function getNote(campaignId: string, noteId: string, client = api) {
+  return unwrap(client.GET("/api/v1/campaigns/{campaignId}/notes/{noteId}", { params: { path: { campaignId, noteId } } }));
 }
 
 export function createNote(campaignId: string, body: CreateNoteBody) {

@@ -9,7 +9,7 @@ import type { SpeciesService } from "#src/modules/species/service/SpeciesService
 import type { SpeciesVariantsService } from "#src/modules/species/service/SpeciesVariantsService";
 
 type PurgeSpeciesVariantInput = {
-  campaignId: string | null;
+  campaignId: string;
   speciesId: string;
   variantId: string;
   command: SpeciesLifecycleCommandDto;

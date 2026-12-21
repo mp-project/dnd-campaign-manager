@@ -4,10 +4,12 @@ import {
 } from "fastify-type-provider-zod";
 
 import { AppError } from "#core/error/AppError";
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { isDatabaseBusyError } from "#core/error/databaseBusy";
 import {
   type DomainErrorCode,
 } from "#core/error/http/index";
+import type { StorageErrorCode } from "#core/storage/errors";
 
 type MappedHttpError = {
   statusCode: number;
@@ -20,7 +22,6 @@ type ErrorWithStatusCode = {
   statusCode?: number;
   code?: string;
   message?: string;
-  detail?: string;
   details?: unknown;
 };
 
@@ -39,17 +40,12 @@ function asErrorWithStatusCode(error: unknown): ErrorWithStatusCode {
 }
 
 /**
- * Checks whether an error corresponds to PostgreSQL conflict-class codes.
- *
- * @param error Candidate error object.
- * @returns True when the error represents a DB constraint conflict.
+ * Whether a database constraint refused the write (unique, foreign key, check). drizzle wraps the
+ * driver's error, so the code is looked for along the `cause` chain.
  */
-function isPgConflict(error: ErrorWithStatusCode): boolean {
-  return (
-    error.code === "23505" ||
-    error.code === "23503" ||
-    error.code === "23514"
-  );
+function isPgConflict(error: unknown): boolean {
+  const code = findPgErrorCode(error);
+  return code === "23505" || code === "23503" || code === "23514";
 }
 
 /**
@@ -58,7 +54,7 @@ function isPgConflict(error: ErrorWithStatusCode): boolean {
  * @param statusCode HTTP status code.
  * @returns Corresponding domain error code.
  */
-function mapStatusCodeToDomainCode(statusCode: number): DomainErrorCode {
+function mapStatusCodeToDomainCode(statusCode: number): DomainErrorCode | StorageErrorCode {
   if (statusCode === 400) {
     return "VALIDATION_ERROR";
   }
@@ -83,11 +79,20 @@ function mapStatusCodeToDomainCode(statusCode: number): DomainErrorCode {
     return "VERSION_CONFLICT";
   }
 
+  if (statusCode === 413) {
+    return "MAX_UPLOAD_SIZE_EXCEEDED";
+  }
+
+  if (statusCode === 415) {
+    return "UNSUPPORTED_CONTENT_TYPE";
+  }
+
   if (statusCode === 429) {
     return "RATE_LIMITED";
   }
 
-  return "INTERNAL_ERROR";
+  // Any other refusal of the request itself (Fastify's 405, 406 …) is no server failure.
+  return statusCode < 500 ? "VALIDATION_ERROR" : "INTERNAL_ERROR";
 }
 
 /**
@@ -144,12 +149,13 @@ export function mapErrorToHttp(error: unknown): MappedHttpError {
     };
   }
 
-  if (isPgConflict(candidate)) {
+  if (isPgConflict(error)) {
+    // Never PostgreSQL's `detail`: it names the values of the refused row.
     return {
       statusCode: 409,
       code: "CONFLICT",
       message: "Database conflict",
-      details: candidate.detail ?? null,
+      details: null,
     };
   }
 

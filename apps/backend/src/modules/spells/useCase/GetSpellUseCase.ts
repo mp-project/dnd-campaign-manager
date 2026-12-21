@@ -7,7 +7,7 @@ import {
 import type { SpellsService } from "#src/modules/spells/service/SpellsService";
 import type { SpellReader, SpellReadMode } from "#src/modules/spells/useCase/SpellReader";
 
-type GetSpellInput = { campaignId?: string | undefined; spellId: string };
+type GetSpellInput = { campaignId: string; spellId: string };
 
 /** The whole spell; the view depends on who reads it, see `SpellReader`. */
 export class GetSpellUseCase {

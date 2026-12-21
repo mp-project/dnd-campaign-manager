@@ -26,11 +26,13 @@ import {
 } from "#src/modules/assets/index";
 import {
   boundAssetIds,
+  type ClassAnswers,
   type ClassDefinition,
   type ClassesService,
   type ClassWithAsset,
   type DefinitionIssue,
   parseClassDefinition,
+  type SubclassPart,
 } from "#src/modules/classes/index";
 import type { FeaturesService } from "#src/modules/features/index";
 import type { CreateSubclassDto } from "#src/modules/subclasses/domain/dto/CreateSubclassDto";
@@ -78,9 +80,6 @@ type ClassCheck = {
   definition: ClassDefinition | null;
   /** Null for a neutral class. */
   rulesets: readonly string[] | null;
-  campaignRulesets: Map<string, string | null>;
-  /** Whether the class fits a campaign ruleset, by ruleset id. */
-  compatible: Map<string, boolean>;
 };
 
 /** Why a class assignment can't take a subclass; see `validateSelection`. */
@@ -169,6 +168,11 @@ export class SubclassesService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, SubclassWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
   async requireSubclass(db: AppDatabase, subclassId: string): Promise<SubclassWithAsset> {
     return this.content.require(db, subclassId);
   }
@@ -185,11 +189,6 @@ export class SubclassesService {
     }
 
     return found;
-  }
-
-  /** A global subclass; custom subclasses are 404 here. */
-  async requireSystemSubclass(db: AppDatabase, subclassId: string): Promise<SubclassWithAsset> {
-    return this.requireForWrite(db, { campaignId: null, subclassId });
   }
 
   /**
@@ -233,7 +232,6 @@ export class SubclassesService {
     const readable = await access.readableIds(
       purpose === "MANAGE" ? "READ" : purpose,
       classAssets,
-      db,
     );
 
     return items.filter(({ base }) => readable.has(base.classAssetId));
@@ -253,7 +251,6 @@ export class SubclassesService {
     const readable = await access.readableIds(
       purpose,
       items.map(({ asset }) => asset),
-      db,
     );
 
     return items.filter(({ asset }) => readable.has(asset.id));
@@ -319,6 +316,31 @@ export class SubclassesService {
   // ---------------------------------------------------------------------------
   // Selection by actor progression
   // ---------------------------------------------------------------------------
+
+  /**
+   * The subclass's part of a character's class progression, as `ClassSelectionService` resolves it:
+   * levels, tracks and choices of the definition the viewer may see, with the character's answers.
+   * Reads whatever the subclass's status, so a character keeps a subclass archived since.
+   */
+  async selectionPartOf(
+    found: SubclassWithAsset,
+    access: ContentAccess,
+    answers: ClassAnswers,
+    db: AppDatabase = this.db,
+  ): Promise<SubclassPart & { spellGrants: readonly { level: number; spellAssetId: string; mode: string }[] }> {
+    const definition = await this.definitionFor(found, access, db);
+
+    return {
+      assetId: found.asset.id,
+      selectionLevel: found.base.selectionLevel,
+      levels: definition.levels,
+      progressionTracks: definition.progressionTracks,
+      choices: definition.choices,
+      answers,
+      spellcasting: definition.spellcasting,
+      spellGrants: definition.spellGrants,
+    };
+  }
 
   /**
    * Whether a class assignment of a character may take the subclass, with every reason it can't:
@@ -492,7 +514,9 @@ export class SubclassesService {
 
     const inherit = input.rulesetPolicy === undefined;
     const classRulesets =
-      inherit && params.campaignId === null && base.asset.rulesetPolicy === "RESTRICTED"
+      inherit &&
+      base.asset.rulesetPolicy === "RESTRICTED" &&
+      (await this.assets.namesOwnRulesets(scope.tx, params.campaignId))
         ? ((await this.assets.ownRulesets(scope.tx, base.asset.id)) ?? [])
         : undefined;
     const rulesetIds = input.rulesetIds ?? classRulesets;
@@ -752,8 +776,6 @@ export class SubclassesService {
       check,
       await this.assets.ownRulesets(db, found.asset.id),
     );
-    const campaignRulesetId =
-      subclass.campaignId === null ? null : await this.campaignRulesetOf(db, check, subclass.campaignId);
     const bindings = await this.classes.collectGrantBindingIssues(
       db,
       listSubclassGrants(definition).map((located) => ({
@@ -761,10 +783,11 @@ export class SubclassesService {
         path: grantPath(located),
       })),
       definition.progressionTracks,
+      definition.choices,
     );
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: subclass.assetId, campaignId: subclass.campaignId, campaignRulesetId },
+      { assetId: subclass.assetId, campaignId: subclass.campaignId },
       [...collectSubclassReferences(definition), ...bindings.references],
     );
 
@@ -865,27 +888,13 @@ export class SubclassesService {
       base,
       definition,
       rulesets: await this.assets.ownRulesets(db, base.asset.id),
-      campaignRulesets: new Map(),
-      compatible: new Map(),
     };
-  }
-
-  private async campaignRulesetOf(
-    db: AppDatabase,
-    check: ClassCheck,
-    campaignId: string,
-  ): Promise<string | null> {
-    if (!check.campaignRulesets.has(campaignId)) {
-      check.campaignRulesets.set(campaignId, await this.campaignAccess.findRulesetId(campaignId, db));
-    }
-
-    return check.campaignRulesets.get(campaignId) ?? null;
   }
 
   /**
    * The rules of a subclass against its class: archived classes keep nothing alive, an active
-   * global subclass needs an active global class covering its rulesets, a custom one an active
-   * global class for the campaign ruleset or a class of its campaign; then the level range,
+   * global subclass needs an active global class covering its rulesets, a custom one a class of
+   * its campaign; then the level range,
    * upgrade targets and spellcasting (`validateSubclassAgainstClass`).
    */
   private async classIssuesOf(
@@ -905,11 +914,11 @@ export class SubclassesService {
       return issues;
     }
 
-    if (found.subclass.campaignId === null) {
-      if (found.asset.status === "ACTIVE" && classAsset.status !== "ACTIVE") {
-        add("An active global subclass needs an active class");
-      }
+    if (found.subclass.campaignId === null && found.asset.status === "ACTIVE" && classAsset.status !== "ACTIVE") {
+      add("An active global subclass needs an active class");
+    }
 
+    if (await this.assets.namesOwnRulesets(db, found.subclass.campaignId)) {
       const classRulesets = check.rulesets;
 
       if (
@@ -917,23 +926,6 @@ export class SubclassesService {
         (ownRulesets === null || ownRulesets.some((id) => !classRulesets.includes(id)))
       ) {
         add("The class is not available for all rulesets of the subclass");
-      }
-    } else if (classAsset.scope === "SYSTEM") {
-      const campaignRulesetId = await this.campaignRulesetOf(db, check, found.subclass.campaignId);
-
-      if (classAsset.status !== "ACTIVE") {
-        add("Custom subclasses need an active global class");
-      } else if (campaignRulesetId !== null) {
-        if (!check.compatible.has(campaignRulesetId)) {
-          check.compatible.set(
-            campaignRulesetId,
-            await this.assets.isCompatible(db, classAsset.id, campaignRulesetId),
-          );
-        }
-
-        if (!check.compatible.get(campaignRulesetId)) {
-          add("The class is not available for the campaign ruleset");
-        }
       }
     }
 
@@ -955,11 +947,9 @@ export class SubclassesService {
     return issues;
   }
 
-  /** Global subclasses build on global classes; custom ones on global classes or their campaign's. */
+  /** Global subclasses build on global classes, custom ones on their campaign's. */
   private mayBuildOn(campaignId: string | null, base: ClassWithAsset): boolean {
-    const classCampaignId = base.characterClass.campaignId;
-
-    return classCampaignId === null || (campaignId !== null && classCampaignId === campaignId);
+    return base.characterClass.campaignId === campaignId;
   }
 
   /** The class of a new subclass; classes the scope may not build on are 404. */
@@ -971,11 +961,6 @@ export class SubclassesService {
     const base = await this.classes.findById(db, classId);
 
     if (!base || !this.mayBuildOn(campaignId, base)) {
-      throw new NotFoundError("Class not found");
-    }
-
-    // A draft global class isn't offered to campaigns, so it isn't there for their subclasses.
-    if (campaignId !== null && base.asset.scope === "SYSTEM" && base.asset.status !== "ACTIVE") {
       throw new NotFoundError("Class not found");
     }
 
@@ -997,7 +982,7 @@ export class SubclassesService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Subclass code is already in use for this class");
+        throw new ConflictError("Subclass code is already in use for this class", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

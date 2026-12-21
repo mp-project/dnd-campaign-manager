@@ -35,16 +35,29 @@ jobs:
               - knip.json
               - .github/workflows/ci.yml
               - .github/actions/**
+            # Files a side's checks read outside its workspace belong to its filter too
+            # (apps/backend/tests/unit/ciFilters.test.ts keeps these lists in step).
             backend:
               - apps/backend/**
-              # The backend mirrors the realtime messages; its typecheck compares them.
+              # The backend mirrors the realtime messages and the short ids; its checks compare them.
               - packages/contracts/src/realtime.ts
+              - packages/contracts/src/shortId.ts
+              # The plans' media limits stay within the scanner's stream limit (entitlements test).
+              - deploy/files/clamav/**
             frontend:
               - apps/frontend/**
               - packages/**
               - scripts/**
               - tests/**
               - playwright.config.ts
+              - infra/**
+              # The frontend knows every error code the backend sends (errors test).
+              - apps/backend/src/core/error/http/codes.ts
+              - apps/backend/src/core/storage/errors.ts
+              # The public tools' copy of the rules equals the backend's (guides rules test).
+              - apps/backend/src/core/rules/encounterDifficulty.ts
+              - apps/backend/src/core/rules/vocabulary.ts
+              - apps/backend/src/modules/ruleset/defaults/DefaultRulesetData.ts
       - id: result
         env:
           EVENT: ${{ github.event_name }}
@@ -170,7 +183,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
-      - run: npx eslint apps/frontend packages scripts tests playwright.config.ts
+      - run: npx eslint apps/frontend packages scripts tests infra playwright.config.ts
       - name: Typecheck frontend and shared packages
         run: |
           npm run typecheck --workspace @dnd/frontend

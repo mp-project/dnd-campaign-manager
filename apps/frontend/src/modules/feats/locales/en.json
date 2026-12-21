@@ -3,8 +3,8 @@
     "feats": "Feats"
   },
   "title": "Feats",
-  "subtitle": "Feats of the ruleset and the campaign's own feats",
-  "playerSubtitle": "Feats of the ruleset and those your game master released.",
+  "subtitle": "The campaign's feats, taken over from the ruleset or made yourself",
+  "playerSubtitle": "Feats your game master has released.",
   "search": {
     "placeholder": "Search feats …",
     "page": "Feats",
@@ -16,12 +16,8 @@
     "repeatable": "Repeatable",
     "repeatableYes": "Repeatable",
     "repeatableNo": "Once",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
-  },
-  "source": {
-    "SYSTEM": "Ruleset",
-    "CAMPAIGN": "Own content"
   },
   "categories": {
     "ORIGIN": "Origin feat",
@@ -35,7 +31,7 @@
     "prerequisites": "Prerequisite",
     "hasPrerequisites": "further conditions",
     "repeatability": "Repeatability",
-    "source": "Source"
+    "visibility": "Visibility"
   },
   "fromLevel": "from level {level}",
   "repeatable": "Repeatable",
@@ -96,6 +92,7 @@
     "choices": "Choices",
     "choose": "choose one | choose {count}",
     "chooseRange": "choose {min} to {max}",
+    "abilityIncrease": "+{total}, up to {maximum}",
     "fromCatalog": "From the campaign's compendium.",
     "grants": "Grants",
     "description": "Description",
@@ -127,7 +124,7 @@
   "count": "One feat | {count} feats",
   "shown": "{count} feat shown | {count} feats shown",
   "loadMore": "Load more",
-  "empty": "No feats yet. The ruleset brings none; create your first own feat.",
+  "empty": "No feats yet. Create your first own feat.",
   "emptyFilter": "No feat matches search and filters.",
   "emptyPlayer": "No feats visible yet.",
   "caption": "Feats of the campaign",
@@ -135,7 +132,6 @@
     "titleNew": "Create feat",
     "titleEdit": "Edit feat",
     "save": "Save feat",
-    "edit": "Edit",
     "name": "Name",
     "namePlaceholder": "e.g. Alert",
     "summary": "Summary",
@@ -217,7 +213,13 @@
     "choiceType": "What is chosen",
     "minimumSelections": "At least",
     "maximumSelections": "At most",
+    "raises": "Raises the chosen abilities",
+    "raisesHint": "Off: the ability is only named, for example for spellcasting.",
+    "increaseTotal": "Points in all",
+    "increaseTotalHint": "Spread evenly over the chosen abilities.",
+    "increaseMaximum": "Highest ability score",
     "dependsOn": "Only after",
+    "forAnswers": "Only offered for (none checked: always):",
     "dependsOnHint": "A choice that must be answered first.",
     "dependsOnNone": "No other choice",
     "fromCatalog": "From the compendium",
@@ -257,6 +259,7 @@
       "range": "A whole number from {min} to {max}.",
       "number": "Please enter a number.",
       "minAboveMax": "At least can't be above at most.",
+      "increaseTooSmall": "Every chosen ability needs at least one point.",
       "duplicate": "Listed already.",
       "rowsMax": "At most {max} entries.",
       "rows": "Please check the marked entries.",
@@ -271,7 +274,8 @@
       "selfTarget": "A feature can't upgrade or replace itself.",
       "groupEmpty": "A group needs at least one condition.",
       "selfPrerequisite": "A feat can't be its own prerequisite.",
-      "key": "Lower-case letters, digits and _, starting with a letter."
+      "key": "Lower-case letters, digits and _, starting with a letter.",
+      "tooDeep": "The prerequisites are nested too deep: at most six levels, each \"not\" counts as a level of its own."
     }
   },
   "create": "Create feat"

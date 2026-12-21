@@ -25,6 +25,7 @@ export const CreateLocationSchema = LocationBaseSchema.pick({
     gmNotes: LocationBaseSchema.shape.gmNotes.optional(),
     secret: LocationBaseSchema.shape.secret.optional(),
     connections: LocationBaseSchema.shape.connections.default([]),
+    ambienceAssetIds: LocationBaseSchema.shape.ambienceAssetIds.default([]),
   })
   .refine(accessFits, { message: "An open place has no condition of entry", path: ["accessCondition"] });
 

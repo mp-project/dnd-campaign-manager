@@ -3,8 +3,8 @@
     "spells": "Zauber"
   },
   "title": "Zauber",
-  "subtitle": "Zauber des Regelwerks und eigene Zauber der Kampagne",
-  "playerSubtitle": "Zauber aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Zauber der Kampagne, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Zauber, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Zauber durchsuchen …",
     "page": "Zauber",
@@ -17,32 +17,29 @@
     "list": "Zauberliste",
     "ritual": "Ritual",
     "concentration": "Konzentration",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "listMax": "Höchstens {max} Zauberlisten auf einmal."
   },
   "columns": {
     "name": "Name",
-    "level": "Grad",
-    "school": "Schule",
+    "school": "Schule · Grad",
     "castingTime": "Zeitaufwand",
     "range": "Reichweite",
     "duration": "Wirkungsdauer",
     "lists": "Zauberlisten",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit",
+    "timeAndRange": "Zeit · Reichweite"
   },
   "count": "Ein Zauber | {count} Zauber",
   "shown": "{count} Zauber angezeigt | {count} Zauber angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Zauber. Das Regelwerk bringt keine mit; lege deinen ersten eigenen Zauber an.",
+  "empty": "Noch keine Zauber. Lege deinen ersten eigenen Zauber an.",
   "emptyPlayer": "Noch keine Zauber sichtbar.",
   "emptyFilter": "Kein Zauber passt zu Suche und Filtern.",
   "caption": "Zauber der Kampagne",
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
-  },
   "actions": {
     "menu": "Aktionen für {name}",
     "view": "Ansehen",
@@ -194,7 +191,6 @@
     "titleNew": "Zauber erstellen",
     "titleEdit": "Zauber bearbeiten",
     "save": "Zauber speichern",
-    "edit": "Bearbeiten",
     "sectionsNav": {
       "basics": "Grunddaten",
       "basicsHint": "Name, Grad, Schule und wer den Zauber sieht.",
@@ -371,7 +367,8 @@
       "trackKey": "Kleinbuchstaben, Ziffern und _, beginnend mit einem Buchstaben.",
       "cantripSlot": "Zaubertricks wachsen mit der Charakterstufe.",
       "stepsNeeded": "Nenne mindestens eine Stufe.",
-      "ascending": "Die Stufen müssen aufsteigen."
+      "ascending": "Die Stufen müssen aufsteigen.",
+      "effectMissing": "Diese Wirkung hängt von einer Wirkung ab, die es nicht mehr gibt. Entferne sie."
     },
     "effectsHint": "Jede Wirkung trifft ein Ziel des Zaubers; ein Rettungswurf oder Angriffswurf entscheidet, ob sie wirkt.",
     "noEffects": "Noch keine Wirkungen.",
@@ -516,7 +513,6 @@
     "dialogTitle": "Zauberliste",
     "spells": "Zauber der Liste",
     "noSpells": "Die Liste enthält keine Zauber, die du sehen kannst.",
-    "edit": "Bearbeiten",
     "titleNew": "Neue Zauberliste",
     "titleEdit": "Zauberliste bearbeiten",
     "save": "Zauberliste speichern",

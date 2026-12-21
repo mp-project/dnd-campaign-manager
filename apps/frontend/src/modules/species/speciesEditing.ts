@@ -8,6 +8,7 @@ import { MOVEMENT_MODES } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { blankGrant, checkGrant, grantOf, grantRowOf, type GrantRow, plainBindingOf } from "@/modules/features/grants";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { createSpecies, type CreateSpeciesBody, type FullSpecies, updateSpecies, type UpdateSpeciesBody } from "./api";
 import { SPECIES_SIZES } from "./format";
@@ -48,6 +49,8 @@ export type SpeciesForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   creatureType: FullSpecies["creatureType"];
   sizes: Size[];
   defaultSize: Size | "";
@@ -78,6 +81,7 @@ function formOf(species: FullSpecies): SpeciesForm {
     summary: species.summary ?? "",
     status: species.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: species.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(species),
     creatureType: species.creatureType,
     sizes: SPECIES_SIZES.filter((size) => offered.has(size)),
     defaultSize: species.sizeOptions.find((option) => option.isDefault)?.size ?? "",
@@ -114,6 +118,7 @@ export function blankForm(): SpeciesForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     creatureType: "HUMANOID",
     sizes: ["MEDIUM"],
     defaultSize: "MEDIUM",
@@ -158,6 +163,7 @@ function valuesOf(form: SpeciesForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     creatureType: form.creatureType,
     lifespanMode: form.lifespanMode,
     sizeOptions: sizes.map((size, displayOrder) => ({ size, isDefault: size === form.defaultSize || sizes.length === 1, displayOrder })),
@@ -260,7 +266,7 @@ export function changesOf(form: SpeciesForm, base: SpeciesForm): Partial<Values>
  */
 export function refusalOf(
   error: unknown,
-): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[]; forbidden: Record<string, ForbiddenRule> } | null {
+): { codeTaken: true } | { fields: SpeciesErrorField[]; parts: string[]; forbidden: Record<string, ForbiddenRule>; variants: string[] } | null {
   if (!isApiError(error)) return null;
   const details = error.details as { reason?: unknown; issues?: unknown } | unknown[] | null | undefined;
   if (error.status === 409 && !Array.isArray(details) && details?.reason === "codeTaken") return { codeTaken: true };
@@ -269,8 +275,11 @@ export function refusalOf(
   const fields: SpeciesErrorField[] = [];
   const parts: string[] = [];
   const forbidden: Record<string, ForbiddenRule> = {};
+  const variants: string[] = [];
   for (const issue of issues as Array<{ instancePath?: unknown; path?: unknown; code?: unknown }>) {
     const path = typeof issue.instancePath === "string" ? issue.instancePath.split("/").slice(1) : Array.isArray(issue.path) ? issue.path.map(String) : [];
+    // A variant the change no longer fits (a feature it upgrades gone or granted later): `variants.<code>.…`.
+    if (path[0] === "variants" && path[1] && !variants.includes(path[1])) variants.push(path[1]);
     const field = fieldOf(path.join("."));
     if (field && !fields.includes(field)) fields.push(field);
     if (field === "featureGrants" && path.length > 2) {
@@ -280,7 +289,7 @@ export function refusalOf(
       if (rule) forbidden[part] = rule;
     }
   }
-  return { fields, parts, forbidden };
+  return { fields, parts, forbidden, variants };
 }
 
 // i18n-dynamic: species.editor.errors.forbidden.*
@@ -292,7 +301,7 @@ export const ruleText = (t: ReturnType<typeof useSpeciesI18n>["t"], rule: Forbid
 export type Issue = { key: string; params?: Record<string, number> };
 
 /** What the variants of the species hold that binds the editor: their groups and grant keys. */
-export type VariantBinding = { variantGroupCode: string; featureGrants: readonly { key: string }[] };
+export type VariantBinding = { variantGroupCode: string; featureGrants: readonly { key: string }[]; code?: string; name?: string };
 
 /**
  * The API's rules, as issues by path: the form's fields (`name`, `walk` …) and the rows' fields
@@ -360,7 +369,8 @@ export function checkSpecies(form: SpeciesForm, variants: readonly VariantBindin
   const keys = new Set<string>();
   form.featureGrants.forEach((row, index) => {
     const at = (field: string) => `featureGrants.${index}.${field}`;
-    if (keys.has(row.key) || variantKeys.has(row.key)) add(`featureGrants.${index}`, { key: "duplicate" });
+    // A stored clash (written before the check, or a variant added meanwhile) shows at the row's feature: the key itself isn't shown.
+    if (keys.has(row.key) || variantKeys.has(row.key)) add(at("featureAssetId"), { key: "grantKeyTaken" });
     keys.add(row.key);
     add(at("level"), whole(row.level, 1, LEVEL_MAX));
     checkGrant(row, at, add);
@@ -407,12 +417,13 @@ export function useSpeciesEditing(options: {
 }) {
   const { t } = useSpeciesI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createSpecies>) => createSpecies(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateSpecies>) => updateSpecies(...args) });
 
   const editing = useVersionedForm<SpeciesForm>({
     stored: () => (options.species.value ? formOf(options.species.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -474,6 +485,13 @@ export function useSpeciesEditing(options: {
     }
     for (const field of refusal.fields) if (!errors[field]) errors[field] = t("species.editor.errors.rule");
     for (const part of refusal.parts) partErrors[part] = ruleText(t, refusal.forbidden[part]);
+    if (refusal.variants.length > 0) {
+      // Variants upgrade or replace the species' features: said at the features, naming them.
+      const names = refusal.variants.map((code) => options.variants.value.find((variant) => variant.code === code)?.name ?? code).join(", ");
+      const message = t("species.editor.errors.variantsNoLongerFit", { names });
+      if (!errors.featureGrants) errors.featureGrants = message;
+      if (refusal.fields.length === 0) return message;
+    }
     return t("species.editor.errors.refused");
   }
 
@@ -505,7 +523,7 @@ export function useSpeciesEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateSpeciesBody,
           ])) as unknown as FullSpecies;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateSpeciesBody])) as unknown as FullSpecies;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateSpeciesBody])) as unknown as FullSpecies;
       },
       {
         messageOf,

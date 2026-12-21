@@ -88,6 +88,8 @@ export const ResponseAssetMediaFullSchema = baseEntityResponseDto
       sizeBytes: true,
       width: true,
       height: true,
+      durationSeconds: true,
+      status: true,
     }).extend({ contentUrl: contentUrlDto }),
   });
 
@@ -105,6 +107,7 @@ const ResponseAssetMediaPlayerSchema = AssetMediaBaseSchema.pick({
   title: true,
   caption: true,
   altText: true,
+  crop: true,
   isPrimary: true,
   displayOrder: true,
 }).extend({
@@ -179,6 +182,7 @@ export function toMediaFullResponse(
     sha256: file.sha256,
     width: file.width,
     height: file.height,
+    durationSeconds: file.durationSeconds,
     status: file.status,
     uploadedBy: file.uploadedBy,
     title: file.title,
@@ -243,6 +247,9 @@ export function toAssetMediaFullResponse(
     title: assignment.title,
     caption: assignment.caption,
     altText: assignment.altText,
+    language: assignment.language,
+    translations: assignment.translations,
+    crop: assignment.crop,
     visibility: assignment.visibility,
     isPrimary: assignment.isPrimary,
     displayOrder: assignment.displayOrder,
@@ -253,6 +260,8 @@ export function toAssetMediaFullResponse(
       sizeBytes: file.sizeBytes,
       width: file.width,
       height: file.height,
+      durationSeconds: file.durationSeconds,
+      status: file.status,
       contentUrl: toContentUrl(assignment.campaignId, file.id),
     },
   };
@@ -271,6 +280,7 @@ export function toAssetMediaPlayerResponse(
     title: assignment.title,
     caption: assignment.caption,
     altText: assignment.altText,
+    crop: assignment.crop,
     isPrimary: assignment.isPrimary,
     displayOrder: assignment.displayOrder,
     media: {

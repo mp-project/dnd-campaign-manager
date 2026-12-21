@@ -21,6 +21,7 @@ import { appContainerOf, buildApp } from "#src/app";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
 import { MediaVariantService } from "#src/modules/media/service/MediaVariantService";
 import { MediaScanService } from "#src/modules/media/service/MediaScanService";
+import type { RealtimeBroker } from "#core/realtime/index";
 import { createMalwareScannerFromEnv } from "#core/scanner/index";
 
 const IDLE_DELAY_MS = 3000;
@@ -84,7 +85,7 @@ async function startDurableEvents(
   logger: AppLogger,
   pool: Pool,
   signal: AbortSignal,
-): Promise<{ loop: Promise<void>; close: () => Promise<void> }> {
+): Promise<{ loop: Promise<void>; close: () => Promise<void>; realtime: RealtimeBroker }> {
   const app = buildApp({ env, logger, pool, closePoolOnShutdown: false });
   await app.ready();
 
@@ -119,8 +120,17 @@ async function startDurableEvents(
     return (await relayOutbox(container.db, bus, queue)) > 0;
   });
 
+  // The modules' regular work (reminders …), each in its own loop.
+  const scheduled = container.schedules.list().map((task) =>
+    poll(logger, task.name, signal, task.intervalMs, async () => {
+      await task.run(new Date());
+      return false;
+    }),
+  );
+
   return {
-    loop,
+    loop: Promise.all([loop, ...scheduled]).then(() => undefined),
+    realtime: container.ports.realtime,
     close: async () => {
       stopMetrics();
       await outboxSignal.close();
@@ -152,10 +162,7 @@ async function runWorker(): Promise<void> {
   const db = createDrizzleDb(pool);
   const repository = new MediaRepository();
   const storage = createStoragePortFromEnv(env);
-  const variants = new MediaVariantService(db, repository, storage, logger);
   const scanner = createMalwareScannerFromEnv(env);
-  // Without a scanner new files are READY at once (the API decides by the same setting).
-  const scans = scanner ? new MediaScanService(db, repository, storage, scanner, logger) : undefined;
 
   // Without S3 no upload completes, so there is nothing to process; the worker keeps polling.
   warnMissingIntegrations(logger, env, ["storage", "push", "scanner"]);
@@ -164,6 +171,12 @@ async function runWorker(): Promise<void> {
   const events = REDIS_URL
     ? await startDurableEvents({ ...env, REDIS_URL }, logger, pool, stop.signal)
     : undefined;
+  const announce = (campaignId: string | null) => {
+    if (campaignId) events?.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "media", campaignId });
+  };
+  const variants = new MediaVariantService(db, repository, storage, logger, announce);
+  // Without a scanner new files are READY at once (the API decides by the same setting).
+  const scans = scanner ? new MediaScanService(db, repository, storage, scanner, logger, undefined, announce) : undefined;
 
   if (events) {
     shutdown.add("events", () => events.close());

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own spells in the editor drawer (child route of the
- * list: `…/neu`, `…/:spell/bearbeiten`), back to the list afterwards. Sections: basics, casting,
+ * Creating and changing one of the campaign's own spells in the content window (child route of the
+ * list: `…/neu`, `…/:spell/bearbeiten`). Sections: basics, casting,
  * components, targets, effects, scaling, choices, spell lists, texts, the cover picture (saved at
  * once, once the spell exists) and links.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -21,11 +21,15 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import { useSpellFormat } from "../format";
+import SpellBadges from "../components/SpellBadges.vue";
 import type { FullSpell } from "../api";
 import SpellChoicesSection from "../components/SpellChoicesSection.vue";
 import SpellComponentsSection from "../components/SpellComponentsSection.vue";
@@ -36,6 +40,7 @@ import SpellScalingSection from "../components/SpellScalingSection.vue";
 import SpellTargetsSection from "../components/SpellTargetsSection.vue";
 import { editableSpellQuery } from "../queries";
 import { FIELD_SECTIONS, type SpellErrorField, type SpellSection, useSpellEditing } from "../spellEditing";
+import { SPELL_SCHOOL_ICON } from "../model";
 
 const { t } = useAppI18n();
 const toast = useToast();
@@ -75,12 +80,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("spells.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("spells.editor.sectionsNav.linksHint") },
 ]), historySection.value]);
 const list = computed(() => ({ name: "campaign-spells", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (spellId.value ? { name: "campaign-spells-spell", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("spells.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!spellId.value) {
+      await router.replace({ name: "campaign-spells-edit", params: { ...route.params, spell: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -90,14 +98,18 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useSpellFormat();
 </script>
 
 <template>
   <EditorDrawer
     v-model="section"
-    :title="spellId ? t('spells.editor.titleEdit') : t('spells.editor.titleNew')"
+    window
+    :title="spellId ? (spell?.name ?? t('spells.editor.titleEdit')) : t('spells.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="spell?.status"
+    :summary="spell?.summary"
     icon="nav-zauber"
     :save-label="t('spells.editor.save')"
     :close-to="list"
@@ -106,6 +118,32 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!spellId || !!spell)"
     @save="save"
   >
+    <template
+      v-if="spell && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="spell.assetId"
+        :icon="SPELL_SCHOOL_ICON[spell.school]"
+      />
+    </template>
+    <template
+      v-if="spell"
+      #facts
+    >
+      <span class="eyebrow text-gold">{{ format.kind(spell) }}</span>
+      <SpellBadges :entry="spell" />
+    </template>
+    <template
+      v-if="spell"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="spell.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="spellId && loaded.isPending.value"

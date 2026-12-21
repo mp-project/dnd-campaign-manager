@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FullFeature } from "@/modules/features/api";
 import { blankFeatureForm, checkFeature, featureChangesOf, formOf } from "@/modules/features/featureEditing";
-import { blankEffect, blankResource, graphOf, partsOf, renameVariable } from "@/modules/features/featureParts";
+import { blankEffect, blankResource, graphOf, keyRenamer, partsOf, renameVariable, vocabularyOf } from "@/modules/features/featureParts";
 
 const c = (value: number) => ({ type: "CONST" as const, value });
 
@@ -14,6 +14,8 @@ const stored = {
   summary: null,
   status: "ACTIVE",
   releasedToPlayers: false,
+  rulesetPolicy: "RESTRICTED",
+  rulesetIds: ["r"],
   featureType: "ACTIVE",
   stackingMode: "NONE",
   description: null,
@@ -89,6 +91,43 @@ describe("feature editor form", () => {
     renameVariable(form, "scale.die", "scale.martial");
     expect(form.effects[1]!.amount).toBe("1 + param.extra");
     expect(form.effects[0]!.diceRef).toBe("scale.martial");
+  });
+
+  it("carries a renamed key into effects kept as stored, and takes any typed key", () => {
+    const form = formOf(stored);
+    form.effects[0]!.kept = { condition: { type: "VAR", key: "param.bonus" }, amount: { type: "ADD", args: [{ type: "VAR", key: "param.bonusx" }] } } as never;
+    renameVariable(form, "param.bonus", "param.extra");
+    expect(form.effects[0]!.kept).toEqual({ condition: { type: "VAR", key: "param.extra" }, amount: { type: "ADD", args: [{ type: "VAR", key: "param.bonusx" }] } });
+
+    // A key typed half-way with a special character neither throws nor matches other text.
+    expect(() => renameVariable(form, "param.a(", "param.a(b")).not.toThrow();
+    renameVariable(form, "param.extra", "param.$&");
+    expect(form.effects[1]!.amount).toBe("1 + param.$&");
+  });
+
+  it("never carries formulas into a key another row has while a key is typed", () => {
+    const rows = [{ key: "uses" }, { key: "uses2" }];
+    const formulas = ["param.uses + 1", "param.uses2 * 2"];
+    const rename = keyRenamer(
+      () => rows,
+      (from, to) => formulas.forEach((formula, index) => (formulas[index] = formula.replace(new RegExp(`param\\.${from}\\b`, "g"), `param.${to}`))),
+    );
+
+    // "uses2" → "uses" (taken) → "uses3": the other row's formula keeps its key.
+    rename(rows[1]!, "uses");
+    rename(rows[1]!, "uses3");
+    expect(formulas).toEqual(["param.uses + 1", "param.uses3 * 2"]);
+    rename(rows[1]!, "");
+    rename(rows[1]!, "x");
+    expect(formulas).toEqual(["param.uses + 1", "param.x * 2"]);
+  });
+
+  it("names the options of choices as values of formulas", () => {
+    const form = blankFeatureForm();
+    form.choices.push({ key: "pick", choiceType: "ABILITY", minimum: "1", maximum: "1", filterTypes: [], options: [{ code: "str", label: "Stärke", linkedAssetId: null, value: null }] });
+    const vocabulary = vocabularyOf(form);
+    expect(vocabulary.values.has("choice.pick.str")).toBe(true);
+    expect(vocabulary.names.get("choice.pick.str")).toBe("Stärke");
   });
 
   it("starts empty before the feature has loaded", () => {

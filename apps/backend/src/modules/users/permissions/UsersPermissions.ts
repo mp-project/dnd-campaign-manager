@@ -3,9 +3,6 @@ import type { PermissionDefinition } from "#core/permissions/service";
 export const USERS_PERMISSIONS = {
   readSelf: "users.readSelf",
   updateSelf: "users.updateSelf",
-  read: "users.read",
-  update: "users.update",
-  delete: "users.delete",
 } as const;
 
 export const USERS_PERMISSION_KEYS = Object.values(USERS_PERMISSIONS);
@@ -23,17 +20,5 @@ export const usersPermissionDefinitions: readonly PermissionDefinition[] = [
   {
     key: USERS_PERMISSIONS.updateSelf,
     description: "Update own user profile and settings",
-  },
-  {
-    key: USERS_PERMISSIONS.read,
-    description: "Read users as administrator",
-  },
-  {
-    key: USERS_PERMISSIONS.update,
-    description: "Update users as administrator",
-  },
-  {
-    key: USERS_PERMISSIONS.delete,
-    description: "Delete users as administrator",
   },
 ];

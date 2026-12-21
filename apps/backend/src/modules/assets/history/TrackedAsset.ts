@@ -20,6 +20,9 @@ export const ASSET_ACTIONS = actionNames(ACTION_EVENTS.asset);
 export const CAMPAIGN_REVERTIBLE_ASSET_ACTIONS: readonly string[] = [
   ASSET_ACTIONS.archive,
   ASSET_ACTIONS.restore,
+  ASSET_ACTIONS.updateLicense,
+  ASSET_ACTIONS.updateLanguage,
+  ASSET_ACTIONS.updateTranslation,
 ];
 
 type TrackedAssetDeps = {
@@ -35,8 +38,11 @@ type TrackedAssetDeps = {
   campaignRevertibleActions: ReadonlySet<string>;
   /** Whether custom assets of this type may be released to players. */
   isReleasable(assetType: AssetRow["assetType"]): boolean;
-  /** Whether members write their own content of this type (notes): authors then read its history. */
-  isAuthored(assetType: AssetRow["assetType"]): boolean;
+  /**
+   * The author of an asset members write themselves (notes, characters), who reads and undoes its
+   * history; null for other content.
+   */
+  authorOf(asset: AssetRow, db: AppDatabase): Promise<string | null>;
   /** The only account that reads the asset's history (a player's note: its author); null otherwise. */
   historyOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
 };
@@ -52,7 +58,7 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
   const campaignAccess = campaignHistoryAccess<AssetRow>({
     campaignId: (row) => row.campaignId as string,
     resolveRole: deps.resolveRole,
-    ownedByPlayer: (row, actorId) => deps.isAuthored(row.assetType) && row.createdBy === actorId,
+    ownedByPlayer: async (row, actorId, db) => (await deps.authorOf(row, db)) === actorId,
     privateTo: (row, db) => deps.historyOwner(row, db),
   });
 
@@ -85,6 +91,8 @@ export function createTrackedAsset(deps: TrackedAssetDeps) {
       assetFamilyId: field.value(),
       rulesetPolicy: field.value(),
       sourceReference: field.value(),
+      license: field.value({ addedLater: true }),
+      language: field.value({ addedLater: true }),
       releasedToPlayers: field.value(),
       // Set once when the asset is created.
       assetType: field.ignore(),

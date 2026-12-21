@@ -62,7 +62,7 @@ function addDamage(): void {
     <div class="flex items-center gap-2 p-2 pl-3">
       <button
         type="button"
-        class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+        class="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 text-left"
         :aria-expanded="open"
         :aria-controls="`${id}-body`"
         @click="open = !open"
@@ -71,7 +71,7 @@ function addDamage(): void {
           :name="open ? 'ui-chevron-down' : 'ui-chevron-right'"
           :size="16"
         />
-        <span class="truncate font-semibold">{{ title }}</span>
+        <span class="min-w-0 max-w-[calc(100%-1.75rem)] truncate font-semibold">{{ title }}</span>
         <span
           v-if="row.hasAttack && row.kind !== 'TRAIT'"
           class="meta shrink-0"

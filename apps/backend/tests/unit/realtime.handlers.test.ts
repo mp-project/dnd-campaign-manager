@@ -7,6 +7,9 @@ import { PublishCampaignChangesHandler } from "#src/modules/campaigns/events/Pub
 import type { ContentShareChangedEvent } from "#src/modules/content-shares/events/ContentShareChangedEvent";
 import { PublishShareChangesHandler } from "#src/modules/content-shares/events/PublishShareChangesHandler";
 import { PublishFeatChangesHandler } from "#src/modules/feats/events/PublishFeatChangesHandler";
+import { eventNamesOf } from "#core/events/EventHandler";
+import { PublishCharacterChangesHandler } from "#src/modules/characters/events/PublishCharacterChangesHandler";
+import { PublishFeatureChangesHandler } from "#src/modules/features/events/PublishFeatureChangesHandler";
 import { PublishItemChangesHandler } from "#src/modules/items/events/PublishItemChangesHandler";
 import { PublishSpellChangesHandler } from "#src/modules/spells/events/PublishSpellChangesHandler";
 
@@ -187,6 +190,34 @@ describe("realtime handlers", () => {
       { kind: "campaignMembers", campaignId: CAMPAIGN },
       { resource: "items", campaignId: CAMPAIGN },
     );
+  });
+
+  it("tell the campaign about changed features without naming them", async () => {
+    const broker = recordingBroker();
+    const handler = new PublishFeatureChangesHandler(broker);
+    const assetOf = (kind: string) => {
+      const event = historyEvent("asset", ["status"], CAMPAIGN);
+      return { ...event, payload: { ...event.payload, kind } };
+    };
+
+    await handler.handle(historyEvent("feature", ["effects"], CAMPAIGN));
+    await handler.handle(assetOf("FEATURE"));
+    await handler.handle(assetOf("FEAT"));
+    await handler.handle(historyEvent("feature", ["effects"], null));
+
+    expect(broker.invalidate).toHaveBeenCalledTimes(2);
+    expect(broker.invalidate).toHaveBeenCalledWith(
+      { kind: "campaignMembers", campaignId: CAMPAIGN },
+      { resource: "features", campaignId: CAMPAIGN },
+    );
+  });
+
+  it("reload characters and items when an item is identified for a player", () => {
+    const broker = recordingBroker();
+
+    for (const handler of [new PublishItemChangesHandler(broker), new PublishCharacterChangesHandler(broker)]) {
+      expect(eventNamesOf(handler)).toContain("history.itemInstanceKnowledge.changed");
+    }
   });
 
   it("tell the campaign about changed species and variants without naming them", async () => {

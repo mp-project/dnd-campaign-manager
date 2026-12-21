@@ -9,6 +9,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
 import { useAppI18n } from "@/core/i18n";
+import GlideMarker from "@/core/motion/GlideMarker.vue";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 
 import Icon from "./Icon.vue";
 import IconButton from "./IconButton.vue";
@@ -24,7 +26,7 @@ export type DropdownItem =
       action?: (anchor: HTMLElement) => void;
       danger?: boolean;
       active?: boolean;
-      /** `data-track` id for analytics (`@/core/telemetry/analytics`). */
+      /** `data-track` id for analytics (`@/core/telemetry/analytics`); default `menu.<icon>`. */
       track?: string;
     };
 
@@ -38,6 +40,8 @@ const router = useRouter();
 const open = ref(false);
 const root = ref<HTMLElement>();
 const menu = ref<HTMLElement>();
+/** The item pointed at or focused; the highlight follows it. */
+const current = ref<number | null>(null);
 const position = ref<{ left?: string; top?: string; maxHeight?: string }>({});
 /** The list never gets shorter than this, so a menu at the window's lower edge stays usable. */
 const MIN_HEIGHT = 120;
@@ -45,6 +49,13 @@ const MIN_HEIGHT = 120;
 function toggle(): void {
   open.value = !open.value;
 }
+
+/** Opens the menu from elsewhere on the page, once the click that asked for it is over. */
+function show(): void {
+  root.value?.scrollIntoView({ block: "nearest" });
+  setTimeout(() => (open.value = true));
+}
+defineExpose({ show });
 
 function pick(item: Extract<DropdownItem, { label: string }>): void {
   open.value = false;
@@ -71,6 +82,7 @@ function place(): void {
 }
 
 watch(open, async (isOpen) => {
+  current.value = null;
   if (!isOpen) return;
   place();
   await nextTick();
@@ -129,7 +141,10 @@ onBeforeUnmount(() => {
       />
     </slot>
     <Teleport to="body">
-      <Transition name="fade">
+      <MotionPresence
+        effect="menu"
+        :origin="root"
+      >
         <ul
           v-if="open"
           ref="menu"
@@ -140,7 +155,15 @@ onBeforeUnmount(() => {
           @keydown.esc="onEscape"
           @keydown.down.prevent="moveFocus(1)"
           @keydown.up.prevent="moveFocus(-1)"
+          @pointerleave="current = null"
         >
+          <GlideMarker
+            tag="li"
+            selector="[data-current]"
+            :active="current"
+            class="menu-marker"
+            :class="dark ? 'bg-navy-800' : 'bg-parchment-sunk'"
+          />
           <template
             v-for="(item, index) in items"
             :key="index"
@@ -164,9 +187,12 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 role="menuitem"
-                :data-track="item.track"
-                class="flex min-h-11 w-full items-center gap-3 px-4 text-left"
+                :data-current="current === index || undefined"
+                :data-track="item.track ?? `menu.${item.icon ?? 'item'}`"
+                class="menu-item relative flex min-h-11 w-full items-center gap-3 px-4 text-left"
                 :class="[item.danger && 'text-danger', dark ? 'hover:bg-navy-800' : 'hover:bg-parchment-sunk']"
+                @pointerenter="current = index"
+                @focus="current = index"
                 @click="pick(item)"
               >
                 <Icon
@@ -184,7 +210,7 @@ onBeforeUnmount(() => {
             </li>
           </template>
         </ul>
-      </Transition>
+      </MotionPresence>
     </Teleport>
   </div>
 </template>

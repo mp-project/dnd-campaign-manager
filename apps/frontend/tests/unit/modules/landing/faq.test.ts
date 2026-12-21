@@ -11,6 +11,7 @@ import { landingModule } from "@/modules/landing";
 import { FAQ_GROUPS, matchingQuestions, searchable } from "@/modules/landing/faq";
 import FaqView from "@/modules/landing/views/FaqView.vue";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -20,7 +21,7 @@ const pages = defineFrontendModule({
 });
 
 function faqRouter() {
-  return createRouter({ history: createMemoryHistory(), routes: buildRoutes([landingModule, authModule, legalModule, contactModule, pages]) });
+  return createRouter({ history: createMemoryHistory(), routes: buildRoutes([landingModule, authModule, legalModule, guidesModule, contactModule, pages]) });
 }
 
 async function open(options: { url?: string; locale?: string } = {}) {
@@ -172,10 +173,10 @@ describe("FAQ page", () => {
       ["Demo ansehen", "https://demo.example.com/"],
       ["Vorab registrieren", "/warteliste"],
     ]);
-    // The header marks the FAQ as the page shown; the footer keeps to privacy and imprint.
+    // The header marks the FAQ as the page shown; the footer keeps to the tools, privacy and imprint.
     const current = wrapper.find("header nav").findAll("a").filter((link) => link.attributes("aria-current") === "page");
     expect(current.map((link) => link.text())).toEqual(["FAQ"]);
-    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/datenschutz", "/impressum"]);
+    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/werkzeuge", "/datenschutz", "/impressum"]);
     wrapper.unmount();
   });
 
@@ -205,6 +206,7 @@ describe("FAQ page", () => {
     // Then the public navigation, the FAQ marked as the page shown.
     const pages = [...menu.querySelectorAll(".public-nav-link")];
     expect(pages.map((link) => [link.textContent?.trim(), link.getAttribute("aria-current")])).toEqual([
+      ["Werkzeuge", null],
       ["FAQ", "page"],
       ["Roadmap", null],
       ["Kontakt", null],

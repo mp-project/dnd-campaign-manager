@@ -1,4 +1,6 @@
+import { ITEM_TEXTS } from "#src/modules/items/domain/texts";
 import type { FastifyInstance } from "fastify";
+import { registerItemImport } from "#src/modules/items/imports/itemImport";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -39,7 +41,6 @@ import { ListCampaignItemsController } from "#src/modules/items/http/controller/
 import { ListInstancesOfItemController } from "#src/modules/items/http/controller/ListInstancesOfItemController";
 import { ListItemCatalogController } from "#src/modules/items/http/controller/ListItemCatalogController";
 import { ListItemInstancesController } from "#src/modules/items/http/controller/ListItemInstancesController";
-import { ListSystemItemsController } from "#src/modules/items/http/controller/ListSystemItemsController";
 import { MergeItemInstancesController } from "#src/modules/items/http/controller/MergeItemInstancesController";
 import { ResolveItemController } from "#src/modules/items/http/controller/ResolveItemController";
 import { ResolveItemInstanceController } from "#src/modules/items/http/controller/ResolveItemInstanceController";
@@ -74,7 +75,6 @@ import { ListCampaignItemsUseCase } from "#src/modules/items/useCase/ListCampaig
 import { ListInstancesOfItemUseCase } from "#src/modules/items/useCase/ListInstancesOfItemUseCase";
 import { ListItemCatalogUseCase } from "#src/modules/items/useCase/ListItemCatalogUseCase";
 import { ListItemInstancesUseCase } from "#src/modules/items/useCase/ListItemInstancesUseCase";
-import { ListSystemItemsUseCase } from "#src/modules/items/useCase/ListSystemItemsUseCase";
 import { MergeItemInstancesUseCase } from "#src/modules/items/useCase/MergeItemInstancesUseCase";
 import { ResolveItemInstanceUseCase } from "#src/modules/items/useCase/ResolveItemInstanceUseCase";
 import { ResolveItemUseCase } from "#src/modules/items/useCase/ResolveItemUseCase";
@@ -88,6 +88,15 @@ import { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseC
 import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
 import { purgeCampaignItems } from "#src/modules/items/purge/purgeCampaignItems";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { itemInstances, items } from "#src/modules/items/domain/entities/ItemsTable";
+import { registerItemInstancePart } from "#src/modules/items/imports/itemInstancePart";
+import { CreateItemSchema } from "#src/modules/items/domain/dto/CreateItemDto";
+import { ItemLifecycleCommandSchema, UpdateItemSchema } from "#src/modules/items/domain/dto/UpdateItemDto";
 
 export const ITEMS_MODULE_DEPENDENCIES = "items.module.dependencies";
 
@@ -143,6 +152,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   assetsService.registerContentType({
     assetType: "ITEM",
     kind: "RULE",
+    texts: ITEM_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: ITEM_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -152,7 +162,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   // An item with instances can't be archived, also not by undoing or restoring.
   assetsService.registerArchiveGuard({
     name: "item-instances",
-    assertCanArchive: (asset, db) => instances.assertCanArchive(asset, db),
+    assertCanArchive: (asset, db, context) => instances.assertCanArchive(asset, db, context),
   });
 
   container.dependencies.set<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES, { service, instances });
@@ -160,14 +170,35 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   const reader = new ItemReader(service, assetsService);
   const listing = new ItemListing(service, assetsService);
   const presenter = new ItemInstancePresenter(instances, service, assetsService);
+  const instanceUseCases = {
+    create: new CreateItemInstanceUseCase(history, instances, presenter),
+    equip: new EquipItemInstanceUseCase(history, instances, presenter),
+    attune: new AttuneItemInstanceUseCase(history, instances, presenter),
+  };
   const listInstances = new ListItemInstancesUseCase(instances, assetsService, presenter);
+  const createItemUseCase = new CreateItemUseCase(history, service.writer);
+  const updateItemUseCase = new UpdateItemUseCase(history, service.writer);
+  const archiveItemUseCase = new DeleteItemUseCase(history, service.writer);
+  const restoreItemUseCase = new RestoreItemUseCase(history, service.writer);
+
+  assetsService.global.register("ITEM", {
+    create: (context, command) =>
+      createItemUseCase.execute(context, { campaignId: null, command: CreateItemSchema.parse(command) }),
+    update: (context, itemId, command) =>
+      updateItemUseCase.execute(context, { campaignId: null, itemId, command: UpdateItemSchema.parse(command) }),
+    archive: (context, itemId, command) =>
+      archiveItemUseCase.execute(context, { campaignId: null, itemId, command: ItemLifecycleCommandSchema.parse(command) }),
+    restore: (context, itemId, command) =>
+      restoreItemUseCase.execute(context, { campaignId: null, itemId, command: ItemLifecycleCommandSchema.parse(command) }),
+  });
+
   const controllers: ItemsRouteControllers = {
     listCampaignItems: new ListCampaignItemsController(new ListCampaignItemsUseCase(listing)),
-    createCampaignItem: new CreateItemController(new CreateItemUseCase(history, service.writer)),
+    createCampaignItem: new CreateItemController(createItemUseCase),
     getCampaignItem: new GetItemController(new GetItemUseCase(service, reader, "campaign")),
-    updateCampaignItem: new UpdateItemController(new UpdateItemUseCase(history, service.writer)),
-    deleteCampaignItem: new DeleteItemController(new DeleteItemUseCase(history, service.writer)),
-    restoreCampaignItem: new RestoreItemController(new RestoreItemUseCase(history, service.writer)),
+    updateCampaignItem: new UpdateItemController(updateItemUseCase),
+    deleteCampaignItem: new DeleteItemController(archiveItemUseCase),
+    restoreCampaignItem: new RestoreItemController(restoreItemUseCase),
     validateCampaignItem: new ValidateItemController(new ValidateItemUseCase(service)),
     getCampaignItemUsages: new GetItemUsagesController(new GetItemUsagesUseCase(reader, service, true)),
     listItemCatalog: new ListItemCatalogController(new ListItemCatalogUseCase(listing)),
@@ -179,16 +210,9 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     ),
     resolveItem: new ResolveItemController(new ResolveItemUseCase(service, reader)),
     forkItem: new ForkItemController(new ForkItemUseCase(history, service.writer, service, assetsService, media.service)),
-    listSystemItems: new ListSystemItemsController(new ListSystemItemsUseCase(listing)),
-    createSystemItem: new CreateItemController(new CreateItemUseCase(history, service.writer)),
-    getSystemItem: new GetItemController(new GetItemUseCase(service, reader, "system")),
-    updateSystemItem: new UpdateItemController(new UpdateItemUseCase(history, service.writer)),
-    deleteSystemItem: new DeleteItemController(new DeleteItemUseCase(history, service.writer)),
-    restoreSystemItem: new RestoreItemController(new RestoreItemUseCase(history, service.writer)),
-    validateSystemItem: new ValidateItemController(new ValidateItemUseCase(service)),
 
     listItemInstances: new ListItemInstancesController(listInstances),
-    createItemInstance: new CreateItemInstanceController(new CreateItemInstanceUseCase(history, instances, presenter)),
+    createItemInstance: new CreateItemInstanceController(instanceUseCases.create),
     getItemInstance: new GetItemInstanceController(new GetItemInstanceUseCase(instances, assetsService, presenter)),
     updateItemInstance: new UpdateItemInstanceController(new UpdateItemInstanceUseCase(history, instances, presenter)),
     deleteItemInstance: new DeleteItemInstanceController(new DeleteItemInstanceUseCase(history, instances, presenter)),
@@ -200,8 +224,8 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     adjustItemInstanceQuantity: new AdjustItemQuantityController(
       new AdjustItemQuantityUseCase(history, instances, presenter),
     ),
-    equipItemInstance: new EquipItemInstanceController(new EquipItemInstanceUseCase(history, instances, presenter)),
-    attuneItemInstance: new AttuneItemInstanceController(new AttuneItemInstanceUseCase(history, instances, presenter)),
+    equipItemInstance: new EquipItemInstanceController(instanceUseCases.equip),
+    attuneItemInstance: new AttuneItemInstanceController(instanceUseCases.attune),
     spendItemInstanceCharge: new SpendItemChargeController(new SpendItemChargeUseCase(history, instances, presenter)),
     identifyItemInstance: new IdentifyItemInstanceController(
       new IdentifyItemInstanceUseCase(history, instances, presenter),
@@ -216,10 +240,19 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   app.register(async (itemsApp) => {
     registerItemsRoutes(itemsApp, controllers);
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("items", "items", items, { content: true }));
+  importExport.exports.registerFile(tableFile("items", "item-instances", itemInstances));
+  registerItemImport(importExport, service, { create: createItemUseCase, update: updateItemUseCase });
+  registerItemInstancePart(importExport, instanceUseCases);
+  importExport.exports.exclude(
+    { module: "items", tables: ["item_instance_knowledge"], reason: "What each player knows of an item; players stay with the campaign" },
+  );
 }
 
 export const itemsModule: AppModule = {
   name: "items",
-  dependencies: ["system", "auth", "history", "campaigns", "assets", "asset-links", "features", "spells", "media"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets", "asset-links", "features", "spells", "media"],
   register: registerItemsModule,
 };

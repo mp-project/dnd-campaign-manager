@@ -44,6 +44,15 @@ export function useStatBlockFormat() {
     );
   }
 
+  /** The speeds as one figure with the rest as its hint: walking, or all of them below the first without it. */
+  function speedFigure(list: StatBlock["speeds"]): { value: string; hint: string | undefined } {
+    const walk = list.find((speed) => speed.mode === "WALK");
+    const main = walk ?? list[0];
+    const others = list.filter((speed) => speed !== walk);
+
+    return { value: main ? distance.format(main.feet) : "–", hint: others.length ? speeds(others) : undefined };
+  }
+
   /** Senses with their range, and the passive perception when given. */
   function senses(list: StatBlock["senses"], passivePerception?: number): string {
     const parts = list.map((sense) => {
@@ -120,5 +129,5 @@ export function useStatBlockFormat() {
   }
 
 
-  return { signed, typeLine, speeds, senses, languages, defenses, damage, attack, usage };
+  return { signed, typeLine, speedFigure, senses, languages, defenses, damage, attack, usage };
 }

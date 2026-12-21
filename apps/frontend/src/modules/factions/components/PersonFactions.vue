@@ -4,7 +4,6 @@
  * windows): each faction the viewer reads, opening its own view, leaders marked. Nothing is shown
  * while the person belongs to none (or to none the viewer reads).
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -12,18 +11,17 @@ import ReferenceName from "@/components/content/ReferenceName.vue";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 
-import { factionsOfPersonQuery } from "../queries";
+import type { FactionListItem } from "../api";
 
-const props = defineProps<{ campaignId: string; personAssetId: string }>();
+const props = defineProps<{ factions: readonly FactionListItem[] }>();
 
 const { t } = useAppI18n();
 const headingId = useId();
 const opener = useContentOpener();
 
-const factions = useQuery(computed(() => factionsOfPersonQuery(props.campaignId, props.personAssetId)));
 /** Where the person leads first, then by name. */
 const rows = computed(() =>
-  [...(factions.data.value ?? [])].sort(
+  [...(props.factions)].sort(
     (left, right) =>
       Number(right.membership?.role === "LEADER") - Number(left.membership?.role === "LEADER") || left.name.localeCompare(right.name),
   ),

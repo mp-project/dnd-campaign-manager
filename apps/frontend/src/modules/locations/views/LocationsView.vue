@@ -31,10 +31,12 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import type { Visibility } from "@/core/ui/visibility";
 import { useToast } from "@/core/ui/toast";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
 
@@ -52,11 +54,16 @@ import {
   toTree,
 } from "../model";
 import { locationsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("LOCATION");
+const publishAction = usePublishAction();
 const route = useRoute();
 const queryClient = useQueryClient();
 const { can } = useCan();
@@ -72,6 +79,8 @@ const chosen = (key: string) => active.value[key] ?? [];
 const archived = computed(() => chosen("status").includes("archived"));
 
 const places = useCampaignQuery(campaignId, (id) => locationsQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (places.data.value ?? []).map((row) => row.assetId));
 /** Who sees a place is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -145,6 +154,7 @@ const editRoute = (place: { id: string }) => ({
   params: { ...params.value, location: toRefSegment(place.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 /** A new place inside this one; the editor picks the kind of the next level. */
 const insideRoute = (place: { id: string }) => ({
   name: "campaign-locations-new",
@@ -209,7 +219,7 @@ async function confirmArchive(): Promise<void> {
 function menu(place: LocationListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("locations.actions.view"), icon: "aktion-ansehen", to: viewRoute(place) },
-    ...pinAction.menuItems(place),
+    ...pinAction.menuItems(place), ...publishAction.menuItems(place),
   ];
   const id = campaignId.value;
   if (place.view !== "FULL" || !writable.value || !id) return head;
@@ -230,10 +240,13 @@ function menu(place: LocationListItem): DropdownItem[] {
       : []),
   ];
 }
+
+const importMenu = useImportMenu("locations");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('locations.title')"
     icon="nav-orte"
     :subtitle="player ? t('locations.playerSubtitle') : t('locations.subtitle')"
@@ -252,7 +265,11 @@ function menu(place: LocationListItem): DropdownItem[] {
     v-model:active="active"
     :placeholder="t('locations.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -277,7 +294,7 @@ function menu(place: LocationListItem): DropdownItem[] {
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('locations.caption')"
       :loading="places.isPending.value"
     >
@@ -299,11 +316,16 @@ function menu(place: LocationListItem): DropdownItem[] {
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.epithet"
               class="text-[0.875rem] text-ink-2 italic"

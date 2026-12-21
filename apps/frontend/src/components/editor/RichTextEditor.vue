@@ -10,7 +10,10 @@
  * Links: the link tool turns the selected words into a link (or inserts text with one), so the long
  * address doesn't stand in the text; on a link it changes or removes the address. Only addresses
  * the server renders as links are accepted (`normalizeLinkAddress`).
+ *
+ * Tables have no tool of their own, but those of a text (imported rules) stay and can be edited.
  */
+import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import { Placeholder } from "@tiptap/extensions";
 import StarterKit from "@tiptap/starter-kit";
@@ -36,6 +39,8 @@ const props = withDefaults(
     mentions?: MentionSource | null;
     /** Names the field for screen readers when no label points at `id`. */
     ariaLabel?: string;
+    /** Takes the focus once the editor exists (a dialog's first field: the dialog focuses before it is there). */
+    autofocus?: boolean;
   }>(),
   { id: undefined, placeholder: "", mentions: null, ariaLabel: undefined },
 );
@@ -48,6 +53,7 @@ let written = model.value;
 
 const editor = useEditor({
   content: model.value,
+  autofocus: props.autofocus ? "end" : false,
   contentType: "markdown",
   extensions: [
     StarterKit.configure({
@@ -65,6 +71,7 @@ const editor = useEditor({
       horizontalRule: false,
     }),
     Placeholder.configure({ placeholder: () => props.placeholder }),
+    TableKit.configure({ table: { resizable: false } }),
     Markdown,
     contentMention(() => props.mentions),
   ],

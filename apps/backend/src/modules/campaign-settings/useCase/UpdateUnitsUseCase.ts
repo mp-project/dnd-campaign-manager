@@ -3,10 +3,7 @@ import { authorized, type Authorization } from "#core/history/authorization";
 import { MutationUseCase } from "#core/history/MutationUseCase";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import {
-  type ResponseCampaignSettingsDto,
-  toCampaignSettingsResponse,
-} from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
+import type { ResponseCampaignSettingsDto } from "#src/modules/campaign-settings/domain/dto/ResponseCampaignSettingsDto";
 import type { UpdateUnitsDto } from "#src/modules/campaign-settings/domain/dto/UpdateUnitsDto";
 import { unitsOf } from "#src/modules/campaign-settings/domain/Units";
 import { CAMPAIGN_SETTINGS_ACTIONS } from "#src/modules/campaign-settings/history/TrackedCampaignSettings";
@@ -47,6 +44,6 @@ export class UpdateUnitsUseCase extends MutationUseCase<UpdateUnitsInput, Respon
       section: (stored) => ({ units: { ...unitsOf(stored?.units), ...sentParts(parts) } }),
     });
 
-    return toCampaignSettingsResponse(input.campaignId, row);
+    return this.service.respond(input.campaignId, row, scope.tx);
   }
 }

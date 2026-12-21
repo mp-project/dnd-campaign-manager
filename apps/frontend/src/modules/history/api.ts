@@ -1,4 +1,4 @@
-import { api, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap } from "@/core/api/client";
 import type { paths } from "@/core/api/generated/schema";
 
 /**
@@ -32,4 +32,11 @@ export function revertAction(actionId: string) {
 /** Sets a row back to its values at a version, as a new action. */
 export function restoreVersion(entityType: string, entityId: string, version: number) {
   return unwrap(api.POST("/api/v1/history/{entityType}/{entityId}/versions/{version}/restore", { params: { path: { entityType, entityId, version } }, body: {} }));
+}
+
+export type RecentContent = ApiData<"listMyRecentContent">["data"][number];
+
+/** Content the account changed lately in its campaigns and still reads (dashboard). */
+export function listMyRecentContent() {
+  return unwrap(api.GET("/api/v1/me/recent-content"));
 }

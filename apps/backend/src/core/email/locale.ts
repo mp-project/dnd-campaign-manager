@@ -51,6 +51,43 @@ export function formatMessageDateTime(value: Date, audience: MessageAudience): s
   }
 }
 
+/**
+ * A span of time like `formatMessageDateTime`; on one day the end names only its time ("5. Dezember
+ * 2026, 19:00 – 23:00 Uhr (MEZ)"), else both ends are written out.
+ */
+export function formatMessageTimeRange(start: Date, end: Date, audience: MessageAudience): string {
+  try {
+    return rangeIn(start, end, audience.locale, audience.timeZone);
+  } catch (error) {
+    // Like `formatMessageDateTime`: an unknown zone falls back to the default one.
+    warnFallback(error, "Unknown time zone in a message, default zone used", {
+      timeZone: audience.timeZone,
+    });
+    return rangeIn(start, end, audience.locale, DEFAULT_MESSAGE_AUDIENCE.timeZone);
+  }
+}
+
+function rangeIn(start: Date, end: Date, locale: MessageLocale, timeZone: string): string {
+  const tag = DATE_TIME_LOCALE[locale];
+  const day = new Intl.DateTimeFormat(tag, { dateStyle: "long", timeZone });
+
+  if (day.format(start) !== day.format(end)) {
+    return `${formatIn(start, locale, timeZone)} – ${formatIn(end, locale, timeZone)}`;
+  }
+
+  const time = new Intl.DateTimeFormat(tag, { timeStyle: "short", timeZone });
+  const zone = new Intl.DateTimeFormat(tag, { timeZone, timeZoneName: "short" })
+    .formatToParts(start)
+    .find((part) => part.type === "timeZoneName")?.value;
+  const span = `${day.format(start)}, ${time.format(start)} – ${time.format(end)}`;
+
+  if (locale === "de") {
+    return zone ? `${span} Uhr (${zone})` : `${span} Uhr`;
+  }
+
+  return zone ? `${span} ${zone}` : span;
+}
+
 function formatIn(value: Date, locale: MessageLocale, timeZone: string): string {
   const tag = DATE_TIME_LOCALE[locale];
   const date = new Intl.DateTimeFormat(tag, { dateStyle: "long", timeZone }).format(value);

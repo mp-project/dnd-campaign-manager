@@ -8,7 +8,9 @@ import { useReducedMotion } from "@/core/motion/reducedMotion";
 
 vi.mock("@/core/i18n/settings", () => ({ setTimeZone: vi.fn() }));
 
-function profile(settings: { reducedMotion?: boolean; fontScale?: number; sidebarCollapsed?: boolean } = {}) {
+function profile(
+  settings: { reducedMotion?: boolean; fontScale?: number; sidebarCollapsed?: boolean; seasonalDecor?: boolean } = {},
+) {
   return {
     settings: {
       locale: "de",
@@ -16,6 +18,7 @@ function profile(settings: { reducedMotion?: boolean; fontScale?: number; sideba
       reducedMotion: false,
       fontScale: 100,
       sidebarCollapsed: false,
+      seasonalDecor: true,
       ...settings,
     },
   };
@@ -28,7 +31,7 @@ describe("applyProfileSettings", () => {
   beforeEach(() => {
     queryClient = new QueryClient();
     setNavCollapsed = vi.fn<(collapsed: boolean) => void>();
-    document.documentElement.style.fontSize = "";
+    document.documentElement.style.removeProperty("--text-scale");
     applyProfileSettings(queryClient, createAppI18n(), {
       keepLocale: true,
       after: Promise.resolve(),
@@ -52,14 +55,22 @@ describe("applyProfileSettings", () => {
 
   it("scales the text by the account's setting and back to the browser's when the profile is gone", () => {
     queryClient.setQueryData(meQuery.queryKey, profile({ fontScale: 115 }) as never);
-    expect(document.documentElement.style.fontSize).toBe("115%");
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("1.15");
 
     queryClient.setQueryData(meQuery.queryKey, profile({ fontScale: 100 }) as never);
-    expect(document.documentElement.style.fontSize).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("");
 
     queryClient.setQueryData(meQuery.queryKey, profile({ fontScale: 90 }) as never);
     queryClient.clear();
-    expect(document.documentElement.style.fontSize).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--text-scale")).toBe("");
+  });
+
+  it("remembers the account's seasonal decoration for the public pages", () => {
+    queryClient.setQueryData(meQuery.queryKey, profile({ seasonalDecor: false }) as never);
+    expect(localStorage.getItem("questaria.seasonalDecor")).toBe("0");
+
+    queryClient.setQueryData(meQuery.queryKey, profile({ seasonalDecor: true }) as never);
+    expect(localStorage.getItem("questaria.seasonalDecor")).toBe("1");
   });
 
   it("applies the account's sidebar only when that setting changes", () => {

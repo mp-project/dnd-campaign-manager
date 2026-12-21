@@ -13,6 +13,9 @@ describe("media DTOs", () => {
     expect(AttachMediaSchema.parse({ mediaId: MEDIA, role: "COVER" })).toEqual({
       mediaId: MEDIA,
       role: "COVER",
+      language: null,
+      translations: {},
+      crop: null,
       visibility: "GM_ONLY",
       isPrimary: false,
       displayOrder: 0,

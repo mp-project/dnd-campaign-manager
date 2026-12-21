@@ -21,15 +21,19 @@ export { localizedPath };
 
 /**
  * One route per supported language for a public page of the bare area (relative `path`, `""`
- * for the start page). Each sets `meta.locale` and `meta.localizedName` (the base name, for the
- * language switch and the alternate links).
+ * for the start page; `paths` where a language has its own, like `PUBLIC_PAGES`). Each sets
+ * `meta.locale` and `meta.localizedName` (the base name, for the language switch and the
+ * alternate links).
  */
-export function localizedRoutes(route: RouteRecordRaw & { path: string; name: string }): RouteRecordRaw[] {
+export function localizedRoutes(
+  route: RouteRecordRaw & { path: string; name: string; paths?: Partial<Record<Locale, string>> },
+): RouteRecordRaw[] {
+  const { paths, ...rest } = route;
   return SUPPORTED_LOCALES.map(
     (locale) =>
       ({
-        ...route,
-        path: localizedPath(route.path, locale).slice(1),
+        ...rest,
+        path: localizedPath(paths?.[locale] ?? route.path, locale).slice(1),
         name: localizedRouteName(route.name, locale),
         meta: { ...route.meta, locale, localizedName: route.name },
       }) as RouteRecordRaw,

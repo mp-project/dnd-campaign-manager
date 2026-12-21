@@ -5,6 +5,7 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { ConflictError, NotFoundError, VersionConflictError } from "#core/error/http/index";
 import { withBaseGroup } from "#core/history/baseGroup";
+import { CHRONICLED_EVENTS, chronicledEvent } from "#core/chronicle/events";
 import type { ActionScope } from "#core/history/types";
 import type { ActorRow, ActorsService, ResponseStatBlockDto } from "#src/modules/actors/index";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
@@ -130,7 +131,7 @@ export class NpcsService {
   ): Promise<NpcWithAsset> {
     const found = await this.requireCampaignNpc(db, path);
 
-    await access.require("MANAGE", found.asset, NOT_FOUND, db);
+    await access.require("MANAGE", found.asset, NOT_FOUND);
 
     return found;
   }
@@ -150,14 +151,14 @@ export class NpcsService {
     if (input.locationAssetId && !access.isFullView) {
       const [place] = (await this.assets.findMany([input.locationAssetId], db)).values();
 
-      if (!place || !(await access.allows("READ", place, db))) return [];
+      if (!place || !(await access.allows("READ", place))) return [];
     }
 
     return this.repository.list(db, {
       campaignId: input.campaignId,
       assetId: input.assetId,
       locationAssetId: input.locationAssetId,
-      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }, db),
+      where: access.listWhere("MANAGE", { status: input.archived ? "ARCHIVED" : undefined }),
     });
   }
 
@@ -172,7 +173,7 @@ export class NpcsService {
       db,
     );
 
-    return this.toNamed(rows, named, await this.readableOf(access, [...named.values()], db));
+    return this.toNamed(rows, named, await this.readableOf(access, [...named.values()]));
   }
 
   /** The stat blocks of these persons, by asset id (persons without one are missing). */
@@ -191,7 +192,7 @@ export class NpcsService {
   async relationshipsOf(found: NpcWithAsset, access: ContentAccess, db: AppDatabase = this.db): Promise<NpcRelationshipDto[]> {
     const links = await this.relationshipLinks(found, db);
 
-    return this.toRelationships(found, links, await this.readableOf(access, links.map(({ other }) => other), db));
+    return this.toRelationships(found, links, await this.readableOf(access, links.map(({ other }) => other)));
   }
 
   /**
@@ -216,7 +217,7 @@ export class NpcsService {
   /**
    * The player view of a person, for shares and the editors' preview of them
    * (`ContentPlayerView.load`). Places and other persons are named only when every reader was
-   * given them (shared with them, or released otherwise); global species when active.
+   * given them (shared with them, or released otherwise).
    */
   async loadPlayerView(
     input: { campaignId: string; assetId: string; readerIds: readonly string[] },
@@ -230,7 +231,7 @@ export class NpcsService {
 
     const visible = await this.visibleToAll(input.campaignId, input.readerIds, db);
     const readable = (asset: AssetRow) =>
-      asset.status === "ACTIVE" && (asset.campaignId === null || visible.has(asset.id));
+      asset.status === "ACTIVE" && visible.has(asset.id);
     const named = await this.assets.findMany(
       [found.npc.speciesAssetId, found.npc.locationAssetId].filter((id) => id !== null),
       db,
@@ -258,12 +259,12 @@ export class NpcsService {
     return new Map([...ids].map(([assetId, id]) => [assetId, `${editRoutePrefix(input.campaignId)}/npcs/${id}`]));
   }
 
-  private async readableOf(access: ContentAccess, candidates: readonly AssetRow[], db: AppDatabase): Promise<Readable> {
+  private async readableOf(access: ContentAccess, candidates: readonly AssetRow[]): Promise<Readable> {
     if (access.isFullView) {
       return null;
     }
 
-    const readable = await access.readableIds("READ", candidates, db);
+    const readable = await access.readableIds("READ", candidates);
 
     return (asset) => readable.has(asset.id);
   }
@@ -458,6 +459,28 @@ export class NpcsService {
       });
 
       merged.push(...result.merged.map((field) => ROW_FIELD_NAMES[field] ?? field));
+      if (npc.secretRevealedAt === null && result.row.secretRevealedAt !== null) {
+        // The chronicle: the players who read the npc learn its secret now.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.secretRevealed,
+            npc.campaignId,
+            { kind: "NPC", code: "content.secretRevealed", params: { assetType: asset.assetType }, subjectAssetId: asset.id, visibility: "PLAYERS" },
+            { npcId: npc.id },
+          ),
+        );
+      }
+      if (result.row.attitude !== npc.attitude) {
+        // Players never see a person's attitude towards the group.
+        scope.emit(
+          chronicledEvent(
+            CHRONICLED_EVENTS.attitudeChanged,
+            npc.campaignId,
+            { kind: "NPC", code: "npc.attitude", params: { from: npc.attitude, to: result.row.attitude }, subjectAssetId: asset.id, visibility: "GM_ONLY" },
+            { npcId: npc.id },
+          ),
+        );
+      }
     }
 
     if (statBlock !== undefined) {
@@ -556,7 +579,6 @@ export class NpcsService {
       {
         assetId: npc.assetId,
         campaignId: npc.campaignId,
-        campaignRulesetId: await this.campaignAccess.findRulesetId(npc.campaignId, db),
       },
       [{ assetId: npc.speciesAssetId as string, path: ["speciesAssetId"], assetTypes: ["SPECIES"] }],
     );

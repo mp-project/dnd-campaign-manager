@@ -19,9 +19,12 @@ import { demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { localizedPath, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { vReveal } from "@/core/motion/reveal";
 import { absoluteUrl } from "@/core/seo/site";
 import { usePageMeta } from "@/core/seo/pageMeta";
+import { useSeasonalArt } from "@/core/seasonal/art";
+import { useSeason } from "@/core/seasonal/season";
 
 import castleRuinScene from "../assets/deco/castle-ruin.webp";
 import scrollArt from "../assets/deco/scroll.webp";
@@ -36,6 +39,8 @@ import {
 } from "../faq";
 
 const { t } = useAppI18n();
+const season = useSeason();
+const art = useSeasonalArt();
 const route = useRoute();
 const demo = demoUrl();
 const homePath = useHomePath();
@@ -145,7 +150,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
           </nav>
           <div class="mt-4 max-w-170">
             <p class="eyebrow text-gold-light">
-              {{ t("landing.faq.hero.eyebrow") }}
+              {{ season === "winter" ? t("landing.faq.hero.eyebrowWinter") : t("landing.faq.hero.eyebrow") }}
             </p>
             <h1
               id="faq-title"
@@ -207,7 +212,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
         :aria-label="t('landing.faq.hero.title')"
       >
         <img
-          :src="castleRuinScene"
+          :src="art('castleRuin', castleRuinScene)"
           alt=""
           aria-hidden="true"
           loading="lazy"
@@ -364,7 +369,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                       </span>
                     </button>
                   </h3>
-                  <Transition name="fade">
+                  <MotionPresence effect="group">
                     <div
                       v-show="opened.has(item.id)"
                       :id="`${faqQuestionId(item.id)}-answer`"
@@ -413,7 +418,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                         </div>
                       </div>
                     </div>
-                  </Transition>
+                  </MotionPresence>
                 </li>
               </ul>
             </section>

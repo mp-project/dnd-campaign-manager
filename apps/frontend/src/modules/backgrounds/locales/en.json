@@ -3,8 +3,8 @@
     "backgrounds": "Backgrounds"
   },
   "title": "Backgrounds",
-  "subtitle": "Backgrounds of the ruleset and the campaign's own backgrounds",
-  "playerSubtitle": "Backgrounds from the ruleset and those your game master has released.",
+  "subtitle": "The campaign's backgrounds, taken over from the ruleset or made yourself",
+  "playerSubtitle": "Backgrounds your game master has released.",
   "search": {
     "placeholder": "Search backgrounds …",
     "page": "Backgrounds",
@@ -13,19 +13,15 @@
   },
   "filter": {
     "ability": "Ability",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
-  },
-  "source": {
-    "SYSTEM": "Ruleset",
-    "CAMPAIGN": "Own content"
   },
   "customizable": "Customizable",
   "columns": {
     "name": "Name",
     "abilities": "Ability scores",
     "skills": "Skills",
-    "source": "Source"
+    "visibility": "Visibility"
   },
   "actions": {
     "menu": "Actions for {name}",
@@ -53,7 +49,7 @@
   "count": "One background | {count} backgrounds",
   "shown": "{count} background shown | {count} backgrounds shown",
   "caption": "Backgrounds of the campaign",
-  "empty": "No backgrounds yet. The ruleset brings none.",
+  "empty": "No backgrounds yet.",
   "emptyPlayer": "No backgrounds visible yet.",
   "emptyFilter": "No background matches search and filters.",
   "loadMore": "Load more",
@@ -104,7 +100,6 @@
     "titleNew": "Create background",
     "titleEdit": "Edit background",
     "save": "Save background",
-    "edit": "Edit",
     "sectionsNav": {
       "basics": "Basics",
       "basicsHint": "Name, customizing and who sees the background.",
@@ -162,7 +157,8 @@
       "increasesNeeded": "Name at least one ability score.",
       "abilityChooseBefore2024": "Distributing over three abilities only exists under the rules from 2024.",
       "abilityChooseFrom2024": "Under the rules from 2024, a background distributes +3 over three abilities.",
-      "customizeBefore2024": "Customizing by the ruleset only exists under the 2014 rules."
+      "customizeBefore2024": "Customizing by the ruleset only exists under the 2014 rules.",
+      "grantKeyTaken": "This row has the same internal key as another row or variant. Remove it and add it again."
     },
     "name": "Name",
     "namePlaceholder": "e.g. Sage",

@@ -11,6 +11,8 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import { CREATURE_TYPES, useSpeciesFormat } from "../format";
 import type { SpeciesErrors, SpeciesForm } from "../speciesEditing";
@@ -20,6 +22,7 @@ const form = defineModel<SpeciesForm>("form", { required: true });
 defineProps<{ errors: SpeciesErrors; part: "basics" | "text" }>();
 
 const { t } = useSpeciesI18n();
+const { inLibrary } = useLibraryRulesets();
 const format = useSpeciesFormat();
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },
@@ -77,7 +80,7 @@ const creatureTypeOptions = CREATURE_TYPES.map((value) => ({ value, label: forma
       <FormField
         :label="t('species.editor.status')"
         name="status"
-        :hint="t('species.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('species.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -85,7 +88,9 @@ const creatureTypeOptions = CREATURE_TYPES.map((value) => ({ value, label: forma
           :label="t('species.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('species.editor.release')"
         :description="t('species.editor.releaseHint')"

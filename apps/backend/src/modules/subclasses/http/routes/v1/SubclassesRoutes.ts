@@ -13,8 +13,6 @@ import {
   RequestCampaignSubclassParamsSchema,
   RequestCatalogClassSubclassesParamsSchema,
   RequestSubclassSelectionCheckSchema,
-  RequestSystemSubclassesQuerySchema,
-  RequestSystemSubclassParamsSchema,
 } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
 import {
   ResponseClassSubclassesSchema,
@@ -41,7 +39,6 @@ import type { GetSubclassUsagesController } from "#src/modules/subclasses/http/c
 import type { ListCampaignSubclassesController } from "#src/modules/subclasses/http/controller/ListCampaignSubclassesController";
 import type { ListCatalogSubclassesController } from "#src/modules/subclasses/http/controller/ListCatalogSubclassesController";
 import type { ListClassSubclassesController } from "#src/modules/subclasses/http/controller/ListClassSubclassesController";
-import type { ListSystemSubclassesController } from "#src/modules/subclasses/http/controller/ListSystemSubclassesController";
 import type { PurgeSubclassController } from "#src/modules/subclasses/http/controller/PurgeSubclassController";
 import type { RestoreSubclassController } from "#src/modules/subclasses/http/controller/RestoreSubclassController";
 import type { UpdateSubclassController } from "#src/modules/subclasses/http/controller/UpdateSubclassController";
@@ -52,10 +49,8 @@ type SubclassesRouteControllers = {
   listCampaignSubclassesController: ListCampaignSubclassesController;
   listClassSubclassesController: ListClassSubclassesController;
   listCatalogSubclassesController: ListCatalogSubclassesController;
-  listSystemSubclassesController: ListSystemSubclassesController;
   getCampaignSubclassController: GetSubclassController;
   getCatalogSubclassController: GetSubclassController;
-  getSystemSubclassController: GetSubclassController;
   catalogSectionControllers: Record<SubclassSection, GetSubclassSectionController>;
   checkSubclassSelectionController: CheckSubclassSelectionController;
   createSubclassController: CreateSubclassController;
@@ -83,9 +78,8 @@ const pascal = (section: string) => section.charAt(0).toUpperCase() + section.sl
 /**
  * Custom subclasses under `/campaigns/:campaignId/subclasses`, the catalog (the subclasses of a
  * class under `/campaigns/:campaignId/catalog/classes/:classId/subclasses`, details with one route
- * per section under `/campaigns/:campaignId/catalog/subclasses/:subclassId`), global subclasses
- * under `/subclasses`. Global subclasses use the same permissions; the use case only lets
- * administrators change them.
+ * per section under `/campaigns/:campaignId/catalog/subclasses/:subclassId`). Global subclasses
+ * have no routes: the admin website writes them through the kernel.
  */
 export function registerSubclassesRoutes(
   app: FastifyInstance,
@@ -333,117 +327,5 @@ export function registerSubclassesRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.checkSubclassSelectionController.handle(request)),
-  );
-
-  // ---------------------------------------------------------------------------
-  // Global subclasses
-  // ---------------------------------------------------------------------------
-
-  app.get(
-    "/subclasses",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "listSystemSubclasses",
-        security,
-        querystring: RequestSystemSubclassesQuerySchema,
-        response: { 200: ResponseSubclassListSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.listSystemSubclassesController.handle(request)),
-  );
-
-  app.post(
-    "/subclasses",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.create } },
-      schema: {
-        tags,
-        operationId: "createSystemSubclass",
-        security,
-        body: CreateSubclassSchema,
-        response: { 201: ResponseSubclassFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.createSubclassController.handle(request)),
-  );
-
-  app.get(
-    "/subclasses/:subclassId",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.read } },
-      schema: {
-        tags,
-        operationId: "getSystemSubclass",
-        security,
-        params: RequestSystemSubclassParamsSchema,
-        response: { 200: ResponseSubclassSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.getSystemSubclassController.handle(request)),
-  );
-
-  app.patch(
-    "/subclasses/:subclassId",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.update } },
-      schema: {
-        tags,
-        operationId: "updateSystemSubclass",
-        security,
-        params: RequestSystemSubclassParamsSchema,
-        body: UpdateSubclassSchema,
-        response: { 200: ResponseUpdateSubclassSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.updateSubclassController.handle(request)),
-  );
-
-  app.delete(
-    "/subclasses/:subclassId",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.delete } },
-      schema: {
-        tags,
-        operationId: "deleteSystemSubclass",
-        security,
-        params: RequestSystemSubclassParamsSchema,
-        querystring: SubclassLifecycleCommandSchema,
-        response: { 200: ResponseSubclassFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.deleteSubclassController.handle(request)),
-  );
-
-  app.post(
-    "/subclasses/:subclassId/restore",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.restore } },
-      schema: {
-        tags,
-        operationId: "restoreSystemSubclass",
-        security,
-        params: RequestSystemSubclassParamsSchema,
-        body: SubclassLifecycleCommandSchema,
-        response: { 200: ResponseSubclassFullSchema, ...writeErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.restoreSubclassController.handle(request)),
-  );
-
-  app.post(
-    "/subclasses/:subclassId/validate",
-    {
-      config: { permission: { key: SUBCLASSES_PERMISSIONS.validate } },
-      schema: {
-        tags,
-        operationId: "validateSystemSubclass",
-        security,
-        params: RequestSystemSubclassParamsSchema,
-        response: { 200: ResponseSubclassValidationSchema, ...readErrorResponses },
-      },
-    },
-    async (request, reply) => sendHttpResponse(reply, await controllers.validateSubclassController.handle(request)),
   );
 }

@@ -1,20 +1,20 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type SpellListItem = ApiData<"listSpellCatalog">["data"][number];
 export type SpellSchool = SpellListItem["school"];
 export type SpellCatalogFilter = Partial<
-  Omit<NonNullable<operations["listSpellCatalog"]["parameters"]["query"]>, "cursor" | "limit">
+  Omit<NonNullable<operations["listSpellCatalog"]["parameters"]["query"]>, "cursor" | "limit" | "scope">
 >;
 type Paging = { limit: number; cursor?: string };
 
-/** What the campaign may use: global spells for its ruleset and its own ones (players: the released ones). */
+/** What the campaign may use: its own spells (players: the released ones). */
 export function listSpellCatalog(campaignId: string, query: SpellCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/spells", { params: { path: { campaignId }, query } }));
 }
 
 /** The campaign's own spells, for the archived ones (the catalog leaves them out). */
-export function listCampaignSpells(campaignId: string, query: Omit<SpellCatalogFilter, "scope" | "list" | "class"> & Paging) {
+export function listCampaignSpells(campaignId: string, query: Omit<SpellCatalogFilter, "class"> & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spells", { params: { path: { campaignId }, query } }));
 }
 
@@ -85,7 +85,7 @@ export type FullSpell = Extract<Awaited<ReturnType<typeof getSpell>>, { view: "F
 
 /** One of the campaign's own spells, in the full view (drafts and archived ones included). */
 export function getSpell(campaignId: string, spellId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/spells/{spellId}", { params: { path: { campaignId, spellId } } }));
 }
 
 // Like items, the generated bodies hold recursive JSON values (effect payloads), which
@@ -104,13 +104,13 @@ export function updateSpell(campaignId: string, spellId: string, body: UpdateSpe
 // Spell lists ---------------------------------------------------------------------------------------
 
 export type SpellListListItem = ApiData<"listSpellListCatalog">["data"][number];
-export type SpellListFilter = Partial<Omit<NonNullable<operations["listSpellListCatalog"]["parameters"]["query"]>, "cursor" | "limit">>;
+export type SpellListFilter = Partial<Omit<NonNullable<operations["listSpellListCatalog"]["parameters"]["query"]>, "cursor" | "limit" | "scope">>;
 export type CreateSpellListBody = BodyOf<"createCampaignSpellList">;
 export type UpdateSpellListBody = BodyOf<"updateCampaignSpellList">;
 export type FullSpellList = Extract<Awaited<ReturnType<typeof getSpellList>>, { view: "FULL" }>;
 
 /** The campaign's own spell lists, for the archived ones (the catalog leaves them out). */
-export function listCampaignSpellLists(campaignId: string, query: Omit<SpellListFilter, "scope"> & Paging) {
+export function listCampaignSpellLists(campaignId: string, query: SpellListFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spell-lists", { params: { path: { campaignId }, query } }));
 }
 
@@ -131,7 +131,7 @@ export function listCatalogSpellListSpells(campaignId: string, spellListId: stri
 }
 
 export function getSpellList(campaignId: string, spellListId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/spell-lists/{spellListId}", { params: { path: { campaignId, spellListId } } }));
 }
 
 export function createSpellList(campaignId: string, body: CreateSpellListBody) {

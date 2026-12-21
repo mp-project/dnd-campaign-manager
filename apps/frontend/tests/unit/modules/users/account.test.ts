@@ -42,12 +42,14 @@ import { buildRoutes } from "@/app/router";
 import type { Me } from "@/core/auth/session";
 import { authModule } from "@/modules/auth";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 import { usersModule } from "@/modules/users";
 import AppearanceTab from "@/modules/users/views/AppearanceTab.vue";
 import ProfileTab from "@/modules/users/views/ProfileTab.vue";
 import SecurityTab from "@/modules/users/views/SecurityTab.vue";
 
 import { mountWithApp } from "../../helpers/mount";
+import { chooseOption } from "../../helpers/select";
 
 const ME: Me = {
   id: "u1",
@@ -58,12 +60,12 @@ const ME: Me = {
   systemRole: "USER",
   status: "ACTIVE",
   emailVerificationRequiredCode: null,
-  settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, reputationTierChanged: { push: true } } },
+  settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, seasonalDecor: true, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } } },
   effectiveGlobalPermissions: [],
 };
 
 async function open(component: Component, url: string, me: Me = ME) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, usersModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, guidesModule, usersModule]) });
   await router.push(url);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["me", "profile"], me);
@@ -83,8 +85,7 @@ describe("profile", () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 200, body: { ...ME, settings: { ...ME.settings, timezone: "Europe/London" } } };
     const { wrapper, queryClient } = await open(ProfileTab, "/konto/profil");
 
-    const selects = wrapper.findAll("select");
-    await selects[1]!.setValue("Europe/London");
+    await chooseOption(wrapper.findAll("[role=combobox]")[1]!.element, "Europe/London");
     await flushPromises();
 
     expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { timezone: "Europe/London" } }]);
@@ -127,10 +128,10 @@ describe("profile", () => {
     server.answers["PATCH /api/v1/me/settings"] = { status: 503, body: { error: { code: "SERVICE_UNAVAILABLE", message: "-" } } };
     const { wrapper, queryClient } = await open(ProfileTab, "/konto/profil");
 
-    await wrapper.findAll("select")[1]!.setValue("Europe/London");
+    await chooseOption(wrapper.findAll("[role=combobox]")[1]!.element, "Europe/London");
     await flushPromises();
     expect(wrapper.text()).toContain("Nicht gespeichert");
-    expect((wrapper.findAll("select")[1]!.element as HTMLSelectElement).value).toBe("Europe/London");
+    expect(wrapper.findAll("[role=combobox]")[1]!.text()).toContain("London");
 
     await wrapper.find('input[autocomplete="nickname"]').setValue("Ada L.");
     await wrapper.find("form").trigger("submit");
@@ -185,6 +186,20 @@ describe("appearance", () => {
     expect(server.calls[1]).toEqual({ method: "PATCH", path: "/api/v1/me/settings", body: { fontScale: 115 } });
     expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.fontScale).toBe(115);
     expect(wrapper.find('[role="status"]').text()).toBe("Deine Darstellung ist gespeichert.");
+  });
+
+  it("saves the seasonal decoration switch at once", async () => {
+    server.answers["PATCH /api/v1/me/settings"] = {
+      status: 200,
+      body: { ...ME, settings: { ...ME.settings, seasonalDecor: false } },
+    };
+    const { wrapper, queryClient } = await open(AppearanceTab, "/konto/darstellung");
+
+    await wrapper.findAll('[role="switch"]')[1]!.trigger("click");
+    await flushPromises();
+
+    expect(server.calls).toEqual([{ method: "PATCH", path: "/api/v1/me/settings", body: { seasonalDecor: false } }]);
+    expect((queryClient.getQueryData(["me", "profile"]) as Me).settings.seasonalDecor).toBe(false);
   });
 
   it("previews the chosen size relative to the saved one", async () => {

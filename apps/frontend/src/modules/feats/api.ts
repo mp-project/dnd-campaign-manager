@@ -1,20 +1,20 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type FeatListItem = ApiData<"listFeatCatalog">["data"][number];
 export type FeatCategory = FeatListItem["category"];
-export type FeatCatalogFilter = Partial<Omit<NonNullable<operations["listFeatCatalog"]["parameters"]["query"]>, "cursor" | "limit">>;
+export type FeatCatalogFilter = Partial<Omit<NonNullable<operations["listFeatCatalog"]["parameters"]["query"]>, "cursor" | "limit" | "scope">>;
 export type FeatDetail = ApiData<"getCatalogFeat">;
 export type PrerequisiteNode = NonNullable<FeatDetail["prerequisites"]>;
 type Paging = { limit: number; cursor?: string };
 
-/** What the campaign may use: global feats for its ruleset and its own ones (players: the released ones). */
+/** What the campaign may use: its own feats (players: the released ones). */
 export function listFeatCatalog(campaignId: string, query: FeatCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/catalog/feats", { params: { path: { campaignId }, query } }));
 }
 
 /** The campaign's own feats, for the archived ones (the catalog leaves them out). */
-export function listCampaignFeats(campaignId: string, query: Omit<FeatCatalogFilter, "scope"> & Paging) {
+export function listCampaignFeats(campaignId: string, query: FeatCatalogFilter & Paging) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/feats", { params: { path: { campaignId }, query } }));
 }
 
@@ -76,7 +76,7 @@ export type FullFeat = Extract<Awaited<ReturnType<typeof getFeat>>, { view: "FUL
 
 /** One of the campaign's own feats, in the full view (drafts and archived ones included). */
 export function getFeat(campaignId: string, featId: string) {
-  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/feats/{featId}", { params: { path: { campaignId, featId } } }));
+  return unwrap(originalApi.GET("/api/v1/campaigns/{campaignId}/feats/{featId}", { params: { path: { campaignId, featId } } }));
 }
 
 // The generated bodies hold recursive values (the prerequisite tree, static binding values), which

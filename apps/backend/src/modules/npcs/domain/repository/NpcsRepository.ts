@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { npcs } from "#src/modules/npcs/domain/entities/NpcsTable";
 
 export type NpcRow = typeof npcs.$inferSelect;
@@ -44,7 +44,7 @@ export class NpcsRepository {
           filter.locationAssetId ? eq(npcs.locationAssetId, filter.locationAssetId) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(npcs.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(npcs.id));
   }
 
   /** Person ids by asset id; assets without an active person are missing. */
@@ -62,9 +62,12 @@ export class NpcsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ npc: npcs, asset: assets })
-      .from(npcs)
-      .innerJoin(assets, and(eq(assets.id, npcs.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ npc: npcs, asset: assets })
+        .from(npcs)
+        .innerJoin(assets, and(eq(assets.id, npcs.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

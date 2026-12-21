@@ -1,7 +1,7 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
 import { CreateFeatSchema } from "#src/modules/feats/domain/dto/CreateFeatDto";
-import { RequestFeatScopeParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
+import { RequestCampaignFeatsParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
 import type { CreateFeatUseCase } from "#src/modules/feats/useCase/CreateFeatUseCase";
 
 export class CreateFeatController extends AbstractController {
@@ -15,7 +15,7 @@ export class CreateFeatController extends AbstractController {
     requestContext: RequestContext;
   }) =>
     this.execute(async () => {
-      const { campaignId } = RequestFeatScopeParamsSchema.parse(request.params ?? {});
+      const { campaignId } = RequestCampaignFeatsParamsSchema.parse(request.params ?? {});
       const command = CreateFeatSchema.parse(request.body);
 
       return this.created(

@@ -12,6 +12,7 @@ import { computed, ref } from "vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import ListSkeleton from "@/components/data/ListSkeleton.vue";
 import Avatar from "@/components/base/Avatar.vue";
+import { initialsOf } from "@/core/ui/initials";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
 import EditableValue from "@/components/base/EditableValue.vue";
@@ -52,14 +53,6 @@ const columns = computed<TableColumn[]>(() => [
 
 const isMe = (member: CampaignMember) => member.userTag === me.data.value?.userTag;
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 async function refresh(): Promise<void> {
   if (campaignId.value) await queryClient.invalidateQueries({ queryKey: membersQuery(campaignId.value).queryKey });
@@ -172,7 +165,7 @@ async function confirmRemove(): Promise<void> {
     <template #cell-member="{ row }">
       <span class="flex items-center gap-3">
         <Avatar
-          :initials="initials(row.displayName)"
+          :initials="initialsOf(row.displayName)"
           :size="38"
         />
         <span class="min-w-0">
@@ -219,7 +212,7 @@ async function confirmRemove(): Promise<void> {
     <template #mobile="{ row }">
       <div class="flex items-start gap-3">
         <Avatar
-          :initials="initials(row.displayName)"
+          :initials="initialsOf(row.displayName)"
           :size="40"
         />
         <div class="min-w-0 flex-1">

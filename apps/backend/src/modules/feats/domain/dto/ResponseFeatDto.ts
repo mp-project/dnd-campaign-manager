@@ -260,6 +260,7 @@ export const ResponseFeatResolutionSchema = z.strictObject({
   ),
   totals: z.strictObject({
     modifiers: z.record(z.string(), z.number()),
+    cappedModifiers: z.array(z.strictObject({ stat: z.string(), amount: z.number(), maximumScore: z.number() })),
     baseValues: z.record(z.string(), z.number()),
     grants: z.array(z.strictObject({ grantType: z.string(), value: z.string() })),
     advantages: z.array(
@@ -432,7 +433,7 @@ export function toFeatListResponse(params: {
     limit: params.limit,
     nextCursor:
       params.page.hasMore && last
-        ? encodePaginationCursor({ sortValue: last.feat.code, id: last.feat.id })
+        ? encodePaginationCursor({ sortValue: last.asset.title, id: last.feat.id })
         : null,
   });
 }

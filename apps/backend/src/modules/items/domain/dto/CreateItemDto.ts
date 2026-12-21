@@ -109,6 +109,8 @@ const containerSchema = z.strictObject({
 
 const magicItemSchema = z.strictObject({
   ...commonShape,
+  ...magicBonusShape,
+  baseItem: B.baseItem.default(null),
   category: z.literal("MAGIC_ITEM"),
   isMagical: z.literal(true).default(true),
   magicItemType: B.magicItemType.unwrap(),
@@ -120,8 +122,17 @@ const plainSchemas = (["ADVENTURING_GEAR", "CONSUMABLE", "MOUNT", "VEHICLE", "TR
   (category) => z.strictObject({ ...commonShape, category: z.literal(category) }),
 );
 
+const CREATE_OPTIONS = [weaponSchema, armorSchema, shieldSchema, toolSchema, containerSchema, magicItemSchema, ...plainSchemas];
+
+/** The fields a create request of this category takes (none for an unknown category). */
+export function itemCreateFieldsOf(category: unknown): readonly string[] {
+  const option = CREATE_OPTIONS.find((candidate) => candidate.shape.category.safeParse(category).success);
+
+  return option ? Object.keys(option.shape) : [];
+}
+
 /** Every typed column with null for those the category leaves out. */
-const EMPTY_COLUMNS: Omit<ItemColumns, CommonColumn> & { weaponProperties: never[] } = {
+const EMPTY_COLUMNS: Omit<ItemColumns, CommonColumn> & { weaponProperties: never[]; baseItem: null } = {
   weaponCategory: null,
   weaponCombatType: null,
   damageDiceCount: null,
@@ -146,6 +157,7 @@ const EMPTY_COLUMNS: Omit<ItemColumns, CommonColumn> & { weaponProperties: never
   capacityUnit: null,
   capacityWeight: null,
   magicBonus: 0,
+  baseItem: null,
 };
 
 type CommonColumn =

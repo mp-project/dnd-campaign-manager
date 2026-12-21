@@ -476,7 +476,7 @@ type ResolvedDice = { count: number | null; faces: DieFaces };
  * null and explained in `reasons`; nothing is rolled.
  */
 export type ResolvedEffectPayload =
-  | { type: "MODIFIER"; stat: string; amount: number | null }
+  | { type: "MODIFIER"; stat: string; amount: number | null; maximumScore?: number | undefined }
   | { type: "BASE_VALUE"; stat: string; value: number | null }
   | { type: "GRANT"; grantType: string; value: string }
   | { type: "ADVANTAGE"; mode: "ADVANTAGE" | "DISADVANTAGE"; on: string }

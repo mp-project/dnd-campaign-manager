@@ -32,6 +32,11 @@ if (typeof Range !== "undefined") {
   }
 }
 
+/** jsdom lays nothing out, so it has no `scrollIntoView` either. */
+if (typeof Element.prototype.scrollIntoView !== "function") {
+  Element.prototype.scrollIntoView = () => {};
+}
+
 /**
  * Node's own Web Storage would shadow jsdom's `localStorage`/`sessionStorage` with an unusable
  * one (`--no-experimental-webstorage` in vitest.config.ts turns it off). Fail loudly if a pool

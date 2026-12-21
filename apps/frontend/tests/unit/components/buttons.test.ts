@@ -20,6 +20,19 @@ describe("buttons", () => {
     expect(wrapper.text()).toBe("Ort erstellen");
   });
 
+  it("names itself for analytics by its icon or variant unless the page names it", async () => {
+    const { wrapper: byIcon } = await mountWithApp(BaseButton, { props: { icon: "aktion-bearbeiten", label: "Bearbeiten" } });
+    const { wrapper: byVariant } = await mountWithApp(BaseButton, { props: { variant: "primary", label: "Speichern" } });
+    const { wrapper: named } = await mountWithApp(BaseButton, {
+      props: { icon: "aktion-bearbeiten", label: "Bearbeiten" },
+      attrs: { "data-track": "locations.edit" },
+    });
+
+    expect(byIcon.attributes("data-track")).toBe("button.aktion-bearbeiten");
+    expect(byVariant.attributes("data-track")).toBe("button.primary");
+    expect(named.attributes("data-track")).toBe("locations.edit");
+  });
+
   it("renders a router link with `to`", async () => {
     const { wrapper } = await mountWithApp(BaseButton, { props: { to: "/kampagnen", label: "Kampagnen" } });
 

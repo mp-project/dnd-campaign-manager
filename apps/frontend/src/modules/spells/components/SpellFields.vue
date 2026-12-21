@@ -16,6 +16,8 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 
 import { useSpellFormat } from "../format";
 import { SPELL_LEVELS, SPELL_SCHOOL_ICON, SPELL_SCHOOLS } from "../model";
@@ -40,6 +42,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const format = useSpellFormat();
 // i18n-dynamic: spells.schools.*, spells.editor.castingTimes.*, spells.ranges.*, spells.editor.rangeUnits.*, spells.durations.*, spells.editor.durationUnits.*
 const options = <V extends string>(values: readonly V[], prefix: string) =>
@@ -126,7 +129,7 @@ function moveSection(index: number, by: -1 | 1): void {
       <FormField
         :label="t('spells.editor.status')"
         name="status"
-        :hint="t('spells.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('spells.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -134,7 +137,9 @@ function moveSection(index: number, by: -1 | 1): void {
           :label="t('spells.editor.status')"
         />
       </FormField>
+      <LibraryRulesetsField v-model="form.rulesetIds" />
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('spells.editor.release')"
         :description="t('spells.editor.releaseHint')"

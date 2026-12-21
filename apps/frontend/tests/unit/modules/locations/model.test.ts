@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { narrowTree, toTree } from "@/modules/locations/model";
+import { fitsIn, narrowTree, toTree, withInside } from "@/modules/locations/model";
 
 const place = (id: string, name: string, parentId: string | null = null) => ({ id, name, parentId });
 
@@ -37,5 +37,12 @@ describe("location tree", () => {
       city: true,
       region: true,
     });
+  });
+
+  it("lets a site lie in a district and keeps a place out of the places inside it", () => {
+    expect(fitsIn("SITE", "DISTRICT")).toBe(true);
+    expect(fitsIn("CAVE", "DISTRICT")).toBe(false);
+    const places = [place("quarter", "Viertel", "city"), place("well", "Brunnen", "quarter"), place("city", "Grauhafen", null)];
+    expect([...withInside(places, "quarter")].sort()).toEqual(["quarter", "well"]);
   });
 });

@@ -14,7 +14,7 @@ export class GetSpeciesVariantUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; speciesId: string; variantId: string },
+    input: { campaignId: string; speciesId: string; variantId: string },
   ): Promise<ResponseSpeciesVariantDto> {
     const readable = await this.reader.read(context, this.mode, input);
     const variant = await this.reader.variant(readable, input.variantId);

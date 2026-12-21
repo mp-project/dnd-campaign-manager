@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own species in the editor drawer (child route of the
- * list: `…/neu`, `…/:species/bearbeiten`), back to the list afterwards. Sections: basics, the cover
+ * Creating and changing one of the campaign's own species in the content window (child route of the
+ * list: `…/neu`, `…/:species/bearbeiten`). Sections: basics, the cover
  * picture (saved at once, once the species exists), size and movement, age and physique, granted
  * features (from a character level, parameters fixed or from the character), variant groups, text
  * sections, description and links. The variants themselves are written in their own drawer from
  * the species dialog; their groups and grant keys bind what may change here.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -25,12 +25,15 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import { useSpeciesFormat } from "../format";
 import type { FullSpecies } from "../api";
 import SpeciesAgeSection from "../components/SpeciesAgeSection.vue";
 import SpeciesFields from "../components/SpeciesFields.vue";
@@ -90,12 +93,15 @@ const sections = computed(() => [...((
     description: t(`species.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 const list = computed(() => ({ name: "campaign-species", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (speciesId.value ? { name: "campaign-species-species", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("species.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!speciesId.value) {
+      await router.replace({ name: "campaign-species-edit", params: { ...route.params, species: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -105,14 +111,18 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useSpeciesFormat();
 </script>
 
 <template>
   <EditorDrawer
     v-model="section"
-    :title="speciesId ? t('species.editor.titleEdit') : t('species.editor.titleNew')"
+    window
+    :title="speciesId ? (species?.name ?? t('species.editor.titleEdit')) : t('species.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="species?.status"
+    :summary="species?.summary"
     icon="nav-spezies"
     :save-label="t('species.editor.save')"
     :close-to="list"
@@ -121,6 +131,31 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!speciesId || !!species && (!variantsQuery.isPending.value && !variantsQuery.isError.value))"
     @save="save"
   >
+    <template
+      v-if="species && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="species.assetId"
+        icon="nav-spezies"
+      />
+    </template>
+    <template
+      v-if="species"
+      #facts
+    >
+      <span class="text-[0.9375rem] text-ink-2">{{ [format.creatureType(species.creatureType), format.sizes(species.sizeOptions), format.speed(species.movementModes)].filter(Boolean).join(" · ") }}</span>
+    </template>
+    <template
+      v-if="species"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="species.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <!-- The variants bind groups and grant keys: the form waits for them, so nothing in use can be removed. -->
       <SkeletonSwitch

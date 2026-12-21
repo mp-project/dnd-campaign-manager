@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
+import { rulesetWrites } from "#test/helpers/rulesetWrites";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -29,6 +30,7 @@ describe("ruleset history", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   const { app, injectAs } = buildTestApp();
+  const writes = rulesetWrites(app);
 
   beforeEach(async () => {
     await db.insert(users).values(
@@ -49,24 +51,20 @@ describe("ruleset history", () => {
   });
 
   const create = async (code = "HISTORY_TEST") => {
-    const response = await injectAs(ADMIN, {
-      method: "POST",
-      url: "/api/v1/ruleset",
-      payload: {
-        code,
-        name: "Original",
-        description: "First text",
-        editionYear: 2024,
-        sourceReference: { source: "test" },
-        licenseCode: "TEST",
-        attribution: "Author",
-        levelProgressions: Array.from({ length: 20 }, (_, index) => ({
-          characterLevel: index + 1,
-          proficiencyBonus: 2,
-          experienceThreshold: index * 1000,
-        })),
-        spellSlotProgressions: [{ casterLevel: 1, slotLevel: 1, slotCount: 2 }],
-      },
+    const response = await writes.create(ADMIN, {
+      code,
+      name: "Original",
+      description: "First text",
+      editionYear: 2024,
+      sourceReference: { source: "test" },
+      licenseCode: "TEST",
+      attribution: "Author",
+      levelProgressions: Array.from({ length: 20 }, (_, index) => ({
+        characterLevel: index + 1,
+        proficiencyBonus: 2,
+        experienceThreshold: index * 1000,
+      })),
+      spellSlotProgressions: [{ casterLevel: 1, slotLevel: 1, slotCount: 2 }],
     });
 
     expect(response.statusCode).toBe(201);
@@ -75,7 +73,7 @@ describe("ruleset history", () => {
   };
 
   const patch = (id: string, payload: Record<string, unknown>, actor = ADMIN) =>
-    injectAs(actor, { method: "PATCH", url: `/api/v1/ruleset/${id}`, payload });
+    writes.update(actor, id, payload);
 
   const history = (id: string, actor = ADMIN) =>
     injectAs(actor, { method: "GET", url: `/api/v1/history/ruleset/${id}` });
@@ -194,11 +192,42 @@ describe("ruleset history", () => {
     const { id } = await create();
     const change = (await entries(id))[0]!;
 
-    expect((await injectAs(ADMIN, { method: "DELETE", url: `/api/v1/ruleset/${id}` })).statusCode).toBe(204);
+    expect((await writes.delete(ADMIN, id)).statusCode).toBe(204);
     expect((await find(id)).deletedAt).not.toBeNull();
     expect((await history(id)).statusCode).toBe(404);
     expect((await restore(id, 1)).statusCode).toBe(404);
     expect((await revert(change.eventId)).statusCode).toBe(404);
+  });
+
+  it("refuses to delete a ruleset a campaign uses, archived campaigns too, and new campaigns with an archived one", async () => {
+    const { id, version } = await create("IN_USE_TEST");
+    const campaign = await injectAs(USER, {
+      method: "POST",
+      url: "/api/v1/campaigns",
+      payload: { name: "Test Campaign", rulesetId: id },
+    });
+
+    expect(campaign.statusCode).toBe(201);
+    expect(
+      (await injectAs(USER, { method: "DELETE", url: `/api/v1/campaigns/${campaign.json().id}` })).statusCode,
+    ).toBe(204);
+
+    const refused = await writes.delete(ADMIN, id);
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.details).toEqual({ reason: "rulesetInUse", campaigns: 1, content: 0 });
+    expect((await find(id)).deletedAt).toBeNull();
+
+    expect((await patch(id, { status: "ARCHIVED", expectedVersion: version })).statusCode).toBe(200);
+
+    const archived = await injectAs(ADMIN, {
+      method: "POST",
+      url: "/api/v1/campaigns",
+      payload: { name: "Test Late Campaign", rulesetId: id },
+    });
+
+    expect(archived.statusCode).toBe(409);
+    expect(archived.json().error.details).toEqual({ reason: "rulesetArchived" });
   });
 
   it("answers 404 with the ruleset message for an unknown id", async () => {

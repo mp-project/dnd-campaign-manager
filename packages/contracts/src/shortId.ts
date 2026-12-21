@@ -9,6 +9,12 @@ const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const BASE = 58n;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LARGEST = (1n << 128n) - 1n;
+/**
+ * The UUIDs the API takes (RFC 9562: a version 1–8 and the variant bits, or the nil and max UUID,
+ * like Zod's `uuid()`): a mistyped short id decodes to some 128-bit value, most of them no such
+ * UUID, and is no id at all (not found) instead of a request the API refuses as malformed.
+ */
+const RFC_UUID_PATTERN = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|0{8}-0{4}-0{4}-0{4}-0{12}|f{8}-f{4}-f{4}-f{4}-f{12})$/;
 
 export const SHORT_ID_LENGTH = 22;
 
@@ -26,7 +32,7 @@ export function toShortId(uuid: string): string {
   return digits.padStart(SHORT_ID_LENGTH, ALPHABET[0]);
 }
 
-/** The UUID (lower case) of a short id, or null when it isn't one; input comes from URLs. */
+/** The UUID (lower case) of a short id, or null when it isn't one the API takes; input comes from URLs. */
 export function fromShortId(shortId: string): string | null {
   if (shortId.length !== SHORT_ID_LENGTH) {
     return null;
@@ -43,7 +49,8 @@ export function fromShortId(shortId: string): string | null {
     return null;
   }
   const hex = value.toString(16).padStart(32, "0");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  const uuid = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return RFC_UUID_PATTERN.test(uuid) ? uuid : null;
 }
 
 /** URL segment `<short id>-<slug>`, or only the short id without a slug. */

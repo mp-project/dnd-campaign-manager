@@ -34,7 +34,13 @@ export function useSpellFormat() {
     return t(`spells.durationUnits.${spell.durationUnit}`, amount, { count: number(amount) });
   };
 
+  // i18n-dynamic: spells.schools.*
   return {
+    /** Level and school in one line ("Zauber 3. Grades · Hervorrufung"). */
+    kind: (spell: Pick<SpellListItem, "level" | "school">) => {
+      const school = t(`spells.schools.${spell.school}`);
+      return spell.level === 0 ? t("spells.dialog.cantripOf", { school }) : t("spells.dialog.levelOf", { level: spell.level, school });
+    },
     level: (level: number) => (level === 0 ? t("spells.levels.cantrip") : t("spells.levels.level", { level })),
     /** The level as a short badge: "T" for cantrips, else the number. */
     levelShort: (level: number) => (level === 0 ? t("spells.levels.cantripShort") : String(level)),

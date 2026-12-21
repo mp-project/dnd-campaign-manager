@@ -26,7 +26,7 @@ import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
 
 import { restoreVersion, revertAction } from "../api";
-import { HISTORY_FIELDS } from "../fields";
+import { historyFieldKey } from "../fields";
 import { type ChangedField, type HistoryEntry, actionKey, contentRowOf, entriesOf, latestVersions, rowPart, shownValue, undoable } from "../model";
 import { historyQuery } from "../queries";
 import HistoryVersionDialog from "./HistoryVersionDialog.vue";
@@ -62,9 +62,9 @@ function actionLabel(entry: HistoryEntry): string {
   return t(`history.actions.${actionKey(entry.action)}`);
 }
 
-function fieldLabel(field: string): string {
+function fieldLabel(entityType: string, field: string): string {
   // i18n-dynamic: history.fields.*
-  return HISTORY_FIELDS.has(field) ? t(`history.fields.${field}` as never) : t("history.fields.other");
+  return t(historyFieldKey(entityType, field) as never);
 }
 
 function partLabel(entityType: string): string {
@@ -270,7 +270,7 @@ function changesOf(field: ChangedField) {
                 class="flex flex-wrap items-baseline gap-x-2"
               >
                 <span class="font-semibold">
-                  <template v-if="rowPart(row.entityType) === 'assetLink' || rowPart(row.entityType) === 'assetMedia'">{{ partLabel(row.entityType) }}: </template>{{ fieldLabel(field.field) }}
+                  <template v-if="['assetLink', 'assetMedia', 'assetTranslation'].includes(rowPart(row.entityType))">{{ partLabel(row.entityType) }}: </template>{{ fieldLabel(row.entityType, field.field) }}
                 </span>
                 <span
                   v-if="field.redacted"

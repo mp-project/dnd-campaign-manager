@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
+import type { AppDatabase } from "#core/db/pool";
 import { parseMimeAllowlist } from "#core/storage/index";
 import {
   ASSETS_MODULE_DEPENDENCIES,
@@ -13,6 +14,7 @@ import {
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
+import { PublishMediaChangesHandler } from "#src/modules/media/events/PublishMediaChangesHandler";
 import { AbortMediaUploadController } from "#src/modules/media/http/controller/AbortMediaUploadController";
 import { AttachMediaController } from "#src/modules/media/http/controller/AttachMediaController";
 import { CompleteMediaUploadController } from "#src/modules/media/http/controller/CompleteMediaUploadController";
@@ -30,10 +32,18 @@ import { ListAssetCoversController } from "#src/modules/media/http/controller/Li
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
+import { MediaWriteRules } from "#src/modules/media/service/MediaWriteRules";
+import { GetCampaignPictureController } from "#src/modules/media/http/controller/GetCampaignPictureController";
+import { ListMyCampaignPicturesController } from "#src/modules/media/http/controller/ListMyCampaignPicturesController";
+import { SetCampaignPictureController } from "#src/modules/media/http/controller/SetCampaignPictureController";
+import { GetCampaignPictureUseCase } from "#src/modules/media/useCase/GetCampaignPictureUseCase";
+import { ListMyCampaignPicturesUseCase } from "#src/modules/media/useCase/ListMyCampaignPicturesUseCase";
+import { SetCampaignPictureUseCase } from "#src/modules/media/useCase/SetCampaignPictureUseCase";
 import { registerMediaRoutes } from "#src/modules/media/http/routes/v1/MediaRoutes";
 import { mediaPermissionDefinitions } from "#src/modules/media/permissions/MediaPermissions";
 import { MediaCleanupService } from "#src/modules/media/service/MediaCleanupService";
-import { MediaQuotaService } from "#src/modules/media/service/MediaQuotaService";
+import { MediaImportService } from "#src/modules/media/service/MediaImportService";
+import { type AccountStorageSource, MediaQuotaService } from "#src/modules/media/service/MediaQuotaService";
 import { MediaService } from "#src/modules/media/service/MediaService";
 import { MediaUploadService } from "#src/modules/media/service/MediaUploadService";
 import { AbortMediaUploadUseCase } from "#src/modules/media/useCase/AbortMediaUploadUseCase";
@@ -54,15 +64,31 @@ import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
 import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
+import { registerMediaExports, sharedFileRecord } from "#src/modules/media/export/mediaExports";
+import { AttachMediaSchema } from "#src/modules/media/domain/dto/RequestMediaDto";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const MEDIA_MODULE_DEPENDENCIES = "media.module.dependencies";
 
 /**
  * Public port of the media module. Domain modules use `service` (`attach`, `updateAssignment`,
  * `detach`) inside their own actions. Limits come from `#core/entitlements`, not from here.
+ * `accountStorage` is the account's storage (`media.accountBytes`) for files kept outside a
+ * campaign's media (library entries): `register` counts them in, `findUsage` tells what it holds,
+ * `findLimit` (before a transaction), then `lock` and `assertFits` in it refuse what doesn't fit.
  */
 export type MediaModuleDependencies = {
   service: PublicService<MediaService>;
+  accountStorage: {
+    register: (source: AccountStorageSource) => void;
+    findLimit: (accountId: string) => Promise<number>;
+    findUsage: (accountId: string) => Promise<number>;
+    lock: (db: AppDatabase, accountId: string) => Promise<void>;
+    assertFits: (db: AppDatabase, input: { accountId: string; limitBytes: number; sizeBytes: number; now: Date }) => Promise<void>;
+  };
 };
 
 async function registerMediaModule(
@@ -70,6 +96,7 @@ async function registerMediaModule(
   container: AppContainer,
 ): Promise<void> {
   container.ports.permissionService.registerDefinitions("media", mediaPermissionDefinitions);
+  container.ports.eventBus.register(new PublishMediaChangesHandler(container.ports.realtime));
 
   const assetsDependencies = container.dependencies.require<AssetsModuleDependencies>(ASSETS_MODULE_DEPENDENCIES);
 
@@ -113,9 +140,23 @@ async function registerMediaModule(
 
   container.dependencies.set<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES, {
     service,
+    accountStorage: {
+      register: (source) => quota.registerAccountStorage(source),
+      findLimit: (accountId) => quota.findAccountLimit(accountId),
+      findUsage: (accountId) => quota.accountUsage(container.db, accountId, new Date()),
+      lock: (db, accountId) => quota.lockOwner(db, accountId),
+      assertFits: (db, input) => quota.assertAccountFits(db, input),
+    },
+  });
+
+  const mediaImports = new MediaImportService(container.db, container.transactionManager, repository, storage, quota, {
+    allowedMimeTypes: parseMimeAllowlist(container.config.STORAGE_ALLOWED_MIME_TYPES),
+    scanUploads: Boolean(container.config.CLAMAV_HOST),
   });
 
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
+
+  const writeRules = new MediaWriteRules(assetsService);
 
   app.register(async (mediaApp) => {
     // Parts go straight to the storage, unread and not limited by the body limit: the use case
@@ -125,21 +166,26 @@ async function registerMediaModule(
     });
 
     registerMediaRoutes(mediaApp, {
+      setCampaignPictureController: new SetCampaignPictureController(new SetCampaignPictureUseCase(service, container.ports.realtime)),
+      getCampaignPictureController: new GetCampaignPictureController(new GetCampaignPictureUseCase(service, assetsService)),
+      listMyCampaignPicturesController: new ListMyCampaignPicturesController(
+        new ListMyCampaignPicturesUseCase(service, campaignsDependencies.service),
+      ),
       listMediaController: new ListMediaController(new ListMediaUseCase(service, assetsService, quota)),
       createMediaUploadController: new CreateMediaUploadController(
-        new CreateMediaUploadUseCase(uploadService, assetsService, quota),
+        new CreateMediaUploadUseCase(uploadService, assetsService, quota, writeRules),
       ),
       getMediaUploadController: new GetMediaUploadController(
-        new GetMediaUploadUseCase(uploadService, assetsService),
+        new GetMediaUploadUseCase(uploadService, assetsService, writeRules),
       ),
       uploadMediaPartController: new UploadMediaPartController(
-        new UploadMediaPartUseCase(uploadService, assetsService),
+        new UploadMediaPartUseCase(uploadService, assetsService, writeRules),
       ),
       completeMediaUploadController: new CompleteMediaUploadController(
-        new CompleteMediaUploadUseCase(uploadService, assetsService, quota),
+        new CompleteMediaUploadUseCase(uploadService, assetsService, writeRules, quota),
       ),
       abortMediaUploadController: new AbortMediaUploadController(
-        new AbortMediaUploadUseCase(uploadService, assetsService, quota),
+        new AbortMediaUploadUseCase(uploadService, assetsService, writeRules, quota),
       ),
       getMediaController: new GetMediaController(new GetMediaUseCase(service, assetsService)),
       getMediaContentController: new GetMediaContentController(
@@ -164,20 +210,44 @@ async function registerMediaModule(
         new ListAssetMediaUseCase(service, assetsService),
       ),
       attachMediaController: new AttachMediaController(
-        new AttachMediaUseCase(history, service, assetsService),
+        new AttachMediaUseCase(history, service, assetsService, writeRules),
       ),
       updateAssetMediaController: new UpdateAssetMediaController(
-        new UpdateAssetMediaUseCase(history, service, assetsService),
+        new UpdateAssetMediaUseCase(history, service, assetsService, writeRules),
       ),
       detachMediaController: new DetachMediaController(
-        new DetachMediaUseCase(history, service, assetsService),
+        new DetachMediaUseCase(history, service, assetsService, writeRules),
       ),
     });
+  });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerMediaExports(importExport);
+  importExport.imports.provide({
+    media: {
+      assignmentSchema: AttachMediaSchema,
+      assertRoomFor: (params) => mediaImports.assertRoomFor(params),
+      store: (params) => mediaImports.store(params),
+      findStored: (params) => mediaImports.findStored(params),
+      assignmentsOf: async (db, assetId) =>
+        (await repository.listAssignmentsOfAsset(db, assetId)).map(({ assignment }) => assignment),
+      detach: (scope, params) => service.detach(scope, params),
+      sharedAmong: (mediaIds) => mediaImports.sharedAmong(mediaIds),
+      freezeShared: async (params) =>
+        new Map([...(await mediaImports.freezeShared(params))].map(([id, file]) => [id, sharedFileRecord(file)])),
+      attach: async (scope, { campaignId, assetId, assignment }) => {
+        const parsed = AttachMediaSchema.safeParse(assignment);
+
+        if (!parsed.success) return false;
+        await service.attach(scope, { campaignId, assetId }, parsed.data);
+        return true;
+      },
+    },
   });
 }
 
 export const mediaModule: AppModule = {
   name: "media",
-  dependencies: ["system", "auth", "history", "campaigns", "assets"],
+  dependencies: ["system", "auth", "history", "campaigns", "import-export", "assets"],
   register: registerMediaModule,
 };

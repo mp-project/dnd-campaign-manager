@@ -4,6 +4,7 @@ import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
 import type { AppModule } from "#core/app/moduleSystem";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
+import { AnnounceAdminMessageHandler } from "#src/modules/notifications/events/AnnounceAdminMessageHandler";
 import { NotificationsRepository } from "#src/modules/notifications/domain/repository/NotificationsRepository";
 import { ArchiveNotificationController } from "#src/modules/notifications/http/controller/ArchiveNotificationController";
 import { CountUnreadNotificationsController } from "#src/modules/notifications/http/controller/CountUnreadNotificationsController";
@@ -11,6 +12,7 @@ import { DeleteNotificationController } from "#src/modules/notifications/http/co
 import { GetPushTokenController } from "#src/modules/notifications/http/controller/GetPushTokenController";
 import { GetPushTokenUseCase } from "#src/modules/notifications/useCase/GetPushTokenUseCase";
 import { ListNotificationsController } from "#src/modules/notifications/http/controller/ListNotificationsController";
+import { ReadAllNotificationsController } from "#src/modules/notifications/http/controller/ReadAllNotificationsController";
 import { ReadNotificationController } from "#src/modules/notifications/http/controller/ReadNotificationController";
 import { RestoreNotificationController } from "#src/modules/notifications/http/controller/RestoreNotificationController";
 import { registerNotificationsRoutes } from "#src/modules/notifications/http/routes/v1/NotificationsRoutes";
@@ -20,12 +22,16 @@ import { ArchiveNotificationUseCase } from "#src/modules/notifications/useCase/A
 import { CountUnreadNotificationsUseCase } from "#src/modules/notifications/useCase/CountUnreadNotificationsUseCase";
 import { DeleteNotificationUseCase } from "#src/modules/notifications/useCase/DeleteNotificationUseCase";
 import { ListNotificationsUseCase } from "#src/modules/notifications/useCase/ListNotificationsUseCase";
+import { ReadAllNotificationsUseCase } from "#src/modules/notifications/useCase/ReadAllNotificationsUseCase";
 import { ReadNotificationUseCase } from "#src/modules/notifications/useCase/ReadNotificationUseCase";
 import { RestoreNotificationUseCase } from "#src/modules/notifications/useCase/RestoreNotificationUseCase";
 
 export const NOTIFICATIONS_MODULE_DEPENDENCIES = "notifications.module.dependencies";
 
-/** For modules that send letters: `service.deliver` from a durable event handler. */
+/**
+ * For modules that send letters: `service.deliver` from a durable event handler. The admin website
+ * writes team letters through `service.writeAdminLetter` (kernel).
+ */
 export type NotificationsModuleDependencies = {
   service: PublicService<NotificationsService>;
 };
@@ -51,6 +57,7 @@ async function registerNotificationsModule(
   container.dependencies.set<NotificationsModuleDependencies>(NOTIFICATIONS_MODULE_DEPENDENCIES, {
     service,
   });
+  container.ports.eventBus.register(new AnnounceAdminMessageHandler(service));
 
   app.register(async (notificationsApp) => {
     registerNotificationsRoutes(notificationsApp, {
@@ -59,6 +66,9 @@ async function registerNotificationsModule(
       ),
       countUnreadNotificationsController: new CountUnreadNotificationsController(
         new CountUnreadNotificationsUseCase(service),
+      ),
+      readAllNotificationsController: new ReadAllNotificationsController(
+        new ReadAllNotificationsUseCase(service),
       ),
       readNotificationController: new ReadNotificationController(
         new ReadNotificationUseCase(service),

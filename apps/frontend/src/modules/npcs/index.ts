@@ -1,11 +1,10 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
-
-import { listNpcs } from "./api";
 
 /** Loads the campaign's persons again after a realtime message about them or what they name. */
 const reloadPersons: RealtimeHandler["invalidate"] = (message, queryClient) =>
@@ -32,6 +31,7 @@ export const npcsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-npcs" },
         children: [
+          importRoute("npcs"),
           { path: "neu", name: "campaign-npcs-new", component: editor },
           { path: ":npc", name: "campaign-npcs-npc", component: detail },
           { path: ":npc/bearbeiten", name: "campaign-npcs-edit", component: editor },
@@ -44,10 +44,10 @@ export const npcsModule = defineFrontendModule({
         path: "personen",
         name: "player-npcs",
         component: list,
-        meta: { nav: "player-npcs" },
+        meta: { nav: "player-discoveries" },
         children: [{ path: ":npc", name: "player-npcs-npc", component: detail }],
       },
-      { path: "personen/inhalt/:asset", name: "player-npcs-asset", component: byAsset, meta: { nav: "player-npcs" } },
+      { path: "personen/inhalt/:asset", name: "player-npcs-asset", component: byAsset, meta: { nav: "player-discoveries" } },
     ],
   },
   nav: [
@@ -59,15 +59,6 @@ export const npcsModule = defineFrontendModule({
       icon: "nav-personen",
       route: "campaign-npcs",
       order: 20,
-      permission: "npcs.read",
-    },
-    {
-      id: "player-npcs",
-      area: "player",
-      label: "npcs.nav.npcs",
-      icon: "nav-personen",
-      route: "player-npcs",
-      order: 35,
       permission: "npcs.read",
     },
   ],
@@ -101,8 +92,6 @@ export const npcsModule = defineFrontendModule({
       icon: "nav-personen",
       routes: { campaign: "campaign-npcs-asset", player: "player-npcs-asset" },
       view: defineContentView({
-        resource: "npcs",
-        find: async (campaignId, assetId) => (await listNpcs(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/NpcContent.vue")),
         idProp: "npcId",
       }),

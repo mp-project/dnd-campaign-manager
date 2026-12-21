@@ -43,6 +43,7 @@ const appPage: PageContext = {
   page_referrer: undefined,
   page_title: "campaign-overview",
   page_path: `/k/${SHORT_ID}`,
+  page_pattern: "/k/:campaign",
   page_name: "campaign-overview",
   page_type: "app",
   language: "de",

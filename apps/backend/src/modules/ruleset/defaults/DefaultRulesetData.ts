@@ -6,7 +6,8 @@ type DefaultRulesetRow = {
   editionYear: number;
   sourceReference: Record<string, unknown>;
   licenseCode: string;
-  attribution: string;
+  /** Null for the SRD: its licence code stands for the prescribed text. */
+  attribution: string | null;
 };
 
 const experienceThresholds2014 = [
@@ -65,12 +66,10 @@ export const DEFAULT_RULESETS: readonly DefaultRulesetRow[] = [
     description: "Fifth Edition (2014 core rules)",
     editionYear: 2014,
     sourceReference: {
-      publisher: "Wizards of the Coast",
-      book: "Player's Handbook",
-      year: 2014,
+      document: "SRD 5.1",
     },
-    licenseCode: "WOTC_PHB_2014",
-    attribution: "Wizards of the Coast",
+    licenseCode: "SRD_5_1",
+    attribution: null,
   },
   {
     code: "DND_5E_2024",
@@ -78,12 +77,10 @@ export const DEFAULT_RULESETS: readonly DefaultRulesetRow[] = [
     description: "Fifth Edition revised rules (2024)",
     editionYear: 2024,
     sourceReference: {
-      publisher: "Wizards of the Coast",
-      book: "Player's Handbook (Revised)",
-      year: 2024,
+      document: "SRD 5.2.1",
     },
-    licenseCode: "WOTC_PHB_2024",
-    attribution: "Wizards of the Coast",
+    licenseCode: "SRD_5_2_1",
+    attribution: null,
   },
 ];
 

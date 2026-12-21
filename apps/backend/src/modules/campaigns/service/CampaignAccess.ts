@@ -14,7 +14,7 @@ export class CampaignAccess implements CampaignAccessPort {
     }
 
     if (campaign.ownerUserId === actorId) {
-      return { campaignId: campaign.id, rulesetId: campaign.rulesetId, role: "EDITOR", isOwner: true };
+      return { campaignId: campaign.id, rulesetId: campaign.rulesetId, kind: campaign.kind, role: "EDITOR", isOwner: true };
     }
 
     const membership = await this.repository.findMembership(db, campaignId, actorId);
@@ -22,9 +22,14 @@ export class CampaignAccess implements CampaignAccessPort {
     return {
       campaignId: campaign.id,
       rulesetId: campaign.rulesetId,
+      kind: campaign.kind,
       role: membership?.role ?? null,
       isOwner: false,
     };
+  }
+
+  async findKind(campaignId: string, db: AppDatabase): Promise<CampaignRoleFacts["kind"] | null> {
+    return (await this.repository.findMembershipCampaign(db, campaignId))?.kind ?? null;
   }
 
   async findRulesetId(campaignId: string, db: AppDatabase): Promise<string | null> {

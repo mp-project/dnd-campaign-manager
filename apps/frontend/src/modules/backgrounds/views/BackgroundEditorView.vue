@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own backgrounds in the editor drawer (child route of
- * the list: `…/neu`, `…/:background/bearbeiten`), back to the list afterwards. Sections: basics,
+ * Creating and changing one of the campaign's own backgrounds in the content window (child route of
+ * the list: `…/neu`, `…/:background/bearbeiten`). Sections: basics,
  * the cover picture (saved at once, once the background exists), ability scores, proficiencies,
  * feat, granted features (parameters fixed or from the character), equipment, text sections, roll
  * tables, description and links. What the campaign's edition allows decides what is offered.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -23,6 +23,7 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import { featCategoriesQuery } from "@/modules/feats/queries";
@@ -30,6 +31,8 @@ import FeatureGrantRow from "@/modules/features/components/FeatureGrantRow.vue";
 import { blankGrant } from "@/modules/features/grants";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import Badge from "@/components/base/Badge.vue";
 
 import type { FullBackground } from "../api";
 import { type BackgroundErrorField, type BackgroundSection, FIELD_SECTIONS, remarksOf, useBackgroundEditing } from "../backgroundEditing";
@@ -95,12 +98,15 @@ const sections = computed(() => [...((
 /** Remarks on the content of the open section (`remarksOf`): they inform, saving goes on. */
 const sectionRemarks = computed(() => remarksOf(editing.form, edition.value).filter((remark) => remark.section === section.value));
 const list = computed(() => ({ name: "campaign-backgrounds", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (backgroundId.value ? { name: "campaign-backgrounds-background", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("backgrounds.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!backgroundId.value) {
+      await router.replace({ name: "campaign-backgrounds-edit", params: { ...route.params, background: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -115,9 +121,12 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="backgroundId ? t('backgrounds.editor.titleEdit') : t('backgrounds.editor.titleNew')"
+    window
+    :title="backgroundId ? (background?.name ?? t('backgrounds.editor.titleEdit')) : t('backgrounds.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="background?.status"
+    :summary="background?.summary"
     icon="nav-hintergruende"
     :save-label="t('backgrounds.editor.save')"
     :close-to="list"
@@ -126,6 +135,36 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!backgroundId || !!background)"
     @save="save"
   >
+    <template
+      v-if="background && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="background.assetId"
+        icon="nav-hintergruende"
+      />
+    </template>
+    <template
+      v-if="background"
+      #facts
+    >
+      <Badge
+        v-if="background.customizationMode === 'RULESET_CUSTOMIZABLE'"
+        tone="sand"
+      >
+        {{ t("backgrounds.customizable") }}
+      </Badge>
+    </template>
+    <template
+      v-if="background"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="background.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="backgroundId && loaded.isPending.value"

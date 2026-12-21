@@ -5,7 +5,6 @@ import { type AssetsService, ContentListing } from "#src/modules/assets/index";
 import type {
   RequestCampaignClassesQueryDto,
   RequestClassCatalogQueryDto,
-  RequestSystemClassesQueryDto,
 } from "#src/modules/classes/domain/dto/RequestClassDto";
 import {
   type ResponseClassListDto,
@@ -20,7 +19,6 @@ import { ClassesService } from "#src/modules/classes/service/ClassesService";
 type ClassListTypes = {
   campaignQuery: RequestCampaignClassesQueryDto;
   catalogQuery: RequestClassCatalogQueryDto;
-  systemQuery: RequestSystemClassesQueryDto;
   filter: Omit<ClassListFilter, "where">;
   page: ClassPage;
   response: ResponseClassListDto;

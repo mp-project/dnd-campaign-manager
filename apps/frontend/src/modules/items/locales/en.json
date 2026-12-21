@@ -4,7 +4,7 @@
   },
   "title": "Items",
   "subtitle": "Equipment, treasure and magic items of the campaign",
-  "playerSubtitle": "Items of the ruleset and the ones your game master has released.",
+  "playerSubtitle": "Items your game master has released.",
   "search": {
     "placeholder": "Search items …",
     "page": "Items",
@@ -15,7 +15,7 @@
     "category": "Category",
     "rarity": "Rarity",
     "attunement": "Attunement",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
   },
   "columns": {
@@ -24,19 +24,17 @@
     "rarity": "Rarity",
     "attunement": "Attunement",
     "cost": "Cost",
-    "source": "Source"
+    "visibility": "Visibility",
+    "rulesets": "Rulesets"
   },
   "count": "One item | {count} items",
   "shown": "{count} item shown | {count} items shown",
   "loadMore": "Load more",
-  "empty": "No items yet. The ruleset brings none; create your first own item.",
+  "empty": "No items yet. Create your first own item.",
   "emptyPlayer": "No items visible yet.",
   "emptyFilter": "No item matches the search and filters.",
   "caption": "Items of the campaign",
-  "source": {
-    "SYSTEM": "Rulebook",
-    "CAMPAIGN": "Own content"
-  },
+  "libraryCaption": "Items of your library",
   "actions": {
     "menu": "Actions for {name}",
     "view": "View",
@@ -58,7 +56,8 @@
   "archive": {
     "title": "Archive item",
     "text": "“{name}” leaves the catalog. You can restore it under “Archived”.",
-    "confirm": "Archive"
+    "confirm": "Archive",
+    "held": "One copy of this item is still in play. Remove it first. | {count} copies of this item are still in play. Remove them first."
   },
   "dialog": {
     "title": "Item",
@@ -107,7 +106,10 @@
     "regainCount": "{count} charges",
     "spellLevel": "Level {level}",
     "spellDc": "DC {dc}",
-    "spellAttack": "Attack {bonus}"
+    "spellAttack": "Attack {bonus}",
+    "base": "Base",
+    "anyWeapon": "Any weapon",
+    "anyArmor": "Any armor"
   },
   "attunement": {
     "required": "Requires attunement"
@@ -176,7 +178,6 @@
     "titleNew": "Create item",
     "titleEdit": "Edit item",
     "save": "Save item",
-    "edit": "Open in editor",
     "sections": {
       "basics": "Basics",
       "basicsHint": "Name, kind, cost and weight.",
@@ -283,7 +284,16 @@
     },
     "pictureAfterSave": "You can add a picture once the item is saved.",
     "linksAfterSave": "You can link content once the item is saved.",
-    "attunementHint": "Works only once a character has attuned to it."
+    "attunementHint": "Works only once a character has attuned to it.",
+    "base": {
+      "toggle": "Choose the base when handed out",
+      "hint": "For weapons and armor like “Weapon +1”: whoever gets the piece chooses what it is made of (e.g. a longsword). Attack and armor class are computed from it.",
+      "kind": "What it is made of",
+      "limits": "Only these kinds (none ticked: all)",
+      "items": "Only certain items",
+      "itemsHint": "Leave empty if any fitting item is possible.",
+      "removeItem": "Remove {name}"
+    }
   },
   "dexterityModes": {
     "FULL": "Full modifier",
@@ -343,6 +353,8 @@
     "chargeCost": "Charges per use",
     "stat": "Value",
     "on": "On",
+    "maximumScore": "Highest score",
+    "maximumScoreHint": "The bonus never raises the ability score above this, for example 20. Empty: no limit.",
     "modifier": "Bonus",
     "modifierHint": "Negative for a penalty.",
     "baseValue": "Becomes",
@@ -409,5 +421,9 @@
     "personality": "Personality",
     "purpose": "Purpose",
     "conflict": "Conflict"
+  },
+  "librarySubtitle": "Items of your library, for every campaign with a fitting ruleset",
+  "rulesets": {
+    "neutral": "Any ruleset"
   }
 }

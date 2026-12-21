@@ -1,6 +1,12 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { randomUUID } from "node:crypto";
 
-import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
+import {
+  assertCampaignWritable,
+  assertSupportWritable,
+  withSupportWrites,
+  type CampaignWritesPort,
+} from "#core/campaign/campaignWrites";
 import type { FastifyBaseLogger } from "fastify";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
@@ -39,6 +45,7 @@ import { isSysAdminRole } from "#core/permissions/roles";
 import type {
   ChangeEventRow,
   ChangeFieldRow,
+  EntityRef,
   HistoryRepository,
 } from "#src/modules/history/domain/repository/HistoryRepository";
 import {
@@ -54,6 +61,9 @@ const NOT_FOUND_MESSAGE = "Resource not found";
 
 /** A check asked before the transaction that must hold again inside it, under its locks. */
 type InTransactionCheck = (tx: AppDatabase) => Promise<void>;
+
+/** What writing these rows needs: checks to repeat in the transaction, campaigns written as support. */
+type WritableRows = { checks: InTransactionCheck[]; support: string[] };
 
 export class HistoryService implements HistoryPort {
   private readonly entities = new Map<string, TrackedEntity>();
@@ -191,6 +201,12 @@ export class HistoryService implements HistoryPort {
       ...events.map((event) => toHistoryChangedEvent(event, occurredAt)),
       ...scope.domainEvents,
     ]);
+    // The admin website's account activity: the actor, accounts changed, campaigns changed as support.
+    await notifyAccountActivity(
+      tx,
+      [actorId, ...events.filter((event) => event.entityType === "user").map((event) => event.entityId)],
+      meta.context.supportWrites ?? [],
+    );
 
     return {
       result,
@@ -247,9 +263,9 @@ export class HistoryService implements HistoryPort {
   private async assertCampaignsWritable(
     context: RequestContext,
     events: ReadonlyArray<Pick<ChangeEventRow, "entityType" | "entityId">>,
-  ): Promise<InTransactionCheck[]> {
+  ): Promise<WritableRows> {
     if (!this.campaignWrites()) {
-      return [];
+      return { checks: [], support: [] };
     }
 
     const rows = [];
@@ -258,15 +274,19 @@ export class HistoryService implements HistoryPort {
       rows.push(await this.loadReadable(context, event.entityType, event.entityId));
     }
 
-    return this.assertWritableRows(rows);
+    return this.assertWritableRows(context, rows);
   }
 
-  private async assertWritableRows(rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>): Promise<InTransactionCheck[]> {
+  private async assertWritableRows(
+    context: RequestContext,
+    rows: ReadonlyArray<{ entity: TrackedEntity; row: TrackedRow }>,
+  ): Promise<WritableRows> {
     const port = this.campaignWrites();
     const checks: InTransactionCheck[] = [];
+    const support: string[] = [];
 
     if (!port) {
-      return checks;
+      return { checks, support };
     }
 
     for (const { entity, row } of rows) {
@@ -284,9 +304,11 @@ export class HistoryService implements HistoryPort {
       } else {
         await assertCampaignWritable(port, campaignId);
       }
+      // An administrator's support view changes nothing until unlocked, undoing included.
+      if (await assertSupportWritable(port, campaignId, context)) support.push(campaignId);
     }
 
-    return checks;
+    return { checks, support };
   }
 
   private async canRead(
@@ -324,6 +346,21 @@ export class HistoryService implements HistoryPort {
     return this.repository.deleteCampaignHistory(tx, campaignId);
   }
 
+  listRecentAssetsOf(db: AppDatabase, actorId: string, campaignIds: readonly string[], limit: number) {
+    return this.repository.listRecentAssetsOf(db, actorId, campaignIds, limit);
+  }
+
+  latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>> {
+    return this.repository.latestAssetSequences(db, assetIds);
+  }
+
+  assetFieldsChangedAfter(
+    db: AppDatabase,
+    after: ReadonlyMap<string, number>,
+  ): Promise<Map<string, { entityType: string; field: string }[]>> {
+    return this.repository.assetFieldsChangedAfter(db, after);
+  }
+
   async listFieldChanges(
     context: RequestContext,
     params: ListFieldChangesParams,
@@ -334,15 +371,31 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    const rows = await this.repository.listFieldChanges(this.db, {
+    const scope = {
       entityType: params.entityType,
       entityId: params.entityId,
-      limit: params.limit + 1,
       ...(params.field ? { field: params.field } : {}),
-      ...(params.before !== undefined ? { before: params.before } : {}),
       ...(params.includeChildren ? { includeChildren: true } : {}),
+    };
+    const rows = await this.repository.listFieldChanges(this.db, {
+      ...scope,
+      limit: params.limit + 1,
+      ...(params.before !== undefined ? { before: params.before } : {}),
     });
-    const page = rows.slice(0, params.limit);
+    let page = rows.slice(0, params.limit);
+    const boundarySeq = page.at(-1)?.event.seq;
+
+    // The cursor is an event's `seq`, so a page never ends inside an event: the next page starts
+    // below it, and the rest of the event's fields would be lost. The page takes them all.
+    if (boundarySeq !== undefined && rows[params.limit]?.event.seq === boundarySeq) {
+      const boundary = await this.repository.listFieldChanges(this.db, {
+        ...scope,
+        limit: Number.MAX_SAFE_INTEGER,
+        atSeq: boundarySeq,
+      });
+      page = [...page.filter(({ event }) => event.seq !== boundarySeq), ...boundary];
+    }
+
     const revertible = await this.revertibleActions(page.map(({ event }) => event.actionId));
     const data: FieldChangeItem[] = [];
     const visibleRows = new Map<string, { entity: TrackedEntity; row: TrackedRow } | null>();
@@ -435,7 +488,8 @@ export class HistoryService implements HistoryPort {
       }
     }
 
-    const states = await this.repository.findValuesAt(
+    const states = await this.valuesAt(
+      entity,
       this.db,
       { entityType: params.entityType, entityId: params.entityId },
       readable,
@@ -475,7 +529,8 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    const checks = await this.assertCampaignsWritable(context, [event]);
+    const { checks, support } = await this.assertCampaignsWritable(context, [event]);
+    context = withSupportWrites(context, support);
 
     return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       await this.revertOneEvent(context, scope, entity, event, options.fields);
@@ -494,7 +549,8 @@ export class HistoryService implements HistoryPort {
       throw new NotFoundError(NOT_FOUND_MESSAGE);
     }
 
-    const checks = await this.assertCampaignsWritable(context, events);
+    const { checks, support } = await this.assertCampaignsWritable(context, events);
+    context = withSupportWrites(context, support);
 
     return this.runRevert(context, options.reason ?? null, checks, async (scope) => {
       // Sorted by the query, so parallel actions lock rows in the same order.
@@ -640,7 +696,7 @@ export class HistoryService implements HistoryPort {
     }
 
     // Every field of an event carries the event's version.
-    const previous = await this.repository.findValuesAt(tx, ref, restored, event.entityVersion - 1);
+    const previous = await this.valuesAt(entity, tx, ref, restored, event.entityVersion - 1);
     const gone = [...previous].filter(([, state]) => !state.known).map(([field]) => field);
 
     if (gone.length > 0) {
@@ -665,7 +721,8 @@ export class HistoryService implements HistoryPort {
   ): Promise<{ actionId: string }> {
     const { entity, row } = await this.loadReadable(context, params.entityType, params.entityId);
 
-    const checks = await this.assertWritableRows([{ entity, row }]);
+    const { checks, support } = await this.assertWritableRows(context, [{ entity, row }]);
+    context = withSupportWrites(context, support);
 
     const { result, ...outcome } = await withOldValueConflicts(() =>
       this.transactionManager.inTransaction((tx) =>
@@ -716,6 +773,21 @@ export class HistoryService implements HistoryPort {
     return result;
   }
 
+  /** The fields' values at a version; a column added later was empty before its first entry (`addedLater`). */
+  private async valuesAt(entity: TrackedEntity, db: AppDatabase, ref: EntityRef, fields: readonly string[], version: number) {
+    const states = await this.repository.findValuesAt(db, ref, fields, version);
+
+    for (const [field, state] of states) {
+      const rule = fieldRuleOf(entity, field);
+
+      if (!state.known && !state.trimmed && rule?.kind === "value" && rule.addedLater) {
+        states.set(field, { known: true, value: null });
+      }
+    }
+
+    return states;
+  }
+
   private async loadRestoreValues(
     entity: TrackedEntity,
     params: GetEntityVersionParams,
@@ -724,7 +796,8 @@ export class HistoryService implements HistoryPort {
     const set: Record<string, unknown> = {};
     const incomplete: string[] = [];
 
-    const states = await this.repository.findValuesAt(
+    const states = await this.valuesAt(
+      entity,
       tx,
       { entityType: params.entityType, entityId: params.entityId },
       allFieldRules(entity)

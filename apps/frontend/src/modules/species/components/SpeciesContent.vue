@@ -11,7 +11,7 @@
  * of the lists' dialog (`SpeciesDialog`), of peeks and pinned windows; character sheets will show
  * it as well.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, useId } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
@@ -35,8 +35,8 @@ import { useToast } from "@/core/ui/toast";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useContentReferences, warningOf } from "@/core/content/references";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 import ReferenceName from "@/components/content/ReferenceName.vue";
 
 import { archiveSpeciesVariant, purgeSpeciesVariant, restoreSpeciesVariant, type SpeciesVariant } from "../api";
@@ -62,13 +62,7 @@ const query = useCampaignQuery(() => props.campaignId, (id) => speciesQuery(id, 
 const variantsQuery = useCampaignQuery(() => props.campaignId, (id) => speciesVariantsQuery(id, props.speciesId));
 const species = computed(() => query.data.value);
 const variants = computed<SpeciesVariant[]>(() => variantsQuery.data.value ?? []);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, species.value ? [species.value.assetId] : []),
-    enabled: !!species.value,
-  })),
-);
-const cover = computed(() => (species.value ? (covers.data.value?.get(species.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => species.value?.assetId);
 
 /** Features the species and its variants grant, by their current name. */
 const references = useContentReferences(
@@ -90,9 +84,9 @@ const tiles = computed(() => {
   ];
 });
 const grants = computed(() => byOrder(species.value?.featureGrants));
-/** The game master and editors manage the variants of the campaign's own species here. */
+/** The game master and editors manage the variants of the species here. */
 const manages = computed(
-  () => !!props.variantEditTo && species.value?.view === "FULL" && species.value.scope === "CAMPAIGN" && species.value.status !== "ARCHIVED",
+  () => !!props.variantEditTo && species.value?.view === "FULL" && species.value.status !== "ARCHIVED",
 );
 const allVariants = useCampaignQuery(
   () => props.campaignId,
@@ -190,7 +184,7 @@ const sections = computed(() => {
   return byOrder(it.textSections).map((section) => ({ ...section, html: html.get(section.key) ?? "" }));
 });
 
-// i18n-dynamic: species.grantOperations.*, species.source.*
+// i18n-dynamic: species.grantOperations.*
 </script>
 
 <template>
@@ -225,36 +219,23 @@ const sections = computed(() => {
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-spezies"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-spezies"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-36 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
-            <div class="flex flex-wrap gap-2">
-              <Badge
-                :tone="species.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="species.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`species.source.${species.scope}`) }}
-              </Badge>
-              <StatusBadge
-                v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"
-                :status="species.status"
-              />
-            </div>
+            <StatusBadge
+              v-if="species.view === 'FULL' && species.status !== 'ACTIVE'"
+              :status="species.status"
+              class="self-start"
+            />
             <p
               v-if="species.summary"
               class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"

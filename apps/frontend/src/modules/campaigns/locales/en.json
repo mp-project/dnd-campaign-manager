@@ -6,7 +6,6 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Your campaigns and next adventures at a glance.",
-    "mobileSubtitle": "Your adventures at a glance.",
     "breadcrumb": "My content",
     "search": "Search campaigns …",
     "filter": "Filter campaigns",
@@ -24,12 +23,19 @@
     "matchedGameMaster": "Found by the game master {name}",
     "matchedMember": "Found by {name}",
     "searchLabel": "Search campaign, player or game master",
-    "count": "{count} campaign | {count} campaigns"
+    "count": "{count} campaign | {count} campaigns",
+    "greeting": "Welcome back, {name}",
+    "greetingWinter": "Merry Yule, {name}",
+    "summaryNext": "Up next: “{name}” in {campaign} on {date}.",
+    "summaryInvitations": "No invitation is waiting. | One invitation is waiting for your answer. | {count} invitations are waiting for your answer."
   },
   "card": {
     "open": "Open",
     "openLabel": "Open {name}",
-    "members": "{count} member | {count} members"
+    "members": "{count} member | {count} members",
+    "nextSession": "Next session: {date}",
+    "noSession": "No session planned",
+    "lastPlayed": "Last played {when}"
   },
   "create": {
     "action": "Create campaign",
@@ -40,11 +46,15 @@
     "ruleset": "Ruleset",
     "rulesetRequired": "Please choose a ruleset.",
     "rulesetHint": "The ruleset decides default content and calculations and can't be changed later.",
+    "officialContent": "Take over official D&D content",
+    "officialContentHint": "Classes, species, spells, items … of the ruleset are copied into the campaign as its own content, released to players. Without them the campaign starts without rule content.",
     "edition": "{year} rules",
     "noRulesets": "No ruleset is available yet. Please contact the administration.",
     "description": "Short description",
     "descriptionHint": "Optional – visible to all members.",
-    "descriptionPlaceholder": "What is your campaign about?"
+    "descriptionPlaceholder": "What is your campaign about?",
+    "packages": "Additional official packages",
+    "packagesHint": "Taken over one after another once the campaign exists; it stays read-only until then."
   },
   "overview": {
     "eyebrow": "Campaign · {ruleset}",
@@ -52,8 +62,6 @@
     "noDescription": "No description yet.",
     "group": "Party",
     "groupEmpty": "No members besides the game master yet.",
-    "nextSession": "Next session",
-    "nextSessionEmpty": "No session planned yet. Session planning is coming.",
     "state": "Campaign state",
     "gameDay": "Game day",
     "longRests": "Long rests",
@@ -71,6 +79,12 @@
       "owner": "Your plan allows fewer active campaigns than you have, so this campaign is read-only: everything is kept, nothing can be changed.",
       "choose": "Choose writable campaigns",
       "member": "This campaign is read-only for now because the game master's plan allows fewer active campaigns. Everything is kept."
+    },
+    "player": {
+      "gameMaster": "Game master {name}",
+      "sessions": "no session played yet | 1 session played | {count} sessions played",
+      "characters": "no character yet | 1 character | {count} characters",
+      "myCharacter": "My character"
     }
   },
   "archived": {
@@ -96,10 +110,36 @@
     "role": "Your role",
     "ruleset": "Ruleset",
     "status": "Game state",
-    "members": "Members"
+    "members": "Members",
+    "updated": "Last changed"
   },
   "readOnly": {
     "archivedOwner": "This campaign is archived and can't be changed. Bring it back from the dashboard.",
-    "archivedMember": "This campaign is archived and can't be changed any more."
+    "archivedMember": "This campaign is archived and can't be changed any more.",
+    "importing": "This campaign is being built from an export. Once everything is in, it can be changed.",
+    "support": "You see this campaign as an administrator, read-only. Allow changes through “Support view” at the top."
+  },
+  "support": {
+    "chip": "Support view",
+    "chipTitle": "You see this campaign as an administrator, read-only. Click to allow changes.",
+    "chipEditing": "Support: editing",
+    "chipEditingTitle": "Changes to this campaign are allowed in this tab. Click to go back to reading only.",
+    "confirmTitle": "Allow editing?",
+    "confirmText": "You aren't a member of “{name}”. If you allow changes, you can change in this tab everything the game master and editors can. Every change is in the history, and the access is recorded.",
+    "unlock": "Allow editing"
+  },
+  "library": {
+    "rulesets": "Rulesets",
+    "rulesetsHint": "The content fits only campaigns of these rulesets.",
+    "rulesetsNeutral": "None chosen: the content fits every ruleset.",
+    "statusHint": "Drafts are still in progress. Only you see your library."
+  },
+  "deletedLetter": {
+    "by": "Deleted by",
+    "at": "Deleted on",
+    "meaning": "What this means for you",
+    "content": "All of the campaign's content is gone, including its characters, notes and sessions.",
+    "account": "Your account, your library and your other campaigns are not affected.",
+    "final": "This can't be undone. If you have questions, ask the game master."
   }
 }

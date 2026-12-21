@@ -19,13 +19,12 @@ const PAGE_SIZE = 50;
 
 /** Pages of the catalog by code; the archived ones come from the campaign list. */
 export function classesQuery(campaignId: string, filter: ClassCatalogFilter & { archived?: boolean }) {
-  // The archived ones are all the campaign's own; `scope` only applies to the catalog.
-  const { archived, scope, ...query } = filter;
+  const { archived, ...query } = filter;
   return infiniteQueryOptions({
     queryKey: campaignKey(campaignId, "classes", "list", filter),
     queryFn: ({ pageParam }) => {
       const paging = { limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) };
-      if (!archived) return listClassCatalog(campaignId, { ...query, ...(scope ? { scope } : {}), ...paging });
+      if (!archived) return listClassCatalog(campaignId, { ...query, ...paging });
       return listCampaignClasses(campaignId, { ...query, status: "ARCHIVED", ...paging });
     },
     initialPageParam: "",

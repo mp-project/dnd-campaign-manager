@@ -1,13 +1,14 @@
+import type { CampaignKind } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { campaignRoleOf } from "#core/content/viewer";
 import { RFC_UUID_PATTERN } from "#core/uuid";
-import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import {
   ConflictError,
   NotFoundError,
   UnauthenticatedError,
 } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
+import type { MessageLocale } from "#core/email/locale";
 import type { CampaignContext, RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { PermissionService } from "#core/permissions/service";
@@ -46,13 +47,23 @@ function toCampaignContext(context: RequestContext, campaign: CampaignRow): Camp
   };
 }
 
+/**
+ * The readable part of a campaign's address. Only the id in front of it counts, so it needs no
+ * uniqueness: two campaigns may share it, and a name without Latin letters gets the fallback.
+ */
 function slugify(input: string): string {
-  return input
+  const slug = input
     .trim()
     .toLowerCase()
+    .replace(/ß/g, "ss")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 180);
+    .slice(0, 180)
+    .replace(/-+$/, "");
+
+  return slug || "kampagne";
 }
 
 export class CampaignsService {
@@ -94,8 +105,73 @@ export class CampaignsService {
     });
   }
 
+  /** The official workbenches; `rulesetId` names the one of a ruleset. */
+  async listWorkbenches(db: AppDatabase = this.db, rulesetId?: string) {
+    const all = await this.repository.listWorkbenches(db);
+    return rulesetId ? all.filter((workbench) => workbench.rulesetId === rulesetId) : all;
+  }
+
+  /** The official campaigns administrators keep for the marketplace. */
+  listOfficial(db: AppDatabase = this.db) {
+    return this.repository.listOfficial(db);
+  }
+
   findMembershipCampaign(db: AppDatabase, campaignId: string) {
     return this.repository.findMembershipCampaign(db, campaignId);
+  }
+
+  /** The account's library, or null before it was set up. */
+  /** The campaigns the actor leads or edits (not archived), by name: where they could take content. */
+  async listLedBy(actorId: string, db: AppDatabase = this.db) {
+    return this.repository.listLedBy(db, actorId);
+  }
+
+  /**
+   * The actor's active, unarchived campaigns with their role (`EDITOR` covers the game master),
+   * for overviews across campaigns (the dashboard).
+   */
+  async listMembershipsOf(actorId: string, db: AppDatabase = this.db) {
+    return this.repository.listMembershipsOf(db, actorId);
+  }
+
+  async findLibraryOf(ownerUserId: string): Promise<{ id: string; slug: string; rulesetId: string } | null> {
+    const library = await this.repository.findLibraryOf(this.db, ownerUserId);
+
+    return library ? { id: library.id, slug: library.slug, rulesetId: library.rulesetId } : null;
+  }
+
+  /** Default ruleset of a new library: the newest active ruleset (by edition), else null. */
+  async defaultLibraryRulesetId(): Promise<string | null> {
+    const active = (await this.rulesetDependencies.service.listAll(this.db)).filter((ruleset) => ruleset.status === "ACTIVE");
+    active.sort((a, b) => b.editionYear - a.editionYear || a.code.localeCompare(b.code));
+
+    return active[0]?.id ?? null;
+  }
+
+  /** What an export names of its campaign (import-export). */
+  async findExportedCampaign(
+    db: AppDatabase,
+    campaignId: string,
+  ): Promise<{ name: string; description: string | null; rulesetId: string; kind: CampaignKind; official: boolean } | null> {
+    const campaign = await this.repository.findById(db, campaignId);
+
+    if (!campaign) return null;
+    return {
+      name: campaign.name,
+      description: campaign.description,
+      rulesetId: campaign.rulesetId,
+      kind: campaign.kind,
+      official: await this.isOfficialContainer(campaign),
+    };
+  }
+
+  /**
+   * Whether a container keeps official content, which every administrator maintains: a ruleset's
+   * workbench, an official campaign or the official library (the system account's library).
+   */
+  async isOfficialContainer(campaign: { kind: CampaignKind; ownerUserId: string }): Promise<boolean> {
+    if (campaign.kind === "WORKBENCH" || campaign.kind === "OFFICIAL") return true;
+    return campaign.kind === "LIBRARY" && (await this.usersDependencies.service.isSystemAccount(campaign.ownerUserId));
   }
 
   /**
@@ -209,26 +285,26 @@ export class CampaignsService {
     return this.buildAggregate(context, campaign, membership);
   }
 
-  async withSlugConflict<T>(work: () => Promise<T>): Promise<T> {
-    try {
-      return await work();
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        throw new ConflictError("Campaign slug is already in use for this owner");
-      }
+  /** The language of a campaign's owner, which its content is shown and written in; null for the official containers. */
+  async ownerLanguageOf(campaignId: string, db: AppDatabase = this.db): Promise<MessageLocale | null> {
+    const campaign = await this.repository.findById(db, campaignId);
 
-      throw error;
-    }
+    if (campaign?.kind !== "CAMPAIGN" && campaign?.kind !== "LIBRARY") return null;
+    const owner = await this.usersDependencies.service.recipientOf(campaign.ownerUserId, db);
+
+    return owner?.audience.locale ?? null;
   }
 
   /** Owner, name and slug of a campaign, for messages to its game master (links, push texts); null when gone. */
   async messageFactsOf(
     campaignId: string,
     db: AppDatabase = this.db,
-  ): Promise<{ ownerUserId: string; name: string; slug: string } | null> {
+  ): Promise<{ ownerUserId: string; name: string; slug: string; archived: boolean } | null> {
     const campaign = await this.repository.findById(db, campaignId);
 
-    return campaign ? { ownerUserId: campaign.ownerUserId, name: campaign.name, slug: campaign.slug } : null;
+    return campaign
+      ? { ownerUserId: campaign.ownerUserId, name: campaign.name, slug: campaign.slug, archived: campaign.archivedAt !== null }
+      : null;
   }
 
   /**
@@ -296,10 +372,6 @@ export class CampaignsService {
 
   slugify(input: string): string {
     return slugify(input);
-  }
-
-  isUniqueViolation(error: unknown): boolean {
-    return findPgErrorCode(error) === "23505";
   }
 
   private async loadCampaign(actorId: string, campaignId: string): Promise<LoadedCampaign> {

@@ -7,8 +7,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 
 import { frontendModules } from "@/app/modules";
 import { buildRoutes } from "@/app/router";
-import { localizedPath } from "@/core/i18n/localizedRoutes";
-import { PUBLIC_PAGES } from "@/core/seo/publicPages";
+import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 
 /**
  * nginx answers 404 for every address outside the app's areas (`map $uri $app_area` in
@@ -20,7 +19,7 @@ const appArea = new RegExp(/"~(\^\/\([^"]+)"\s+1;/.exec(nginx)![1]!);
 
 /** Addresses served as prerendered files. */
 const files = new Set(
-  PUBLIC_PAGES.filter((page) => page.prerender).flatMap((page) => page.locales.map((locale) => localizedPath(page.path, locale))),
+  PUBLIC_PAGES.filter((page) => page.prerender).flatMap((page) => page.locales.map((locale) => pageAddress(page, locale))),
 );
 
 /** The address nginx sees for a route: parameters filled in with an example. */

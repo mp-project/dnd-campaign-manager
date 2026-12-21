@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The backgrounds of the campaign's catalog: global backgrounds for its ruleset and its own ones.
- * Game master and editors (`/k/<campaign>/kompendium/hintergruende`) see every one with its
- * source, release and status, release custom backgrounds to players, copy any background into a
- * custom draft and archive/restore their own. Players (`…/spiel/kompendium/hintergruende`) see the
- * player view of what they may read. A row opens the background dialog (`…/:background`). Search
+ * The backgrounds of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/hintergruende`) see every one
+ * with its release and status, release backgrounds to players, copy any background into a new
+ * draft and archive/restore them. Players (`…/spiel/kompendium/hintergruende`) see the
+ * player view of what they may read. A row opens the background window (`…/:background`). Search
  * and filters ask the server; ordered by code.
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -15,7 +15,6 @@ import { useRoute, useRouter } from "vue-router";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
-import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
@@ -35,11 +34,12 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES, type Ability } from "@/core/rules/vocabulary";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 import { focusFieldState } from "@/core/ui/editorFocus";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
@@ -52,13 +52,22 @@ import {
   setBackgroundReleased,
 } from "../api";
 import { backgroundsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const { list } = useFormat();
 const rules = useRuleLabels();
 const toast = useToast();
 const pinAction = usePinAction("BACKGROUND");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -75,17 +84,16 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<BackgroundCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const ability = chosen<Ability>("ability");
-  // Archived backgrounds are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(ability.length ? { ability } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const backgrounds = useCampaignInfiniteQuery(campaignId, (id) => backgroundsQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (backgrounds.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<BackgroundListItem[]>(() => backgrounds.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page. */
@@ -103,25 +111,16 @@ const coverOf = (row: BackgroundListItem) => {
   }
   return null;
 };
-// i18n-dynamic: backgrounds.source.*
 const filters = computed(() => [
   { key: "ability", label: t("backgrounds.filter.ability"), options: ABILITIES.map((value) => ({ value, label: rules.ability(value) })) },
-  {
-    key: "source",
-    label: t("backgrounds.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("backgrounds.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("backgrounds.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("backgrounds.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("backgrounds.filter.status"), options: [{ value: "archived", label: t("backgrounds.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
   { key: "name", label: t("backgrounds.columns.name"), width: "34%" },
   { key: "abilities", label: t("backgrounds.columns.abilities") },
   { key: "skills", label: t("backgrounds.columns.skills") },
-  { key: "source", label: t("backgrounds.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("backgrounds.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -135,6 +134,7 @@ const editRoute = (background: { id: string }) => ({
   params: { ...params.value, background: toRefSegment(background.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("backgrounds.title") },
@@ -202,7 +202,7 @@ async function confirmArchive(): Promise<void> {
 function menu(background: BackgroundListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("backgrounds.actions.view"), icon: "aktion-ansehen", to: viewRoute(background) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(background)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(background), ...publishAction.menuItems(background)];
   const id = campaignId.value;
   if (background.view !== "FULL" || !writable.value || !id) return head;
   if (background.status === "ARCHIVED") {
@@ -210,13 +210,12 @@ function menu(background: BackgroundListItem): DropdownItem[] {
       ? [...head, { label: t("backgrounds.actions.restore"), icon: "ui-refresh", action: () => void restore(background, background.assetVersion, id) }]
       : head;
   }
-  const own = background.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("backgrounds.update")
+    ...(can("backgrounds.update")
       ? [{ label: t("backgrounds.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(background) }]
       : []),
-    ...(own && can("backgrounds.update")
+    ...(can("backgrounds.update") && !inLibrary()
       ? [
           background.releasedToPlayers
             ? { label: t("backgrounds.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(background, false, id) }
@@ -238,18 +237,21 @@ function menu(background: BackgroundListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("backgrounds.delete")
+    ...(can("backgrounds.delete")
       ? [{ divider: true } as const, { label: t("backgrounds.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = background) }]
       : []),
   ];
 }
 
-/** Who sees the background: global ones every player, own ones once released. */
-const visibilityOf = (background: FullBackground) => (background.scope === "SYSTEM" || background.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the background: every player once released. */
+const visibilityOf = (background: FullBackground) => (background.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("backgrounds");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('backgrounds.title')"
     icon="nav-hintergruende"
     :subtitle="player ? t('backgrounds.playerSubtitle') : t('backgrounds.subtitle')"
@@ -267,7 +269,11 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
     v-model:active="active"
     :placeholder="t('backgrounds.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -292,36 +298,32 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('backgrounds.caption')"
       :loading="backgrounds.isPending.value"
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            icon="nav-hintergruende"
+            :icon-size="24"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-hintergruende"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -356,27 +358,21 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`backgrounds.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -387,30 +383,26 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            icon="nav-hintergruende"
+            :icon-size="28"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-hintergruende"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="mt-0.5 line-clamp-2 text-ink-2"
@@ -437,11 +429,6 @@ const visibilityOf = (background: FullBackground) => (background.scope === "SYST
               {{ skillsOf(row) }}
             </p>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('backgrounds.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

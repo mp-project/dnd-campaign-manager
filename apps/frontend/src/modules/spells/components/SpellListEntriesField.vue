@@ -47,6 +47,7 @@ const nameOf = (id: string) => {
     >
       <ContentReferenceInput
         :id="f.id"
+        hide-remove
         :model-value="null"
         :campaign-id="campaignId"
         :types="['SPELL']"

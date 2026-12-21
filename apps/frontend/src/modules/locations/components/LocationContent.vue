@@ -20,12 +20,16 @@ import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
 import type { LocationWay } from "../api";
 import { useLocationFormat } from "../format";
-import { LOCATION_ACCESSIBILITY_LOOK, LOCATION_CONDITION_TONE, LOCATION_TYPE_LOOK } from "../model";
+import { LOCATION_TYPE_LOOK } from "../model";
 import { locationQuery } from "../queries";
+import LocationBadges from "./LocationBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -76,69 +80,71 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
         v-else-if="place"
         class="grid gap-6"
       >
-        <div class="flex min-w-0 flex-col gap-3">
-          <p class="eyebrow flex flex-wrap items-center gap-1.5 text-gold">
-            <Icon
-              :name="LOCATION_TYPE_LOOK[place.type].icon"
-              :size="16"
-            />
-            {{ t(`locations.types.${place.type}`) }}
-          </p>
-          <nav
-            v-if="place.path.length"
-            :aria-label="t('locations.dialog.path')"
-            class="text-[0.9375rem] text-ink-2"
-          >
-            <ol class="flex flex-wrap items-center gap-x-1.5">
-              <li
-                v-for="(above, index) in place.path"
-                :key="above.id"
-                class="inline-flex items-center gap-1.5"
-              >
-                <Icon
-                  v-if="index > 0"
-                  name="ui-chevron-right"
-                  :size="16"
-                  class="text-ink-3"
-                />
-                <ReferenceName
-                  :name="above.name"
-                  :open="openerOf(above.assetId)"
-                />
-              </li>
-            </ol>
-          </nav>
-          <p
-            v-if="place.epithet"
-            class="font-heading text-[1.0625rem] text-ink-2 italic"
-          >
-            {{ t("locations.dialog.epithet", { epithet: place.epithet }) }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <Badge
-              :tone="LOCATION_ACCESSIBILITY_LOOK[place.accessibility].tone"
-              :icon="LOCATION_ACCESSIBILITY_LOOK[place.accessibility].icon"
+        <div class="flex flex-col gap-4 @md:flex-row @md:items-start">
+          <AssetPicture
+            :campaign-id="campaignId"
+            :asset-id="place.assetId"
+            large
+          />
+          <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <p class="eyebrow flex flex-wrap items-center gap-1.5 text-gold">
+              <Icon
+                :name="LOCATION_TYPE_LOOK[place.type].icon"
+                :size="16"
+              />
+              {{ t(`locations.types.${place.type}`) }}
+            </p>
+            <nav
+              v-if="place.path.length"
+              :aria-label="t('locations.dialog.path')"
+              class="text-[0.9375rem] text-ink-2"
             >
-              {{ t(`locations.accessibility.${place.accessibility}`) }}
-            </Badge>
-            <Badge
-              v-if="place.condition !== 'INTACT'"
-              :tone="LOCATION_CONDITION_TONE[place.condition]"
+              <ol class="flex flex-wrap items-center gap-x-1.5">
+                <li
+                  v-for="(above, index) in place.path"
+                  :key="above.id"
+                  class="inline-flex items-center gap-1.5"
+                >
+                  <Icon
+                    v-if="index > 0"
+                    name="ui-chevron-right"
+                    :size="16"
+                    class="text-ink-3"
+                  />
+                  <ReferenceName
+                    :name="above.name"
+                    :open="openerOf(above.assetId)"
+                  />
+                </li>
+              </ol>
+            </nav>
+            <p
+              v-if="place.epithet"
+              class="font-heading text-[1.0625rem] text-ink-2 italic"
             >
-              {{ t(`locations.conditions.${place.condition}`) }}
-            </Badge>
-            <StatusBadge
-              v-if="place.view === 'FULL' && place.status !== 'ACTIVE'"
-              :status="place.status"
-            />
+              {{ t("locations.dialog.epithet", { epithet: place.epithet }) }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <LocationBadges :entry="place" />
+              <StatusBadge
+                v-if="place.view === 'FULL' && place.status !== 'ACTIVE'"
+                :status="place.status"
+              />
+            </div>
+            <p
+              v-if="place.summary"
+              class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
+            >
+              {{ place.summary }}
+            </p>
           </div>
-          <p
-            v-if="place.summary"
-            class="border-t border-gold-soft pt-3 font-heading text-[1.125rem] leading-snug text-heading italic"
-          >
-            {{ place.summary }}
-          </p>
         </div>
+
+        <ContentMusic
+          v-if="place.view === 'FULL'"
+          :campaign-id="campaignId"
+          :sound-asset-ids="place.ambienceAssetIds"
+        />
 
         <section
           v-if="place.accessibility !== 'OPEN' && place.accessCondition"
@@ -251,6 +257,11 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
             </li>
           </ul>
         </section>
+
+        <ContentAppearances
+          :campaign-id="campaignId"
+          :asset-id="place.assetId"
+        />
 
         <SubjectReputation
           v-if="place.view === 'FULL'"

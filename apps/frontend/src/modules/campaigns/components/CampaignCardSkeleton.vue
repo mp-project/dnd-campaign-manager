@@ -1,29 +1,35 @@
 <script setup lang="ts">
-/** Skeleton of the dashboard's campaigns: a section title and `count` `CampaignCard`s in the same grid and size. */
+/**
+ * Skeleton of the dashboard's campaigns: a section title and `count` `CampaignCard`s in the same grid
+ * and size (laid out by its own width, like the dashboard's column).
+ */
 import Skeleton from "@/components/base/Skeleton.vue";
 
 withDefaults(defineProps<{ count?: number }>(), { count: 4 });
 </script>
 
 <template>
-  <div aria-hidden="true">
+  <div
+    class="@container"
+    aria-hidden="true"
+  >
     <Skeleton
       shape="heading"
       width="12rem"
       class="mb-3"
     />
-    <div class="grid gap-3 md:grid-cols-2 md:gap-4">
+    <div class="grid gap-3 @xl:grid-cols-2 @xl:gap-4 @3xl:grid-cols-3">
       <div
         v-for="index in count"
         :key="index"
-        class="card flex h-full gap-3 p-2 md:flex-col md:gap-0 md:p-1.5"
+        class="card flex h-full gap-3 p-2 @xl:flex-col @xl:gap-0 @xl:p-1.5"
       >
         <Skeleton
           shape="block"
           tone="navy"
-          class="h-[88px]! w-[112px]! shrink-0 rounded-[6px]! sm:w-[140px]! md:h-[124px]! md:w-full!"
+          class="h-[88px]! w-[112px]! shrink-0 rounded-[6px]! sm:w-[140px]! @xl:h-24! @xl:w-full!"
         />
-        <div class="flex min-w-0 flex-1 flex-col gap-2 md:px-3 md:pt-2.5 md:pb-2">
+        <div class="flex min-w-0 flex-1 flex-col gap-2 @xl:px-3 @xl:pt-2.5 @xl:pb-2.5">
           <Skeleton
             shape="heading"
             width="75%"

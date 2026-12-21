@@ -8,6 +8,12 @@ const DATE_STYLES = {
   dateLong: { dateStyle: "long" },
   dateTime: { dateStyle: "medium", timeStyle: "short" },
   time: { timeStyle: "short" },
+  /** Parts of a calendar sheet: "Fr", "12", "Dez". */
+  weekday: { weekday: "short" },
+  day: { day: "numeric" },
+  month: { month: "short" },
+  /** "Freitag, 12. Dezember" */
+  dayLong: { weekday: "long", day: "numeric", month: "long" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type DateStyle = keyof typeof DATE_STYLES;

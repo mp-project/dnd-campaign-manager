@@ -76,7 +76,7 @@ export class AssetRelationRegistry {
     const result = this.require(type).metadataSchema.safeParse(metadata);
 
     if (!result.success) {
-      throw new ValidationError("Metadata does not match the relation", result.error.issues);
+      throw new ValidationError("Metadata does not match the relation", result.error.issues.map((issue) => ({ ...issue, path: ["metadata", ...issue.path] })));
     }
 
     return result.data;

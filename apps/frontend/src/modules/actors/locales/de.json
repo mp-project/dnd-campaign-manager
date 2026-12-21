@@ -48,7 +48,6 @@
   "statBlock": {
     "armorClass": "Rüstungsklasse",
     "hitPoints": "Trefferpunkte",
-    "hitPointsWithFormula": "{value} ({formula})",
     "dieLetter": "W",
     "speed": "Bewegungsrate",
     "initiative": "Initiative",
@@ -103,7 +102,7 @@
     },
     "skillProficiency": "Übung in {skill}",
     "skillBonus": "Eigener Bonus für {skill}",
-    "ownBonus": "Eigener",
+    "ownBonus": "Bonus",
     "passivePerception": "Passive Wahrnehmung: {value}",
     "speedsHint": "Leer lassen, wenn sich die Kreatur so nicht bewegt.",
     "hover": "Schwebt",

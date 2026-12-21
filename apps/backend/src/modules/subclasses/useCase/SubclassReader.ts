@@ -4,7 +4,6 @@ import type { RequestContext } from "#core/http/requestContext";
 import { type AssetsService, type ContentReadMode, readContent } from "#src/modules/assets/index";
 import type { SubclassDefinition } from "#src/modules/subclasses/domain/dto/SubclassDefinitionDto";
 import type { SubclassWithAsset } from "#src/modules/subclasses/domain/repository/SubclassesRepository";
-import { parseSubclassDefinition } from "#src/modules/subclasses/history/TrackedSubclass";
 import type { SubclassesService } from "#src/modules/subclasses/service/SubclassesService";
 
 export type SubclassReadMode = ContentReadMode;
@@ -31,24 +30,18 @@ export class SubclassReader {
   async read(
     context: RequestContext,
     mode: SubclassReadMode,
-    input: { campaignId?: string | undefined; subclassId: string },
+    input: { campaignId: string; subclassId: string },
   ): Promise<ReadableSubclass> {
     const { db } = this.subclassesService;
     const { found, view, access } = await readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.subclassesService.requireSystemSubclass(db, input.subclassId),
       readable: (access, purpose) =>
         this.subclassesService.requireReadableSubclass(access, input.subclassId, purpose),
-      notFound: "Subclass not found",
     });
 
     return {
       found,
       view,
-      // Administrators reading global content get the stored definition as it is.
-      definition:
-        access === null && view === "FULL"
-          ? parseSubclassDefinition(found.subclass)
-          : await this.subclassesService.definitionFor(found, access, db),
+      definition: await this.subclassesService.definitionFor(found, access, db),
     };
   }
 }

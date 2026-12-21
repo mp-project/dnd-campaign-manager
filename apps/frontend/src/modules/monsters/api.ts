@@ -1,8 +1,8 @@
-import { api, type ApiData, unwrap } from "@/core/api/client";
+import { api, type ApiData, unwrap, originalApi } from "@/core/api/client";
 import type { operations } from "@/core/api/generated/schema";
 
 export type MonsterListItem = ApiData<"listMonsters">["data"][number];
-type Monster = ApiData<"getMonster">;
+export type Monster = ApiData<"getMonster">;
 export type FullMonster = Extract<Monster, { view: "FULL" }>;
 export type MonsterHabitat = FullMonster["habitats"][number];
 export type MonsterKnowledge = FullMonster["knowledge"];
@@ -16,9 +16,9 @@ export function listMonsters(campaignId: string, query: ListQuery = {}) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/monsters", { params: { path: { campaignId }, query } }));
 }
 
-export function getMonster(campaignId: string, monsterId: string) {
+export function getMonster(campaignId: string, monsterId: string, client = api) {
   return unwrap(
-    api.GET("/api/v1/campaigns/{campaignId}/monsters/{monsterId}", { params: { path: { campaignId, monsterId } } }),
+    client.GET("/api/v1/campaigns/{campaignId}/monsters/{monsterId}", { params: { path: { campaignId, monsterId } } }),
   );
 }
 
@@ -46,7 +46,7 @@ export type UpdateMonsterBody = BodyOf<"updateMonster">;
 
 /** The full view of a monster for the editor (game master and editors); null otherwise. */
 export async function getFullMonster(campaignId: string, monsterId: string): Promise<FullMonster | null> {
-  const monster = await getMonster(campaignId, monsterId);
+  const monster = await getMonster(campaignId, monsterId, originalApi);
   return monster.view === "FULL" ? monster : null;
 }
 

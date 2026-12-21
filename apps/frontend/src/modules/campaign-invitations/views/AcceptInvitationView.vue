@@ -247,6 +247,16 @@ async function switchAccount(): Promise<void> {
                 : t("campaign-invitations.mine.fromUnknown", { role: t(roleMessageKey(invitation.role)) })
             }}
           </p>
+          <p
+            v-if="invitation.characterName"
+            class="flex items-center gap-2 text-ink-2"
+          >
+            <Icon
+              name="nav-charaktere"
+              :size="18"
+              class="shrink-0 text-gold"
+            />{{ t("campaign-invitations.accept.character", { name: invitation.characterName }) }}
+          </p>
           <p class="meta">
             {{ t("campaign-invitations.mine.until", { date: date(invitation.expiresAt, "date") }) }}
           </p>

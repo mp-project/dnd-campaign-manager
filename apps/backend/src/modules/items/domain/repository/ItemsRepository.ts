@@ -1,3 +1,4 @@
+import { freeCodePrefix } from "#core/content/freeCode";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -8,7 +9,8 @@ import type { AppDatabase } from "#core/db/pool";
 import { ValidationError } from "#core/error/http/index";
 import { decodeStringCursor } from "#core/http/listResponse";
 import type { EffectPayloadType } from "#core/rules/contracts";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
+import type { BaseItemChoice } from "#src/modules/items/domain/dto/ItemDefinitionDto";
 import {
   itemInstanceKnowledge,
   itemInstances,
@@ -36,6 +38,8 @@ export type ItemListFilter = {
   effect?: EffectPayloadType | undefined;
   search?: string | undefined;
   assetId?: string | undefined;
+  /** Items within this choice of a base (`fitsBaseChoice`). */
+  baseOf?: BaseItemChoice | undefined;
   /** Which entries, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -90,7 +94,7 @@ export class ItemsRepository {
         and(
           isNull(items.deletedAt),
           eq(items.campaignId, input.campaignId),
-          or(eq(items.code, input.base), ilike(items.code, `${escapeLike(input.base)}-%`)),
+          or(eq(items.code, input.base), ilike(items.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
         ),
       );
 
@@ -120,27 +124,42 @@ export class ItemsRepository {
           filter.armorCategory ? eq(items.armorCategory, filter.armorCategory) : undefined,
           filter.magical !== undefined ? eq(items.isMagical, filter.magical) : undefined,
           filter.attunement ? inArray(items.attunementMode, [...filter.attunement]) : undefined,
+          filter.baseOf ? this.fitsBase(filter.baseOf) : undefined,
           filter.effect ? sql`${items.effects} @> ${jsonArray([{ payload: { type: filter.effect } }])}` : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(items.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, items.code, items.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), items.id),
         ),
       )
-      .orderBy(asc(items.code), asc(items.id))
+      .orderBy(asc(shownTitle()), asc(items.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
   }
 
+  private fitsBase(choice: BaseItemChoice): SQL | undefined {
+    return and(
+      eq(items.isMagical, false),
+      eq(items.category, choice.category),
+      choice.itemAssetIds.length ? inArray(items.assetId, choice.itemAssetIds) : undefined,
+      choice.weaponCategories.length ? inArray(items.weaponCategory, choice.weaponCategories) : undefined,
+      choice.combatTypes.length ? inArray(items.weaponCombatType, choice.combatTypes) : undefined,
+      choice.armorCategories.length ? inArray(items.armorCategory, choice.armorCategories) : undefined,
+    );
+  }
+
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ item: items, asset: assets })
-      .from(items)
-      .innerJoin(assets, and(eq(assets.id, items.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ item: items, asset: assets })
+        .from(items)
+        .innerJoin(assets, and(eq(assets.id, items.assetId), isNull(assets.deletedAt))),
+    );
   }
 }
 
@@ -168,6 +187,25 @@ const createdAtMs = sql<Date>`date_trunc('milliseconds', ${itemInstances.created
 
 /** Instance and knowledge rows only change through the history. */
 export class ItemInstancesRepository {
+  /**
+   * The items the owners (a select of asset `id`s) hold that the viewer knows as identified (their
+   * own knowledge first, else the one for every player), as a select of `id`.
+   */
+  identifiedHeldItemIdsQuery(input: { campaignId: string; owners: SQL; viewerId: string }): SQL {
+    const level = (user: SQL) => sql`(select ${itemInstanceKnowledge.knowledgeLevel} from ${itemInstanceKnowledge}
+      where ${itemInstanceKnowledge.instanceId} = ${itemInstances.id} and ${itemInstanceKnowledge.deletedAt} is null and ${user})`;
+
+    return sql`select ${itemInstances.itemAssetId} as id from ${itemInstances}
+      where ${itemInstances.campaignId} = ${input.campaignId}
+        and ${itemInstances.deletedAt} is null
+        and ${itemInstances.ownerType} = 'ACTOR'
+        and ${itemInstances.ownerAssetId} in (select owners.id from (${input.owners}) as owners(id))
+        and coalesce(
+          ${level(sql`${itemInstanceKnowledge.userId} = ${input.viewerId}`)},
+          ${level(sql`${itemInstanceKnowledge.userId} is null`)}
+        ) = 'IDENTIFIED'`;
+  }
+
   async findById(db: AppDatabase, instanceId: string): Promise<ItemInstanceRow | null> {
     const [row] = await db
       .select()
@@ -175,6 +213,21 @@ export class ItemInstancesRepository {
       .where(and(eq(itemInstances.id, instanceId), isNull(itemInstances.deletedAt)));
 
     return row ?? null;
+  }
+
+  /** Every instance an owner holds, oldest first (the order it got them in). */
+  async listByOwner(db: AppDatabase, input: { campaignId: string; ownerAssetId: string }): Promise<ItemInstanceRow[]> {
+    return db
+      .select()
+      .from(itemInstances)
+      .where(
+        and(
+          isNull(itemInstances.deletedAt),
+          eq(itemInstances.campaignId, input.campaignId),
+          eq(itemInstances.ownerAssetId, input.ownerAssetId),
+        ),
+      )
+      .orderBy(asc(itemInstances.createdAt), asc(itemInstances.id));
   }
 
   /**
@@ -215,14 +268,22 @@ export class ItemInstancesRepository {
     return { items: rows.slice(0, filter.limit).map((row) => row.instance), hasMore: rows.length > filter.limit };
   }
 
-  /** Active instances of a definition; they keep it from being archived. */
-  async countActiveOfItem(db: AppDatabase, itemAssetId: string): Promise<number> {
-    const [row] = await db
-      .select({ total: count() })
+  /**
+   * Who holds the item's instances and those made of it (an actor's or a place's asset, null:
+   * nobody), one row per instance; they keep it from being archived.
+   */
+  async listOwnersOfItem(db: AppDatabase, itemAssetId: string): Promise<(string | null)[]> {
+    const rows = await db
+      .select({ ownerAssetId: itemInstances.ownerAssetId })
       .from(itemInstances)
-      .where(and(eq(itemInstances.itemAssetId, itemAssetId), isNull(itemInstances.deletedAt)));
+      .where(
+        and(
+          or(eq(itemInstances.itemAssetId, itemAssetId), eq(itemInstances.baseItemAssetId, itemAssetId)),
+          isNull(itemInstances.deletedAt),
+        ),
+      );
 
-    return row?.total ?? 0;
+    return rows.map((row) => row.ownerAssetId);
   }
 
   /** Instances an actor is attuned to, apart from one; with `itemAssetId` only copies of that item. */

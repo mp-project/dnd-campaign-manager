@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, like, lt, lte, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
@@ -6,6 +6,7 @@ import { decodeStringCursor } from "#core/http/listResponse";
 import { campaigns } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import {
   assetMedia,
+  campaignPictures,
   mediaFiles,
   mediaUploads,
   mediaVariants,
@@ -16,7 +17,7 @@ export type AssetMediaRow = typeof assetMedia.$inferSelect;
 export type MediaUploadRow = typeof mediaUploads.$inferSelect;
 export type MediaVariantRow = typeof mediaVariants.$inferSelect;
 export type CampaignOwner = { ownerUserId: string };
-type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
+export type AssetMediaWithFile = { assignment: AssetMediaRow; file: MediaFileRow };
 
 export type MediaFilePage = {
   items: MediaFileRow[];
@@ -30,11 +31,86 @@ const WITH_ASSET = "WITH_ASSET";
  * there is nothing to restore, and their status only records the course of the upload.
  */
 export class MediaRepository {
+  /** The pictures of these campaigns whose file isn't deleted, by campaign id. */
+  async listCampaignPictures(db: AppDatabase, campaignIds: readonly string[]): Promise<Map<string, MediaFileRow>> {
+    if (campaignIds.length === 0) return new Map();
+    const rows = await db
+      .select({ campaignId: campaignPictures.campaignId, file: mediaFiles })
+      .from(campaignPictures)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, campaignPictures.mediaId))
+      .where(and(inArray(campaignPictures.campaignId, [...campaignIds]), isNull(mediaFiles.deletedAt)));
+
+    return new Map(rows.map((row) => [row.campaignId, row.file]));
+  }
+
+  async setCampaignPicture(db: AppDatabase, campaignId: string, mediaId: string | null, actorId: string): Promise<void> {
+    if (mediaId === null) {
+      await db.delete(campaignPictures).where(eq(campaignPictures.campaignId, campaignId));
+      return;
+    }
+    await db
+      .insert(campaignPictures)
+      .values({ campaignId, mediaId, updatedBy: actorId })
+      .onConflictDoUpdate({ target: campaignPictures.campaignId, set: { mediaId, updatedBy: actorId, updatedAt: new Date() } });
+  }
+
   async findFileById(db: AppDatabase, mediaId: string): Promise<MediaFileRow | null> {
     const [row] = await db
       .select()
       .from(mediaFiles)
       .where(and(eq(mediaFiles.id, mediaId), isNull(mediaFiles.deletedAt)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * Shared (global) files: delivered, not deleted. `sha256` and `mimeType` find the one holding
+   * these bytes, `ids` those among these ids.
+   */
+  async listSharedFiles(
+    db: AppDatabase,
+    by: { ids: readonly string[] } | { sha256: string; mimeType: string },
+  ): Promise<MediaFileRow[]> {
+    if ("ids" in by && by.ids.length === 0) return [];
+
+    return db
+      .select()
+      .from(mediaFiles)
+      .where(
+        and(
+          eq(mediaFiles.scope, "SYSTEM"),
+          eq(mediaFiles.status, "READY"),
+          isNull(mediaFiles.deletedAt),
+          isNull(mediaFiles.objectDeletedAt),
+          "ids" in by
+            ? inArray(mediaFiles.id, [...new Set(by.ids)])
+            : and(eq(mediaFiles.sha256, by.sha256), eq(mediaFiles.mimeType, by.mimeType)),
+        ),
+      )
+      .orderBy(asc(mediaFiles.createdAt), asc(mediaFiles.id));
+  }
+
+  /** The campaign's oldest file holding these bytes that content may show (delivered or still scanned). */
+  async findCampaignFileByHash(
+    db: AppDatabase,
+    by: { campaignId: string; sha256: string; mimeType: string },
+  ): Promise<MediaFileRow | null> {
+    const [row] = await db
+      .select()
+      .from(mediaFiles)
+      .where(
+        and(
+          eq(mediaFiles.campaignId, by.campaignId),
+          eq(mediaFiles.scope, "CAMPAIGN"),
+          eq(mediaFiles.sha256, by.sha256),
+          eq(mediaFiles.mimeType, by.mimeType),
+          inArray(mediaFiles.status, ["READY", "PENDING"]),
+          isNull(mediaFiles.deletedAt),
+          isNull(mediaFiles.objectDeletedAt),
+        ),
+      )
+      .orderBy(asc(mediaFiles.createdAt), asc(mediaFiles.id))
       .limit(1);
 
     return row ?? null;
@@ -103,6 +179,8 @@ export class MediaRepository {
       onAssetIds?: readonly string[] | undefined;
       /** Leaves out files attached only to these assets (content private to somebody else). */
       hiddenAssetIds?: readonly string[] | undefined;
+      /** Only files of this kind (by the start of their type). */
+      kind?: "image" | "audio" | undefined;
     },
   ): Promise<MediaFilePage> {
     if (filter.onAssetIds?.length === 0) {
@@ -119,6 +197,7 @@ export class MediaRepository {
             ? and(eq(mediaFiles.status, "READY"), this.playerSeesOn(filter.onAssetIds))
             : eq(mediaFiles.campaignId, filter.campaignId),
           filter.hiddenAssetIds?.length ? not(this.onlyOn(filter.hiddenAssetIds)) : undefined,
+          filter.kind ? like(mediaFiles.mimeType, `${filter.kind}/%`) : undefined,
           ascendingAfter(filter.cursor, decodeStringCursor, mediaFiles.originalName, mediaFiles.id),
         ),
       )
@@ -218,7 +297,7 @@ export class MediaRepository {
 
   async findPrimaryAssignment(
     db: AppDatabase,
-    params: { assetId: string; role: AssetMediaRow["role"]; exceptId?: string },
+    params: Pick<AssetMediaRow, "assetId" | "role" | "language"> & { exceptId?: string },
   ): Promise<AssetMediaRow | null> {
     const [row] = await db
       .select()
@@ -227,6 +306,7 @@ export class MediaRepository {
         and(
           eq(assetMedia.assetId, params.assetId),
           eq(assetMedia.role, params.role),
+          params.language ? eq(assetMedia.language, params.language) : isNull(assetMedia.language),
           eq(assetMedia.isPrimary, true),
           isNull(assetMedia.deletedAt),
           params.exceptId ? ne(assetMedia.id, params.exceptId) : undefined,
@@ -252,6 +332,29 @@ export class MediaRepository {
       .orderBy(asc(assetMedia.role), asc(assetMedia.displayOrder), asc(assetMedia.id));
   }
 
+  /** The active assignments of one role on many assets, by asset and order (tracks of playlists). */
+  async listAssignmentsOfAssets(
+    db: AppDatabase,
+    assetIds: readonly string[],
+    role: AssetMediaRow["role"],
+  ): Promise<AssetMediaWithFile[]> {
+    if (assetIds.length === 0) return [];
+
+    return db
+      .select({ assignment: assetMedia, file: mediaFiles })
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(
+        and(
+          inArray(assetMedia.assetId, [...assetIds]),
+          eq(assetMedia.role, role),
+          isNull(assetMedia.deletedAt),
+          isNull(mediaFiles.deletedAt),
+        ),
+      )
+      .orderBy(asc(assetMedia.assetId), asc(assetMedia.displayOrder), asc(assetMedia.id));
+  }
+
   /**
    * The cover pictures (or maps, `role`) of many assets that can be delivered (file `READY`), the primary one of an
    * asset first, then by order: the first row of an asset is its cover.
@@ -259,7 +362,7 @@ export class MediaRepository {
   async listCoversOfAssets(
     db: AppDatabase,
     assetIds: readonly string[],
-    role: "COVER" | "MAP" = "COVER",
+    role: "COVER" | "MAP" | "BATTLEMAP" = "COVER",
   ): Promise<AssetMediaWithFile[]> {
     if (assetIds.length === 0) return [];
 
@@ -433,8 +536,13 @@ export class MediaRepository {
     await db.delete(mediaUploads).where(eq(mediaUploads.id, uploadId));
   }
 
-  async listExpiredUploads(db: AppDatabase, now: Date, limit: number): Promise<MediaUploadRow[]> {
-    return db.select().from(mediaUploads).where(lt(mediaUploads.expiresAt, now)).limit(limit);
+  /** Uploads past their time, and completions interrupted `staleCompletionBefore` (their parts may be joined). */
+  async listExpiredUploads(db: AppDatabase, now: Date, limit: number, staleCompletionBefore?: Date): Promise<MediaUploadRow[]> {
+    const expired = lt(mediaUploads.expiresAt, now);
+    const where = staleCompletionBefore
+      ? or(expired, and(eq(mediaUploads.status, "COMPLETING"), lt(mediaUploads.updatedAt, staleCompletionBefore)))
+      : expired;
+    return db.select().from(mediaUploads).where(where).limit(limit);
   }
 
   // ---------------------------------------------------------------------------

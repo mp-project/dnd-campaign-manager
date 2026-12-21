@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing a monster in the editor drawer (child route of the list: `…/monster/neu`,
- * `…/monster/:monster/bearbeiten`), back to the list afterwards. Sections: basics, who sees it (its
+ * Creating and changing a monster in the content window (child route of the list: `…/monster/neu`,
+ * `…/monster/:monster/bearbeiten`). Sections: basics, who sees it (its
  * share) and what players know, the stat block's base values, skills and senses, traits and
  * actions, loot, texts, picture, links and history (the last three once it exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -28,10 +28,14 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import MonsterBadges from "../components/MonsterBadges.vue";
 import type { FullMonster } from "../api";
 import MonsterFields from "../components/MonsterFields.vue";
 import MonsterLootField from "../components/MonsterLootField.vue";
@@ -41,6 +45,7 @@ import { editableMonsterQuery } from "../queries";
 type Section = MonsterSection | "picture" | "links" | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -64,6 +69,7 @@ const editing = useMonsterEditing({ campaignId, monster, share, key: () => monst
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("monsters.editor.sections.basics"), icon: "orig-info" as const, description: t("monsters.editor.sections.basicsHint") },
   {
@@ -90,8 +96,9 @@ const sections = computed(() => [
   { id: "picture", label: t("monsters.editor.sections.picture"), icon: "ui-image" as const, description: t("monsters.editor.sections.pictureHint") },
   { id: "links", label: t("monsters.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("monsters.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-monsters", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (monsterId.value ? { name: "campaign-monsters-monster", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -100,7 +107,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("monsters.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!monsterId.value) {
+      await router.replace({ name: "campaign-monsters-edit", params: { ...route.params, monster: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = Object.keys(editing.errors)[0];
@@ -116,9 +125,12 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
 <template>
   <EditorDrawer
     v-model="section"
-    :title="monsterId ? t('monsters.editor.titleEdit') : t('monsters.editor.titleNew')"
+    window
+    :title="monsterId ? (monster?.name ?? t('monsters.editor.titleEdit')) : t('monsters.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="monster?.status"
+    :summary="monster?.summary"
     icon="nav-monster"
     :save-label="t('monsters.editor.save')"
     :close-to="back"
@@ -127,6 +139,31 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="monster && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="monster.assetId"
+        icon="nav-monster"
+      />
+    </template>
+    <template
+      v-if="monster"
+      #facts
+    >
+      <MonsterBadges :entry="monster" />
+    </template>
+    <template
+      v-if="monster"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="monster.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="monsterId && loaded.isPending.value"

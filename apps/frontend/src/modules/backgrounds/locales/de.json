@@ -3,8 +3,8 @@
     "backgrounds": "Hintergründe"
   },
   "title": "Hintergründe",
-  "subtitle": "Hintergründe des Regelwerks und eigene Hintergründe der Kampagne",
-  "playerSubtitle": "Hintergründe aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Hintergründe der Kampagne, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Hintergründe, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Hintergründe durchsuchen …",
     "page": "Hintergründe",
@@ -13,19 +13,15 @@
   },
   "filter": {
     "ability": "Attribut",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
-  },
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
   },
   "customizable": "Anpassbar",
   "columns": {
     "name": "Name",
     "abilities": "Attributswerte",
     "skills": "Fertigkeiten",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "actions": {
     "menu": "Aktionen für {name}",
@@ -53,7 +49,7 @@
   "count": "Ein Hintergrund | {count} Hintergründe",
   "shown": "{count} Hintergrund angezeigt | {count} Hintergründe angezeigt",
   "caption": "Hintergründe der Kampagne",
-  "empty": "Noch keine Hintergründe. Das Regelwerk bringt keine mit.",
+  "empty": "Noch keine Hintergründe.",
   "emptyPlayer": "Noch keine Hintergründe sichtbar.",
   "emptyFilter": "Kein Hintergrund passt zu Suche und Filtern.",
   "loadMore": "Mehr laden",
@@ -104,7 +100,6 @@
     "titleNew": "Hintergrund erstellen",
     "titleEdit": "Hintergrund bearbeiten",
     "save": "Hintergrund speichern",
-    "edit": "Bearbeiten",
     "sectionsNav": {
       "basics": "Grunddaten",
       "basicsHint": "Name, Anpassbarkeit und wer den Hintergrund sieht.",
@@ -162,7 +157,8 @@
       "increasesNeeded": "Nenne mindestens einen Attributswert.",
       "abilityChooseBefore2024": "Die Verteilung auf drei Attribute gibt es erst nach den Regeln ab 2024.",
       "abilityChooseFrom2024": "Nach den Regeln ab 2024 verteilt ein Hintergrund +3 auf drei Attribute.",
-      "customizeBefore2024": "Das Anpassen nach Regelwerk gibt es nur nach den Regeln von 2014."
+      "customizeBefore2024": "Das Anpassen nach Regelwerk gibt es nur nach den Regeln von 2014.",
+      "grantKeyTaken": "Diese Zeile hat denselben internen Schlüssel wie eine andere Zeile oder Variante. Entferne sie und lege sie neu an."
     },
     "name": "Name",
     "namePlaceholder": "z. B. Gelehrter",

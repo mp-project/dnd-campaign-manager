@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, backgrounds, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, assetTranslations, playlists, sounds, characters, backgrounds, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSections, rulesets, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users, entityChangeEvents } from "#core/db/schema";
+import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { FULL_CAMPAIGN_IDS, seedFullCampaign } from "#test/helpers/fullCampaign";
 import { loadRegisteredEntities } from "#test/helpers/registeredEntities";
+import { rulesetWrites } from "#test/helpers/rulesetWrites";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -32,14 +34,24 @@ const HEADERS: Partial<Record<Role, Record<string, string>>> = {
 };
 
 const assetMediaUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/media/${ID.assetMedia}`;
+const assetTranslationUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/translations/en`;
 const tagUrl = `/api/v1/campaigns/${ID.campaign}/tags/${ID.tag}`;
 const assetLinkUrl = `/api/v1/campaigns/${ID.campaign}/assets/${ID.asset}/links/${ID.assetLink}`;
 const noteUrl = `/api/v1/campaigns/${ID.campaign}/notes/${ID.note}`;
 const locationUrl = `/api/v1/campaigns/${ID.campaign}/locations/${ID.location}`;
 const npcUrl = `/api/v1/campaigns/${ID.campaign}/npcs/${ID.npc}`;
+const characterUrl = `/api/v1/campaigns/${ID.campaign}/characters/${ID.character}`;
 const factionUrl = `/api/v1/campaigns/${ID.campaign}/factions/${ID.faction}`;
+const playlistUrl = `/api/v1/campaigns/${ID.campaign}/playlists/${ID.playlist}`;
+const soundUrl = `/api/v1/campaigns/${ID.campaign}/sounds/${ID.sound}`;
+const questUrl = `/api/v1/campaigns/${ID.campaign}/quests/${ID.quest}`;
+const sessionUrl = `/api/v1/campaigns/${ID.campaign}/sessions/${ID.session}`;
+const encounterUrl = `/api/v1/campaigns/${ID.campaign}/encounters/${ID.encounter}`;
+const storylineUrl = `/api/v1/campaigns/${ID.campaign}/storylines/${ID.storyline}`;
+const sectionUrl = `${storylineUrl}/sections/${ID.startSection}`;
 const monsterUrl = `/api/v1/campaigns/${ID.campaign}/monsters/${ID.monster}`;
 const reputationAccountsUrl = `/api/v1/campaigns/${ID.campaign}/reputation/accounts`;
+const flagUrl = `/api/v1/campaigns/${ID.campaign}/flags/${ID.campaignFlag}`;
 const positionsUrl = `/api/v1/campaigns/${ID.campaign}/locations/positions`;
 const markerUrl = `${locationUrl}/markers/${ID.locationMarker}`;
 const featureUrl = `/api/v1/campaigns/${ID.campaign}/features/${ID.feature}`;
@@ -85,7 +97,7 @@ describe("history rights of every tracked entity", () => {
       headers: { ...request.headers, ...HEADERS[role] },
     });
 
-  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assets | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof factions | typeof monsters | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof rulesets | typeof users, id: string) => {
+  const rowVersion = async (table: typeof assetLinks | typeof assetMedia | typeof assetTranslations | typeof assets | typeof playlists | typeof sounds | typeof backgrounds | typeof classes | typeof features | typeof feats | typeof spells | typeof spellLists | typeof items | typeof itemInstances | typeof itemInstanceKnowledge | typeof species | typeof speciesVariants | typeof subclasses | typeof notes | typeof locations | typeof locationPositions | typeof locationMarkers | typeof npcs | typeof characters | typeof factions | typeof quests | typeof encounters | typeof storylines | typeof storylineSections | typeof monsters | typeof sessions | typeof actors | typeof tags | typeof campaigns | typeof campaignMemberships | typeof campaignSettings | typeof campaignFlags | typeof rulesets | typeof users, id: string) => {
     const [row] = await db
       .select({ version: table.version })
       .from(table as typeof campaigns)
@@ -171,6 +183,27 @@ describe("history rights of every tracked entity", () => {
           expectedVersion: await rowVersion(campaignSettings, ID.campaignSettings),
         }),
     },
+    campaignFlag: {
+      id: ID.campaignFlag,
+      // Story flags are the game master's and the editors'; players don't learn of them.
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", flagUrl, {
+            name: unique(),
+            expectedVersion: await rowVersion(campaignFlags, ID.campaignFlag),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, flagUrl, {
+          name: "Taken over",
+          expectedVersion: await rowVersion(campaignFlags, ID.campaignFlag),
+        }),
+    },
     campaignMembership: {
       id: ID.playerMembership,
       // The player's own row: seeing it is not enough, players may not change it.
@@ -198,35 +231,36 @@ describe("history rights of every tracked entity", () => {
         }),
     },
     asset: {
-      id: ID.asset,
+      // The asset row of a spell, archived and restored through the spell's routes.
+      id: ID.spellAsset,
       readers: ["editor", "gm", "admin"],
       revert: { editor: 200, gm: 200, admin: 200 },
       restore: { editor: 403, gm: 403, admin: 200 },
       changers: ["editor", "gm", "admin"],
       change: async () => {
-        const [row] = await db.select().from(assets).where(eq(assets.id, ID.asset));
+        const [row] = await db.select().from(assets).where(eq(assets.id, ID.spellAsset));
 
-        const expectedVersion = row!.version;
+        const expectedAssetVersion = row!.version;
 
         expectOk(
           row!.status === "ARCHIVED"
             ? await as("gm", {
                 method: "POST",
-                url: `/api/v1/assets/${ID.asset}/restore`,
-                payload: { expectedVersion },
+                url: `${spellUrl}/restore`,
+                payload: { expectedAssetVersion },
               })
             : await as("gm", {
                 method: "DELETE",
-                url: `/api/v1/assets/${ID.asset}?expectedVersion=${expectedVersion}`,
+                url: `${spellUrl}?expectedAssetVersion=${expectedAssetVersion}`,
               }),
         );
       },
       attempt: async (role) => {
-        const [row] = await db.select().from(assets).where(eq(assets.id, ID.asset));
+        const [row] = await db.select().from(assets).where(eq(assets.id, ID.spellAsset));
 
         return as(role, {
           method: "DELETE",
-          url: `/api/v1/assets/${ID.asset}?expectedVersion=${row!.version}`,
+          url: `${spellUrl}?expectedAssetVersion=${row!.version}`,
         });
       },
     },
@@ -268,6 +302,26 @@ describe("history rights of every tracked entity", () => {
         patchAs(role, assetMediaUrl, {
           title: "Taken over",
           expectedVersion: await rowVersion(assetMedia, ID.assetMedia),
+        }),
+    },
+    assetTranslation: {
+      id: ID.assetTranslation,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await putAs("gm", assetTranslationUrl, {
+            texts: { title: unique() },
+            expectedVersion: await rowVersion(assetTranslations, ID.assetTranslation),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        putAs(role, assetTranslationUrl, {
+          texts: { title: "Taken over" },
+          expectedVersion: await rowVersion(assetTranslations, ID.assetTranslation),
         }),
     },
     note: {
@@ -336,6 +390,76 @@ describe("history rights of every tracked entity", () => {
           expectedAssetVersion: await rowVersion(assets, ID.npcAsset),
         }),
     },
+    character: {
+      id: ID.character,
+      // The player whose character it is reads its history; undoing is left to them for their own
+      // changes only, so the game master's change here is refused.
+      readers: ["player", "editor", "gm", "admin"],
+      revert: { player: 403, editor: 200, gm: 200, admin: 200 },
+      restore: { player: 403, editor: 403, gm: 200, admin: 200 },
+      changers: ["player", "editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", characterUrl, {
+            personality: unique(),
+            expectedVersion: await rowVersion(characters, ID.character),
+            expectedAssetVersion: await rowVersion(assets, ID.characterAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, characterUrl, {
+          personality: "Taken over",
+          expectedVersion: await rowVersion(characters, ID.character),
+          expectedAssetVersion: await rowVersion(assets, ID.characterAsset),
+        }),
+    },
+    playlist: {
+      id: ID.playlist,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        const [row] = await db.select().from(playlists).where(eq(playlists.id, ID.playlist));
+        expectOk(
+          await patchAs("gm", playlistUrl, {
+            mood: row?.mood === "CALM" ? "TENSION" : "CALM",
+            expectedVersion: await rowVersion(playlists, ID.playlist),
+            expectedAssetVersion: await rowVersion(assets, ID.playlistAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, playlistUrl, {
+          mood: "SAD",
+          expectedVersion: await rowVersion(playlists, ID.playlist),
+          expectedAssetVersion: await rowVersion(assets, ID.playlistAsset),
+        }),
+    },
+    sound: {
+      id: ID.sound,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        const [row] = await db.select().from(sounds).where(eq(sounds.id, ID.sound));
+        expectOk(
+          await patchAs("gm", soundUrl, {
+            volume: ((row?.volume ?? 0) + 7) % 100,
+            expectedVersion: await rowVersion(sounds, ID.sound),
+            expectedAssetVersion: await rowVersion(assets, ID.soundAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, soundUrl, {
+          volume: 1,
+          expectedVersion: await rowVersion(sounds, ID.sound),
+          expectedAssetVersion: await rowVersion(assets, ID.soundAsset),
+        }),
+    },
     faction: {
       id: ID.faction,
       readers: ["editor", "gm", "admin"],
@@ -356,6 +480,116 @@ describe("history rights of every tracked entity", () => {
           description: "Taken over",
           expectedVersion: await rowVersion(factions, ID.faction),
           expectedAssetVersion: await rowVersion(assets, ID.factionAsset),
+        }),
+    },
+    encounter: {
+      id: ID.encounter,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", encounterUrl, {
+            description: unique(),
+            expectedVersion: await rowVersion(encounters, ID.encounter),
+            expectedAssetVersion: await rowVersion(assets, ID.encounterAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, encounterUrl, {
+          description: "Taken over",
+          expectedVersion: await rowVersion(encounters, ID.encounter),
+          expectedAssetVersion: await rowVersion(assets, ID.encounterAsset),
+        }),
+    },
+    storyline: {
+      id: ID.storyline,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", storylineUrl, {
+            description: unique(),
+            expectedVersion: await rowVersion(storylines, ID.storyline),
+            expectedAssetVersion: await rowVersion(assets, ID.storylineAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, storylineUrl, {
+          description: "Taken over",
+          expectedVersion: await rowVersion(storylines, ID.storyline),
+          expectedAssetVersion: await rowVersion(assets, ID.storylineAsset),
+        }),
+    },
+    storylineSection: {
+      id: ID.startSection,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", sectionUrl, {
+            readAloud: unique(),
+            expectedVersion: await rowVersion(storylineSections, ID.startSection),
+            expectedAssetVersion: await rowVersion(assets, ID.startSectionAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, sectionUrl, {
+          readAloud: "Taken over",
+          expectedVersion: await rowVersion(storylineSections, ID.startSection),
+          expectedAssetVersion: await rowVersion(assets, ID.startSectionAsset),
+        }),
+    },
+    quest: {
+      id: ID.quest,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", questUrl, {
+            description: unique(),
+            expectedVersion: await rowVersion(quests, ID.quest),
+            expectedAssetVersion: await rowVersion(assets, ID.questAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, questUrl, {
+          description: "Taken over",
+          expectedVersion: await rowVersion(quests, ID.quest),
+          expectedAssetVersion: await rowVersion(assets, ID.questAsset),
+        }),
+    },
+    session: {
+      id: ID.session,
+      readers: ["editor", "gm", "admin"],
+      revert: { editor: 200, gm: 200, admin: 200 },
+      restore: { editor: 403, gm: 200, admin: 200 },
+      changers: ["editor", "gm", "admin"],
+      change: async () => {
+        expectOk(
+          await patchAs("gm", sessionUrl, {
+            agenda: unique(),
+            expectedVersion: await rowVersion(sessions, ID.session),
+            expectedAssetVersion: await rowVersion(assets, ID.sessionAsset),
+          }),
+        );
+      },
+      attempt: async (role) =>
+        patchAs(role, sessionUrl, {
+          agenda: "Taken over",
+          expectedVersion: await rowVersion(sessions, ID.session),
+          expectedAssetVersion: await rowVersion(assets, ID.sessionAsset),
         }),
     },
     monster: {
@@ -770,34 +1004,30 @@ describe("history rights of every tracked entity", () => {
       restore: { admin: 200 },
       changers: ["admin"],
       change: async () => {
-        expectOk(
-          await patchAs("admin", `/api/v1/ruleset/${ID.otherRuleset}`, {
+        expect(
+          (await rulesetWrites(session.app).update(ACTORS.admin, ID.otherRuleset, {
             name: unique(),
             expectedVersion: await rowVersion(rulesets, ID.otherRuleset),
-          }),
-        );
+          })).statusCode,
+        ).toBe(200);
       },
+      // Only the status is read, the one part of an answer the kernel's writes share with a route's.
       attempt: async (role) =>
-        patchAs(role, `/api/v1/ruleset/${ID.otherRuleset}`, {
+        (await rulesetWrites(session.app).update(ACTORS[role], ID.otherRuleset, {
           name: "Taken over",
           expectedVersion: await rowVersion(rulesets, ID.otherRuleset),
-        }),
+        })) as unknown as Response,
     },
     user: {
       id: ID.player,
-      // The player's own account: not readable, because the player may not manage it.
-      readers: ["admin"],
-      revert: { admin: 409 },
-      restore: { admin: 200 },
-      changers: ["admin"],
+      // Accounts are changed and their history shown only in the admin website.
+      readers: [],
+      revert: {},
+      restore: {},
+      changers: [],
       change: async () => {
-        for (const status of ["LOCKED", "ACTIVE"]) {
-          expectOk(
-            await patchAs("admin", `/api/v1/users/${ID.player}`, {
-              status,
-              expectedVersion: await rowVersion(users, ID.player),
-            }),
-          );
+        for (const status of ["LOCKED", "ACTIVE"] as const) {
+          await accountChanges(session.app).change(ACTORS.admin, ID.player, { status });
         }
       },
       attempt: async (role) =>
@@ -832,13 +1062,13 @@ describe("history rights of every tracked entity", () => {
     // Read when used: a fixture may point at a row its change just created.
     const historyUrl = () => `/api/v1/history/${type}/${fixture.id}`;
 
-    const adminEntries = async () => {
-      const response = await as("admin", { method: "GET", url: historyUrl() });
-
-      expect(response.statusCode).toBe(200);
-
-      return response.json().data as { eventId: string }[];
-    };
+    // From the table, so a history nobody may read still has entries to try.
+    const adminEntries = () =>
+      db
+        .select({ eventId: entityChangeEvents.id })
+        .from(entityChangeEvents)
+        .where(and(eq(entityChangeEvents.entityType, type), eq(entityChangeEvents.entityId, fixture.id)))
+        .orderBy(desc(entityChangeEvents.seq));
 
     it("answers read, version, undo and restore per role", async () => {
       for (const role of ROLES) {

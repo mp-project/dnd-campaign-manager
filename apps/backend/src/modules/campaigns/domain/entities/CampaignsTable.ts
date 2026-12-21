@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -17,6 +18,19 @@ import { rulesets } from "../../../ruleset/domain/entities/RulesetTable.js";
 import { users } from "../../../users/domain/entities/UsersTable.js";
 
 const campaignMemberRoles = ["EDITOR", "PLAYER"] as const;
+
+/**
+ * `WORKBENCH`: the official workbench of a ruleset, where administrators keep the official content
+ * (owned by the system account, in no list, plan or search; one per ruleset). `OFFICIAL`: an official
+ * campaign (an adventure administrators keep for the marketplace, owned by the system account like a
+ * workbench, any number of them, never the base of new campaigns). `LIBRARY`: an
+ * account's library, its own content outside any campaign (one per account, only its owner and
+ * administrators; in no campaign list, limit or search; its content names its own rulesets, the
+ * row's ruleset is only the default). Never changes.
+ */
+const CAMPAIGN_KINDS = ["CAMPAIGN", "WORKBENCH", "OFFICIAL", "LIBRARY"] as const;
+export type CampaignKind = (typeof CAMPAIGN_KINDS)[number];
+export const campaignKindEnum = pgEnum("campaign_kind", CAMPAIGN_KINDS);
 
 /**
  * Where the game stands: prepared, played, paused or finished. Archiving is apart from it
@@ -47,6 +61,7 @@ export const campaigns = pgTable(
     rulesetId: uuid("ruleset_id")
       .notNull()
       .references(() => rulesets.id, { onDelete: "restrict" }),
+    kind: campaignKindEnum("kind").notNull().default("CAMPAIGN"),
     name: varchar("name", { length: 160 }).notNull(),
     slug: varchar("slug", { length: 180 }).notNull(),
     description: text("description"),
@@ -57,11 +72,14 @@ export const campaigns = pgTable(
     longRestCount: integer("long_rest_count").notNull().default(0),
   },
   (table) => [
-    uniqueIndex("campaigns_owner_slug_active_unique_idx")
-      .on(table.ownerUserId, table.slug)
-      .where(sql`${table.deletedAt} is null and ${table.archivedAt} is null`),
     index("campaigns_owner_user_id_idx").on(table.ownerUserId),
     index("campaigns_ruleset_id_idx").on(table.rulesetId),
+    uniqueIndex("campaigns_workbench_ruleset_unique_idx")
+      .on(table.rulesetId)
+      .where(sql`${table.kind} = 'WORKBENCH' and ${table.deletedAt} is null`),
+    uniqueIndex("campaigns_library_owner_unique_idx")
+      .on(table.ownerUserId)
+      .where(sql`${table.kind} = 'LIBRARY' and ${table.deletedAt} is null`),
     check("campaigns_current_game_day_check", sql`${table.currentGameDay} >= 0`),
     check("campaigns_long_rest_count_check", sql`${table.longRestCount} >= 0`),
   ],
@@ -118,4 +136,28 @@ export const keptCampaigns = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("kept_campaigns_owner_user_id_idx").on(table.ownerUserId)],
+);
+
+/**
+ * Administrators who opened a campaign they don't belong to for support (`#core/campaign/supportView`),
+ * at most one row an hour per administrator, campaign and `editing`. Untracked: a record, never changed.
+ */
+export const campaignSupportAccesses = pgTable(
+  "campaign_support_accesses",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Changes were unlocked (else read-only). */
+    editing: boolean("editing").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("campaign_support_accesses_campaign_idx").on(table.campaignId, table.openedAt),
+    index("campaign_support_accesses_admin_idx").on(table.adminId, table.openedAt),
+  ],
 );

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own spell lists in the editor drawer (child route of
- * the lists tab: `…/listen/neu`, `…/listen/:list/bearbeiten`), back to the tab afterwards.
+ * Creating and changing one of the campaign's own spell lists in the content window (child route of
+ * the lists tab: `…/listen/neu`, `…/listen/:list/bearbeiten`).
  * Sections: basics, spells, description and links (once the list exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -20,6 +20,7 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
@@ -56,12 +57,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("spells.editor.sectionsNav.links"), icon: "orig-verknuepfung" as const, description: t("spells.editor.sectionsNav.linksHint") },
 ]), historySection.value]);
 const back = computed(() => ({ name: "campaign-spell-lists", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (listId.value ? { name: "campaign-spell-lists-list", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("spells.toast.saved", { name: stored.name }));
-    await router.push(back.value);
+    if (!listId.value) {
+      await router.replace({ name: "campaign-spell-lists-edit", params: { ...route.params, list: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(LIST_FIELD_SECTIONS) as SpellListErrorField[]).find((field) => editing.errors[field]);
@@ -75,7 +79,9 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="listId ? t('spells.lists.titleEdit') : t('spells.lists.titleNew')"
+    window
+    :title="listId ? (list?.name ?? t('spells.lists.titleEdit')) : t('spells.lists.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="list?.status"
     icon="orig-buch"
@@ -86,6 +92,15 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!listId || !!list)"
     @save="save"
   >
+    <template
+      v-if="list"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="list.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="listId && loaded.isPending.value"

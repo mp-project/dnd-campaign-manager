@@ -18,6 +18,11 @@ export function readLetter(id: string) {
   return unwrap(api.POST("/api/v1/me/notifications/{notificationId}/read", { params: { path: { notificationId: id } } }));
 }
 
+/** Marks every unread letter that isn't archived read. */
+export function readAllLetters() {
+  return unwrap(api.POST("/api/v1/me/notifications/read"));
+}
+
 export function archiveLetter(id: string) {
   return unwrap(api.POST("/api/v1/me/notifications/{notificationId}/archive", { params: { path: { notificationId: id } } }));
 }

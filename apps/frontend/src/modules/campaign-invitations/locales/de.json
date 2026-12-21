@@ -15,7 +15,12 @@
     "revokeText": "Der Link in der Einladung an {target} gilt danach nicht mehr. Du kannst später erneut einladen.",
     "sentOn": "gesendet {date}",
     "until": "gültig bis {date}",
-    "accountGone": "Konto nicht mehr vorhanden"
+    "accountGone": "Konto nicht mehr vorhanden",
+    "character": "Mit Charakter „{name}“"
+  },
+  "pending": {
+    "title": "Ausstehende Einladungen ({count})",
+    "manage": "Verwalten"
   },
   "invite": {
     "title": "Spieler einladen",
@@ -46,7 +51,15 @@
       "self": "Dich selbst kannst du nicht einladen."
     },
     "conflict": "Für diese Adresse gibt es schon eine offene Einladung, oder die Person ist bereits Mitglied.",
-    "sent": "Einladung gesendet."
+    "sent": "Einladung gesendet.",
+    "character": {
+      "note": "Die Einladung bietet den vorbereiteten Charakter „{name}“ an. Wer sie annimmt, bekommt ihn, falls er dann noch frei ist.",
+      "errors": {
+        "characterTaken": "Dieser Charakter gehört schon einem Spieler.",
+        "characterInvited": "Für diesen Charakter gibt es schon eine offene Einladung.",
+        "characterNotFound": "Diesen Charakter gibt es nicht mehr oder er ist archiviert."
+      }
+    }
   },
   "mine": {
     "title": "Einladungen",
@@ -78,7 +91,8 @@
     "closedExpired": "Diese Einladung ist abgelaufen. Bitte die Spielleitung um eine neue.",
     "closedChanged": "Diese Einladung wurde schon beantwortet oder zurückgezogen.",
     "notFound": "Diese Einladung gibt es nicht. Öffne den Link aus der E-Mail noch einmal oder sieh im Dashboard nach deinen Einladungen.",
-    "closedReadOnly": "Die Kampagne dieser Einladung ist archiviert oder ruht; die Einladung gilt nicht mehr. Bitte die Spielleitung um eine neue, sobald die Kampagne wieder läuft."
+    "closedReadOnly": "Die Kampagne dieser Einladung ist archiviert oder ruht; die Einladung gilt nicht mehr. Bitte die Spielleitung um eine neue, sobald die Kampagne wieder läuft.",
+    "character": "Mit dem vorbereiteten Charakter „{name}“"
   },
   "errors": {
     "notFound": "Diese Einladung gibt es nicht mehr, oder sie gilt für eine andere E-Mail-Adresse als die deines Kontos.",
@@ -88,11 +102,19 @@
     "campaignReadOnly": "Die Kampagne ist archiviert oder ruht; diese Einladung gilt nicht mehr."
   },
   "letter": {
-    "eyebrow": "Offene Einladung",
-    "details": "Als {role} · gültig bis {date}",
     "declined": "Du hast die Einladung abgelehnt.",
     "member": "Du bist Mitglied dieser Kampagne – die Einladung ist erledigt.",
-    "closed": "Diese Einladung ist nicht mehr offen: Sie wurde beantwortet, ist abgelaufen oder wurde zurückgezogen."
+    "closed": "Diese Einladung ist nicht mehr offen: Sie wurde beantwortet, ist abgelaufen oder wurde zurückgezogen.",
+    "about": "Darum geht es",
+    "gameMaster": "Spielleitung",
+    "ruleset": "Regelwerk",
+    "role": "Deine Rolle",
+    "until": "Gültig bis",
+    "character": "Dein vorbereiteter Charakter",
+    "rights": {
+      "PLAYER": "Du siehst deinen Charakter und alles, was die Spielleitung für Spieler freigibt.",
+      "EDITOR": "Du arbeitest an Welt und Inhalten mit und siehst dabei auch Entwürfe."
+    }
   },
   "search": {
     "invite": "Spieler einladen",

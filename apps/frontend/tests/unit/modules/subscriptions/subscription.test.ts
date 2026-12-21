@@ -90,7 +90,7 @@ describe("own plan", () => {
     expect(wrapper.text()).toContain("Das kostenlose Abo");
     const meters = wrapper.findAll('[role="meter"]');
     expect(meters.map((meter) => meter.attributes("aria-label"))).toEqual([
-      "Speicher für alle deine Kampagnen",
+      "Speicher für deine Kampagnen und deine Bibliothek",
       "Gleichzeitige Uploads",
       "Die Schatten von Elaria",
       "Alte Pfade",
@@ -105,7 +105,7 @@ describe("own plan", () => {
     expect(wrapper.text()).toContain("Läuft bis 31. Januar 2027");
     const head = wrapper.findAll("thead th").map((cell) => cell.text());
     expect(head).toEqual(["Was", "Free", "Plus Dein Abo", "Pro"]);
-    const storage = wrapper.findAll("tbody tr").find((row) => row.text().startsWith("Speicher für alle"));
+    const storage = wrapper.findAll("tbody tr").find((row) => row.text().startsWith("Speicher für deine"));
     expect(storage!.findAll("td").map((cell) => spaced(cell.text()))).toEqual(["10 GB", "30 GB", "75 GB"]);
   });
 

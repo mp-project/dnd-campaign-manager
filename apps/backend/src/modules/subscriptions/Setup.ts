@@ -7,12 +7,15 @@ import { SubscriptionsRepository } from "#src/modules/subscriptions/domain/repos
 import { GetMySubscriptionController } from "#src/modules/subscriptions/http/controller/GetMySubscriptionController";
 import { registerSubscriptionsRoutes } from "#src/modules/subscriptions/http/routes/v1/SubscriptionsRoutes";
 import { subscriptionsPermissionDefinitions } from "#src/modules/subscriptions/permissions/SubscriptionsPermissions";
-import { SubscriptionsService } from "#src/modules/subscriptions/service/SubscriptionsService";
+import {
+  PLAN_EXPIRY_INTERVAL_MS,
+  SubscriptionsService,
+} from "#src/modules/subscriptions/service/SubscriptionsService";
 import { GetMySubscriptionUseCase } from "#src/modules/subscriptions/useCase/GetMySubscriptionUseCase";
 
 export const SUBSCRIPTIONS_MODULE_DEPENDENCIES = "subscriptions.module.dependencies";
 
-/** For the operators' script (`npm run subscription:set`): `service.setPlan`. */
+/** For the admin website (`service.setPlan` through the kernel), later payments. */
 export type SubscriptionsModuleDependencies = {
   service: PublicService<SubscriptionsService>;
 };
@@ -34,6 +37,12 @@ async function registerSubscriptionsModule(app: FastifyInstance, container: AppC
 
   container.ports.entitlements.registerPlanSource({ findPlan: (accountId) => service.findPlan(accountId) });
   container.dependencies.set<SubscriptionsModuleDependencies>(SUBSCRIPTIONS_MODULE_DEPENDENCIES, { service });
+  // Plans that run out by their date (run by the worker).
+  container.schedules.register({
+    name: "subscriptions.expiry",
+    intervalMs: PLAN_EXPIRY_INTERVAL_MS,
+    run: (now) => service.announceExpired(now),
+  });
 
   app.register(async (subscriptionsApp) => {
     registerSubscriptionsRoutes(subscriptionsApp, {

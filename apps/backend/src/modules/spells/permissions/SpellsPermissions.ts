@@ -30,27 +30,27 @@ export const spellsPermissionDefinitions: readonly PermissionDefinition[] = [
     key: SPELLS_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
-      "Read spells and spell lists; players only active global ones and released custom ones, in the player view",
+      "Read spells and spell lists of a campaign; players only released ones, in the player view",
   },
   {
     key: SPELLS_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create spells and spell lists; global ones administrators only, custom ones per campaign",
+    description: "Create spells and spell lists of a campaign (GMs and editors)",
   },
   {
     key: SPELLS_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update spells and spell lists; global ones administrators only, custom ones per campaign",
+    description: "Update spells and spell lists of a campaign (GMs and editors)",
   },
   {
     key: SPELLS_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive spells and spell lists; global ones administrators only, custom ones per campaign",
+    description: "Archive spells and spell lists of a campaign (GMs and editors)",
   },
   {
     key: SPELLS_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Restore archived spells and spell lists; global ones administrators only, custom ones per campaign",
+    description: "Restore archived spells and spell lists of a campaign (GMs and editors)",
   },
   {
     key: SPELLS_PERMISSIONS.validate,

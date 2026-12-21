@@ -6,7 +6,8 @@
  *   the stack then leaves the overlays alone. So Escape in the mention popup closes the popup,
  *   not the editor around it, and Escape in a dialog over a drawer closes only the dialog.
  * - A modal overlay keeps Tab inside itself and makes the rest of the page `inert` (no focus, no
- *   clicks, hidden from screen readers) until it closes or another overlay opens over it.
+ *   clicks, hidden from screen readers) until it closes or another overlay opens over it. Hosts
+ *   marked `data-overlay-keep` (the toasts) stay usable, so an action's "Rückgängig" works from a dialog.
  * - An overlay that takes `onOutsideClick` hears a click beside it: on its backdrop (marked
  *   `data-overlay-backdrop`) or on the page it made inert (sidebar, top bar). A browser hands a
  *   click on inert content to the nearest element that isn't inert, an ancestor of the overlay;
@@ -73,6 +74,8 @@ function applyInert(): void {
   while (current && current !== document.body && current.parentElement) {
     for (const sibling of current.parentElement.children) {
       if (sibling === current || sibling.hasAttribute("inert") || sibling.tagName === "SCRIPT") continue;
+      // Hosts that stay usable over every overlay (toasts with their "Rückgängig").
+      if (sibling.hasAttribute("data-overlay-keep")) continue;
       if (above.some((element) => sibling.contains(element))) continue;
       sibling.setAttribute("inert", "");
       madeInert.add(sibling);

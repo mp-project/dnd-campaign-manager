@@ -17,19 +17,6 @@ export const RequestCampaignFeatParamsSchema = RequestCampaignFeatsParamsSchema.
   featId: uuidDto,
 });
 
-export const RequestSystemFeatParamsSchema = z.strictObject({
-  featId: uuidDto,
-});
-
-/** Params of routes shared by custom and global feats; without a campaign it is global. */
-export const RequestFeatScopeParamsSchema = z.strictObject({
-  campaignId: uuidDto.optional(),
-});
-
-export const RequestFeatParamsSchema = RequestFeatScopeParamsSchema.extend({
-  featId: uuidDto,
-});
-
 const levelDto = z.coerce.number().int().min(1).max(FEAT_MAX_CHARACTER_LEVEL);
 
 const listFilterShape = FeatBaseSchema.pick({ status: true })
@@ -55,12 +42,6 @@ export const RequestCampaignFeatsQuerySchema = z
 export const RequestFeatCatalogQuerySchema = z
   .strictObject(listFilterShape)
   .extend({ scope: AssetBaseSchema.shape.scope.optional() })
-  .extend(paginationDto.shape);
-
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemFeatsQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
   .extend(paginationDto.shape);
 
 const choiceAnswersDto = z.record(featureKeyDto, z.array(z.string().min(1).max(100)).max(20));
@@ -130,7 +111,6 @@ export const ResolveFeatSchema = z.strictObject({
 
 export type RequestCampaignFeatsQueryDto = z.infer<typeof RequestCampaignFeatsQuerySchema>;
 export type RequestFeatCatalogQueryDto = z.infer<typeof RequestFeatCatalogQuerySchema>;
-export type RequestSystemFeatsQueryDto = z.infer<typeof RequestSystemFeatsQuerySchema>;
 export type FeatActorSnapshot = z.infer<typeof FeatActorSnapshotSchema>;
 export type AcquisitionContext = z.infer<typeof AcquisitionContextSchema>;
 export type EligibilityCheckDto = z.infer<typeof EligibilityCheckSchema>;

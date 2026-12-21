@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestSubclassParamsSchema } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
+import { RequestCampaignSubclassParamsSchema } from "#src/modules/subclasses/domain/dto/RequestSubclassDto";
 import type { GetSubclassUseCase } from "#src/modules/subclasses/useCase/GetSubclassUseCase";
 
 export class GetSubclassController extends AbstractController {
@@ -10,6 +10,6 @@ export class GetSubclassController extends AbstractController {
 
   handle = async (request: { params: unknown; requestContext: RequestContext }) =>
     this.execute(async () =>
-      this.ok(await this.useCase.execute(request.requestContext, RequestSubclassParamsSchema.parse(request.params))),
+      this.ok(await this.useCase.execute(request.requestContext, RequestCampaignSubclassParamsSchema.parse(request.params))),
     );
 }

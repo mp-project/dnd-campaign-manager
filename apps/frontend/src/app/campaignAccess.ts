@@ -43,7 +43,9 @@ export function watchCampaignAccess(router: Router, queryClient: QueryClient): (
   }
 
   function dropCampaignData(campaignId: string, keepDetail: boolean): void {
-    queryClient.removeQueries({
+    // Reset, not removed: an open page keeps its queries (its observers would hold removed ones
+    // and never refresh), loses the old data at once and loads it again with the new rights.
+    void queryClient.resetQueries({
       queryKey: campaignKey(campaignId),
       predicate: (query) => !(keepDetail && isDetail(query.queryKey)),
     });

@@ -36,7 +36,7 @@ export class ItemInstancePresenter {
   ): Promise<ResponseItemInstanceDto[]> {
     const definitions = await this.itemsService.repository.findByAssetIds(
       db,
-      rows.map((row) => row.itemAssetId),
+      rows.flatMap((row) => (row.baseItemAssetId === null ? [row.itemAssetId] : [row.itemAssetId, row.baseItemAssetId])),
     );
     const knowledge = await this.instances.knowledgeOf(
       db,
@@ -55,7 +55,7 @@ export class ItemInstancePresenter {
       rows.flatMap((row) => (row.ownerAssetId === null ? [] : [row.ownerAssetId])),
       db,
     )).values()];
-    const visibleOwners = await access.readableIds("READ", owners, db);
+    const visibleOwners = await access.readableIds("READ", owners);
     const entries = rows.flatMap((row) => {
       const found = definitions.get(row.itemAssetId);
       const known = effectiveKnowledge(knowledge.get(row.id) ?? [], access.viewer.actorId);
@@ -77,6 +77,7 @@ export class ItemInstancePresenter {
     );
     return entries.map(({ row, found, known, definition }) =>
       toItemInstancePlayerResponse(row, found, known, {
+        base: (row.baseItemAssetId && definitions.get(row.baseItemAssetId)) || null,
         definition: definition ? toItemPlayerResponse(found, definition, isVisible) : null,
         ownerVisible: row.ownerAssetId !== null && visibleOwners.has(row.ownerAssetId),
       }),

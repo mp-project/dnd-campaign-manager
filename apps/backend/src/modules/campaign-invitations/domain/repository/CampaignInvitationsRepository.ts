@@ -1,3 +1,4 @@
+import { notifyAccountActivity } from "#core/events/adminChanges";
 import { and, eq, gt, isNull, lte, ne, or, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
@@ -13,6 +14,7 @@ type CreateCampaignInvitationInput = {
   tokenHash: string;
   expiresAt: Date;
   actorId: string;
+  characterId: string | null;
 };
 
 /**
@@ -97,6 +99,24 @@ export class CampaignInvitationsRepository {
     return invitation ?? null;
   }
 
+  /** The open invitation for a prepared character, if any (expired ones are marked before). */
+  async findPendingByCharacter(db: AppDatabase, campaignId: string, characterId: string): Promise<CampaignInvitationRow | null> {
+    const [invitation] = await db
+      .select()
+      .from(campaignInvitations)
+      .where(
+        and(
+          eq(campaignInvitations.campaignId, campaignId),
+          eq(campaignInvitations.characterId, characterId),
+          eq(campaignInvitations.status, "PENDING"),
+          isNull(campaignInvitations.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    return invitation ?? null;
+  }
+
   /**
    * Ends the other pending invitations of an account to a campaign once it joined: by user tag for
    * the account and by email for its address (`isAddressedTo`).
@@ -141,11 +161,13 @@ export class CampaignInvitationsRepository {
         role: input.role,
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
+        characterId: input.characterId,
         invitedBy: input.actorId,
         createdBy: input.actorId,
         updatedBy: input.actorId,
       })
       .returning();
+    await notifyAccountActivity(db, [input.actorId]);
 
     if (!invitation) {
       throw new Error("Failed to create campaign invitation");
@@ -273,6 +295,7 @@ export class CampaignInvitationsRepository {
       })
       .where(and(...conditions))
       .returning();
+    if (updated) await notifyAccountActivity(db, [input.actorId, updated.invitedBy]);
 
     return updated ?? null;
   }

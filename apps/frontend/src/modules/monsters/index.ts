@@ -1,11 +1,10 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
-
-import { listMonsters } from "./api";
 
 /** Loads the campaign's monsters again after a realtime message about them or what they name. */
 const reloadMonsters: RealtimeHandler["invalidate"] = (message, queryClient) =>
@@ -33,6 +32,7 @@ export const monstersModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-monsters" },
         children: [
+          importRoute("monsters"),
           { path: "neu", name: "campaign-monsters-new", component: editor },
           { path: ":monster", name: "campaign-monsters-monster", component: detail },
           { path: ":monster/bearbeiten", name: "campaign-monsters-edit", component: editor },
@@ -50,10 +50,10 @@ export const monstersModule = defineFrontendModule({
         path: "monster",
         name: "player-monsters",
         component: list,
-        meta: { nav: "player-monsters" },
+        meta: { nav: "player-discoveries" },
         children: [{ path: ":monster", name: "player-monsters-monster", component: detail }],
       },
-      { path: "monster/inhalt/:asset", name: "player-monsters-asset", component: byAsset, meta: { nav: "player-monsters" } },
+      { path: "monster/inhalt/:asset", name: "player-monsters-asset", component: byAsset, meta: { nav: "player-discoveries" } },
     ],
   },
   nav: [
@@ -65,15 +65,6 @@ export const monstersModule = defineFrontendModule({
       icon: "nav-monster",
       route: "campaign-monsters",
       order: 40,
-      permission: "monsters.read",
-    },
-    {
-      id: "player-monsters",
-      area: "player",
-      label: "monsters.nav.monsters",
-      icon: "nav-monster",
-      route: "player-monsters",
-      order: 38,
       permission: "monsters.read",
     },
   ],
@@ -97,8 +88,6 @@ export const monstersModule = defineFrontendModule({
       icon: "nav-monster",
       routes: { campaign: "campaign-monsters-asset", player: "player-monsters-asset" },
       view: defineContentView({
-        resource: "monsters",
-        find: async (campaignId, assetId) => (await listMonsters(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/MonsterContent.vue")),
         idProp: "monsterId",
       }),

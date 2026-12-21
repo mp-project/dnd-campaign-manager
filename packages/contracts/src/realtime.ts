@@ -20,8 +20,14 @@ export type RealtimeResource =
   | "campaign-memberships"
   /** The settings of a campaign every member reads (table rules). */
   | "campaign-settings"
+  /** The state of a campaign's game: its story flags (game master and editors only). */
+  | "campaign-state"
   /** The content shares of a campaign. */
   | "content-shares"
+  /** Pictures and files attached to a campaign's content, and when a file is ready to show (scanned, smaller copies made). */
+  | "media"
+  /** The translations of a campaign's content (without ids: translated names show in every list). */
+  | "content-translations"
   /** The campaign's classes and their subclasses (without ids: what a player sees depends on releases). */
   | "classes"
   /** The campaign's backgrounds (without ids: what a player sees depends on releases). */
@@ -32,11 +38,29 @@ export type RealtimeResource =
   | "items"
   /** The campaign's feats (without ids: what a player sees depends on releases). */
   | "feats"
+  /** The campaign's features (without ids: what a player sees depends on what reveals them). */
+  | "features"
   /** The places of a campaign (without ids: what a player reads depends on shares). */
   /** The factions of a campaign (without ids: what a player reads depends on shares). */
   | "factions"
   /** The monsters of a campaign (without ids: what a player reads depends on shares). */
   | "monsters"
+  /** The playlists and sounds of a campaign, their tracks included (game masters and editors only, no ids). */
+  | "audio"
+  /** The quests of a campaign (without ids: what a player reads depends on shares). */
+  | "quests"
+  /** The encounters of a campaign (without ids: what a player reads depends on shares). */
+  | "encounters"
+  /** The storylines of a campaign and their scenes (game masters and editors only, no ids). */
+  | "storylines"
+  /** The sessions of a campaign and the answers to them (without ids: what a player reads depends on being invited). */
+  | "sessions"
+  /** The game table of a running session: scene, outcomes, who is where (game masters and editors only, no ids). */
+  | "game-table"
+  /** What the players' board of a running session shows (without ids: read again by each member). */
+  | "board"
+  /** The chronicle of a campaign (without ids: what a player reads depends on what is shown to them). */
+  | "chronicle"
   /** The group's reputation in a campaign (game master and editors only). */
   | "reputation"
   | "locations"
@@ -44,8 +68,16 @@ export type RealtimeResource =
   | "notes"
   /** The persons of a campaign (without ids: what a player reads depends on shares). */
   | "npcs"
+  /** The characters of a campaign (without ids: members read others' characters only as the group view). */
+  | "characters"
   /** The campaign's spells and spell lists (without ids: what a player sees depends on releases). */
   | "spells"
+  /** The exports of a campaign and how far they got (game master and editors only). */
+  | "exports"
+  /** The imports of a campaign: checked, how far the writing got, done (game master and editors only); to the account, its imports of whole campaigns. */
+  | "imports"
+  /** The account's own marketplace packages: a version built, decided, locked (to the account only). */
+  | "marketplace"
   /** The own letters (new, read, archived, deleted); sent to the account only. */
   | "notifications";
 

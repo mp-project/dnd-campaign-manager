@@ -27,14 +27,14 @@ export class ResolveSpeciesSelectionUseCase {
     const variants = await this.reader.variants(readable);
     const isVisible = await this.reader.visibility(readable, variants);
 
-    return {
-      ...readableSpeciesHeader(readable),
-      ...(await this.selection.resolveSpeciesSelection(readable.found, {
-        access: readable.access as ContentAccess,
-        isVisible,
-        offered: this.selection.offeredVariants(variants, isVisible),
-        selection: input.command,
-      })),
-    };
+    const resolved = await this.selection.resolveSpeciesSelection(readable.found, {
+      access: readable.access as ContentAccess,
+      isVisible,
+      offered: this.selection.offeredVariants(variants, isVisible),
+      selection: input.command,
+    });
+
+    // Without open answers a selection lacking its size is refused, so the size is set here.
+    return { ...readableSpeciesHeader(readable), ...resolved, size: resolved.size as NonNullable<typeof resolved.size> };
   }
 }

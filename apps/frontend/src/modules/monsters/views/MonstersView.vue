@@ -32,10 +32,12 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { foldText } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
 import type { Visibility } from "@/core/ui/visibility";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
@@ -57,11 +59,16 @@ import {
   monsterMatches,
 } from "../model";
 import { monstersQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
 
 const { t } = useAppI18n();
 const errorText = useErrorText();
 const toast = useToast();
 const pinAction = usePinAction("MONSTER");
+const publishAction = usePublishAction();
 const rules = useRuleLabels();
 const monsterFormat = useMonsterFormat();
 const format = useFormat();
@@ -82,6 +89,8 @@ const archived = computed(() => chosen("status").includes("archived"));
 const sort = ref("name");
 
 const monsters = useCampaignQuery(campaignId, (id) => monstersQuery(id, archived.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (monsters.data.value ?? []).map((row) => row.assetId));
 /** Who sees a monster is its share; only game master and editors ask. */
 const shares = useCampaignQuery(campaignId, (id) => contentSharesQuery(id), () => !player.value);
 
@@ -185,6 +194,7 @@ const editRoute = (monster: { id: string }) => ({
   params: { ...params.value, monster: toRefSegment(monster.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("monsters.title") },
@@ -254,7 +264,7 @@ async function confirmArchive(): Promise<void> {
 function menu(monster: MonsterListItem): DropdownItem[] {
   const head: DropdownItem[] = [
     { label: t("monsters.actions.view"), icon: "aktion-ansehen", to: viewRoute(monster) },
-    ...pinAction.menuItems(monster),
+    ...pinAction.menuItems(monster), ...publishAction.menuItems(monster),
   ];
   const id = campaignId.value;
   if (monster.view !== "FULL" || !writable.value || !id) return head;
@@ -271,10 +281,13 @@ function menu(monster: MonsterListItem): DropdownItem[] {
     ? [...head, ...edit, ...copy, { divider: true }, { label: t("monsters.actions.archive"), icon: "orig-truhe", danger: true, action: () => (archiving.value = monster) }]
     : [...head, ...edit, ...copy];
 }
+
+const importMenu = useImportMenu("monsters");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('monsters.title')"
     icon="nav-monster"
     :subtitle="player ? t('monsters.playerSubtitle') : t('monsters.subtitle')"
@@ -294,7 +307,11 @@ function menu(monster: MonsterListItem): DropdownItem[] {
     :placeholder="t('monsters.search.placeholder')"
     :filters="filters"
     :sort-options="sortOptions"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -323,7 +340,7 @@ function menu(monster: MonsterListItem): DropdownItem[] {
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('monsters.caption')"
       :loading="monsters.isPending.value"
     >
@@ -335,11 +352,16 @@ function menu(monster: MonsterListItem): DropdownItem[] {
           />
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.epithet"
               class="text-[0.875rem] text-ink-2 italic"

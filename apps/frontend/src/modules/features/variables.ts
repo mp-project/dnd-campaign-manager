@@ -3,9 +3,10 @@ import { useRuleLabels } from "@/core/rules/ruleLabels";
 
 /**
  * Names of the variables a feature's formulas use: the character's values in words, the feature's
- * own parameters, tables and resources by their key (`Parameter „dice“`).
+ * own parameters, tables and resources by their key (`Parameter „dice“`), answers by the option's
+ * label (`optionNames`).
  */
-export function useVariableLabels() {
+export function useVariableLabels(optionNames: () => ReadonlyMap<string, string> | undefined = () => undefined) {
   const { t } = useAppI18n();
   const rules = useRuleLabels();
   return (key: string): string => {
@@ -21,6 +22,7 @@ export function useVariableLabels() {
     if (group === "param" && name) return t("features.editor.variables.param", { key: name });
     if (group === "scale" && name) return t("features.editor.variables.scale", { key: name });
     if (group === "resource" && name) return t("features.editor.variables.resource", { key: name });
+    if (group === "choice") return t("features.editor.variables.choice", { key: optionNames()?.get(key) ?? key });
     return key;
   };
 }

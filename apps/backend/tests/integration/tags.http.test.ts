@@ -18,6 +18,7 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetMetadataModule } from "#test/helpers/assetMetadata";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -122,7 +123,7 @@ describe("tags", () => {
       .where(and(eq(assetTags.assetId, assetId), isNull(assetTags.deletedAt)));
 
   beforeAll(async () => {
-    session = buildTestApp({ modules: [...defaultAppModules, visibilityModule] });
+    session = buildTestApp({ modules: [...defaultAppModules, visibilityModule, assetMetadataModule] });
     await session.app.ready();
   });
 
@@ -495,11 +496,8 @@ describe("tags", () => {
       expect(await assignedNames(ID.shared)).toEqual(["A"]);
     });
 
-    it("gives global assets an empty list to read", async () => {
-      const response = await readAssetTags(ID.systemAsset);
-
-      expect(response.statusCode).toBe(200);
-      expect(response.json().tags).toEqual([]);
+    it("treats global assets as outside the campaign", async () => {
+      expect((await readAssetTags(ID.systemAsset)).statusCode).toBe(404);
     });
 
     it("hides the assets of other campaigns", async () => {
@@ -701,7 +699,7 @@ describe("tags", () => {
     it("does not let a GM undo other changes of an asset because of this", async () => {
       await session.injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.shared}`,
+        url: `/api/v1/test-assets/${ID.shared}/metadata`,
         payload: { title: "Renamed", expectedVersion: await assetVersion(ID.shared) },
       });
 

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * The feats of the campaign's catalog: global feats for its ruleset and its own ones. Game master
- * and editors (`/k/<campaign>/kompendium/talente`) see every one with its source, release and
- * status, release custom feats to players, copy any feat into a custom draft and archive/restore
- * their own; own feats are written in the editor drawer (`…/neu`, `…/:feat/bearbeiten`). Players
+ * The feats of the campaign's catalog, all of them its own (the ruleset's official ones are copies
+ * too). Game master and editors (`/k/<campaign>/kompendium/talente`) see every one with its release
+ * and status, release feats to players, copy any feat into a new draft and archive/restore them;
+ * feats are written in the editor drawer (`…/neu`, `…/:feat/bearbeiten`). Players
  * (`…/spiel/kompendium/talente`) see the player view of what they may read. A
- * row opens the feat dialog (`…/:feat`). Search and filters ask the server; ordered by code.
+ * row opens the feat window (`…/:feat`). Search and filters ask the server; ordered by code.
  */
 import { toRefSegment } from "@dnd/contracts";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/vue-query";
@@ -15,7 +15,6 @@ import { useRoute, useRouter } from "vue-router";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
-import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
@@ -33,23 +32,33 @@ import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/camp
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { useToast } from "@/core/ui/toast";
 import { focusFieldState } from "@/core/ui/editorFocus";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { archiveFeat, type FeatCatalogFilter, type FeatCategory, type FeatListItem, forkFeat, restoreFeat, setFeatReleased } from "../api";
 import { FEAT_CATEGORIES, FEAT_CATEGORY_TONE } from "../model";
 import { featCategoriesQuery, featsQuery } from "../queries";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const { number } = useFormat();
 const toast = useToast();
 const pinAction = usePinAction("FEAT");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -66,19 +75,18 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<FeatCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const category = chosen<FeatCategory>("category");
   const repeatable = chosen<"yes" | "no">("repeatable");
-  // Archived feats are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(category.length ? { category } : {}),
     ...(repeatable.length === 1 ? { repeatable: repeatable[0] === "yes" } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const feats = useCampaignInfiniteQuery(campaignId, (id) => featsQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (feats.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<FeatListItem[]>(() => feats.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page. */
@@ -100,7 +108,7 @@ const coverOf = (row: FeatListItem) => {
 const categories = useCampaignQuery(campaignId, (id) => featCategoriesQuery(id));
 const categoryOptions = computed(() => categories.data.value?.categories ?? FEAT_CATEGORIES);
 
-// i18n-dynamic: feats.categories.*, feats.source.*
+// i18n-dynamic: feats.categories.*
 const filters = computed(() => [
   ...(categoryOptions.value.length > 1
     ? [{ key: "category", label: t("feats.filter.category"), options: categoryOptions.value.map((value) => ({ value, label: t(`feats.categories.${value}`) })) }]
@@ -113,15 +121,7 @@ const filters = computed(() => [
       { value: "no", label: t("feats.filter.repeatableNo") },
     ],
   },
-  {
-    key: "source",
-    label: t("feats.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("feats.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("feats.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("feats.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("feats.filter.status"), options: [{ value: "archived", label: t("feats.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -129,7 +129,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "category", label: t("feats.columns.category") },
   { key: "prerequisites", label: t("feats.columns.prerequisites") },
   { key: "repeatability", label: t("feats.columns.repeatability") },
-  { key: "source", label: t("feats.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("feats.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -143,6 +143,7 @@ const editRoute = (feat: { id: string }) => ({
   params: { ...params.value, feat: toRefSegment(feat.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("feats.title") },
@@ -214,7 +215,7 @@ async function confirmArchive(): Promise<void> {
 function menu(feat: FeatListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("feats.actions.view"), icon: "aktion-ansehen", to: viewRoute(feat) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(feat)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(feat), ...publishAction.menuItems(feat)];
   const id = campaignId.value;
   if (feat.view !== "FULL" || !writable.value || !id) return head;
   if (feat.status === "ARCHIVED") {
@@ -222,11 +223,10 @@ function menu(feat: FeatListItem): DropdownItem[] {
       ? [...head, { label: t("feats.actions.restore"), icon: "ui-refresh", action: () => void restore(feat, feat.assetVersion, id) }]
       : head;
   }
-  const own = feat.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("feats.update") ? [{ label: t("feats.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(feat) }] : []),
-    ...(own && can("feats.update")
+    ...(can("feats.update") ? [{ label: t("feats.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(feat) }] : []),
+    ...(can("feats.update") && !inLibrary()
       ? [
           feat.releasedToPlayers
             ? { label: t("feats.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(feat, false, id) }
@@ -248,18 +248,21 @@ function menu(feat: FeatListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("feats.delete")
+    ...(can("feats.delete")
       ? [{ divider: true } as const, { label: t("feats.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = feat) }]
       : []),
   ];
 }
 
-/** Who sees the feat: global ones every player, own ones once released. */
-const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the feat: every player once released. */
+const visibilityOf = (feat: FullFeat) => (feat.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("feats");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('feats.title')"
     icon="nav-talente"
     :subtitle="player ? t('feats.playerSubtitle') : t('feats.subtitle')"
@@ -277,7 +280,11 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
     v-model:active="active"
     :placeholder="t('feats.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -302,36 +309,32 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('feats.caption')"
       :loading="feats.isPending.value"
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            icon="nav-talente"
+            :icon-size="24"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-talente"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -370,27 +373,21 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`feats.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -401,30 +398,26 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            icon="nav-talente"
+            :icon-size="28"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-talente"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="mt-0.5 line-clamp-2 text-ink-2"
@@ -453,11 +446,6 @@ const visibilityOf = (feat: FullFeat) => (feat.scope === "SYSTEM" || feat.releas
               {{ prerequisitesOf(row) }}
             </p>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('feats.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

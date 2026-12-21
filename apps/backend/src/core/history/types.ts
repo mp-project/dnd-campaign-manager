@@ -49,7 +49,15 @@ export type TrackedRow = Record<string, unknown> & {
 
 type RuleOptions = { history?: HistoryLimit };
 
-export type ValueFieldRule = RuleOptions & { kind: "value"; revertible?: boolean };
+export type ValueFieldRule = RuleOptions & {
+  kind: "value";
+  revertible?: boolean;
+  /**
+   * A nullable column added once rows already had a history, empty in all of them: where the
+   * history never recorded a value, it was `null`. Not for columns a migration filled.
+   */
+  addedLater?: boolean;
+};
 
 export type CounterFieldRule = RuleOptions & {
   kind: "counter";
@@ -388,4 +396,24 @@ export type HistoryPort = {
   getVersion(context: RequestContext, params: GetEntityVersionParams): Promise<EntityVersionView>;
   /** Deletes the whole history of a campaign that is deleted for good, inside that transaction. */
   deleteCampaignHistory(tx: AppDatabase, campaignId: string): Promise<void>;
+  /**
+   * The newest entry (`seq`) of each asset's history, its own row and the rows hanging off it;
+   * assets without history are left out. No rights check: for bookkeeping of other modules.
+   */
+  latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>>;
+  /**
+   * The assets an account changed in the given campaigns (own row or rows hanging off it), the
+   * most recently changed first. No rights check: the caller reads them by its own rule.
+   */
+  listRecentAssetsOf(
+    db: AppDatabase,
+    actorId: string,
+    campaignIds: readonly string[],
+    limit: number,
+  ): Promise<Array<{ assetId: string; campaignId: string; changedAt: Date }>>;
+  /** Fields changed in each asset's history after the given `seq`; assets without such changes are left out. */
+  assetFieldsChangedAfter(
+    db: AppDatabase,
+    after: ReadonlyMap<string, number>,
+  ): Promise<Map<string, { entityType: string; field: string }[]>>;
 };

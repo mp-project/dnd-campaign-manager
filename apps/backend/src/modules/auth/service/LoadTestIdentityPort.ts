@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 import type { ExternalIdentity, ExternalUser, IdentityPort } from "#core/auth/identity";
+import { ServiceUnavailableError } from "#core/error/http/index";
 
 const TOKEN_PREFIX = "load-test:";
 const USER_PREFIX = "load_test_";
@@ -69,5 +70,14 @@ export class LoadTestIdentityPort implements IdentityPort {
 
   async unlockUser(externalUserId: string): Promise<void> {
     if (!externalUserId.startsWith(USER_PREFIX)) await this.provider?.unlockUser(externalUserId);
+  }
+
+  /** Synthetic accounts sign in by their token only; the rest goes to the provider. */
+  async createSignInToken(externalUserId: string, expiresInSeconds: number): Promise<string> {
+    if (externalUserId.startsWith(USER_PREFIX) || !this.provider) {
+      throw new ServiceUnavailableError("No sign-in tokens for this account");
+    }
+
+    return this.provider.createSignInToken(externalUserId, expiresInSeconds);
   }
 }

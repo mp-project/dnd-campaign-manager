@@ -1,6 +1,5 @@
 import {
   type CampaignJoinResult,
-  type InvalidateMessage,
   REALTIME_PATH,
   type RealtimeClientToServerEvents,
   type RealtimeServerToClientEvents,
@@ -15,6 +14,7 @@ import { campaignKey } from "@/core/api/queryClient";
 import { onClerkSessionChange, sessionToken } from "@/core/auth/clerk";
 import { campaignIdOfParam } from "@/core/campaign/campaign";
 import { logger } from "@/core/log";
+import { coalesceInvalidates } from "@/core/realtime/coalesce";
 import { dispatchInvalidate, type RealtimeHandler } from "@/core/realtime/handlers";
 import { setRealtimeCampaign, setRealtimeClosed, setRealtimeConnected } from "@/core/realtime/status";
 
@@ -58,7 +58,8 @@ function realtimeUrl(): string {
  * - the handshake and every reconnect take a fresh session token; before it runs out the token is
  *   swapped (`auth:refresh`);
  * - the campaign of the open page is joined, and left when the page leaves it;
- * - `invalidate` runs the handlers of its resource after a small random delay;
+ * - `invalidate` runs the handlers of its resource after a small random delay, a burst of changes of
+ *   one resource bundled (`coalesceInvalidates`);
  * - after an interruption the server delivers what was missed (recovery); when it can't, every
  *   active query is loaded again;
  * - a connection the server ended or refused is tried again with growing pauses.
@@ -74,6 +75,11 @@ export function startRealtime(options: RealtimeOptions): () => void {
   let joinedCampaign: string | null = null;
   // Left while disconnected: a recovered connection gets the old rooms back, so they are left again.
   const leftWhileAway = new Set<string>();
+  // Campaigns left on this connection: their messages went elsewhere meanwhile, so joining again
+  // loads their data again (cached pages would otherwise show the state from before).
+  const leftCampaigns = new Set<string>();
+  // Whether a channel is wanted now: a close while Socket.IO still loads must not open one after.
+  let wanted = false;
   let connectedBefore = false;
   let retryMs = RETRY_MIN_MS;
   let retryTimer: number | undefined;
@@ -148,6 +154,9 @@ export function startRealtime(options: RealtimeOptions): () => void {
 
     if (joinedCampaign !== campaignId) return;
     setRealtimeCampaign(result.ok ? campaignId : null);
+    if (result.ok && leftCampaigns.delete(campaignId)) {
+      void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId) });
+    }
     // Refused for the open campaign: the rights changed, which the campaign check sorts out.
     if (!result.ok && result.reason === "notFound") {
       void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId, "detail") });
@@ -159,6 +168,7 @@ export function startRealtime(options: RealtimeOptions): () => void {
     if (next === joinedCampaign) return;
 
     if (joinedCampaign) {
+      leftCampaigns.add(joinedCampaign);
       if (socket?.connected) socket.emit("campaign:leave", joinedCampaign);
       else leftWhileAway.add(joinedCampaign);
     }
@@ -168,8 +178,8 @@ export function startRealtime(options: RealtimeOptions): () => void {
     if (next) void join(next);
   }
 
-  function onInvalidate(message: InvalidateMessage): void {
-    window.setTimeout(() => {
+  const changes = coalesceInvalidates(
+    (message) => {
       void dispatchInvalidate(message, handlers, queryClient);
       // The server took this socket out of the campaign's rooms; joining again gives the new
       // role's rooms, or none.
@@ -177,12 +187,13 @@ export function startRealtime(options: RealtimeOptions): () => void {
       if (message.resource === "campaign" && campaignId !== null && campaignId === joinedCampaign) {
         void join(campaignId);
       }
-    }, random() * RELOAD_JITTER_MS);
-  }
+    },
+    () => random() * RELOAD_JITTER_MS,
+  );
 
   async function open(): Promise<void> {
     const { io } = await loadClient();
-    if (stopped || socket) return;
+    if (stopped || socket || !wanted) return;
 
     const created: RealtimeSocket = io(realtimeUrl(), {
       path: REALTIME_PATH,
@@ -225,10 +236,11 @@ export function startRealtime(options: RealtimeOptions): () => void {
       }
     });
     created.on("session", scheduleRefresh);
-    created.on("invalidate", onInvalidate);
+    created.on("invalidate", changes.receive);
   }
 
   function ensureOpen(): void {
+    wanted = true;
     if (stopped || socket || opening) return;
     opening = open()
       .catch((error: unknown) => {
@@ -241,12 +253,15 @@ export function startRealtime(options: RealtimeOptions): () => void {
   }
 
   function close(): void {
+    wanted = false;
     clearTimers();
+    changes.stop();
     socket?.disconnect();
     socket?.removeAllListeners();
     socket = null;
     joinedCampaign = null;
     leftWhileAway.clear();
+    leftCampaigns.clear();
     connectedBefore = false;
     setRealtimeClosed();
   }

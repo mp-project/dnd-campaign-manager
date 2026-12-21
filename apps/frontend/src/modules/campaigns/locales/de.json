@@ -6,7 +6,6 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Deine Kampagnen und nächsten Abenteuer im Blick.",
-    "mobileSubtitle": "Deine Abenteuer im Blick.",
     "breadcrumb": "Meine Inhalte",
     "search": "Kampagnen durchsuchen …",
     "filter": "Kampagnen filtern",
@@ -24,12 +23,19 @@
     "matchedGameMaster": "Gefunden über die Spielleitung {name}",
     "matchedMember": "Gefunden über {name}",
     "searchLabel": "Kampagne, Spieler oder Spielleitung suchen",
-    "count": "{count} Kampagne | {count} Kampagnen"
+    "count": "{count} Kampagne | {count} Kampagnen",
+    "greeting": "Willkommen zurück, {name}",
+    "greetingWinter": "Frohes Julfest, {name}",
+    "summaryNext": "Als Nächstes: „{name}“ in {campaign} am {date}.",
+    "summaryInvitations": "Keine Einladung wartet. | Eine Einladung wartet auf deine Antwort. | {count} Einladungen warten auf deine Antwort."
   },
   "card": {
     "open": "Öffnen",
     "openLabel": "{name} öffnen",
-    "members": "{count} Mitglied | {count} Mitglieder"
+    "members": "{count} Mitglied | {count} Mitglieder",
+    "nextSession": "Nächste Session: {date}",
+    "noSession": "Keine Session geplant",
+    "lastPlayed": "Zuletzt gespielt {when}"
   },
   "create": {
     "action": "Kampagne erstellen",
@@ -40,11 +46,15 @@
     "ruleset": "Regelwerk",
     "rulesetRequired": "Bitte wähle ein Regelwerk.",
     "rulesetHint": "Das Regelwerk bestimmt Standardinhalte und Berechnungen und kann später nicht mehr gewechselt werden.",
+    "officialContent": "Offizielle D&D-Inhalte übernehmen",
+    "officialContentHint": "Klassen, Spezies, Zauber, Gegenstände … des Regelwerks werden als eigene, für Spieler freigegebene Inhalte in die Kampagne kopiert. Ohne sie beginnt die Kampagne ohne Regelinhalte.",
     "edition": "Regeln von {year}",
     "noRulesets": "Es ist noch kein Regelwerk verfügbar. Wende dich an die Administration.",
     "description": "Kurzbeschreibung",
     "descriptionHint": "Optional – sichtbar für alle Mitglieder.",
-    "descriptionPlaceholder": "Worum geht es in deiner Kampagne?"
+    "descriptionPlaceholder": "Worum geht es in deiner Kampagne?",
+    "packages": "Zusätzliche offizielle Pakete",
+    "packagesHint": "Werden nach dem Anlegen nacheinander übernommen; die Kampagne bleibt so lange schreibgeschützt."
   },
   "overview": {
     "eyebrow": "Kampagne · {ruleset}",
@@ -52,8 +62,6 @@
     "noDescription": "Noch keine Beschreibung.",
     "group": "Gruppe",
     "groupEmpty": "Noch keine Mitglieder außer der Spielleitung.",
-    "nextSession": "Nächste Session",
-    "nextSessionEmpty": "Noch keine Session geplant. Die Sessionplanung folgt.",
     "state": "Kampagnenstand",
     "gameDay": "Spieltag",
     "longRests": "Lange Rasten",
@@ -71,6 +79,12 @@
       "owner": "Dein Abo erlaubt weniger aktive Kampagnen, als du hast. Diese Kampagne ist deshalb schreibgeschützt: Alles bleibt erhalten, ändern lässt sich nichts.",
       "choose": "Beschreibbare Kampagnen wählen",
       "member": "Diese Kampagne ist gerade schreibgeschützt, weil das Abo der Spielleitung weniger aktive Kampagnen erlaubt. Alles bleibt erhalten."
+    },
+    "player": {
+      "gameMaster": "Spielleitung {name}",
+      "sessions": "noch keine Session gespielt | 1 Session gespielt | {count} Sessions gespielt",
+      "characters": "noch kein Charakter | 1 Charakter | {count} Charaktere",
+      "myCharacter": "Mein Charakter"
     }
   },
   "archived": {
@@ -96,10 +110,36 @@
     "role": "Deine Rolle",
     "ruleset": "Regelwerk",
     "status": "Spielstand",
-    "members": "Mitglieder"
+    "members": "Mitglieder",
+    "updated": "Zuletzt geändert"
   },
   "readOnly": {
     "archivedOwner": "Diese Kampagne ist archiviert und lässt sich nicht ändern. Im Dashboard holst du sie zurück.",
-    "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern."
+    "archivedMember": "Diese Kampagne ist archiviert und lässt sich nicht mehr ändern.",
+    "importing": "Diese Kampagne wird gerade aus einem Export aufgebaut. Sobald alles übernommen ist, lässt sie sich ändern.",
+    "support": "Du siehst diese Kampagne als Administrator nur zum Lesen. Über „Support-Ansicht“ oben erlaubst du Änderungen."
+  },
+  "support": {
+    "chip": "Support-Ansicht",
+    "chipTitle": "Du siehst diese Kampagne als Administrator nur zum Lesen. Klicken, um Änderungen zu erlauben.",
+    "chipEditing": "Support: Bearbeiten",
+    "chipEditingTitle": "Änderungen an dieser Kampagne sind in diesem Tab erlaubt. Klicken, um wieder nur zu lesen.",
+    "confirmTitle": "Bearbeiten erlauben?",
+    "confirmText": "Du bist kein Mitglied von „{name}“. Wenn du Änderungen erlaubst, kannst du in diesem Tab alles ändern, was Spielleitung und Editoren ändern können. Jede Änderung steht im Verlauf, der Zugriff wird protokolliert.",
+    "unlock": "Bearbeiten erlauben"
+  },
+  "library": {
+    "rulesets": "Regelwerke",
+    "rulesetsHint": "Der Inhalt passt nur in Kampagnen dieser Regelwerke.",
+    "rulesetsNeutral": "Keins gewählt: Der Inhalt passt zu jedem Regelwerk.",
+    "statusHint": "Entwürfe sind noch in Arbeit. Deine Bibliothek siehst nur du."
+  },
+  "deletedLetter": {
+    "by": "Gelöscht von",
+    "at": "Gelöscht am",
+    "meaning": "Was das für dich bedeutet",
+    "content": "Alle Inhalte der Kampagne sind fort – auch Charaktere, Notizen und Sessions darin.",
+    "account": "Dein Konto, deine Bibliothek und deine anderen Kampagnen sind nicht betroffen.",
+    "final": "Das lässt sich nicht rückgängig machen. Bei Fragen wende dich an die Spielleitung."
   }
 }

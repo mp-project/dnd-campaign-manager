@@ -1,24 +1,23 @@
 <script setup lang="ts">
 /**
  * One class to look at, in the view the viewer gets. Top: the cover picture (or the classes
- * symbol), source, kind of spellcasting, status and the short description; tiles with hit die, hit
+ * symbol), kind of spellcasting, status and the short description; tiles with hit die, hit
  * points, primary ability and saving throws. Below, each under its own heading: proficiencies
  * (starting class and as another class), starting equipment, the class table (proficiency bonus,
  * features by their current name, the class's own columns), spellcasting with its table, the
  * choices, multiclassing, the subclasses and the description. Shared by the list's dialog, peeks
  * and pinned windows; character sheets will open it as well. A subclass's name opens its short
- * overview. The game master manages the campaign's own subclasses here (of global classes too):
+ * overview. The game master manages the campaign's subclasses here:
  * add, edit, a switch "Aktiv" (deactivated ones stay in place, dimmed; nobody chooses them anew,
  * players don't see them) and delete, which only works while nothing uses or links the subclass
  * and otherwise offers to deactivate it.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, useId } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
 import IconButton from "@/components/base/IconButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -42,8 +41,8 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useToast } from "@/core/ui/toast";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { archiveSubclass, purgeSubclass, restoreSubclass, type SubclassListItem } from "../api";
 import { classAssets, useClassFormat } from "../format";
@@ -83,11 +82,11 @@ const subclasses = computed<SubclassListItem[]>(() => {
 });
 const opener = useContentOpener();
 const openSubclass = (subclass: SubclassListItem) => opener.open({ id: subclass.assetId, assetType: "SUBCLASS" });
-const isOwn = (subclass: SubclassListItem) => manages.value && subclass.view === "FULL" && subclass.scope === "CAMPAIGN";
+const managesSubclass = (subclass: SubclassListItem) => manages.value && subclass.view === "FULL";
 const isDeactivated = (subclass: SubclassListItem) => subclass.view === "FULL" && subclass.status === "ARCHIVED";
-/** Who sees a subclass: global ones every player, own ones once released (and not deactivated). */
+/** Who sees a subclass: every player once released (and not deactivated). */
 const visibilityOf = (subclass: SubclassListItem) =>
-  subclass.view === "FULL" && !isDeactivated(subclass) && (subclass.scope === "SYSTEM" || subclass.releasedToPlayers) ? "all" : "gm";
+  subclass.view === "FULL" && !isDeactivated(subclass) && subclass.releasedToPlayers ? "all" : "gm";
 
 const toast = useToast();
 const errorText = useErrorText();
@@ -148,13 +147,7 @@ async function confirmDelete(): Promise<void> {
     await refresh();
   }
 }
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
-    enabled: !!item.value,
-  })),
-);
-const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => item.value?.assetId);
 // The proficiency bonus per level comes from the campaign's ruleset.
 const { campaign } = useCurrentCampaign();
 const ruleset = useRuleset(() => campaign.value?.rulesetId);
@@ -238,7 +231,9 @@ const choices = computed(() =>
       title: [
         ...(choice.level ? [t("classes.dialog.fromLevel", { level: number(choice.level) })] : []),
         t(`classes.choiceTypes.${choice.choiceType}`),
-        choice.minimumSelections === choice.maximumSelections
+        choice.countTrackKey
+          ? t("classes.dialog.chooseByLevel")
+          : choice.minimumSelections === choice.maximumSelections
           ? t("classes.dialog.choose", { count: number(choice.maximumSelections) })
           : t("classes.dialog.chooseRange", { min: number(choice.minimumSelections), max: number(choice.maximumSelections) }),
       ].join(" · "),
@@ -281,31 +276,19 @@ const multiclass = computed(() => {
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[9rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-36 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-klassen"
-              :size="56"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-klassen"
+            :icon-size="56"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-36 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap gap-2">
-              <Badge
-                :tone="item.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="item.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`classes.source.${item.scope}`) }}
-              </Badge>
               <Badge
                 v-if="spellcasting && spellcasting.castingType !== 'NONE'"
                 :tone="CASTING_TONE[spellcasting.castingType]"
@@ -784,7 +767,7 @@ const multiclass = computed(() => {
                   </p>
                 </div>
                 <div
-                  v-if="isOwn(subclass)"
+                  v-if="managesSubclass(subclass)"
                   class="flex items-center gap-1"
                 >
                   <ToggleSwitch

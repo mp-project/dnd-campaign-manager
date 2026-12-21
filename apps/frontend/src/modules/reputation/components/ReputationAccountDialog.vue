@@ -16,6 +16,7 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import TextArea from "@/components/base/TextArea.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
+import ReferenceName from "@/components/content/ReferenceName.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { campaignKey } from "@/core/api/queryClient";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
@@ -30,6 +31,7 @@ import { useReputationErrorText } from "../errors";
 import { clampPoints, parseSigned, REPUTATION_MAX, REPUTATION_MIN, signed, SUBJECT_ICONS, tierOf } from "../model";
 import { useReputationPoints } from "../points";
 import { reputationAccountQuery } from "../queries";
+import { useEntrySource } from "../source";
 import ReputationMeter from "./ReputationMeter.vue";
 import ReputationTierBadge from "./ReputationTierBadge.vue";
 import ReputationTrend from "./ReputationTrend.vue";
@@ -176,12 +178,12 @@ async function reverse(entry: ReputationEntry): Promise<void> {
 
 /** How an entry came about. */
 // i18n-dynamic: reputation.sources.*
-const sourceOf = (entry: ReputationEntry) =>
-  entry.reversesEntryId
-    ? t("reputation.sources.REVERSAL")
-    : entry.causedBy
-      ? t("reputation.sources.shareFrom", { name: entry.causedBy.name })
-      : t(`reputation.sources.${entry.source}`);
+const sourceOf = useEntrySource();
+/** Opens the content that booked a change (a quest) where the viewer may. */
+const openerOfSource = (source: { assetId: string; assetType: string }) => {
+  const asset = { id: source.assetId, assetType: source.assetType };
+  return opener.canOpen(asset) ? () => opener.open(asset) : null;
+};
 const reversible = (entry: ReputationEntry) => props.writable && !entry.reversesEntryId && !entry.reversedByEntryId && entry.delta !== 0;
 
 // i18n-dynamic: reputation.subjectTypes.*
@@ -375,7 +377,11 @@ function openSubject(): void {
               </div>
               <div class="min-w-0 flex-1">
                 <p class="flex flex-wrap items-center gap-2 text-[0.875rem] text-ink-2">
-                  <span>{{ sourceOf(entry) }}</span>
+                  <span v-if="entry.sourceAsset && sourceOf.aroundSource(entry)">{{ sourceOf.aroundSource(entry)!.before }}<ReferenceName
+                    :name="entry.sourceAsset.name"
+                    :open="openerOfSource(entry.sourceAsset)"
+                  />{{ sourceOf.aroundSource(entry)!.after }}</span>
+                  <span v-else>{{ sourceOf(entry) }}</span>
                   <time
                     :datetime="entry.createdAt"
                     :title="format.date(entry.createdAt, 'dateTime')"

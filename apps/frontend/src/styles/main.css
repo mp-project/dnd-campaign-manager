@@ -51,12 +51,39 @@
   --color-mist: #5b7a90; /* mountain motif on navy */
   --color-sepia: #b8a78a; /* decorative lines on parchment */
   --color-scrollbar-light: #c8b99f; /* scrollbar thumb on parchment */
+  --color-snow: #f4f8fb; /* seasonal decoration: snow on navy */
+  --color-frost: #8fa9bd; /* seasonal decoration: snow on parchment */
+  --color-holly: #4f7d4a; /* seasonal decoration: holly leaves */
+  --color-holly-berry: #c0303a; /* seasonal decoration: berries and red lights */
+  --color-lantern: #f2c66d; /* seasonal decoration: warm lights */
 
   /* Avatar tones (initial circles) */
   --color-avatar-teal: #2f5a5c;
   --color-avatar-blue: #46698a;
   --color-avatar-brown: #7a5a44;
   --color-avatar-violet: #6b5a94;
+
+  /* Character classes: the glow of the sheet's banner on navy */
+  --color-class-barbarian: #b5432a;
+  --color-class-bard: #a8457e;
+  --color-class-cleric: #c79a3d;
+  --color-class-druid: #5c8a4a;
+  --color-class-fighter: #8a6a55;
+  --color-class-monk: #3f8f8a;
+  --color-class-paladin: #c2a25e;
+  --color-class-ranger: #3f7a5a;
+  --color-class-rogue: #5d6a86;
+  --color-class-sorcerer: #c0405e;
+  --color-class-warlock: #7a4ba3;
+  --color-class-wizard: #3f6fb0;
+  --color-class-other: #5b7a90;
+
+  /* Coins */
+  --color-coin-copper: #b87349;
+  --color-coin-silver: #b9c0c6;
+  --color-coin-electrum: #cdc48a;
+  --color-coin-gold: #d9ae45;
+  --color-coin-platinum: #dfe6ea;
 
   /* Status (restrained, badges only) */
   --color-ok: #3f6b3a;
@@ -68,7 +95,7 @@
   --color-conflict: #a63d0c; /* field somebody else changed while it was being typed in (≥5:1 on every parchment) */
   --color-info: #2f5577;
   --color-info-soft: #d6e2ec;
-  --color-hp-temp: #4f86c6; /* temporary hit points (shield segment of HpBar) */
+  --color-hp-temp: #4f86c6; /* temporary hit points (shield segment of HpBar, LifeBar) */
   --color-violet: #5b3f86;
   --color-violet-soft: #e3daf0;
   --color-neutral-soft: #e4dfd7;
@@ -114,7 +141,6 @@
   /* Shape of the "link to another site" mark (a mask; its color comes from the text). */
   --external-link-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5'/%3E%3C/svg%3E");
   --parchment-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23132C44' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* Motion: one tempo for the same movement, read by CSS and scripts (`@/core/motion`). */
   --motion-duration-fast: 150ms;
@@ -129,8 +155,31 @@
 
 /* ---------- Base ---------- */
 @layer base {
+  /* The root size carries the account's text size (`setFontScale`) and, in the signed-in app
+     (`data-app`, set by the router), a step up where the window has the room. The step fades out the larger
+     the account's own size is and is gone at its maximum of 125 % (`rootScale` in `fontScale.ts`). */
   html {
     -webkit-text-size-adjust: 100%;
+    font-size: calc(100% * (var(--text-scale, 1) + var(--room-step, 0) * clamp(0, (1.25 - var(--text-scale, 1)) * 4, 1)));
+  }
+  /* The open sidebar: narrower on tablets and small laptops. */
+  :root {
+    --sidebar-width: 14.5rem;
+  }
+  @media (min-width: 90rem) {
+    :root {
+      --sidebar-width: 17.25rem;
+    }
+  }
+  @media (min-width: 80rem) {
+    html[data-app] {
+      --room-step: 0.0625;
+    }
+  }
+  @media (min-width: 90rem) {
+    html[data-app] {
+      --room-step: 0.125;
+    }
   }
   body {
     @apply bg-navy-950 font-sans text-ink antialiased;
@@ -182,8 +231,44 @@
       radial-gradient(ellipse at 80% 90%, var(--parchment-shade), transparent 55%),
       var(--parchment-noise);
   }
+  /* The copy of the page a report's picture is drawn from: html2canvas greys gradients to transparent. */
+  [data-picture] .parchment {
+    background-image: none;
+  }
 
   /* Fine golden double frame (work surface, editor) */
+  /* The window beside a page (`ContentPeekWindow`) and what rides at its edge move as one. */
+  .peek-window-enter-active,
+  .peek-window-leave-active,
+  .peek-window-rider {
+    transition: transform 460ms var(--motion-ease-out);
+  }
+  .peek-window-enter-from,
+  .peek-window-leave-to {
+    transform: translateX(103%);
+  }
+  :root[data-reduced-motion] :is(.peek-window-enter-active, .peek-window-leave-active, .peek-window-rider) {
+    transition: none;
+  }
+  /* A dialog's head stays while its contents scroll, over the dialog's padding; it draws the frame's top line it covers. */
+  .dialog-head {
+    position: sticky;
+    top: -1.25rem;
+    z-index: 20;
+  }
+  @media (min-width: 768px) {
+    .dialog-head {
+      top: -1.5rem;
+    }
+  }
+  .dialog-head.is-over {
+    background: var(--color-parchment-card);
+    box-shadow:
+      inset 0 3px 0 var(--color-parchment),
+      inset 0 4px 0 var(--color-gold-soft),
+      0 1px 0 var(--color-line);
+  }
+
   .frame-double {
     position: relative;
     border: 1px solid var(--color-gold);
@@ -281,7 +366,7 @@
   /* Form fields – almost without texture */
   .input {
     @apply w-full rounded-control border border-line-strong bg-parchment-card px-3 text-ink;
-    min-height: 46px;
+    min-height: 2.875rem;
     font-size: 1rem;
   }
   .input::placeholder {
@@ -296,31 +381,67 @@
     border-color: var(--color-danger);
   }
   textarea.input {
-    padding-top: 10px;
-    padding-bottom: 10px;
-    min-height: 96px;
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    min-height: 6rem;
     resize: vertical;
   }
-  select.input {
-    appearance: none;
-    padding-right: 40px;
-    background-image: var(--select-chevron);
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 18px;
+  /* The select (SelectInput): field and list */
+  .select-field {
+    @apply flex items-center gap-2 text-left;
+  }
+  .select-field:disabled {
+    @apply cursor-not-allowed bg-parchment-sunk opacity-70;
+  }
+  .select-field[aria-expanded="true"] .select-chevron {
+    transform: rotate(180deg);
+  }
+  .select-chevron {
+    @apply shrink-0 text-ink-2;
+    transition: transform var(--motion-duration-base) var(--motion-ease-standard);
+  }
+  .select-value {
+    @apply min-w-0 flex-1 truncate;
+  }
+  .select-value::after {
+    content: attr(data-longest);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .select-list {
+    @apply fixed z-80 m-0 overflow-y-auto overscroll-contain rounded-card border border-line bg-parchment-card py-1 text-ink shadow-soft;
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+  }
+  .select-option {
+    @apply relative flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-left;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .select-option[aria-selected="true"] {
+    @apply font-medium text-brand;
+  }
+  .select-option[data-current] {
+    @apply bg-parchment-sunk;
+  }
+  .select-option[aria-disabled="true"] {
+    @apply cursor-not-allowed text-ink-3;
   }
 
   /* Buttons (only through BaseButton/IconButton, never as raw classes in views) */
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-control border px-4 font-medium whitespace-nowrap transition-colors select-none;
-    min-height: 44px;
+    min-height: 2.75rem;
     font-size: 0.96875rem;
   }
   /* Burgundy with a gold edge: the edge keeps the button visible on navy (≥3:1 against navy-950), where
      the burgundy alone sinks in (themeContrast.test.ts). */
   .btn-primary {
     @apply border-gold bg-primary text-parchment-card shadow-primary;
-    padding-inline: 20px;
+    padding-inline: 1.25rem;
   }
   .btn-primary:hover {
     background: var(--color-primary-hover);
@@ -382,20 +503,20 @@
   }
   /* Sizes (BaseButton size): lg = default 44px without a class of its own */
   .btn-md {
-    min-height: 40px;
+    min-height: 2.5rem;
   }
   .btn-sm {
-    min-height: 36px;
-    padding-inline: 12px;
+    min-height: 2.25rem;
+    padding-inline: 0.75rem;
     font-size: 0.875rem;
   }
   .btn-xs {
-    min-height: 32px;
-    padding-inline: 8px;
+    min-height: 2rem;
+    padding-inline: 0.5rem;
     font-size: 0.78125rem;
   }
   .btn-icon {
-    min-width: 44px;
+    min-width: 2.75rem;
     padding-inline: 0;
   }
   /* Mobile: wrap long labels instead of cutting them off or overflowing */
@@ -406,10 +527,10 @@
       white-space: normal;
       text-align: center;
       line-height: 1.25;
-      padding-block: 6px;
+      padding-block: 0.375rem;
     }
     .btn-icon {
-      min-width: 44px;
+      min-width: 2.75rem;
     }
   }
   .btn[disabled] {
@@ -484,8 +605,12 @@
   /* Temporary hit points: blue with a fine shield pattern */
   .hp-temp {
     background-color: var(--color-hp-temp);
-    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 3px, transparent 3px 6px);
-    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.6);
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.06) 48%, rgb(16 27 36 / 0.14)),
+      linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+    background-size: 100% 100%, 250% 100%;
+    background-position: 0 0, 120% 0;
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.5), 0 0 0.5rem rgb(79 134 198 / 0.45);
   }
   .badge-outline { background: transparent; color: var(--color-ink-2); box-shadow: inset 0 0 0 1px var(--color-line); }
 
@@ -642,6 +767,23 @@
     background: var(--color-parchment-sunk);
     padding: 0 0.25em;
   }
+  :is(.safe-html, .rich-text) table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    text-align: left;
+    overflow-wrap: normal;
+  }
+  :is(.safe-html, .rich-text) :is(th, td) {
+    border: 1px solid var(--color-line);
+    padding: 0.3em 0.7em;
+    vertical-align: top;
+  }
+  :is(.safe-html, .rich-text) th {
+    background: var(--color-parchment-sunk);
+    font-weight: 600;
+  }
   .rich-text.ProseMirror {
     min-height: 10rem;
     outline: none;
@@ -660,17 +802,17 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-height: 42px;
-    padding: 6px 20px 6px 26px;
+    gap: 0.875rem;
+    min-height: 2.625rem;
+    padding: 0.375rem 1.25rem 0.375rem 1.625rem;
     color: var(--color-parchment);
   }
   .nav-item:hover {
     background: var(--color-navy-800);
   }
   .nav-sub {
-    min-height: 38px;
-    padding-left: 46px;
+    min-height: 2.375rem;
+    padding-left: 2.875rem;
     font-size: 1rem;
   }
   .nav-item.is-active {
@@ -688,21 +830,27 @@
     background: var(--color-gold-light);
   }
   .nav-sub.is-active {
-    margin-left: 30px;
-    padding-left: 16px;
+    margin-left: 1.875rem;
+    padding-left: 1rem;
+  }
+  /* Tablets lying down and small laptops: the entries need the height more than the picture. */
+  @media (max-width: 89.99rem) and (max-height: 60rem) {
+    .nav-vignette {
+      display: none;
+    }
   }
   /* Collapsed sidebar: symbols only, the label stays for screen readers */
   .nav-compact .nav-item {
     justify-content: center;
     gap: 0;
     margin-left: 0;
-    padding: 6px 0;
+    padding: 0.375rem 0;
   }
   .nav-compact .nav-sub {
-    min-height: 36px;
+    min-height: 2.25rem;
   }
   .nav-compact button.nav-item {
-    min-height: 30px;
+    min-height: 1.875rem;
     color: var(--color-gold-light);
     opacity: 0.7;
   }
@@ -718,9 +866,9 @@
   .shell-chip {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 14px;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
     border: 1px solid var(--color-navy-700);
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--color-navy-950) 50%, transparent);
@@ -810,6 +958,110 @@
 .slide-up-enter-from,
 .slide-up-leave-to {
   transform: translateY(100%);
+}
+/* The editor drawer: its backdrop fades, its panel slides; the root's own transition only holds the time. */
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: visibility var(--motion-duration-base);
+}
+.drawer-enter-active [data-overlay-backdrop] {
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.drawer-enter-active [data-motion="panel"] {
+  transition: transform var(--motion-duration-base) var(--motion-ease-out);
+}
+.drawer-enter-from [data-overlay-backdrop] {
+  opacity: 0;
+}
+.drawer-enter-from [data-motion="panel"] {
+  transform: translateX(100%);
+}
+
+/* ---------- Pieces of the flow style (`@/core/motion/effects`) ---------- */
+/* The gliding highlight (`GlideMarker`); entries in its container drop their own. */
+.glide-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.nav-marker {
+  background: linear-gradient(90deg, var(--color-primary) 60%, color-mix(in srgb, var(--color-primary) 55%, transparent));
+}
+.nav-marker::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 4px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-gold-light);
+}
+[data-glide] .nav-item.is-active,
+[data-glide] .bottom-nav-active:not(.glide-marker),
+[data-glide] > li > .section-entry[aria-current],
+[data-glide] > .section-entry[aria-selected="true"],
+[data-glide] .select-option[data-current],
+[data-glide] .menu-item:hover {
+  background: none;
+  box-shadow: none;
+}
+[data-glide] .nav-item.is-active::before,
+[data-glide] .bottom-nav-active:not(.glide-marker)::before {
+  content: none;
+}
+[data-glide] :is(.nav-item, .section-entry) {
+  transition: color var(--motion-duration-base) var(--motion-ease-standard);
+}
+.nav-chevron {
+  transition: transform var(--motion-duration-slow) var(--motion-ease-spring);
+}
+[data-motion-veiled] > * {
+  opacity: var(--motion-veil) !important;
+}
+/* What has just gone, laid over its old place for its last moment. */
+.motion-ghost {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.motion-shimmer {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-gold-light) 26%, transparent);
+  pointer-events: none;
+}
+.motion-shimmer i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold-light) 75%, transparent), transparent);
+}
+.toast-life {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  background: var(--color-gold-light);
+  opacity: 0.8;
+  transform-origin: 0 50%;
+  animation: toast-life linear forwards;
+}
+@keyframes toast-life {
+  to {
+    transform: scaleX(0);
+  }
+}
+/* A button gives a little under the press. */
+:root:not([data-reduced-motion]) .btn:not([disabled]):active {
+  scale: 0.97;
 }
 
 /*

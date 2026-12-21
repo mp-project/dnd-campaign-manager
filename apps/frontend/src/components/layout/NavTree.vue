@@ -2,13 +2,17 @@
 /**
  * The navigation tree of sidebar and mobile menu: the account's entries, then the campaign's.
  * Active entry: burgundy surface, golden marker, aria-current="page". Groups (world, adventure,
- * compendium) collapse; the group of the current page is always open. `compact` shows symbols
+ * compendium; in the player view play, compendium) collapse; the group of the current page is always open. `compact` shows symbols
  * only (collapsed sidebar), the labels stay for screen readers.
  */
-import { reactive, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
+import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
+import GlideMarker from "@/core/motion/GlideMarker.vue";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
+import { useFlow } from "@/core/motion/effects";
 import type { NavEntry, NavGroupId, NavLink } from "@/core/navigation/navigation";
 
 const props = defineProps<{
@@ -26,8 +30,17 @@ defineSlots<{
   "campaign-empty"?(): unknown;
 }>();
 
+const openCampaign = useCurrentCampaign().campaign;
+/** In the account's library the entries below are its content, not a campaign's. */
+const library = computed(() => openCampaign.value?.kind === "LIBRARY");
+
 const { t } = useAppI18n();
-const open = reactive<Record<NavGroupId, boolean>>({ world: false, adventure: false, compendium: false });
+const open = reactive<Record<NavGroupId, boolean>>({
+  world: false,
+  adventure: false,
+  compendium: false,
+  game: false,
+});
 
 watch(
   () => props.activeGroup,
@@ -37,11 +50,9 @@ watch(
   { immediate: true },
 );
 
-/** Opens groups from outside (mobile "content" opens all of them). */
-function openGroups(groups: NavGroupId[]): void {
-  for (const group of groups) open[group] = true;
-}
-defineExpose({ openGroups });
+const flow = useFlow(() => "group");
+/** With motion one chevron turns; without, the symbol changes. */
+const chevron = (id: NavGroupId) => (!flow.value && open[id] ? "ui-chevron-up" : "ui-chevron-right");
 
 const current = (id: string) => (props.activeId === id ? "page" : undefined);
 </script>
@@ -49,9 +60,14 @@ const current = (id: string) => (props.activeId === id ? "page" : undefined);
 <template>
   <nav
     :aria-label="t('common.shell.mainNavigation')"
-    class="text-[1.03125rem] text-parchment"
+    class="relative text-[1.03125rem] text-parchment"
     :class="compact && 'nav-compact'"
   >
+    <GlideMarker
+      class="nav-marker"
+      selector=".nav-item.is-active"
+      :active="activeId"
+    />
     <template v-if="account.length > 0">
       <p
         v-if="!compact"
@@ -86,7 +102,7 @@ const current = (id: string) => (props.activeId === id ? "page" : undefined);
       v-if="!compact"
       class="eyebrow mb-1 px-6 text-gold-light"
     >
-      {{ t("common.nav.campaign") }}
+      {{ library ? t("common.nav.library") : t("common.nav.campaign") }}
     </p>
     <slot name="campaign" />
     <ul v-if="campaign.length > 0">
@@ -116,31 +132,38 @@ const current = (id: string) => (props.activeId === id ? "page" : undefined);
             /><span class="nav-label">{{ entry.label }}</span>
             <Icon
               v-if="!compact"
-              :name="open[entry.id] ? 'ui-chevron-up' : 'ui-chevron-right'"
+              :name="chevron(entry.id)"
               :size="18"
               class="ml-auto"
+              :class="flow && ['nav-chevron', open[entry.id] && '-rotate-90']"
+              data-fold="fade"
             />
           </button>
-          <ul v-show="open[entry.id] || compact">
-            <li
-              v-for="link in entry.links"
-              :key="link.id"
+          <MotionPresence effect="group">
+            <ul
+              v-show="open[entry.id] || compact"
+              data-fold-group
             >
-              <RouterLink
-                :to="link.to"
-                :title="compact ? link.label : undefined"
-                class="nav-item nav-sub"
-                :class="activeId === link.id && 'is-active'"
-                :aria-current="current(link.id)"
-                @click="emit('navigate')"
+              <li
+                v-for="link in entry.links"
+                :key="link.id"
               >
-                <Icon
-                  :name="link.icon"
-                  :size="20"
-                /><span class="nav-label">{{ link.label }}</span>
-              </RouterLink>
-            </li>
-          </ul>
+                <RouterLink
+                  :to="link.to"
+                  :title="compact ? link.label : undefined"
+                  class="nav-item nav-sub"
+                  :class="activeId === link.id && 'is-active'"
+                  :aria-current="current(link.id)"
+                  @click="emit('navigate')"
+                >
+                  <Icon
+                    :name="link.icon"
+                    :size="20"
+                  /><span class="nav-label">{{ link.label }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </MotionPresence>
         </li>
         <li v-else>
           <RouterLink

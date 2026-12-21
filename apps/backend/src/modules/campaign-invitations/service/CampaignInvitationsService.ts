@@ -1,3 +1,4 @@
+import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import type { PublicService } from "#core/app/publicService";
@@ -56,6 +57,19 @@ type InvitationRef = { token: string } | { invitationId: string };
 type AcceptConflictReason = "expired" | "changed" | "campaignReadOnly";
 
 /**
+ * What an invitation's prepared character needs from the module that owns characters (registered
+ * by it, `registerCharacterSlot`): the check when inviting, the assignment when accepting, names.
+ */
+type InvitationCharacterSlot = {
+  /** Throws (404 / 409 with a reason) unless the character is the campaign's, active and without a player. */
+  assertFree(db: AppDatabase, input: { campaignId: string; characterId: string }): Promise<void>;
+  /** Gives the character to the new member in the accepting action, if it is still free; whether it did. */
+  assign(scope: ActionScope, input: { campaignId: string; characterId: string; userId: string }): Promise<boolean>;
+  /** Names of the campaign's characters among the ids (missing ones left out). */
+  namesOf(db: AppDatabase, campaignId: string, characterIds: readonly string[]): Promise<Map<string, string>>;
+};
+
+/**
  * Shared invitation logic for the use cases: access checks, target resolution, tokens and
  * access to the campaign, membership and user modules.
  */
@@ -74,6 +88,40 @@ export class CampaignInvitationsService {
     /** Read when asked: the campaigns module provides it. */
     private readonly campaignWrites: () => CampaignWritesPort | undefined,
   ) {}
+
+  private characterSlot: InvitationCharacterSlot | null = null;
+
+  /** The characters module names how an invitation's prepared character is checked and handed over. */
+  registerCharacterSlot(slot: InvitationCharacterSlot): void {
+    this.characterSlot = slot;
+  }
+
+  /**
+   * Checks the prepared character of a new invitation in its transaction: the campaign's, active,
+   * without a player, and not offered by another open invitation (409 `characterInvited`).
+   */
+  async assertCharacterInvitable(tx: AppDatabase, campaignId: string, characterId: string): Promise<void> {
+    if (!this.characterSlot) throw new ValidationError("Invitations can't name characters", { reason: "characterUnsupported" });
+    await this.characterSlot.assertFree(tx, { campaignId, characterId });
+    if (await this.repository.findPendingByCharacter(tx, campaignId, characterId)) {
+      throw new ConflictError("Another open invitation offers this character", { reason: "characterInvited" });
+    }
+  }
+
+  /** Names of the prepared characters the invitations offer, by character id. */
+  async characterNamesOf(invitations: readonly CampaignInvitationRow[], db: AppDatabase = this.db): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    if (!this.characterSlot) return names;
+    const byCampaign = new Map<string, string[]>();
+    for (const invitation of invitations) {
+      if (!invitation.characterId) continue;
+      byCampaign.set(invitation.campaignId, [...(byCampaign.get(invitation.campaignId) ?? []), invitation.characterId]);
+    }
+    for (const [campaignId, ids] of byCampaign) {
+      for (const [id, name] of await this.characterSlot.namesOf(db, campaignId, ids)) names.set(id, name);
+    }
+    return names;
+  }
 
   /** The invitation a reference names, without a lock (null if unknown). */
   findInvitation(db: AppDatabase, ref: InvitationRef): Promise<CampaignInvitationRow | null> {
@@ -231,7 +279,7 @@ export class CampaignInvitationsService {
   async assertOwnerOrSysAdmin(
     context: RequestContext,
     campaignId: string,
-  ): Promise<{ actorId: string; actorEmail: string; campaignName: string }> {
+  ): Promise<{ actorId: string; actorEmail: string; campaignName: string; kind: "CAMPAIGN" | "WORKBENCH" | "OFFICIAL" | "LIBRARY" }> {
     const user = await this.requireAuthenticatedUser(context);
     const campaign = await this.campaignsService.findMembershipCampaign(this.db, campaignId);
 
@@ -243,7 +291,7 @@ export class CampaignInvitationsService {
       throw new NotFoundError("Campaign not found");
     }
 
-    return { actorId: user.id, actorEmail: user.email, campaignName: campaign.name };
+    return { actorId: user.id, actorEmail: user.email, campaignName: campaign.name, kind: campaign.kind };
   }
 
   async requireAuthenticatedUser(context: RequestContext) {
@@ -411,7 +459,7 @@ export class CampaignInvitationsService {
               now,
             }));
 
-          return { invitation, membership: existing, alreadyMember: true, usedUp: Boolean(usedUp) };
+          return { invitation, membership: existing, alreadyMember: true, usedUp: Boolean(usedUp), characterAssigned: false };
         }
 
         const closed = this.closedReason(invitation, now, readOnly);
@@ -430,6 +478,12 @@ export class CampaignInvitationsService {
           role: invitation.role,
         });
         scope.describe({ userId: user.id, to: invitation.role });
+
+        // A prepared character goes to the new member while it is still free (else nothing happens).
+        const characterAssigned =
+          invitation.characterId && this.characterSlot
+            ? await this.characterSlot.assign(scope, { campaignId: invitation.campaignId, characterId: invitation.characterId, userId: user.id })
+            : false;
 
         const accepted = await this.repository.updateStatus(tx, {
           status: "ACCEPTED",
@@ -453,7 +507,7 @@ export class CampaignInvitationsService {
           now,
         });
 
-        return { invitation, membership, alreadyMember: false, usedUp: false };
+        return { invitation, membership, alreadyMember: false, usedUp: false, characterAssigned };
       },
     );
 
@@ -483,6 +537,7 @@ export class CampaignInvitationsService {
       membershipId: outcome.membership.id,
       role: outcome.membership.role,
       alreadyMember: outcome.alreadyMember,
+      characterId: outcome.characterAssigned ? outcome.invitation.characterId : null,
     };
   }
 
@@ -549,6 +604,7 @@ export class CampaignInvitationsService {
       invitedByName: described.invitedByName,
       role: invitation.role,
       expiresAt: invitation.expiresAt,
+      characterName: invitation.characterId ? ((await this.characterNamesOf([invitation])).get(invitation.characterId) ?? null) : null,
     };
   }
 
@@ -616,7 +672,7 @@ export class CampaignInvitationsService {
   async describeForInvitee(invitations: CampaignInvitationRow[]) {
     const campaignIds = [...new Set(invitations.map((invitation) => invitation.campaignId))];
     const campaigns = await Promise.all(campaignIds.map((id) => this.campaignsService.findMembershipCampaign(this.db, id)));
-    const campaignName = new Map(campaigns.flatMap((campaign) => (campaign ? [[campaign.id, campaign.name] as const] : [])));
+    const campaignOf = new Map(campaigns.flatMap((campaign) => (campaign ? [[campaign.id, campaign] as const] : [])));
     const inviters = await this.usersDependencies.service.listPublicSummaries([
       ...new Set(invitations.map((invitation) => invitation.invitedBy)),
     ]);
@@ -624,8 +680,16 @@ export class CampaignInvitationsService {
 
     // A campaign that is gone can't be joined: its invitations drop out of the list.
     return invitations.flatMap((invitation) => {
-      const name = campaignName.get(invitation.campaignId);
-      return name ? [{ invitation, campaignName: name, invitedByName: inviterName.get(invitation.invitedBy) ?? null }] : [];
+      const campaign = campaignOf.get(invitation.campaignId);
+      return campaign
+        ? [{
+            invitation,
+            campaignName: campaign.name,
+            description: campaign.description,
+            rulesetId: campaign.rulesetId,
+            invitedByName: inviterName.get(invitation.invitedBy) ?? null,
+          }]
+        : [];
     });
   }
 
@@ -706,7 +770,8 @@ export class CampaignInvitationsService {
   }
 
   isUniqueViolation(error: unknown): boolean {
-    return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+    // drizzle wraps the driver's error: the code sits on its `cause`.
+    return findPgErrorCode(error) === "23505";
   }
 
   private requireEmailPort(): EmailPort {

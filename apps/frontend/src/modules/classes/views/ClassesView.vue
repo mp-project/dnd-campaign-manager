@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The classes of the campaign's catalog: global classes for its ruleset and its own ones. Game
- * master and editors (`/k/<campaign>/kompendium/klassen`) see every one with its source, release
- * and status, release custom classes to players, copy any class with its subclasses into a custom
- * draft and archive/restore their own. Players (`…/spiel/kompendium/klassen`) see the player view
- * of what they may read. A row opens the class dialog (`…/:class`). Search and filters ask the
+ * The classes of the campaign's catalog, all of them its own (the ruleset's official ones are
+ * copies too). Game master and editors (`/k/<campaign>/kompendium/klassen`) see every one with its
+ * release and status, release classes to players, copy any class with its subclasses into a new
+ * draft and archive/restore them. Players (`…/spiel/kompendium/klassen`) see the player view
+ * of what they may read. A row opens the class window (`…/:class`). Search and filters ask the
  * server; ordered by code.
  */
 import { toRefSegment } from "@dnd/contracts";
@@ -15,7 +15,6 @@ import { useRoute, useRouter } from "vue-router";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import DropdownMenu, { type DropdownItem } from "@/components/base/DropdownMenu.vue";
-import Icon from "@/components/base/Icon.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import DataTable, { type TableColumn } from "@/components/data/DataTable.vue";
@@ -32,16 +31,23 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery } from "@/core/campaign/campaignQuery";
 import { usePinAction } from "@/core/content/pinAction";
 import { useAppI18n } from "@/core/i18n";
+import { useEntryRoute } from "@/core/ui/contentWindow";
 import { useCan } from "@/core/permissions/useCan";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { focusFieldState } from "@/core/ui/editorFocus";
 import { useToast } from "@/core/ui/toast";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import { assetCoversQuery } from "@/modules/media/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 
 import { ABILITIES } from "@/core/rules/vocabulary";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { usePublishAction } from "@/modules/marketplace/publishAction";
+import { useImportMenu } from "@/modules/import-export/importEntry";
+import OriginBadge from "@/modules/import-export/components/OriginBadge.vue";
+import { useContentOrigins } from "@/modules/import-export/origins";
+import ContentLanguageSwitch from "@/modules/campaign-settings/components/ContentLanguageSwitch.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { archiveClass, type CastingType, type ClassCatalogFilter, type ClassListItem, forkClass, type HitDie, restoreClass, setClassReleased } from "../api";
 import { useClassFormat } from "../format";
@@ -49,11 +55,14 @@ import { CASTING_TONE, CASTING_TYPES, HIT_DICE } from "../model";
 import { classesQuery } from "../queries";
 
 const { t } = useAppI18n();
+// The library keeps no players: nothing of it is released.
+const { inLibrary } = useLibraryRulesets();
 const errorText = useErrorText();
 const format = useClassFormat();
 const rules = useRuleLabels();
 const toast = useToast();
 const pinAction = usePinAction("CLASS");
+const publishAction = usePublishAction();
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -70,21 +79,20 @@ const active = ref<Record<string, string[]>>({});
 const chosen = <T extends string>(key: string) => (active.value[key] ?? []) as T[];
 
 const filter = computed<ClassCatalogFilter & { archived?: boolean }>(() => {
-  const sources = chosen<"SYSTEM" | "CAMPAIGN" | "archived">("source");
   const hitDie = chosen<HitDie>("hitDie");
   const primaryAbility = chosen<(typeof ABILITIES)[number]>("primaryAbility");
   const spellcastingType = chosen<CastingType>("casting");
-  // Archived classes are all the campaign's own, so "Archiviert" shows only them.
-  const scopes = sources.filter((value) => value !== "archived");
   return {
     ...(search.value ? { search: search.value } : {}),
     ...(hitDie.length ? { hitDie } : {}),
     ...(primaryAbility.length ? { primaryAbility } : {}),
     ...(spellcastingType.length ? { spellcastingType } : {}),
-    ...(sources.includes("archived") ? { archived: true } : scopes.length === 1 ? { scope: scopes[0] } : {}),
+    ...(chosen("status").includes("archived") ? { archived: true } : {}),
   };
 });
 const classes = useCampaignInfiniteQuery(campaignId, (id) => classesQuery(id, filter.value));
+/** Where taken-over content came from (official or a marketplace package), marked beside its name. */
+const origins = useContentOrigins(campaignId, () => (classes.data.value?.pages ?? []).flatMap((page) => page.data.map((row) => row.assetId)));
 const rows = computed<ClassListItem[]>(() => classes.data.value?.pages.flatMap((page) => page.data) ?? []);
 const filtered = computed(() => !!search.value || Object.values(active.value).some((values) => values.length > 0));
 /** The cover pictures, one request per loaded page. */
@@ -102,20 +110,11 @@ const coverOf = (row: ClassListItem) => {
   }
   return null;
 };
-// i18n-dynamic: classes.source.*
 const filters = computed(() => [
   { key: "hitDie", label: t("classes.filter.hitDie"), options: HIT_DICE.map((value) => ({ value, label: format.hitDie(value) })) },
   { key: "primaryAbility", label: t("classes.filter.primaryAbility"), options: ABILITIES.map((value) => ({ value, label: rules.ability(value) })) },
   { key: "casting", label: t("classes.filter.casting"), options: CASTING_TYPES.map((value) => ({ value, label: format.casting(value) })) },
-  {
-    key: "source",
-    label: t("classes.filter.source"),
-    options: [
-      { value: "SYSTEM", label: t("classes.source.SYSTEM") },
-      { value: "CAMPAIGN", label: t("classes.source.CAMPAIGN") },
-      ...(player.value ? [] : [{ value: "archived", label: t("classes.filter.archived") }]),
-    ],
-  },
+  ...(player.value ? [] : [{ key: "status", label: t("classes.filter.status"), options: [{ value: "archived", label: t("classes.filter.archived") }] }]),
 ]);
 
 const columns = computed<TableColumn[]>(() => [
@@ -124,7 +123,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: "primary", label: t("classes.columns.primary") },
   { key: "saves", label: t("classes.columns.saves"), class: "hidden 2xl:table-cell" },
   { key: "casting", label: t("classes.columns.casting") },
-  { key: "source", label: t("classes.columns.source") },
+  ...(player.value ? [] : [{ key: "visibility", label: t("classes.columns.visibility") }]),
 ]);
 
 const params = computed(() => ({ campaign: segment.value ?? "" }));
@@ -138,6 +137,7 @@ const editRoute = (item: { id: string }) => ({
   params: { ...params.value, class: toRefSegment(item.id) },
   query: route.query,
 });
+const entryRoute = useEntryRoute(viewRoute, editRoute);
 const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("classes.title") },
@@ -202,7 +202,7 @@ async function confirmArchive(): Promise<void> {
 function menu(item: ClassListItem): DropdownItem[] {
   const view: DropdownItem = { label: t("classes.actions.view"), icon: "aktion-ansehen", to: viewRoute(item) };
   // Pinning comes right after looking: it keeps the content open beside the work.
-  const head: DropdownItem[] = [view, ...pinAction.menuItems(item)];
+  const head: DropdownItem[] = [view, ...pinAction.menuItems(item), ...publishAction.menuItems(item)];
   const id = campaignId.value;
   if (item.view !== "FULL" || !writable.value || !id) return head;
   if (item.status === "ARCHIVED") {
@@ -210,11 +210,10 @@ function menu(item: ClassListItem): DropdownItem[] {
       ? [...head, { label: t("classes.actions.restore"), icon: "ui-refresh", action: () => void restore(item, item.assetVersion, id) }]
       : head;
   }
-  const own = item.scope === "CAMPAIGN";
   return [
     ...head,
-    ...(own && can("classes.update") ? [{ label: t("classes.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }] : []),
-    ...(own && can("classes.update")
+    ...(can("classes.update") ? [{ label: t("classes.actions.edit"), icon: "aktion-bearbeiten" as const, to: editRoute(item) }] : []),
+    ...(can("classes.update") && !inLibrary()
       ? [
           item.releasedToPlayers
             ? { label: t("classes.actions.withdraw"), icon: "ui-eye-off" as const, action: () => void release(item, false, id) }
@@ -236,18 +235,21 @@ function menu(item: ClassListItem): DropdownItem[] {
           },
         ]
       : []),
-    ...(own && can("classes.delete")
+    ...(can("classes.delete")
       ? [{ divider: true } as const, { label: t("classes.actions.archive"), icon: "orig-truhe" as const, danger: true, action: () => (archiving.value = item) }]
       : []),
   ];
 }
 
-/** Who sees the class: global ones every player, own ones once released. */
-const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.releasedToPlayers ? ("all" as const) : ("gm" as const));
+/** Who sees the class: every player once released. */
+const visibilityOf = (item: FullClass) => (item.releasedToPlayers ? ("all" as const) : ("gm" as const));
+
+const importMenu = useImportMenu("classes");
 </script>
 
 <template>
   <ListPageHeader
+    v-bind="importMenu"
     :title="t('classes.title')"
     icon="nav-klassen"
     :subtitle="player ? t('classes.playerSubtitle') : t('classes.subtitle')"
@@ -265,7 +267,11 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
     v-model:active="active"
     :placeholder="t('classes.search.placeholder')"
     :filters="filters"
-  />
+  >
+    <template #beside-search>
+      <ContentLanguageSwitch :campaign-id="campaignId" />
+    </template>
+  </ListToolbar>
 
   <InfoNote
     v-if="failure"
@@ -290,36 +296,32 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
     <DataTable
       :columns="columns"
       :rows="rows"
-      :row-to="viewRoute"
+      :row-to="entryRoute"
       :caption="t('classes.caption')"
       :loading="classes.isPending.value"
     >
       <template #cell-name="{ row }">
         <div class="flex min-w-0 items-center gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-14 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="56"
+            icon="nav-klassen"
+            :icon-size="24"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-14 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-klassen"
-              :size="24"
-            />
-          </span>
           <div class="min-w-0">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.0625rem] hover:underline"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2"
@@ -356,27 +358,21 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
           class="text-ink-3"
         >–</span>
       </template>
-      <template #cell-source="{ row }">
-        <div class="flex flex-col items-start gap-1">
-          <Badge
-            :tone="row.scope === 'SYSTEM' ? 'gold' : 'violet'"
-            :icon="row.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-            class="whitespace-nowrap"
-          >
-            {{ t(`classes.source.${row.scope}`) }}
-          </Badge>
-          <template v-if="row.view === 'FULL'">
-            <VisibilityLabel
-              :value="visibilityOf(row)"
-              short
-              :size="16"
-              class="text-[0.8125rem] text-ink-2"
-            />
-            <StatusBadge
-              v-if="row.status !== 'ACTIVE'"
-              :status="row.status"
-            />
-          </template>
+      <template #cell-visibility="{ row }">
+        <div
+          v-if="row.view === 'FULL'"
+          class="flex flex-col items-start gap-1"
+        >
+          <VisibilityLabel
+            :value="visibilityOf(row)"
+            short
+            :size="16"
+            class="text-[0.8125rem] text-ink-2"
+          />
+          <StatusBadge
+            v-if="row.status !== 'ACTIVE'"
+            :status="row.status"
+          />
         </div>
       </template>
       <template #actions="{ row }">
@@ -387,30 +383,26 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
       </template>
       <template #mobile="{ row }">
         <div class="flex items-start gap-3">
-          <MediaImage
-            v-if="campaignId && coverOf(row)"
-            :campaign-id="campaignId"
-            :media-id="coverOf(row)!.mediaId"
-            alt=""
-            variant="thumbnail"
-            class="size-16 shrink-0 rounded-control"
+          <ContentPicture
+            :campaign-id="campaignId ?? ''"
+            :cover="coverOf(row)"
+            :size="64"
+            icon="nav-klassen"
+            :icon-size="28"
+            icon-class="text-brand"
           />
-          <span
-            v-else
-            class="flex size-16 shrink-0 items-center justify-center rounded-control bg-parchment-sunk text-brand"
-          >
-            <Icon
-              name="nav-klassen"
-              :size="28"
-            />
-          </span>
           <div class="min-w-0 flex-1">
             <RouterLink
-              :to="viewRoute(row)"
+              :to="entryRoute(row)"
               class="name-link text-[1.125rem] leading-tight"
             >
               {{ row.name }}
             </RouterLink>
+            <OriginBadge
+              v-if="origins.of(row.assetId)"
+              class="ml-1.5 align-middle"
+              :origin="origins.of(row.assetId)!"
+            />
             <p
               v-if="row.summary"
               class="mt-0.5 line-clamp-2 text-ink-2"
@@ -436,11 +428,6 @@ const visibilityOf = (item: FullClass) => (item.scope === "SYSTEM" || item.relea
               {{ format.primaryAbilities(row.primaryAbilities) }}
             </p>
           </div>
-          <DropdownMenu
-            :items="menu(row)"
-            :label="t('classes.actions.menu', { name: row.name })"
-            class="-mt-2 -mr-2"
-          />
         </div>
       </template>
       <template #empty>

@@ -61,7 +61,8 @@ export class PurgeCampaignUseCase {
           throw new ValidationError("The name does not match the campaign", { reason: "confirmName" });
         }
 
-        const memberIds = await listPurgedCampaignMembers(tx, campaignId);
+        // Official campaigns' only member is the system account, which reads no letters.
+        const memberIds = campaign.kind === "WORKBENCH" || campaign.kind === "OFFICIAL" ? [] : await listPurgedCampaignMembers(tx, campaignId);
         const lostLetterRecipientIds = await this.notifications.listRecipientsOfCampaign(tx, campaignId);
         const work = await this.purge.run(tx, campaignId);
 
@@ -89,7 +90,12 @@ export class PurgeCampaignUseCase {
           occurredAt: new Date(),
           campaignId,
           actorId,
-          payload: { memberIds, letterIds: letters.map((letter) => letter.id), lostLetterRecipientIds },
+          payload: {
+            ownerUserId: campaign.ownerUserId,
+            memberIds,
+            letterIds: letters.map((letter) => letter.id),
+            lostLetterRecipientIds,
+          },
         };
 
         // After the campaign's open events were removed, so this one stays.

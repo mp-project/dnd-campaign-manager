@@ -427,10 +427,6 @@ describe("notes", () => {
 
       for (const who of [GM, ADMIN]) {
         expect(
-          (await session.injectAs(who, { method: "DELETE", url: `/api/v1/assets/${own.assetId}?expectedVersion=${own.assetVersion}` }))
-            .statusCode,
-        ).toBe(404);
-        expect(
           (await session.injectAs(who, { method: "PUT", url: `${assetUrl}/tags`, payload: { tagIds: [], expectedVersion: own.assetVersion } }))
             .statusCode,
         ).toBe(404);
@@ -456,6 +452,13 @@ describe("notes", () => {
       expect(tagList.json().data).toEqual([expect.objectContaining({ id: ID.tag, usageCount: 0 })]);
       expect((await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/history/note/${own.id}` })).statusCode).toBe(404);
       expect((await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/history/asset/${own.assetId}` })).statusCode).toBe(404);
+      expect((await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/assets/${own.assetId}` })).statusCode).toBe(404);
+
+      // Deleting the tag needs no detaching for the game master and tells nothing about the note; the note loses the tag.
+      expect(
+        (await session.injectAs(GM, { method: "DELETE", url: `/api/v1/campaigns/${ID.campaign}/tags/${ID.tag}` })).statusCode,
+      ).toBe(204);
+      expect((await get(own.id, PLAYER)).json()).toMatchObject({ tagIds: [] });
     });
 
     it("lets the search list notes by category, also before anything is typed", async () => {
@@ -481,16 +484,6 @@ describe("notes", () => {
       expect((await search("types=NOTE&facet=UNKNOWN")).json().items).toEqual([]);
       // Players list only what they read.
       expect((await search("types=NOTE", PLAYER)).json().items).toEqual([]);
-    });
-
-    it("answers players on the generic asset routes as the note routes do", async () => {
-      const gmOnly = await createOk();
-      const forAll = await createOk({ name: "For all", visibility: "ALL" });
-      const archive = (note: NoteBody) =>
-        session.injectAs(PLAYER, { method: "DELETE", url: `/api/v1/assets/${note.assetId}?expectedVersion=${note.assetVersion}` });
-
-      expect((await archive(gmOnly)).statusCode).toBe(404);
-      expect((await archive(forAll)).statusCode).toBe(403);
     });
 
     it("shows players a note for everybody only while it is active", async () => {
@@ -736,7 +729,7 @@ describe("notes", () => {
       });
 
       expect(rights.statusCode).toBe(200);
-      expect(rights.json().playerRights).toEqual({ shareNotes: false });
+      expect(rights.json().playerRights).toEqual({ shareNotes: false, changeHitPoints: true, manageInventory: true });
 
       const refused = await create({ name: "New", content: "x", visibility: "ALL" }, PLAYER);
 
@@ -886,6 +879,24 @@ describe("notes", () => {
       }
 
       expect((await session.injectAs(PLAYER, { method: "GET", url: `/api/v1/history/asset/${own.assetId}` })).statusCode).toBe(200);
+
+      // It stays so once the author is no player any more (promoted here; removing them is the same).
+      await db.update(campaignMemberships).set({ role: "EDITOR" }).where(eq(campaignMemberships.id, ID.playerMember));
+      expect((await session.injectAs(GM, { method: "GET", url: `/api/v1/history/note/${own.id}` })).statusCode).toBe(404);
+      await db.update(campaignMemberships).set({ status: "REVOKED", revokedAt: new Date(), revokedBy: ID.gm }).where(eq(campaignMemberships.id, ID.playerMember));
+      expect((await session.injectAs(GM, { method: "GET", url: `/api/v1/history/asset/${own.assetId}` })).statusCode).toBe(404);
+    });
+
+    it("keeps the history of a note made private with its author, also after the note is opened again", async () => {
+      const note = await createOk({ name: "Plans", content: "Draft" });
+
+      await update(note, { visibility: "PRIVATE", content: "Secret draft" });
+      await update((await get(note.id, GM)).json(), { visibility: "GM_ONLY", content: "Shared" });
+
+      for (const url of [`/api/v1/history/note/${note.id}`, `/api/v1/history/asset/${note.assetId}`]) {
+        expect((await session.injectAs(EDITOR, { method: "GET", url })).statusCode).toBe(404);
+        expect((await session.injectAs(GM, { method: "GET", url })).statusCode).toBe(200);
+      }
     });
   });
 

@@ -45,6 +45,23 @@ const grantOptions = computed(() => [
     label: t("classes.editor.grantAtLevel", { name: grant.featureAssetId ? references.nameOf(grant.featureAssetId) : grant.key, level: grant.level }),
   })),
 ]);
+/** Whole-number columns of the level table can say how many are chosen at each level. */
+const countOptions = computed(() => [
+  { value: "", label: t("classes.editor.countFixed") },
+  ...form.value.tracks.filter((track) => track.valueType === "INTEGER").map((track) => ({ value: track.key, label: track.label.trim() || track.key })),
+]);
+watch(
+  () => countOptions.value.map((option) => option.value),
+  (keys) => {
+    for (const choice of form.value.choices) if (choice.countTrackKey && !keys.includes(choice.countTrackKey)) choice.countTrackKey = "";
+  },
+);
+/** Counted by a column, the typed minimum and maximum no longer say anything. */
+function countBy(choice: ChoiceRow, key: string): void {
+  choice.countTrackKey = key;
+  choice.minimum = "1";
+  choice.maximum = "1";
+}
 const allowed = (choice: ChoiceRow) => CHOICE_ASSET_TYPES[choice.choiceType];
 
 // A choice asked for by a feature is made at that feature's level.
@@ -68,10 +85,12 @@ function chooseGrant(choice: ChoiceRow, key: string): void {
 /** Another type offers other content: filter and links that no longer fit go. */
 function changeType(choice: ChoiceRow, type: ChoiceRow["choiceType"]): void {
   if (type === choice.choiceType) return;
+  const before = CHOICE_ASSET_TYPES[choice.choiceType] as readonly string[];
   choice.choiceType = type;
   const kinds = CHOICE_ASSET_TYPES[type] as readonly string[];
   choice.filterTypes = choice.filterTypes.filter((kind) => kinds.includes(kind));
-  if (!kinds.length) for (const option of choice.options) option.linkedAssetId = null;
+  // A link may be of any kind the old type allowed: it stays only if the new type allows them all.
+  if (!before.every((kind) => kinds.includes(kind))) for (const option of choice.options) option.linkedAssetId = null;
 }
 
 function setFilter(choice: ChoiceRow, kind: string, on: boolean): void {
@@ -163,6 +182,22 @@ function removeChoice(index: number): void {
           />
         </FormField>
         <FormField
+          v-if="countOptions.length > 1"
+          v-slot="f"
+          :label="t('classes.editor.countTrack')"
+          :hint="t('classes.editor.countTrackHint')"
+          class="min-w-48 flex-1"
+        >
+          <SelectInput
+            :id="f.id"
+            :model-value="choice.countTrackKey"
+            :options="countOptions"
+            :aria-describedby="f.describedby"
+            @update:model-value="countBy(choice, String($event ?? ''))"
+          />
+        </FormField>
+        <FormField
+          v-if="!choice.countTrackKey"
           v-slot="f"
           :label="t('classes.editor.minimum')"
           :error="error(`choices.${index}.minimum`)"
@@ -177,6 +212,7 @@ function removeChoice(index: number): void {
           />
         </FormField>
         <FormField
+          v-if="!choice.countTrackKey"
           v-slot="f"
           :label="t('classes.editor.maximum')"
           :error="error(`choices.${index}.maximum`)"
@@ -262,6 +298,7 @@ function removeChoice(index: number): void {
               <ContentReferenceInput
                 :id="f.id"
                 v-model="option.linkedAssetId"
+                hide-remove
                 :campaign-id="campaignId"
                 :types="[...allowed(choice)]"
                 icon="orig-verknuepfung"

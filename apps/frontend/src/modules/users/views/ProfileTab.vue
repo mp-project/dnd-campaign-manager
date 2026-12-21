@@ -145,11 +145,11 @@ async function save(): Promise<void> {
     @submit.prevent="save"
   >
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('users.profile.title')"
     >
-      <div class="flex flex-col gap-4 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-4 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("users.profile.title") }}
         </h2>
         <div class="flex justify-center">
@@ -176,7 +176,7 @@ async function save(): Promise<void> {
         <InfoNote>{{ t("users.profile.previewHint") }}</InfoNote>
       </div>
 
-      <div class="flex flex-col gap-4 pt-4 md:pt-0 md:pl-6">
+      <div class="flex flex-col gap-4 pt-4 lg:pt-0 lg:pl-6">
         <FormField
           v-slot="field"
           :label="t('users.profile.displayName')"
@@ -214,8 +214,8 @@ async function save(): Promise<void> {
           :label="t('users.profile.email')"
           :hint="t('users.profile.emailHint')"
         >
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div class="relative min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative min-w-0 flex-[1_1_18rem]">
               <TextInput
                 :id="field.id"
                 :model-value="me.data.value.email"
@@ -236,6 +236,7 @@ async function save(): Promise<void> {
             </div>
             <BaseButton
               size="md"
+              class="max-sm:w-full"
               :to="{ name: 'account-security' }"
             >
               {{ t("users.profile.changeEmail") }}

@@ -84,7 +84,8 @@ function isNotFound(error: unknown): boolean {
 
 /**
  * Clerk as identity provider. Session tokens are verified locally (with `CLERK_JWT_KEY`, else
- * against the instance's cached JWKS); only loading, locking and deleting an account call Clerk's API.
+ * against the instance's cached JWKS); only loading, locking and deleting an account and sign-in
+ * tokens call Clerk's API.
  */
 export class ClerkIdentityPort implements IdentityPort {
   private readonly client: ClerkClient;
@@ -158,6 +159,18 @@ export class ClerkIdentityPort implements IdentityPort {
 
   async unlockUser(externalUserId: string): Promise<void> {
     await this.call(() => this.client.users.unbanUser(externalUserId), externalUserId);
+  }
+
+  async createSignInToken(externalUserId: string, expiresInSeconds: number): Promise<string> {
+    try {
+      const created = await this.client.signInTokens.createSignInToken({ userId: externalUserId, expiresInSeconds });
+
+      return created.token;
+    } catch (error) {
+      throw new ServiceUnavailableError("Identity provider not reachable", undefined, {
+        cause: error,
+      });
+    }
   }
 
   private async call(run: () => Promise<unknown>, externalUserId: string): Promise<void> {

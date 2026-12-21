@@ -56,7 +56,7 @@ export const itemsPermissionDefinitions: readonly PermissionDefinition[] = [
   definition(
     ITEMS_PERMISSIONS.read,
     ANY_CAMPAIGN_ROLE,
-    "Read items; players only active global ones and released custom ones, in the player view",
+    "Read items of a campaign; players only released ones, in the player view",
   ),
   definition(ITEMS_PERMISSIONS.create, CAMPAIGN_EDITOR_ROLES, "Create items; global ones administrators only"),
   definition(ITEMS_PERMISSIONS.update, CAMPAIGN_EDITOR_ROLES, "Update items; global ones administrators only"),

@@ -39,7 +39,8 @@ const formEl = ref<HTMLFormElement>();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 /** Archived campaigns are read-only until restored from the dashboard. */
-const archived = computed(() => !!campaign.value?.archivedAt);
+// Archived, over the plan or being imported: nothing can be saved, so nothing can be changed.
+const readOnly = computed(() => !!campaign.value?.readOnly);
 const settings = useCampaignQuery(campaignId, settingsQuery);
 const updateMutation = useMutation({
   mutationFn: (args: Parameters<typeof updateTableRules>) => updateTableRules(...args),
@@ -163,18 +164,18 @@ async function save(): Promise<void> {
     @submit.prevent="save"
   >
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('campaign-settings.tableRules.houseRules')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("campaign-settings.tableRules.houseRules") }}
         </h2>
         <p class="text-ink-2">
           {{ t("campaign-settings.tableRules.intro") }}
         </p>
       </div>
-      <div class="flex flex-col gap-4 pt-4 md:pt-0 md:pl-6">
+      <div class="flex flex-col gap-4 pt-4 lg:pt-0 lg:pl-6">
         <FormField
           v-slot="field"
           :label="t('campaign-settings.tableRules.houseRules')"
@@ -201,18 +202,18 @@ async function save(): Promise<void> {
     </section>
 
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('campaign-settings.tableRules.linesAndVeils')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("campaign-settings.tableRules.linesAndVeils") }}
         </h2>
         <p class="text-ink-2">
           {{ t("campaign-settings.tableRules.linesAndVeilsIntro") }}
         </p>
       </div>
-      <div class="grid gap-4 pt-4 md:grid-cols-2 md:pt-0 md:pl-6">
+      <div class="grid gap-4 pt-4 lg:grid-cols-2 lg:pt-0 lg:pl-6">
         <FormField
           v-slot="field"
           :label="t('campaign-settings.tableRules.lines')"
@@ -247,18 +248,18 @@ async function save(): Promise<void> {
     </section>
 
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('campaign-settings.tableRules.safetyTools')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("campaign-settings.tableRules.safetyTools") }}
         </h2>
         <p class="text-ink-2">
           {{ t("campaign-settings.tableRules.safetyToolsIntro") }}
         </p>
       </div>
-      <ul class="flex flex-col gap-2 pt-4 md:pt-0 md:pl-6">
+      <ul class="flex flex-col gap-2 pt-4 lg:pt-0 lg:pl-6">
         <li
           v-for="tool in SAFETY_TOOLS"
           :key="tool"
@@ -268,7 +269,7 @@ async function save(): Promise<void> {
             :model-value="form.safetyTools.includes(tool)"
             :label="t(`campaign-settings.safetyTools.${tool}.label`)"
             :description="t(`campaign-settings.safetyTools.${tool}.description`)"
-            :disabled="archived"
+            :disabled="readOnly"
             @update:model-value="toggleTool(tool, $event)"
           />
         </li>
@@ -302,7 +303,7 @@ async function save(): Promise<void> {
       </InfoNote>
     </div>
     <FormFooter
-      v-if="!archived"
+      v-if="!readOnly"
       :save-label="t('campaign-settings.tableRules.save')"
       :busy="busy"
       :unchanged="!editing.dirty.value"

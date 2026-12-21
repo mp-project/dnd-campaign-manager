@@ -49,6 +49,12 @@ describe("spell parts", () => {
     });
   });
 
+  it("names a kept effect depending on an effect that is gone", () => {
+    const kept = effect("kept", { type: "INFORMATION", message: "x" }, { condition: { type: "HAS_TAG", tag: "undead" } as never, dependsOnEffectKeys: ["gone"] });
+    const form = parts([kept]);
+    expect(checkParts(form, 1, new Set()).get("effects.0.dependsOn")?.key).toBe("effectMissing");
+  });
+
   it("checks effects, choices and tracks like the API", () => {
     const issues = checkParts(
       {

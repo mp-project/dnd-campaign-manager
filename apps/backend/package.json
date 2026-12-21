@@ -4,6 +4,16 @@
   "private": true,
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    "./kernel": {
+      "types": "./dist/kernel.d.ts",
+      "default": "./dist/kernel.js"
+    },
+    "./tables": {
+      "types": "./dist/kernelTables.d.ts",
+      "default": "./dist/kernelTables.js"
+    }
+  },
   "imports": {
     "#core/*": {
       "development": "./src/core/*.ts",
@@ -25,10 +35,10 @@
     "start": "node --enable-source-maps --import ./dist/instrumentation.js dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
-    "lint:unused": "tsr --project tsconfig.tsr.json 'src/index\\.ts$' 'src/instrumentation\\.ts$' 'src/workers/[^/]+\\.ts$' 'src/realtime/server\\.ts$' 'src/jobs/[^/]+\\.ts$' 'src/core/db/schema\\.ts$' 'scripts/[^/]+\\.ts$' 'drizzle\\.config\\.ts$' 'tests/.+\\.test\\.ts$' 'tests/setup/[^/]+\\.ts$'",
+    "lint:unused": "tsr --project tsconfig.tsr.json 'src/index\\.ts$' 'src/instrumentation\\.ts$' 'src/workers/[^/]+\\.ts$' 'src/realtime/server\\.ts$' 'src/jobs/[^/]+\\.ts$' 'src/kernel\\.ts$' 'src/kernelTables\\.ts$' 'src/core/db/schema\\.ts$' 'scripts/[^/]+\\.ts$' 'drizzle\\.config\\.ts$' 'tests/.+\\.test\\.ts$' 'tests/setup/[^/]+\\.ts$'",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "jest --selectProjects unit --maxWorkers=50%",
-    "test:integration": "jest --selectProjects integration --maxWorkers=50%",
+    "test:integration": "jest --selectProjects integration",
     "db:push": "drizzle-kit push --config drizzle.config.ts",
     "db:generate-migration": "drizzle-kit generate --config drizzle.config.ts",
     "db:generate": "npm run db:generate-migration",
@@ -37,7 +47,7 @@
     "db:seed": "NODE_OPTIONS=--conditions=development tsx scripts/seed.ts",
     "media:cleanup": "NODE_OPTIONS=--conditions=development tsx src/jobs/cleanupMedia.ts",
     "content:reindex": "NODE_OPTIONS=--conditions=development tsx src/jobs/reindexContent.ts --force",
-    "subscription:set": "NODE_OPTIONS=--conditions=development tsx scripts/set-subscription.ts",
+    "content:import": "NODE_OPTIONS=--conditions=development tsx src/jobs/importContent.ts",
     "media:worker": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/workers/mediaWorker.ts",
     "media:worker:dev": "OTEL_SERVICE_NAME=questaria-media-worker NODE_OPTIONS=--conditions=development tsx watch --import ./src/instrumentation.ts src/workers/mediaWorker.ts",
     "realtime": "OTEL_SERVICE_NAME=questaria-realtime NODE_OPTIONS=--conditions=development tsx --import ./src/instrumentation.ts src/realtime/server.ts",
@@ -45,7 +55,8 @@
     "storage:check": "NODE_OPTIONS=--conditions=development tsx scripts/check-storage.ts",
     "mail:check": "NODE_OPTIONS=--conditions=development tsx scripts/check-mail.ts",
     "redis:check": "NODE_OPTIONS=--conditions=development tsx scripts/check-redis.ts",
-    "openapi:export": "NODE_OPTIONS=--conditions=development tsx scripts/export-openapi.ts"
+    "openapi:export": "NODE_OPTIONS=--conditions=development tsx scripts/export-openapi.ts",
+    "import-guide:export": "NODE_OPTIONS=--conditions=development tsx scripts/export-import-guide.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",
@@ -81,6 +92,8 @@
     "pino": "^10.4.0",
     "sharp": "^0.35.5",
     "socket.io": "^4.8.4",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1",
     "zod": "^4.1.11"
   },
   "devDependencies": {
@@ -92,7 +105,10 @@
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^26.6.0",
     "@types/pg": "^8.15.5",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
     "drizzle-kit": "^0.31.5",
+    "fflate": "^0.8.4",
     "jest": "^30.2.0",
     "light-my-request": "^6.6.0",
     "rimraf": "^6.0.1",

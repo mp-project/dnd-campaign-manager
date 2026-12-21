@@ -4,6 +4,7 @@ import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { assets, backgrounds, campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { givePlan } from "#test/helpers/plans";
+import { globalContent } from "#test/helpers/globalContent";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5321/dnd_campaign_manager_test";
@@ -65,7 +66,8 @@ describe("backgrounds", () => {
 
   const campaignUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/backgrounds`;
   const catalogUrl = (campaignId: string = ID.campaign) => `/api/v1/campaigns/${campaignId}/catalog/backgrounds`;
-  const systemUrl = "/api/v1/backgrounds";
+  /** Global backgrounds have no routes; the admin website writes them through the kernel. */
+  const GLOBAL = "global";
 
   const inject = (as: TestActor, method: string, url: string, payload?: unknown) =>
     session.injectAs(as, {
@@ -74,7 +76,7 @@ describe("backgrounds", () => {
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
 
-  const expectStatus = async <T>(response: Awaited<ReturnType<typeof inject>>, status: number) => {
+  const expectStatus = async <T>(response: { statusCode: number; json(): unknown }, status: number) => {
     expect({ status: response.statusCode, body: response.statusCode === status ? null : response.json() }).toEqual({
       status,
       body: null,
@@ -83,8 +85,7 @@ describe("backgrounds", () => {
     return response.json() as T;
   };
 
-  const itemUrl = (item: { id: string; campaignId: string | null }) =>
-    item.campaignId ? `${campaignUrl(item.campaignId)}/${item.id}` : `${systemUrl}/${item.id}`;
+  const itemUrl = (item: { id: string; campaignId: string | null }) => `${campaignUrl(item.campaignId ?? undefined)}/${item.id}`;
 
   const update = (item: Body, payload: Record<string, unknown>, as: TestActor = GM) =>
     inject(as, "PATCH", itemUrl(item), {
@@ -161,7 +162,10 @@ describe("backgrounds", () => {
   });
 
   const createOk = async (payload: Record<string, unknown>, as: TestActor = GM, url = campaignUrl()) =>
-    expectStatus<Body>(await inject(as, "POST", url, payload), 201);
+    expectStatus<Body>(
+      url === GLOBAL ? await globalContent(session.app).create(as, "BACKGROUND", payload) : await inject(as, "POST", url, payload),
+      201,
+    );
 
   const backgroundAssetCount = async () =>
     (await db.select().from(assets).where(eq(assets.assetType, "BACKGROUND"))).length;
@@ -697,9 +701,9 @@ describe("backgrounds", () => {
       ).toBe(409);
     });
 
-    it("lists global backgrounds of the campaign ruleset next to the campaign's own", async () => {
+    it("lists only the campaign's own backgrounds; global ones stay out", async () => {
       const f = await fixtures();
-      const global = await createOk(
+      const globalBackground = await createOk(
         {
           name: "Soldier",
           rulesetPolicy: "RESTRICTED",
@@ -707,26 +711,28 @@ describe("backgrounds", () => {
           abilityRule: { mode: "CHOOSE_2024", allowedAbilities: ["str", "dex", "con"] },
         },
         ADMIN,
-        systemUrl,
+        GLOBAL,
       );
-      const own = await createOk(acolyte2024(f));
+      const own = await createOk({ ...acolyte2024(f), releasedToPlayers: true });
       const catalog = await expectStatus<{ data: { id: string }[] }>(await inject(PLAYER, "GET", catalogUrl()), 200);
 
-      expect(catalog.data.map((entry) => entry.id)).toEqual([global.id]);
+      expect(catalog.data.map((entry) => entry.id)).toEqual([own.id]);
 
       const gm = await expectStatus<{ data: { id: string }[] }>(await inject(GM, "GET", catalogUrl()), 200);
 
-      expect(gm.data.map((entry) => entry.id).sort()).toEqual([global.id, own.id].sort());
+      expect(gm.data.map((entry) => entry.id)).toEqual([own.id]);
 
       const section = await expectStatus<{ abilityRule: { mode: string } }>(
-        await inject(PLAYER, "GET", `${catalogUrl()}/${global.id}/abilities`),
+        await inject(PLAYER, "GET", `${catalogUrl()}/${own.id}/abilities`),
         200,
       );
 
       expect(section.abilityRule.mode).toBe("CHOOSE_2024");
+      expect((await inject(GM, "GET", `${catalogUrl()}/${globalBackground.id}/abilities`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${catalogUrl()}/${globalBackground.id}`)).statusCode).toBe(404);
+      expect((await inject(GM, "GET", `${campaignUrl()}/${globalBackground.id}`)).statusCode).toBe(404);
       // Global backgrounds are changed by administrators only.
-      expect((await inject(GM, "POST", systemUrl, { name: "Sailor" })).statusCode).toBe(403);
-      expect((await inject(PLAYER, "GET", `${systemUrl}/${global.id}`)).statusCode).toBe(200);
+      expect((await globalContent(session.app).create(GM, "BACKGROUND", { name: "Sailor" })).statusCode).toBe(403);
     });
   });
 });

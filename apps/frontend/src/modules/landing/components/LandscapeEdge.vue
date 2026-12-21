@@ -5,23 +5,27 @@
  * parent positions itself (`relative`) and must not clip vertically. `flip` mirrors it, so
  * neighbouring bands don't repeat the same picture; `landscape` picks the picture.
  */
+import { useSeasonalArt } from "@/core/seasonal/art";
+
 import etchedHills from "../assets/deco/etched-hills.webp";
 import hills from "../assets/deco/hills-path.webp";
 
 /** `sink`: how far the picture reaches down into the band, as a share of its own height. */
 const LANDSCAPES = {
-  hills: { src: hills, sink: "0%" },
-  etchedHills: { src: etchedHills, sink: "2%" },
+  hills: { src: hills, art: "hillsPath", sink: "0%" },
+  etchedHills: { src: etchedHills, art: "etchedHills", sink: "2%" },
 } as const;
 
 export type Landscape = keyof typeof LANDSCAPES;
 
 withDefaults(defineProps<{ flip?: boolean; landscape?: Landscape }>(), { flip: false, landscape: "hills" });
+
+const art = useSeasonalArt();
 </script>
 
 <template>
   <img
-    :src="LANDSCAPES[landscape].src"
+    :src="art(LANDSCAPES[landscape].art, LANDSCAPES[landscape].src)"
     alt=""
     aria-hidden="true"
     loading="lazy"

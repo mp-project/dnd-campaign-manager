@@ -65,6 +65,30 @@ const KINDS: ReadonlyArray<{
     letter: true,
   },
   {
+    kind: "sessions",
+    icon: "nav-sessions",
+    label: "users.notifications.kinds.sessions",
+    description: "users.notifications.kinds.sessionsHint",
+    channels: ["email", "push"],
+    letter: true,
+  },
+  {
+    kind: "marketplace",
+    icon: "nav-marketplace",
+    label: "users.notifications.kinds.marketplace",
+    description: "users.notifications.kinds.marketplaceHint",
+    channels: ["email", "push"],
+    letter: true,
+  },
+  {
+    kind: "adminMessages",
+    icon: "ui-mail",
+    label: "users.notifications.kinds.adminMessages",
+    description: "users.notifications.kinds.adminMessagesHint",
+    channels: ["push"],
+    letter: true,
+  },
+  {
     kind: "reputationTierChanged",
     icon: "ui-scale",
     label: "users.notifications.kinds.reputationTierChanged",
@@ -177,11 +201,11 @@ async function offHere(): Promise<void> {
     @submit.prevent="save"
   >
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('users.notifications.title')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("users.notifications.title") }}
         </h2>
         <p class="text-ink-2">
@@ -189,11 +213,11 @@ async function offHere(): Promise<void> {
         </p>
       </div>
 
-      <ul class="flex flex-col divide-y divide-line pt-4 md:pt-0 md:pl-6">
+      <ul class="@container flex flex-col divide-y divide-line pt-4 lg:pt-0 lg:pl-6">
         <li
           v-for="entry in KINDS"
           :key="entry.kind"
-          class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 md:flex-row md:items-center"
+          class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 @xl:flex-row @xl:items-center"
         >
           <div class="flex min-w-0 flex-1 items-start gap-3">
             <Icon
@@ -219,12 +243,12 @@ async function offHere(): Promise<void> {
               </p>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-x-6 border-t border-line pt-2 md:flex md:border-0 md:pt-0">
+          <div class="grid grid-cols-2 gap-x-6 border-t border-line pt-2 @xl:w-68 @xl:shrink-0 @xl:border-0 @xl:pt-0">
             <!-- Every channel keeps its column; a kind without it leaves the place empty. -->
             <div
               v-for="channel in CHANNELS"
               :key="channel"
-              class="flex flex-col md:min-w-36"
+              class="flex flex-col"
             >
               <template v-if="entry.channels.includes(channel)">
                 <ToggleSwitch
@@ -242,18 +266,18 @@ async function offHere(): Promise<void> {
     </section>
 
     <section
-      class="card p-4 md:grid md:grid-cols-[15rem_1fr] md:p-5"
+      class="card p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] md:p-5"
       :aria-label="t('users.notifications.device.title')"
     >
-      <div class="flex flex-col gap-2 border-b border-line pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-        <h2 class="section-title hidden text-brand md:block">
+      <div class="flex flex-col gap-2 border-b border-line pb-4 lg:border-r lg:border-b-0 lg:pr-5 lg:pb-0">
+        <h2 class="section-title hidden text-brand lg:block">
           {{ t("users.notifications.device.title") }}
         </h2>
         <p class="text-ink-2">
           {{ t("users.notifications.device.intro") }}
         </p>
       </div>
-      <div class="flex flex-col items-start gap-3 pt-4 md:pt-0 md:pl-6">
+      <div class="flex flex-col items-start gap-3 pt-4 lg:pt-0 lg:pl-6">
         <template v-if="device === 'on'">
           <InfoNote tone="ok">
             {{ t("users.notifications.device.on") }}

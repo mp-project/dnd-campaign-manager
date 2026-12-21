@@ -5,17 +5,19 @@ import {
   exists,
   getTableColumns,
   gt,
-  ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
+  notExists,
   notInArray,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
+import { union } from "drizzle-orm/pg-core";
 
-import { escapeLike } from "#core/db/escapeLike";
+import type { ContentLanguage } from "#core/content/language";
 import type { AppDatabase } from "#core/db/pool";
 import { systemRuntimeState } from "#core/db/schemas/runtimeState.table";
 import { decodeStringCursor } from "#core/http/listResponse";
@@ -24,9 +26,10 @@ import {
   assetReferences,
   assetRulesets,
   assets,
+  assetTranslations,
 } from "#src/modules/assets/domain/entities/AssetsTable";
+import { shownTitle, titleContains, translatedContent } from "#src/modules/assets/domain/repository/translatedContent";
 import type {
-  AssetStatus,
   AssetType,
 } from "#src/modules/assets/domain/dto/BaseAssetDto";
 
@@ -76,14 +79,43 @@ export type StoredAssetReference = {
 };
 
 export class AssetsRepository {
-  async findById(db: AppDatabase, assetId: string): Promise<AssetRow | null> {
+  /** Content (archived too) that names a ruleset as one it fits. */
+  async countByRuleset(db: AppDatabase, rulesetId: string): Promise<number> {
     const [row] = await db
-      .select()
-      .from(assets)
-      .where(and(eq(assets.id, assetId), isNull(assets.deletedAt)))
-      .limit(1);
+      .select({ count: sql<number>`count(distinct ${assetRulesets.assetId})::int` })
+      .from(assetRulesets)
+      .innerJoin(assets, eq(assets.id, assetRulesets.assetId))
+      .where(and(eq(assetRulesets.rulesetId, rulesetId), isNull(assetRulesets.deletedAt), isNull(assets.deletedAt)));
+
+    return row?.count ?? 0;
+  }
+
+  async findById(db: AppDatabase, assetId: string): Promise<AssetRow | null> {
+    const [row] = await translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(and(eq(assets.id, assetId), isNull(assets.deletedAt)))
+        .limit(1),
+    );
 
     return row ?? null;
+  }
+
+  /** The languages of the assets of a condition: their original ones and those they are translated into. */
+  async listLanguages(db: AppDatabase, where: SQL): Promise<ContentLanguage[]> {
+    const readable = and(where, isNull(assets.deletedAt));
+    const rows = await union(
+      db.select({ language: assets.language }).from(assets).where(and(readable, isNotNull(assets.language))),
+      db
+        .select({ language: assetTranslations.language })
+        .from(assetTranslations)
+        .innerJoin(assets, eq(assets.id, assetTranslations.assetId))
+        .where(and(readable, isNull(assetTranslations.deletedAt))),
+    );
+
+    return rows.flatMap(({ language }) => (language ? [language] : [])).sort();
   }
 
   async findByIds(db: AppDatabase, assetIds: readonly string[]): Promise<AssetRow[]> {
@@ -91,10 +123,118 @@ export class AssetsRepository {
       return [];
     }
 
+    return translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt))),
+    );
+  }
+
+  /**
+   * Global content of these types with one of the family codes or slugs that fits the ruleset (named
+   * by it, or by no ruleset at all): how an import finds the global content another campaign named.
+   */
+  async listSystemFitting(
+    db: AppDatabase,
+    rulesetId: string,
+    assetTypes: readonly string[],
+    keys: { families: readonly string[]; slugs: readonly string[] },
+  ): Promise<{ id: string; assetType: string; slug: string; family: string | null }[]> {
+    if (assetTypes.length === 0 || (keys.families.length === 0 && keys.slugs.length === 0)) {
+      return [];
+    }
+    const anyRuleset = db
+      .select({ id: assetRulesets.id })
+      .from(assetRulesets)
+      .where(and(eq(assetRulesets.assetId, assets.id), isNull(assetRulesets.deletedAt)));
+    const thisRuleset = db
+      .select({ id: assetRulesets.id })
+      .from(assetRulesets)
+      .where(and(eq(assetRulesets.assetId, assets.id), eq(assetRulesets.rulesetId, rulesetId), isNull(assetRulesets.deletedAt)));
+
+    return db
+      .select({ id: assets.id, assetType: assets.assetType, slug: assets.slug, family: assetFamilies.code })
+      .from(assets)
+      .leftJoin(assetFamilies, eq(assetFamilies.id, assets.assetFamilyId))
+      .where(
+        and(
+          eq(assets.scope, "SYSTEM"),
+          isNull(assets.deletedAt),
+          inArray(assets.assetType, [...assetTypes] as AssetRow["assetType"][]),
+          or(
+            keys.families.length > 0 ? inArray(assetFamilies.code, [...keys.families]) : undefined,
+            keys.slugs.length > 0 ? inArray(assets.slug, [...keys.slugs]) : undefined,
+          ),
+          or(exists(thisRuleset), notExists(anyRuleset)),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
+  }
+
+  /** The campaign's assets of these types whose title matches one of the names regardless of case. */
+  /** Ids of active global content of these types that fits the ruleset, oldest first. */
+  async listActiveSystemIds(db: AppDatabase, rulesetId: string, assetTypes: readonly string[]): Promise<string[]> {
+    if (assetTypes.length === 0) return [];
+    const rows = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.scope, "SYSTEM"),
+          isNull(assets.deletedAt),
+          eq(assets.status, "ACTIVE"),
+          inArray(assets.assetType, [...assetTypes] as AssetType[]),
+          this.compatibleWith(db, rulesetId),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
+
+    return rows.map((row) => row.id);
+  }
+
+  /** Active content of these kinds in one campaign, oldest first. */
+  async listActiveCampaignIds(db: AppDatabase, campaignId: string, assetTypes: readonly string[]): Promise<string[]> {
+    if (assetTypes.length === 0) return [];
+    const rows = await db
+      .select({ id: assets.id })
+      .from(assets)
+      .where(
+        and(
+          eq(assets.campaignId, campaignId),
+          isNull(assets.deletedAt),
+          eq(assets.status, "ACTIVE"),
+          inArray(assets.assetType, [...assetTypes] as AssetType[]),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
+
+    return rows.map((row) => row.id);
+  }
+
+  async listByTitles(
+    db: AppDatabase,
+    campaignId: string,
+    assetTypes: readonly string[],
+    names: readonly string[],
+  ): Promise<AssetRow[]> {
+    if (assetTypes.length === 0 || names.length === 0) {
+      return [];
+    }
+
     return db
       .select()
       .from(assets)
-      .where(and(inArray(assets.id, [...assetIds]), isNull(assets.deletedAt)));
+      .where(
+        and(
+          eq(assets.campaignId, campaignId),
+          inArray(assets.assetType, [...assetTypes] as AssetRow["assetType"][]),
+          inArray(sql`lower(${assets.title})`, [...new Set(names.map((name) => name.toLowerCase()))]),
+          isNull(assets.deletedAt),
+        ),
+      )
+      .orderBy(asc(assets.createdAt), asc(assets.id));
   }
 
   /** Sorted, so parallel callers lock rows in the same order. */
@@ -223,7 +363,7 @@ export class AssetsRepository {
           isNull(assets.deletedAt),
           filter.where,
           filter.assetType ? eq(assets.assetType, filter.assetType) : undefined,
-          filter.search ? ilike(assets.title, `%${escapeLike(filter.search)}%`) : undefined,
+          filter.search ? titleContains(filter.search) : undefined,
         ),
       );
 
@@ -255,53 +395,28 @@ export class AssetsRepository {
     db: AppDatabase,
     params: { assetFamilyId: string; rulesetId: string; campaignId: string | null },
   ): Promise<AssetRow[]> {
-    return db
-      .select()
-      .from(assets)
-      .where(
-        and(
-          isNull(assets.deletedAt),
-          eq(assets.assetFamilyId, params.assetFamilyId),
-          sql`${assets.status} <> 'ARCHIVED'`,
-          params.campaignId
-            ? or(eq(assets.scope, "SYSTEM"), eq(assets.campaignId, params.campaignId))
-            : eq(assets.scope, "SYSTEM"),
-          this.compatibleWith(db, params.rulesetId),
+    return translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(
+          and(
+            isNull(assets.deletedAt),
+            eq(assets.assetFamilyId, params.assetFamilyId),
+            sql`${assets.status} <> 'ARCHIVED'`,
+            params.campaignId
+              ? or(eq(assets.scope, "SYSTEM"), eq(assets.campaignId, params.campaignId))
+              : eq(assets.scope, "SYSTEM"),
+            this.compatibleWith(db, params.rulesetId),
+          ),
+        )
+        .orderBy(
+          sql`case when ${assets.rulesetPolicy} = 'RESTRICTED' then 0 else 1 end`,
+          sql`case when ${assets.scope} = 'CAMPAIGN' then 0 else 1 end`,
+          asc(assets.createdAt),
         ),
-      )
-      .orderBy(
-        sql`case when ${assets.rulesetPolicy} = 'RESTRICTED' then 0 else 1 end`,
-        sql`case when ${assets.scope} = 'CAMPAIGN' then 0 else 1 end`,
-        asc(assets.createdAt),
-      );
-  }
-
-  async isCompatible(db: AppDatabase, assetId: string, rulesetId: string): Promise<boolean> {
-    const [row] = await db
-      .select({ id: assets.id })
-      .from(assets)
-      .where(and(eq(assets.id, assetId), this.compatibleWith(db, rulesetId)))
-      .limit(1);
-
-    return Boolean(row);
-  }
-
-  /** Those of the assets that fit the ruleset. */
-  async listCompatibleIds(
-    db: AppDatabase,
-    assetIds: readonly string[],
-    rulesetId: string,
-  ): Promise<Set<string>> {
-    if (assetIds.length === 0) {
-      return new Set();
-    }
-
-    const rows = await db
-      .select({ id: assets.id })
-      .from(assets)
-      .where(and(inArray(assets.id, [...new Set(assetIds)]), this.compatibleWith(db, rulesetId)));
-
-    return new Set(rows.map((row) => row.id));
+    );
   }
 
   /**
@@ -350,29 +465,56 @@ export class AssetsRepository {
   }
 
   /**
+   * The campaign's assets (of the given types) the sources refer to in the reference index, as a
+   * select of `id`; `sources` is a select of one column `id`.
+   */
+  referencedAssetIdsQuery(
+    sources: SQL,
+    filter: { campaignId: string; types?: readonly AssetType[] | undefined },
+  ): SQL {
+    const types =
+      filter.types === undefined
+        ? sql``
+        : sql` and ${assets.assetType} in (${sql.join(
+            filter.types.map((type) => sql`${type}`),
+            sql`, `,
+          )})`;
+
+    return sql`select ${assets.id} as id from ${assets}
+      where ${assets.campaignId} = ${filter.campaignId}
+        and ${assets.deletedAt} is null${types}
+        and ${assets.id} in (
+          select ${assetReferences.targetAssetId} from ${assetReferences}
+          where ${assetReferences.sourceAssetId} in (select sources.id from (${sources}) as sources(id))
+        )`;
+  }
+
+  /**
    * Runs the parts of a viewer's access in one query: each part is a select of one column `id`,
    * `visible` what a player may read, `hidden` what is private to somebody else.
    */
   async listVisibility(
     db: AppDatabase,
-    parts: { visible: readonly SQL[]; hidden: readonly SQL[] },
-  ): Promise<{ visibleIds: string[]; hiddenIds: string[] }> {
+    parts: { visible: readonly SQL[]; hidden: readonly SQL[]; own?: readonly SQL[] },
+  ): Promise<{ visibleIds: string[]; hiddenIds: string[]; ownIds: string[] }> {
     const tagged = [
       ...parts.visible.map((part) => sql`select 'visible' as kind, part.id::text as id from (${part}) as part(id)`),
       ...parts.hidden.map((part) => sql`select 'hidden' as kind, part.id::text as id from (${part}) as part(id)`),
+      ...(parts.own ?? []).map((part) => sql`select 'own' as kind, part.id::text as id from (${part}) as part(id)`),
     ];
 
     if (tagged.length === 0) {
-      return { visibleIds: [], hiddenIds: [] };
+      return { visibleIds: [], hiddenIds: [], ownIds: [] };
     }
 
-    const rows = await db.execute<{ kind: "visible" | "hidden"; id: string }>(
+    const rows = await db.execute<{ kind: "visible" | "hidden" | "own"; id: string }>(
       sql`select distinct kind, id from (${sql.join(tagged, sql` union all `)}) as access`,
     );
 
     return {
       visibleIds: rows.rows.filter((row) => row.kind === "visible").map((row) => row.id),
       hiddenIds: rows.rows.filter((row) => row.kind === "hidden").map((row) => row.id),
+      ownIds: rows.rows.filter((row) => row.kind === "own").map((row) => row.id),
     };
   }
 
@@ -466,22 +608,25 @@ export class AssetsRepository {
       return byTarget;
     }
 
-    const rows = await db
-      .select({ source: assets, reference: assetReferences })
-      .from(assetReferences)
-      .innerJoin(
-        assets,
-        and(eq(assets.id, assetReferences.sourceAssetId), isNull(assets.deletedAt)),
-      )
-      .where(
-        and(
-          inArray(assetReferences.targetAssetId, [...targetAssetIds]),
-          filter.campaignId
-            ? or(isNull(assets.campaignId), eq(assets.campaignId, filter.campaignId))
-            : undefined,
-        ),
-      )
-      .orderBy(asc(assets.title), asc(assets.id), asc(assetReferences.position));
+    const rows = await translatedContent(
+      db,
+      db
+        .select({ source: assets, reference: assetReferences })
+        .from(assetReferences)
+        .innerJoin(
+          assets,
+          and(eq(assets.id, assetReferences.sourceAssetId), isNull(assets.deletedAt)),
+        )
+        .where(
+          and(
+            inArray(assetReferences.targetAssetId, [...targetAssetIds]),
+            filter.campaignId
+              ? or(isNull(assets.campaignId), eq(assets.campaignId, filter.campaignId))
+              : undefined,
+          ),
+        )
+        .orderBy(asc(shownTitle()), asc(assets.id), asc(assetReferences.position)),
+    );
 
     for (const { source, reference } of rows) {
       byTarget.set(reference.targetAssetId, [
@@ -608,18 +753,6 @@ export class AssetsRepository {
     return rows.map((row) => row.id);
   }
 
-  /** Condition on `assets`: global assets with these statuses, fitting the ruleset if given. */
-  globalWhere(
-    db: AppDatabase,
-    filter: { statuses: readonly AssetStatus[]; rulesetId?: string | undefined },
-  ): SQL {
-    return and(
-      eq(assets.scope, "SYSTEM"),
-      filter.statuses.length > 0 ? inArray(assets.status, [...filter.statuses]) : sql`false`,
-      filter.rulesetId ? this.compatibleWith(db, filter.rulesetId) : undefined,
-    ) as SQL;
-  }
-
   /** Condition on `assets`: neutral, or restricted to a set that contains the ruleset. */
   compatibleWith(db: AppDatabase, rulesetId: string): SQL {
     return or(
@@ -643,16 +776,14 @@ export class AssetsRepository {
     const where: (SQL | undefined)[] = [];
 
     if (input.search) {
-      where.push(ilike(assets.title, `%${escapeLike(input.search)}%`));
+      where.push(titleContains(input.search));
     }
 
     if (input.cursor) {
       const cursor = decodeStringCursor(input.cursor);
-      const title = cursor.value;
+      const shown = shownTitle();
 
-      where.push(
-        or(gt(assets.title, title), and(eq(assets.title, title), gt(assets.id, cursor.id))),
-      );
+      where.push(or(gt(shown, cursor.value), and(eq(shown, cursor.value), gt(assets.id, cursor.id))));
     }
 
     return where;
@@ -663,12 +794,15 @@ export class AssetsRepository {
     where: (SQL | undefined)[],
     limit: number,
   ): Promise<AssetPage> {
-    const rows = await db
-      .select()
-      .from(assets)
-      .where(and(...where))
-      .orderBy(asc(assets.title), asc(assets.id))
-      .limit(limit + 1);
+    const rows = await translatedContent(
+      db,
+      db
+        .select()
+        .from(assets)
+        .where(and(...where))
+        .orderBy(asc(shownTitle()), asc(assets.id))
+        .limit(limit + 1),
+    );
 
     const pageRows = rows.slice(0, limit);
     const rulesetIdsByAsset = await this.listRulesetIds(

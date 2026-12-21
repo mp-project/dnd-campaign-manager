@@ -14,6 +14,8 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetLifecycleModule } from "#test/helpers/assetLifecycle";
+import { assetMetadataModule } from "#test/helpers/assetMetadata";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 import { visibleIds } from "#test/helpers/visibleIds";
 
@@ -74,7 +76,7 @@ describe("assets HTTP routes", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
   const { app, injectAs } = buildTestApp({
-    modules: [...defaultAppModules, testVisibilityModule],
+    modules: [...defaultAppModules, testVisibilityModule, assetLifecycleModule, assetMetadataModule],
   });
 
   beforeEach(async () => {
@@ -274,42 +276,36 @@ describe("assets HTTP routes", () => {
   });
 
   describe("catalogs", () => {
-    it("merges compatible system and campaign definitions without duplicates", async () => {
+    it("offers only the campaign's own definitions, never global ones", async () => {
       const response = await injectAs(GM, {
         method: "GET",
         url: `/api/v1/campaigns/${ID.campaignA}/catalog/SPELL`,
       });
 
       expect(response.statusCode).toBe(200);
-      expect(titles(response.json())).toEqual([
-        "Ember Lance",
-        "Fireball (2024)",
-        "Light",
-        "Secret Draft",
-        "Shield",
-      ]);
+      expect(titles(response.json())).toEqual(["Ember Lance", "Secret Draft"]);
     });
 
-    it("limits the player catalog to active system and shared campaign definitions", async () => {
+    it("limits the player catalog to shared active campaign definitions", async () => {
       const response = await injectAs(PLAYER, {
         method: "GET",
         url: `/api/v1/campaigns/${ID.campaignA}/catalog/SPELL`,
       });
 
-      expect(titles(response.json())).toEqual(["Ember Lance", "Fireball (2024)", "Light", "Shield"]);
+      expect(titles(response.json())).toEqual(["Ember Lance"]);
       expect(response.json().data.every((item: { view: string }) => item.view === "PLAYER")).toBe(
         true,
       );
     });
 
-    it("filters the global catalog by ruleset and paginates with cursors", async () => {
-      const filtered = await injectAs(PLAYER, {
+    it("gives administrators the global catalog, filtered by ruleset and paged with cursors, and nobody else", async () => {
+      const filtered = await injectAs(ADMIN, {
         method: "GET",
         url: `/api/v1/catalog/SPELL?ruleset=${ID.ruleset2014}`,
       });
       expect(titles(filtered.json())).toEqual(["Fireball (2014)", "Light", "Shield"]);
 
-      const firstPage = await injectAs(PLAYER, {
+      const firstPage = await injectAs(ADMIN, {
         method: "GET",
         url: "/api/v1/catalog/SPELL?limit=3",
       });
@@ -317,12 +313,16 @@ describe("assets HTTP routes", () => {
       expect(titles(firstBody)).toEqual(["Fireball (2014)", "Fireball (2024)", "Light"]);
       expect(firstBody.pageInfo.nextCursor).toEqual(expect.any(String));
 
-      const secondPage = await injectAs(PLAYER, {
+      const secondPage = await injectAs(ADMIN, {
         method: "GET",
         url: `/api/v1/catalog/SPELL?limit=3&cursor=${firstBody.pageInfo.nextCursor}`,
       });
       expect(titles(secondPage.json())).toEqual(["Shield"]);
       expect(secondPage.json().pageInfo.nextCursor).toBeNull();
+
+      const player = await injectAs(PLAYER, { method: "GET", url: "/api/v1/catalog/SPELL" });
+      expect(player.statusCode).toBe(200);
+      expect(titles(player.json())).toEqual([]);
     });
   });
 
@@ -356,14 +356,15 @@ describe("assets HTTP routes", () => {
       }
     });
 
-    it("returns active system definitions to any authenticated user", async () => {
-      const response = await injectAs(OUTSIDER, {
-        method: "GET",
-        url: `/api/v1/assets/${ID.systemFireball2024}`,
-      });
+    it("returns system definitions to administrators only", async () => {
+      for (const actor of [OUTSIDER, PLAYER, GM]) {
+        const response = await injectAs(actor, { method: "GET", url: `/api/v1/assets/${ID.systemFireball2024}` });
+        expect(response.statusCode).toBe(404);
+      }
 
-      expect(response.statusCode).toBe(200);
-      expect(response.json()).toMatchObject({ view: "PLAYER", title: "Fireball (2024)" });
+      const admin = await injectAs(ADMIN, { method: "GET", url: `/api/v1/assets/${ID.systemFireball2024}` });
+      expect(admin.statusCode).toBe(200);
+      expect(admin.json()).toMatchObject({ view: "FULL", title: "Fireball (2024)" });
     });
   });
 
@@ -431,52 +432,6 @@ describe("assets HTTP routes", () => {
       expect(player.statusCode).toBe(200);
       expect(titles(player.json())).toEqual([]);
     });
-
-    it("forbids GMs and players from changing metadata", async () => {
-      for (const actor of [GM, PLAYER]) {
-        const update = await injectAs(actor, {
-          method: "PATCH",
-          url: `/api/v1/assets/${ID.campaignSpell}`,
-          payload: { expectedVersion: 1, title: "Hijacked" },
-        });
-        expect(update.statusCode).toBe(403);
-      }
-    });
-
-    it("lets the GM archive and restore own campaign assets, but not system assets", async () => {
-      const archive = (id: string, actor: TestActor, version = 1) =>
-        injectAs(actor, {
-          method: "DELETE",
-          url: `/api/v1/assets/${id}?expectedVersion=${version}`,
-        });
-      const restore = (id: string, actor: TestActor, version: number) =>
-        injectAs(actor, {
-          method: "POST",
-          url: `/api/v1/assets/${id}/restore`,
-          payload: { expectedVersion: version },
-        });
-
-      expect((await archive(ID.campaignSpell, PLAYER)).statusCode).toBe(403);
-      expect((await archive(ID.campaignSpell, OUTSIDER)).statusCode).toBe(404);
-      expect((await archive(ID.foreignSpell, GM)).statusCode).toBe(404);
-      expect((await archive(ID.systemLight, GM)).statusCode).toBe(403);
-
-      const archived = await archive(ID.campaignSpell, GM);
-
-      expect(archived.statusCode).toBe(200);
-      expect(archived.json()).toMatchObject({ status: "ARCHIVED", version: 2, updatedBy: ID.gm });
-
-      // Archived, so the player no longer reads it: refused like a missing asset.
-      expect((await restore(ID.campaignSpell, PLAYER, 2)).statusCode).toBe(404);
-      expect((await restore(ID.systemArchived, GM, 1)).statusCode).toBe(403);
-      // From before the archiving: a merge would keep it archived, so it is a conflict.
-      expect((await restore(ID.campaignSpell, GM, 1)).statusCode).toBe(412);
-
-      const restored = await restore(ID.campaignSpell, GM, 2);
-
-      expect(restored.statusCode).toBe(200);
-      expect(restored.json()).toMatchObject({ status: "ACTIVE", version: 3 });
-    });
   });
 
   describe("request validation and authentication", () => {
@@ -491,48 +446,40 @@ describe("assets HTTP routes", () => {
       expect(anonymous.statusCode).toBe(401);
     });
 
-    it("checks authentication and permissions before validating the payload", async () => {
-      const anonymous = await app.inject({
-        method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
-        payload: { title: "" },
-      });
-      expect(anonymous.statusCode).toBe(401);
-
+    it("checks authentication before validating the request", async () => {
       const anonymousInvalidParam = await app.inject({ method: "GET", url: "/api/v1/catalog/spell" });
       expect(anonymousInvalidParam.statusCode).toBe(401);
-
-      const withoutPermission = await injectAs(PLAYER, {
-        method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
-        payload: { title: "" },
-      });
-      expect(withoutPermission.statusCode).toBe(403);
-
-      const permittedButInvalid = await injectAs(ADMIN, {
-        method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
-        payload: { title: "" },
-      });
-      expect(permittedButInvalid.statusCode).toBe(400);
     });
   });
 
   describe("metadata management", () => {
-    it("forbids users without the update permission", async () => {
-      const response = await injectAs(GM, {
+    it("leaves global content to administrators and campaign content to its game master", async () => {
+      const gmOnGlobal = await injectAs(GM, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignSpell}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 1, title: "Hijacked" },
       });
+      expect(gmOnGlobal.statusCode).toBe(403);
 
-      expect(response.statusCode).toBe(403);
+      const player = await injectAs(PLAYER, {
+        method: "PATCH",
+        url: `/api/v1/test-assets/${ID.campaignSpell}/metadata`,
+        payload: { expectedVersion: 1, title: "Hijacked" },
+      });
+      expect(player.statusCode).toBe(403);
+
+      const gm = await injectAs(GM, {
+        method: "PATCH",
+        url: `/api/v1/test-assets/${ID.campaignSpell}/metadata`,
+        payload: { expectedVersion: 1, title: "Ember Lance (revised)" },
+      });
+      expect(gm.statusCode).toBe(200);
     });
 
     it("updates metadata with optimistic locking and validates payloads", async () => {
       const updated = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.systemLight}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 1, title: "Light (revised)", rulesetPolicy: "RESTRICTED", rulesetIds: [ID.ruleset2024] },
       });
       expect(updated.statusCode).toBe(200);
@@ -545,7 +492,7 @@ describe("assets HTTP routes", () => {
 
       const stale = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.systemLight}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 1, title: "Stale" },
       });
       expect(stale.statusCode).toBe(412);
@@ -557,14 +504,14 @@ describe("assets HTTP routes", () => {
 
       const empty = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.systemLight}`,
+        url: `/api/v1/test-assets/${ID.systemLight}/metadata`,
         payload: { expectedVersion: 2 },
       });
       expect(empty.statusCode).toBe(400);
 
       const slugConflict = await injectAs(ADMIN, {
         method: "PATCH",
-        url: `/api/v1/assets/${ID.campaignDraft}`,
+        url: `/api/v1/test-assets/${ID.campaignDraft}/metadata`,
         payload: { expectedVersion: 1, slug: "ember-lance" },
       });
       expect(slugConflict.statusCode).toBe(409);
@@ -573,14 +520,14 @@ describe("assets HTTP routes", () => {
     it("archives and restores definitions; archived ones leave the catalog but stay resolvable", async () => {
       const archived = await injectAs(ADMIN, {
         method: "DELETE",
-        url: `/api/v1/assets/${ID.campaignSpell}?expectedVersion=1`,
+        url: `/api/v1/test-assets/${ID.campaignSpell}?expectedVersion=1`,
       });
       expect(archived.statusCode).toBe(200);
       expect(archived.json()).toMatchObject({ status: "ARCHIVED", version: 2 });
 
       const archiveAgain = await injectAs(ADMIN, {
         method: "DELETE",
-        url: `/api/v1/assets/${ID.campaignSpell}?expectedVersion=2`,
+        url: `/api/v1/test-assets/${ID.campaignSpell}?expectedVersion=2`,
       });
       expect(archiveAgain.statusCode).toBe(409);
 
@@ -595,7 +542,7 @@ describe("assets HTTP routes", () => {
 
       const restored = await injectAs(ADMIN, {
         method: "POST",
-        url: `/api/v1/assets/${ID.campaignSpell}/restore`,
+        url: `/api/v1/test-assets/${ID.campaignSpell}/restore`,
         payload: { expectedVersion: 2 },
       });
       expect(restored.statusCode).toBe(200);
@@ -613,9 +560,10 @@ describe("assets HTTP routes", () => {
         "/api/v1/campaigns/{campaignId}/assets",
         "/api/v1/campaigns/{campaignId}/catalog/{assetType}",
         "/api/v1/assets/{assetId}",
-        "/api/v1/assets/{assetId}/restore",
         "/api/v1/catalog/{assetType}",
       ]),
     );
+    // Every kind of content archives and restores through its own routes.
+    expect(Object.keys(response.json().paths)).not.toContain("/api/v1/assets/{assetId}/restore");
   });
 });

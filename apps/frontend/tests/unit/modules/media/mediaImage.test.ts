@@ -61,6 +61,19 @@ describe("MediaImage", () => {
     document.body.innerHTML = "";
   });
 
+  it("shows only the chosen part, from the larger picture where the thumbnail would blur", async () => {
+    server.links.set(ID(1), "https://storage.example/1?sig=a");
+    const { wrapper } = await mountWithApp(MediaImage, {
+      props: { campaignId: CAMPAIGN_ID, mediaId: ID(1), alt: "", variant: "thumbnail", crop: { x: 0.25, y: 0.5, width: 0.25 } },
+    });
+    await settle();
+
+    expect(wrapper.get("img").attributes("style")).toContain("width: 400%");
+    expect(wrapper.get("img").attributes("style")).toContain("translate(-25%, -50%)");
+    expect(JSON.stringify(server.calls)).toContain("display");
+    expect(JSON.stringify(server.calls)).not.toContain("thumbnail");
+  });
+
   it("asks for the signed link and shows it", async () => {
     server.links.set(ID(1), "https://storage.example/1?sig=a");
     const { wrapper } = await mountWithApp(MediaImage, {
@@ -93,8 +106,8 @@ describe("MediaImage", () => {
       }),
     ]);
     expect(wrapper.findAll("img").map((img) => img.attributes("src"))).toEqual(["https://storage.example/1", "https://storage.example/2"]);
-    // The file the answer left out shows the image symbol with its description.
-    expect(wrapper.find(`[aria-label="Bild ${ID(3)}"]`).exists()).toBe(true);
+    // The file the answer left out isn't ready yet (scan, smaller copies): an hourglass with its description.
+    expect(wrapper.find(`[aria-label="Bild ${ID(3)} (Bild wird vorbereitet)"]`).exists()).toBe(true);
   });
 
   it("takes a fresh link when the old one fails to load, then shows the image symbol", async () => {
@@ -147,5 +160,25 @@ describe("MediaImage", () => {
     await wrapper.get("img").trigger("error");
     await flushPromises();
     expect(wrapper.find("img").exists()).toBe(true);
+  });
+
+  it("asks for no link while the answer says the file is being scanned or was blocked", async () => {
+    server.links.set(ID(77), "https://storage.example/1");
+    const pending = await mountWithApp(MediaImage, {
+      props: { campaignId: CAMPAIGN_ID, mediaId: ID(77), alt: "Karte", status: "PENDING" },
+    });
+    const blocked = await mountWithApp(MediaImage, {
+      props: { campaignId: CAMPAIGN_ID, mediaId: ID(77), alt: "Karte", status: "QUARANTINED" },
+    });
+    await flushPromises();
+
+    expect(server.calls.filter((call) => call.path.includes(ID(77)))).toEqual([]);
+    expect(pending.wrapper.find("img").exists()).toBe(false);
+    expect(pending.wrapper.get("[role=img]").attributes("aria-label")).toBe("Karte (Bild wird vorbereitet)");
+    expect(blocked.wrapper.get("[role=img]").attributes("aria-label")).toBe("Karte (blockiert: Schadsoftware gefunden)");
+
+    await pending.wrapper.setProps({ status: "READY" });
+    await vi.waitFor(() => expect(pending.wrapper.find("img").exists()).toBe(true));
+    expect(pending.wrapper.get("img").attributes("src")).toBe("https://storage.example/1");
   });
 });

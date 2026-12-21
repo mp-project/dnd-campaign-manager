@@ -1,3 +1,7 @@
+import { type ResponseAssetLicenseDto, toAssetLicenseResponse } from "#src/modules/assets/domain/dto/AssetLicenseDto";
+import type { ContentLanguage } from "#core/content/language";
+import type { ContentLicense } from "#core/content/license";
+import { GlobalContent } from "#src/modules/assets/kit/GlobalContent";
 import type { SQL } from "drizzle-orm";
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
 import { assertCampaignWritable, type CampaignWritesPort } from "#core/campaign/campaignWrites";
@@ -25,7 +29,6 @@ import type { CampaignRole, RequestCampaign, RequestContext } from "#core/http/r
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { CreateAssetBaseDto } from "#src/modules/assets/domain/dto/CreateAssetDto";
 import type { UpdateAssetMetadataDto } from "#src/modules/assets/domain/dto/UpdateAssetDto";
-import type { AssetStatus } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type {
   AssetRecord,
   AssetRow,
@@ -33,6 +36,9 @@ import type {
   StoredAssetReference,
 } from "#src/modules/assets/domain/repository/AssetsRepository";
 import { createTrackedAsset, type TrackedAsset } from "#src/modules/assets/history/TrackedAsset";
+import { AssetTranslationsRepository } from "#src/modules/assets/domain/repository/AssetTranslationsRepository";
+import { createTrackedAssetTranslation, type TrackedAssetTranslation } from "#src/modules/assets/history/TrackedAssetTranslation";
+import { AssetTranslations } from "#src/modules/assets/service/AssetTranslations";
 import { type AssetCommandInput, AssetLifecycle } from "#src/modules/assets/service/AssetLifecycle";
 import { ContentAccess } from "#src/modules/assets/service/ContentAccess";
 import {
@@ -63,6 +69,9 @@ type AssetReferenceIssue = { path: (string | number)[]; message: string };
  */
 export class AssetsService {
   public readonly trackedAsset: TrackedAsset;
+  readonly trackedTranslation: TrackedAssetTranslation;
+  /** The texts of content in other languages. */
+  readonly translations: AssetTranslations;
   /** Registered content types and kernel extensions. */
   private readonly types: ContentTypeRegistry;
   /** `asset_references` and the checks at the end of every action. */
@@ -79,6 +88,8 @@ export class AssetsService {
     private readonly campaignAccess: CampaignAccessPort,
     /** Read when asked: the campaigns module provides it (none in some unit tests). */
     private readonly campaignWrites: () => CampaignWritesPort | undefined = () => undefined,
+    /** The language new content of a campaign starts with (the campaign settings know it). */
+    startLanguageOf: (campaignId: string) => Promise<ContentLanguage | null> = async () => null,
   ) {
     const types = new ContentTypeRegistry(repository);
 
@@ -89,16 +100,38 @@ export class AssetsService {
         campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
       campaignRevertibleActions: types.campaignRevertibleActions,
       isReleasable: (assetType) => types.isReleasable(assetType),
-      isAuthored: (assetType) => types.isAuthored(assetType),
+      authorOf: async (asset, db) => (types.isAuthored(asset.assetType) ? types.authorOf(asset, db) : null),
       historyOwner: (asset, db) => types.historyOwnerOf(asset, db),
       onDeactivate: (asset, db) => types.runDeactivateHooks(asset, db),
     });
     this.references = new ReferenceIndex(db, transactionManager, repository, types, (context, items, tx) =>
       this.readableAmong(context, items, tx),
     );
-    this.lifecycle = new AssetLifecycle(repository, this.trackedAsset, campaignAccess, types);
+    const translationRows = new AssetTranslationsRepository();
+
+    this.trackedTranslation = createTrackedAssetTranslation({
+      resolveRole: async (campaignId, actorId, tx) => campaignRoleOf(await campaignAccess.findCampaignRole(campaignId, actorId, tx)),
+      authorOf: async (assetId, tx) => {
+        const asset = await repository.findById(tx, assetId);
+
+        return asset && types.isAuthored(asset.assetType) ? types.authorOf(asset, tx) : null;
+      },
+      historyOwner: async (assetId, tx) => {
+        const asset = await repository.findById(tx, assetId);
+
+        return asset ? types.historyOwnerOf(asset, tx) : null;
+      },
+      assertAssetChangeable: async (assetId, tx) => {
+        if ((await repository.findById(tx, assetId))?.status === "ARCHIVED") throw new ConflictError("Archived assets cannot be modified");
+      },
+    });
+    this.translations = new AssetTranslations(repository, translationRows, this.trackedTranslation, types);
+    this.lifecycle = new AssetLifecycle(repository, this.trackedAsset, campaignAccess, types, this.translations, startLanguageOf);
     this.contentVerifier = this.references.verifier;
   }
+
+  /** Writers of global rule content, registered by the rule modules (see `GlobalContent`). */
+  readonly global = new GlobalContent();
 
   // ---------------------------------------------------------------------------
   // Content types and kernel extensions (see ContentTypeRegistry)
@@ -211,6 +244,32 @@ export class AssetsService {
     return this.lifecycle.updateTrackedList(scope, params);
   }
 
+  /** Sets the licence of content of the campaign. */
+  updateLicense(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; license: ContentLicense | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return this.lifecycle.updateLicense(scope, params);
+  }
+
+  /** Sets the language of content of the campaign. */
+  updateLanguage(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; language: ContentLanguage | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return this.lifecycle.updateLanguage(scope, params);
+  }
+
+  /** The languages content the viewer may read is in or translated into. */
+  listLanguages(access: ContentAccess): Promise<ContentLanguage[]> {
+    return this.repository.listLanguages(this.db, access.searchWhere());
+  }
+
+  /** Gives a copy made in the campaign the licence, the language and the translations of its source. */
+  copyLicenseAndTranslations(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+    return this.lifecycle.copyLicenseAndTranslations(scope, params);
+  }
+
   createBase(
     scope: ActionScope,
     params: { actorId: string; campaignId: string | null },
@@ -278,6 +337,62 @@ export class AssetsService {
   }
 
   /**
+   * The campaign's assets (any status but deleted) of the given types named like one of the names,
+   * regardless of case, oldest first: how an import finds content that is already there.
+   */
+  listByNames(
+    db: AppDatabase,
+    campaignId: string,
+    assetTypes: readonly string[],
+    names: readonly string[],
+  ): Promise<AssetRow[]> {
+    return this.repository.listByTitles(db, campaignId, assetTypes, names);
+  }
+
+  /**
+   * Global content the campaign may use for content another campaign named (by type, then family
+   * code, else slug): the one fitting the campaign's ruleset, so 2014 content finds its 2024 copy.
+   * Answers by the named id; what has no counterpart is missing.
+   */
+  async findSystemCounterparts(
+    db: AppDatabase,
+    campaignId: string,
+    named: readonly { assetId: string; assetType: string; slug: string; family: string | null }[],
+  ): Promise<Map<string, string>> {
+    const result = new Map<string, string>();
+    const rulesetId = named.length > 0 ? await this.campaignAccess.findRulesetId(campaignId, db) : null;
+
+    if (!rulesetId) return result;
+    const candidates = await this.repository.listSystemFitting(db, rulesetId, [...new Set(named.map((entry) => entry.assetType))], {
+      families: [...new Set(named.flatMap((entry) => (entry.family ? [entry.family] : [])))],
+      slugs: [...new Set(named.map((entry) => entry.slug))],
+    });
+
+    for (const entry of named) {
+      const sameType = candidates.filter((candidate) => candidate.assetType === entry.assetType);
+      const found =
+        sameType.find((candidate) => candidate.id === entry.assetId) ??
+        (entry.family ? sameType.find((candidate) => candidate.family === entry.family) : undefined) ??
+        sameType.find((candidate) => candidate.slug === entry.slug);
+
+      if (found) result.set(entry.assetId, found.id);
+    }
+
+    return result;
+  }
+
+  /**
+   * The official package of a ruleset, which a new campaign takes over as its own copy: the active
+   * rule content and monsters of the ruleset's workbench, without one every active global rule
+   * content fitting the ruleset (kept from before the workbenches).
+   */
+  listOfficialContent(db: AppDatabase, rulesetId: string, workbenchId: string | null): Promise<string[]> {
+    return workbenchId
+      ? this.repository.listActiveCampaignIds(db, workbenchId, [...this.types.ruleTypes(), "MONSTER"])
+      : this.repository.listActiveSystemIds(db, rulesetId, this.types.ruleTypes());
+  }
+
+  /**
    * Keeps assets from being archived until the transaction ends, for callers that make them depend
    * on each other. Does not block other callers of this method.
    */
@@ -286,30 +401,17 @@ export class AssetsService {
   }
 
   /**
-   * Asserts that an asset may be newly selected in a campaign: not archived, owned by the campaign
-   * or global, and neutral or compatible with the campaign ruleset.
+   * Asserts that an asset may be newly selected in a campaign: the campaign's own and not archived
+   * (global content reaches a campaign only as a copy).
    */
-  async assertAvailable(
-    input: { assetId: string; campaignId: string; rulesetId: string },
-    db: AppDatabase = this.db,
-  ): Promise<AssetRecord> {
+  async assertAvailable(input: { assetId: string; campaignId: string }, db: AppDatabase = this.db): Promise<AssetRecord> {
     const asset = await this.requireAsset(db, input.assetId);
 
-    this.assertSameCampaign(asset, input.campaignId);
-
-    if (asset.status === "ARCHIVED") {
-      throw new ConflictError("Archived assets cannot be selected", { assetId: asset.id });
-    }
-
-    if (asset.scope === "SYSTEM" && asset.status !== "ACTIVE") {
+    if (asset.campaignId !== input.campaignId) {
       throw new NotFoundError("Asset not found");
     }
-
-    if (!(await this.repository.isCompatible(db, asset.id, input.rulesetId))) {
-      throw new ConflictError("Asset is not available for the campaign ruleset", {
-        assetId: asset.id,
-        rulesetId: input.rulesetId,
-      });
+    if (asset.status === "ARCHIVED") {
+      throw new ConflictError("Archived assets cannot be selected", { assetId: asset.id });
     }
 
     return this.toRecord(db, asset);
@@ -319,12 +421,12 @@ export class AssetsService {
    * Checks the assets a stored definition refers to, for rule content modules. `missing` holds
    * unknown assets, assets of other campaigns and unpublished global ones (404 for the caller);
    * `issues` wrong types, self references, archived and incompatible assets (409). A global owner
-   * may only refer to active global assets that cover all of its rulesets; a campaign owner to its
-   * own assets and active global ones, compatible with the campaign ruleset.
+   * may only refer to active global assets that cover all of its rulesets; a campaign owner only to
+   * its own assets.
    */
   async collectReferenceIssues(
     db: AppDatabase,
-    owner: { assetId: string; campaignId: string | null; campaignRulesetId: string | null },
+    owner: { assetId: string; campaignId: string | null },
     references: readonly AssetReference[],
   ): Promise<{ missing: AssetReferenceIssue[]; issues: AssetReferenceIssue[] }> {
     const missing: AssetReferenceIssue[] = [];
@@ -338,13 +440,15 @@ export class AssetsService {
       references.map((reference) => reference.assetId),
       db,
     );
-    const ownRulesets = owner.campaignId === null ? await this.ownRulesets(db, owner.assetId) : null;
+    // Global and library content may only refer to content valid wherever it is valid.
+    const checksRulesets = await this.namesOwnRulesets(db, owner.campaignId);
+    const ownRulesets = checksRulesets ? await this.ownRulesets(db, owner.assetId) : null;
 
     for (const reference of references) {
       const target = referenced.get(reference.assetId);
       const report = (message: string) => issues.push({ path: reference.path, message });
 
-      if (!target || (target.campaignId !== null && target.campaignId !== owner.campaignId)) {
+      if (!target || target.campaignId !== owner.campaignId) {
         missing.push({ path: reference.path, message: "Asset not found" });
         continue;
       }
@@ -364,26 +468,10 @@ export class AssetsService {
         continue;
       }
 
-      if (owner.campaignId === null) {
-        if (target.scope !== "SYSTEM" || target.status !== "ACTIVE") {
-          report("Global content can only refer to active global assets");
-        } else if (!(await this.coversRulesets(db, target, ownRulesets))) {
-          report("The asset is not available for all rulesets of the referring content");
-        }
-
-        continue;
-      }
-
-      if (target.scope === "SYSTEM" && target.status !== "ACTIVE") {
-        missing.push({ path: reference.path, message: "Asset not found" });
-        continue;
-      }
-
-      if (
-        owner.campaignRulesetId &&
-        !(await this.repository.isCompatible(db, target.id, owner.campaignRulesetId))
-      ) {
-        report("The asset is not available for the campaign ruleset");
+      if (owner.campaignId === null && (target.scope !== "SYSTEM" || target.status !== "ACTIVE")) {
+        report("Global content can only refer to active global assets");
+      } else if (checksRulesets && !(await this.coversRulesets(db, target, ownRulesets))) {
+        report("The asset is not available for all rulesets of the referring content");
       }
     }
 
@@ -395,11 +483,6 @@ export class AssetsService {
     return this.repository.listRulesetIds(db, assetIds);
   }
 
-  /** Whether the asset may be used with the ruleset (neutral, or restricted to it). */
-  isCompatible(db: AppDatabase, assetId: string, rulesetId: string): Promise<boolean> {
-    return this.repository.isCompatible(db, assetId, rulesetId);
-  }
-
   /** The assets whose stored references point at the target, with the reference. */
   listReferencing(
     db: AppDatabase,
@@ -407,6 +490,60 @@ export class AssetsService {
     filter: { campaignId?: string | undefined } = {},
   ): Promise<{ source: AssetRow; reference: StoredAssetReference }[]> {
     return this.repository.listReferencing(db, targetAssetId, filter);
+  }
+
+  /**
+   * Whether content of this owner names its own rulesets: global content and the content of a
+   * library; a campaign's content always uses the campaign's ruleset.
+   */
+  async namesOwnRulesets(db: AppDatabase, campaignId: string | null): Promise<boolean> {
+    return campaignId === null || (await this.campaignAccess.findKind(campaignId, db)) === "LIBRARY";
+  }
+
+  /**
+   * The rulesets content is used with: the campaign's for a campaign's content, its own for global
+   * and library content (null: neutral, every ruleset).
+   */
+  async rulesetsOfContent(db: AppDatabase, owner: { campaignId: string | null; assetId: string }): Promise<string[] | null> {
+    if (!(await this.namesOwnRulesets(db, owner.campaignId))) {
+      const rulesetId = await this.campaignAccess.findRulesetId(owner.campaignId as string, db);
+      return rulesetId ? [rulesetId] : [];
+    }
+
+    return this.ownRulesets(db, owner.assetId);
+  }
+
+  /** `rulesetsOfContent` for many owners at once, by asset id. */
+  async rulesetsOfContents(
+    db: AppDatabase,
+    owners: readonly { campaignId: string | null; assetId: string }[],
+  ): Promise<Map<string, string[] | null>> {
+    const campaignIds = [...new Set(owners.flatMap((owner) => (owner.campaignId === null ? [] : [owner.campaignId])))];
+    const kinds = new Map(
+      await Promise.all(campaignIds.map(async (id) => [id, await this.campaignAccess.findKind(id, db)] as const)),
+    );
+    const campaignRulesets = await this.campaignAccess.findRulesetIds(
+      campaignIds.filter((id) => kinds.get(id) !== "LIBRARY"),
+      db,
+    );
+    const own = owners.filter((owner) => owner.campaignId === null || kinds.get(owner.campaignId) === "LIBRARY");
+    const ownAssets = await this.findMany(own.map((owner) => owner.assetId), db);
+    const ownRulesets = await this.listRulesetIds(db, own.map((owner) => owner.assetId));
+    const result = new Map<string, string[] | null>();
+
+    for (const owner of owners) {
+      if (owner.campaignId !== null && kinds.get(owner.campaignId) !== "LIBRARY") {
+        const rulesetId = campaignRulesets.get(owner.campaignId);
+        result.set(owner.assetId, rulesetId ? [rulesetId] : []);
+      } else {
+        result.set(
+          owner.assetId,
+          ownAssets.get(owner.assetId)?.rulesetPolicy === "NEUTRAL" ? null : (ownRulesets.get(owner.assetId) ?? []),
+        );
+      }
+    }
+
+    return result;
   }
 
   /** Rulesets of an asset; null for a neutral one, which fits every ruleset. */
@@ -548,7 +685,7 @@ export class AssetsService {
       throw new NotFoundError(notFoundMessage);
     }
 
-    if (target.asset.createdBy === actorId && (campaignRole !== null || isAdmin)) {
+    if ((await this.types.authorOf(target.asset, db)) === actorId && (campaignRole !== null || isAdmin)) {
       return actorId;
     }
 
@@ -578,7 +715,7 @@ export class AssetsService {
   ): Promise<(assetId: string) => boolean> {
     const referenced = [...(await this.findMany(assetIds, db)).values()];
     const visible = access
-      ? await access.readableIds("READ", referenced, db)
+      ? await access.readableIds("READ", referenced)
       : new Set(
           referenced
             .filter((asset) => asset.scope === "SYSTEM" && asset.status === "ACTIVE")
@@ -595,6 +732,29 @@ export class AssetsService {
     purpose: ContentReadPurpose = "READ",
   ): Promise<AssetRow> {
     return access.require(purpose, await this.repository.findById(this.db, assetId));
+  }
+
+  /**
+   * What a window around readable content shows of it besides its body: what its licence and language
+   * say, its search group, and the id its own module knows it by (null where the type names no table).
+   */
+  async frameOf(
+    context: RequestContext,
+    campaignId: string,
+    asset: AssetRow,
+  ): Promise<{ contentId: string | null; facet: string | null; license: ResponseAssetLicenseDto }> {
+    const { texts } = this.types.get(asset.assetType) ?? {};
+    const facets = await this.searchFacetsOf([asset], this.db);
+
+    return {
+      contentId: texts ? await this.translations.contentIdOf(this.db, asset.id, texts.table) : null,
+      facet: facets.get(asset.id) ?? null,
+      license: toAssetLicenseResponse(
+        asset,
+        await this.translations.languagesOf(this.db, asset.id),
+        await this.canWriteAsset(context, { campaignId, assetId: asset.id }),
+      ),
+    };
   }
 
   /** Assets are changed directly through system administration only. */
@@ -623,26 +783,6 @@ export class AssetsService {
     }
   }
 
-  async assertCanChangeLifecycle(
-    context: RequestContext,
-    assetId: string,
-    db: AppDatabase,
-  ): Promise<void> {
-    const asset = await this.requireAsset(db, assetId);
-
-    await this.assertNotPrivateToOther(context.actorId, asset, db);
-
-    try {
-      await this.assertCanWrite(context, "CHANGE_LIFECYCLE", asset.campaignId, db, "Asset not found");
-    } catch (error) {
-      // Members without the right learn nothing about content they can't read.
-      if (error instanceof ForbiddenError && !(await this.isReadableBy(context, asset, db))) {
-        throw new NotFoundError("Asset not found", undefined, { cause: error });
-      }
-      throw error;
-    }
-  }
-
   /**
    * The write rule for changing an asset through the generic routes of other modules (links): an
    * asset members write themselves follows `assertCanWriteAuthored` (its author, or game master and
@@ -664,6 +804,17 @@ export class AssetsService {
 
     await this.assertCanWrite(context, action, target.campaignId, db);
     await this.assertNotPrivateToOther(context.actorId, asset ?? target.assetId, db);
+  }
+
+  /** Whether the actor may edit the asset (`assertCanWriteAsset`), for answers that offer it. */
+  async canWriteAsset(context: RequestContext, target: { campaignId: string; assetId: string }): Promise<boolean> {
+    try {
+      await this.assertCanWriteAsset(context, "EDIT", target, this.db);
+      return true;
+    } catch (error) {
+      if (error instanceof ForbiddenError || error instanceof NotFoundError) return false;
+      throw error;
+    }
   }
 
   /** Throws `NotFoundError` unless the actor reads the asset (`READ`), so a link can't reveal it. */
@@ -724,7 +875,7 @@ export class AssetsService {
         db,
       );
 
-      for (const id of await access.readableIds("READ", assetsOfCampaign, db)) readable.add(id);
+      for (const id of await access.readableIds("READ", assetsOfCampaign)) readable.add(id);
     }
 
     return readable;
@@ -802,36 +953,6 @@ export class AssetsService {
   }
 
   /**
-   * Global content outside a campaign, as a condition on `assets` for the global list routes:
-   * administrators get drafts and active content (archived when asked for), everybody else active
-   * content only. `rulesetId` narrows it to what fits that ruleset.
-   */
-  globalListWhere(
-    context: RequestContext,
-    filter: { status?: AssetStatus | undefined; rulesetId?: string | undefined },
-    db: AppDatabase = this.db,
-  ): SQL {
-    return this.repository.globalWhere(db, { statuses: this.globalStatuses(context, filter.status), rulesetId: filter.rulesetId });
-  }
-
-  /**
-   * The rule of `globalListWhere` (without filters) for assets already loaded: whether the viewer
-   * reads this one outside a campaign, e.g. the global lists named next to a global spell.
-   */
-  readableGlobally(context: RequestContext, asset: Pick<AssetRow, "campaignId" | "status">): boolean {
-    return asset.campaignId === null && this.globalStatuses(context).includes(asset.status);
-  }
-
-  /** Global content outside a campaign: administrators read drafts too, everybody else active content. */
-  private globalStatuses(context: RequestContext, status?: AssetStatus): readonly AssetStatus[] {
-    if (isSysAdminRole(context.systemRole)) {
-      return status ? [status] : ["DRAFT", "ACTIVE"];
-    }
-
-    return status === undefined || status === "ACTIVE" ? ["ACTIVE"] : [];
-  }
-
-  /**
    * `access` for a viewer that is already resolved. Inside a transaction, pass its handle: the
    * grants are then read in it, and a failing provider fails the transaction.
    *
@@ -845,12 +966,18 @@ export class AssetsService {
     const deps = { db, repository: this.repository };
     // One query for what providers grant and what is private to others, one for what is in use
     // (none while no type uses content); one after the other, so a request holds one connection.
-    const { visibleIds, hiddenIds } = await this.repository.listVisibility(db, {
+    const { visibleIds, hiddenIds, ownIds } = await this.repository.listVisibility(db, {
       visible: viewer.view === "PLAYER" ? this.types.visibilityParts(viewer) : [],
       hidden: this.types.hiddenParts(viewer),
+      own: viewer.view === "PLAYER" ? this.types.authoredByParts(viewer) : [],
     });
     const uses = await this.repository.listUses(db, viewer.campaignId, [...this.types.usingTypes()]);
-    const authored = { hiddenAssetIds: new Set(hiddenIds), types: this.types.authoredTypes() };
+    const authored = {
+      hiddenAssetIds: new Set(hiddenIds),
+      types: this.types.authoredTypes(),
+      ownAssetIds: new Set(ownIds),
+      authoredByTypes: this.types.authoredByTypes(),
+    };
     const visibleAssetIds = new Set(visibleIds);
     let readableUsers: ReadonlySet<string>;
 
@@ -865,7 +992,6 @@ export class AssetsService {
       readableUsers = await new ContentAccess(viewer, visibleAssetIds, new Set(), deps, authored).readableIds(
         "READ",
         users,
-        db,
       );
     }
 
@@ -904,7 +1030,18 @@ export class AssetsService {
     return this.repository.campaignAssetsAmongQuery(ids, filter);
   }
 
-  /** What the visibility providers grant the viewer, without what the access session adds. */
+  /**
+   * For visibility providers: the campaign's assets (of the given types) that the sources (a select
+   * of `id`) refer to, read from the reference index, so nothing stored is parsed on reading.
+   */
+  campaignAssetsReferencedBy(
+    sources: SQL,
+    filter: { campaignId: string; types?: readonly AssetRow["assetType"][] | undefined },
+  ): SQL {
+    return this.repository.referencedAssetIdsQuery(sources, filter);
+  }
+
+    /** What the visibility providers grant the viewer, without what the access session adds. */
   async listVisibleAssetIds(
     viewer: Pick<ContentViewer, "campaignId" | "actorId">,
     db: AppDatabase = this.db,

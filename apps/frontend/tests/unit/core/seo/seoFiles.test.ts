@@ -53,6 +53,24 @@ describe("sitemap.xml", () => {
     expect(urls[2]).not.toContain("xhtml:link");
   });
 
+  it("lists a page under its own path in each language, linked both ways", () => {
+    const tools = sitemapXml("https://questaria.example", [
+      page({ name: "guides", path: "werkzeuge", paths: { en: "tools" }, locales: ["de", "en"] }),
+    ]);
+    const entries = [...tools.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]!);
+    expect(entries.map((url) => /<loc>(.*)<\/loc>/.exec(url)?.[1])).toEqual([
+      "https://questaria.example/werkzeuge",
+      "https://questaria.example/en/tools",
+    ]);
+    for (const url of entries) {
+      expect([...url.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map((match) => [match[1], match[2]])).toEqual([
+        ["de", "https://questaria.example/werkzeuge"],
+        ["en", "https://questaria.example/en/tools"],
+        ["x-default", "https://questaria.example/werkzeuge"],
+      ]);
+    }
+  });
+
   it("is well-formed XML", () => {
     const doc = new DOMParser().parseFromString(xml, "application/xml");
     expect(doc.querySelector("parsererror")).toBeNull();

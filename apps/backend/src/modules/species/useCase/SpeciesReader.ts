@@ -2,7 +2,6 @@ import type { PublicService } from "#core/app/publicService";
 import type { ContentView } from "#core/content/viewer";
 import { NotFoundError } from "#core/error/http/index";
 import type { RequestContext } from "#core/http/requestContext";
-import { isSysAdminRole } from "#core/permissions/roles";
 import {
   type AssetsService,
   type ContentAccess,
@@ -32,9 +31,7 @@ export type ReadableSpecies = {
   found: SpeciesWithAsset;
   mode: SpeciesReadMode;
   view: ContentView;
-  isAdmin: boolean;
-  /** Set inside a campaign; null for global species read outside of one. */
-  access: ContentAccess | null;
+  access: ContentAccess;
 };
 
 /** A species in the catalog of a campaign; the input of the catalog sections. */
@@ -50,8 +47,7 @@ export const readableSpeciesHeader = (readable: ReadableSpecies) => ({
 /**
  * Finds a species for a read route and decides the view. GMs and editors get the full view of what
  * the campaign may use, players the player view of active species they may see. Archived species
- * stay in the catalog while the campaign still uses them. Outside a campaign, administrators get
- * the full view of global species and everybody else the player view of active ones. Variants
+ * stay in the catalog while the campaign still uses them. Variants
  * follow the same rules and are only reachable through a readable species.
  */
 export class SpeciesReader {
@@ -64,16 +60,13 @@ export class SpeciesReader {
   async read(
     context: RequestContext,
     mode: SpeciesReadMode,
-    input: { campaignId?: string | undefined; speciesId: string },
+    input: { campaignId: string; speciesId: string },
   ): Promise<ReadableSpecies> {
-    const { db } = this.speciesService;
     const readable = await readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.speciesService.requireSystemSpecies(db, input.speciesId),
       readable: (access, purpose) => this.speciesService.requireReadableSpecies(access, input.speciesId, purpose),
-      notFound: "Species not found",
     });
 
-    return { ...readable, mode, isAdmin: isSysAdminRole(context.systemRole) };
+    return { ...readable, mode };
   }
 
   /**
@@ -83,14 +76,7 @@ export class SpeciesReader {
    */
   async variants(readable: ReadableSpecies): Promise<ReadableVariant[]> {
     const speciesId = readable.found.species.id;
-    const variants =
-      readable.access === null
-        ? await this.variantsService.listSystem(speciesId, readable.isAdmin)
-        : await this.variantsService.listReadable(
-            readable.access,
-            speciesId,
-            contentReadPurposeOf(readable.mode),
-          );
+    const variants = await this.variantsService.listReadable(readable.access, speciesId, contentReadPurposeOf(readable.mode));
 
     return variants.flatMap((item) => {
       const featureGrants = tryParseVariantGrants(item.variant);

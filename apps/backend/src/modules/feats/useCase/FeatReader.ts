@@ -28,8 +28,7 @@ export const readableFeatHeader = (readable: ReadableFeat) => ({
 /**
  * Finds a feat for a read route and decides the view. Owners, editors and administrators get the
  * full view, players the player view of active feats they may see; archived feats stay in the
- * catalog while the campaign still uses them. Outside a campaign, administrators get the full view
- * of global feats and everybody else the player view of active ones.
+ * catalog while the campaign still uses them.
  */
 export class FeatReader {
   constructor(
@@ -40,14 +39,10 @@ export class FeatReader {
   async read(
     context: RequestContext,
     mode: FeatReadMode,
-    input: { campaignId?: string | undefined; featId: string },
+    input: { campaignId: string; featId: string },
   ): Promise<ReadableFeat> {
-    const { db } = this.featsService;
-
     return readContent(this.assetsService, context, mode, input.campaignId, {
-      global: () => this.featsService.requireSystemFeat(db, input.featId),
       readable: (access, purpose) => this.featsService.requireReadableFeat(access, input.featId, purpose),
-      notFound: "Feat not found",
     });
   }
 

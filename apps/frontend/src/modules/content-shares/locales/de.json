@@ -15,5 +15,54 @@
   },
   "recipients": "Spieler",
   "noPlayers": "Die Kampagne hat noch keine Spieler.",
-  "draft": "Ein Entwurf ist nur für Spielleitung und Mitleitende sichtbar und wird nicht freigegeben. Eine bestehende Freigabe endet beim Speichern als Entwurf; sobald der Inhalt wieder aktiv ist, lässt sie sich hier neu setzen."
+  "draft": "Ein Entwurf ist nur für Spielleitung und Mitleitende sichtbar und wird nicht freigegeben. Eine bestehende Freigabe endet beim Speichern als Entwurf; sobald der Inhalt wieder aktiv ist, lässt sie sich hier neu setzen.",
+  "recent": {
+    "title": "Neu entdeckt",
+    "empty": "Die Spielleitung hat dir noch nichts freigegeben.",
+    "titleGameMaster": "Zuletzt freigegeben",
+    "emptyGameMaster": "Noch nichts für Spieler freigegeben.",
+    "all": "Alle Entdeckungen",
+    "counts": "Entdeckungen nach Art"
+  },
+  "nav": {
+    "discovered": "Entdeckt"
+  },
+  "discoveries": {
+    "title": "Entdeckungen",
+    "subtitle": "Was die Spielleitung euch gezeigt hat.",
+    "subtitleGameMaster": "Was die Spielleitung den Spielern gezeigt hat.",
+    "search": "Entdeckungen durchsuchen …",
+    "kinds": "Nach Art filtern",
+    "all": "Alle",
+    "tab": "{label} · {count}",
+    "caption": "Entdeckungen",
+    "columns": {
+      "name": "Name",
+      "kind": "Art",
+      "when": "Entdeckt"
+    },
+    "count": "{count} Entdeckung | {count} Entdeckungen",
+    "sort": {
+      "newest": "Zuletzt entdeckt",
+      "oldest": "Zuerst entdeckt"
+    },
+    "empty": "Die Spielleitung hat euch noch nichts gezeigt.",
+    "emptyGameMaster": "Noch nichts für Spieler freigegeben.",
+    "emptyFilter": "Keine Entdeckung passt zur Suche.",
+    "when": "{session} · {date}",
+    "between": "Zwischen den Sessions",
+    "open": "Ansehen",
+    "openNamed": "{name} ansehen",
+    "preview": "Ausgewählte Entdeckung",
+    "gone": "Das ist für dich nicht mehr sichtbar.",
+    "atlas": "Im Atlas zeigen",
+    "kind": {
+      "LOCATION": "Ort",
+      "NPC": "Person",
+      "FACTION": "Fraktion",
+      "QUEST": "Quest",
+      "ENCOUNTER": "Encounter",
+      "MONSTER": "Monster"
+    }
+  }
 }

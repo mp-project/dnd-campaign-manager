@@ -9,6 +9,7 @@ import {
   users,
   campaigns,
   campaignMemberships,
+  spells,
 } from "#core/db/schema";
 import type { AppModule } from "#core/app/moduleSystem";
 import {
@@ -16,6 +17,7 @@ import {
   type AssetsModuleDependencies,
 } from "#src/modules/assets/index";
 import { defaultAppModules } from "#src/modules/index";
+import { assetMetadataModule } from "#test/helpers/assetMetadata";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -35,6 +37,15 @@ const ID = {
   sharedSpell: "e0000000-0000-4000-8000-000000000002",
   unsharedSpell: "e0000000-0000-4000-8000-000000000003",
 } as const;
+
+/** The spell row of each asset. */
+const SPELL_ROW: Record<string, string> = {
+  [ID.systemSpell]: "f0000000-0000-4000-8000-000000000001",
+  [ID.sharedSpell]: "f0000000-0000-4000-8000-000000000002",
+  [ID.unsharedSpell]: "f0000000-0000-4000-8000-000000000003",
+};
+
+const spellUrl = (assetId: string) => `/api/v1/campaigns/${ID.campaign}/spells/${SPELL_ROW[assetId]}`;
 
 const GM: TestActor = { actorId: ID.gm, systemRole: "USER" };
 const PLAYER: TestActor = { actorId: ID.player, systemRole: "USER" };
@@ -69,7 +80,7 @@ type HistoryItem = {
 describe("assets history", () => {
   const pool = createPgPool(TEST_DB_URL);
   const db = createDrizzleDb(pool);
-  const { app, injectAs } = buildTestApp({ modules: [...defaultAppModules, visibilityModule] });
+  const { app, injectAs } = buildTestApp({ modules: [...defaultAppModules, visibilityModule, assetMetadataModule] });
 
   beforeEach(async () => {
     await db.insert(rulesets).values(
@@ -127,6 +138,21 @@ describe("assets history", () => {
       { ...campaign, id: ID.unsharedSpell, assetType: "SPELL", title: "Secret", slug: "secret", status: "ACTIVE" },
     ]);
     await db.insert(assetRulesets).values({ assetId: ID.systemSpell, rulesetId: ID.ruleset2014 });
+    // Spell rows, so the assets are archived and restored through the spell routes.
+    await db.insert(spells).values(
+      [ID.systemSpell, ID.sharedSpell, ID.unsharedSpell].map((assetId, index) => ({
+        id: SPELL_ROW[assetId],
+        campaignId: assetId === ID.systemSpell ? null : ID.campaign,
+        assetId,
+        code: `spell-${index}`,
+        level: 0,
+        school: "EVOCATION" as const,
+        description: "Bright",
+        castingTimeType: "ACTION" as const,
+        rangeType: "TOUCH" as const,
+        durationType: "INSTANTANEOUS" as const,
+      })),
+    );
   });
 
   afterAll(async () => {
@@ -135,7 +161,16 @@ describe("assets history", () => {
   });
 
   const patch = (id: string, payload: Record<string, unknown>, actor = ADMIN) =>
-    injectAs(actor, { method: "PATCH", url: `/api/v1/assets/${id}`, payload });
+    injectAs(actor, { method: "PATCH", url: `/api/v1/test-assets/${id}/metadata`, payload });
+
+  /** Archives the spell an asset belongs to; answers its asset part like the old asset route. */
+  const archiveAsset = (id: string, expectedVersion: number, actor = ADMIN) =>
+    injectAs(actor, { method: "DELETE", url: `${spellUrl(id)}?expectedAssetVersion=${expectedVersion}` });
+
+  const restoreAsset = (id: string, expectedVersion: number, actor = ADMIN) =>
+    injectAs(actor, { method: "POST", url: `${spellUrl(id)}/restore`, payload: { expectedAssetVersion: expectedVersion } });
+
+  const assetRow = async (id: string) => (await db.select().from(assets).where(eq(assets.id, id)))[0]!;
 
   const history = (id: string, actor = ADMIN) =>
     injectAs(actor, { method: "GET", url: `/api/v1/history/asset/${id}` });
@@ -186,6 +221,7 @@ describe("assets history", () => {
         value: "Ember II",
         actorId: ID.admin,
         isBaseline: false,
+        actionRevertible: true,
       });
       expect(entries.find((item) => item.field === "title" && item.version === 1)).toMatchObject({
         action: "history.baseline",
@@ -193,6 +229,32 @@ describe("assets history", () => {
         actorId: null,
         isBaseline: true,
       });
+    });
+
+    it("never cuts an event's fields at a page end", async () => {
+      await patch(ID.sharedSpell, { expectedVersion: 1, title: "Ember II", summary: "Hot", slug: "ember-ii" });
+
+      const all = await items(ID.sharedSpell);
+      const changed = all.filter((item) => item.version === 2).length;
+      const paged: HistoryItem[] = [];
+      let before: number | null = null;
+
+      expect(changed).toBe(3);
+
+      do {
+        const page = await injectAs(ADMIN, {
+          method: "GET",
+          url: `/api/v1/history/asset/${ID.sharedSpell}?limit=2${before === null ? "" : `&before=${before}`}`,
+        });
+        const body = page.json() as { data: HistoryItem[]; nextBefore: number | null };
+
+        paged.push(...body.data);
+        before = body.nextBefore;
+      } while (before !== null);
+
+      expect(paged.map((item) => `${item.version}:${item.field}`).sort()).toEqual(
+        all.map((item) => `${item.version}:${item.field}`).sort(),
+      );
     });
 
     it("records nothing when no value changes", async () => {
@@ -274,13 +336,8 @@ describe("assets history", () => {
     });
 
     it("undoes archiving and keeps archived assets closed for other changes", async () => {
-      const archive = () =>
-        injectAs(ADMIN, {
-          method: "DELETE",
-          url: `/api/v1/assets/${ID.sharedSpell}?expectedVersion=1`,
-        });
-
-      expect((await archive()).json()).toMatchObject({ status: "ARCHIVED", version: 2 });
+      expect((await archiveAsset(ID.sharedSpell, 1)).statusCode).toBe(200);
+      expect(await assetRow(ID.sharedSpell)).toMatchObject({ status: "ARCHIVED", version: 2 });
 
       const blocked = await patch(ID.sharedSpell, { expectedVersion: 2, title: "Ember II" });
 
@@ -295,18 +352,11 @@ describe("assets history", () => {
     describe("status after bringing back or resetting", () => {
       const draft = ID.unsharedSpell;
 
-      const archive = (id: string, expectedVersion: number, actor = ADMIN) =>
-        injectAs(actor, {
-          method: "DELETE",
-          url: `/api/v1/assets/${id}?expectedVersion=${expectedVersion}`,
-        });
-
-      const bringBack = (id: string, expectedVersion: number, actor = ADMIN) =>
-        injectAs(actor, {
-          method: "POST",
-          url: `/api/v1/assets/${id}/restore`,
-          payload: { expectedVersion },
-        });
+      const archive = archiveAsset;
+      const bringBack = async (id: string, expectedVersion: number, actor = ADMIN) => {
+        const response = await restoreAsset(id, expectedVersion, actor);
+        return { statusCode: response.statusCode, json: async () => assetRow(id) };
+      };
 
       const statusEntry = async (id: string, number: number) =>
         (await items(id)).find((item) => item.field === "status" && item.version === number);
@@ -321,9 +371,9 @@ describe("assets history", () => {
         const response = await bringBack(draft, 2, GM);
 
         expect(response.statusCode).toBe(200);
-        expect(response.json()).toMatchObject({ status: "DRAFT", version: 3 });
+        expect(await response.json()).toMatchObject({ status: "DRAFT", version: 3 });
         expect(await statusEntry(draft, 3)).toMatchObject({
-          action: "asset.restore",
+          action: "spell.restore",
           value: "DRAFT",
           actorId: ID.gm,
         });
@@ -332,13 +382,13 @@ describe("assets history", () => {
       it("makes an active asset active again", async () => {
         await archive(ID.sharedSpell, 1);
 
-        expect((await bringBack(ID.sharedSpell, 2)).json()).toMatchObject({ status: "ACTIVE" });
+        expect(await (await bringBack(ID.sharedSpell, 2)).json()).toMatchObject({ status: "ACTIVE" });
       });
 
       it("makes assets active that were archived before the history", async () => {
         await db.update(assets).set({ status: "ARCHIVED" }).where(eq(assets.id, draft));
 
-        expect((await bringBack(draft, 1)).json()).toMatchObject({ status: "ACTIVE", version: 2 });
+        expect(await (await bringBack(draft, 1)).json()).toMatchObject({ status: "ACTIVE", version: 2 });
       });
 
       it("records undoing the archiving as an entry and returns to the draft", async () => {
@@ -414,17 +464,14 @@ describe("assets history", () => {
 
   describe("permissions", () => {
     it("lets the GM archive, bring back and undo that, and records the GM as actor", async () => {
-      const archived = await injectAs(GM, {
-        method: "DELETE",
-        url: `/api/v1/assets/${ID.sharedSpell}?expectedVersion=1`,
-      });
+      const archived = await archiveAsset(ID.sharedSpell, 1, GM);
 
       expect(archived.statusCode).toBe(200);
 
       const entries = await items(ID.sharedSpell);
 
       expect(entries.find((item) => item.version === 2)).toMatchObject({
-        action: "asset.archive",
+        action: "spell.delete",
         field: "status",
         value: "ARCHIVED",
         actorId: ID.gm,
@@ -440,11 +487,7 @@ describe("assets history", () => {
     });
 
     it("lets the owner and editors archive campaign assets, not players", async () => {
-      const archive = (actor: TestActor) =>
-        injectAs(actor, {
-          method: "DELETE",
-          url: `/api/v1/assets/${ID.sharedSpell}?expectedVersion=1`,
-        });
+      const archive = (actor: TestActor) => archiveAsset(ID.sharedSpell, 1, actor);
 
       expect((await archive(PLAYER)).statusCode).toBe(403);
       expect((await archive(OUTSIDER)).statusCode).toBe(404);
@@ -501,10 +544,9 @@ describe("assets history", () => {
       expect(response.statusCode).toBe(404);
     });
 
-    it("keeps direct changes closed for non-admins and writes no history", async () => {
-      for (const actor of [GM, PLAYER, OUTSIDER]) {
-        expect((await patch(ID.sharedSpell, { expectedVersion: 1, title: "X" }, actor)).statusCode).toBe(403);
-      }
+    it("refuses changes by players and outsiders and writes no history", async () => {
+      expect((await patch(ID.sharedSpell, { expectedVersion: 1, title: "X" }, PLAYER)).statusCode).toBe(403);
+      expect((await patch(ID.sharedSpell, { expectedVersion: 1, title: "X" }, OUTSIDER)).statusCode).toBe(404);
 
       expect(await items(ID.sharedSpell)).toEqual([]);
     });

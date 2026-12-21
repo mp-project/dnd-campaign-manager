@@ -1,0 +1,57 @@
+{
+  "nav": {
+    "flags": "Story flags"
+  },
+  "search": {
+    "page": "Story flags",
+    "pageKeywords": "flags switches state condition"
+  },
+  "flags": {
+    "title": "Story flags",
+    "subtitle": "What has happened in the story, as yes or no: storylines test flags in conditions and suggest them as effects.",
+    "create": "Create flag",
+    "newTitle": "New flag",
+    "editTitle": "Edit flag",
+    "name": "Name",
+    "nameHint": "What has happened, e.g. “Lighthouse burning”. Unique in the campaign.",
+    "description": "Description",
+    "descriptionHint": "What the flag stands for and when it is set (game master and editors only).",
+    "set": "Set",
+    "unset": "Not set",
+    "switch": "“{name}” set",
+    "setSince": "set {when}",
+    "menu": "Actions for “{name}”",
+    "search": "Search flags …",
+    "filter": {
+      "state": "State"
+    },
+    "sort": {
+      "name": "Name",
+      "updated": "Last changed"
+    },
+    "columns": {
+      "name": "Flag",
+      "state": "State",
+      "updated": "Changed"
+    },
+    "caption": "Story flags of the campaign",
+    "count": "One flag | {count} flags",
+    "shown": "{count} of {total} flags",
+    "empty": "No story flags yet. Create one to test it in storylines.",
+    "emptyFilter": "No flag matches the search.",
+    "toast": {
+      "set": "“{name}” is set.",
+      "unset": "“{name}” is no longer set.",
+      "deleted": "“{name}” was deleted."
+    },
+    "deleteTitle": "Delete flag",
+    "deleteText": "“{name}” will be deleted for good. This can't be undone.",
+    "deleteConfirm": "Delete for good",
+    "inUse": "A storyline names this flag in a condition or effect; remove it there first: | {count} storylines name this flag in conditions or effects; remove it there first:",
+    "errors": {
+      "nameRequired": "Give the flag a name.",
+      "nameTaken": "A flag with this name already exists.",
+      "tooLong": "At most {max} characters."
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { isoDateTimeDto, uuidDto } from "#core/http/dto";
 import { AssetBaseSchema } from "#src/modules/assets/index";
+import { AMBIENCE_FIELD_MAX, soundsFieldDto } from "#src/modules/audio/index";
 import {
   LOCATION_ACCESS_CONDITION_MAX_LENGTH,
   LOCATION_ACCESSIBILITIES,
@@ -76,6 +77,8 @@ export const LocationBaseSchema = z.strictObject({
   secret: z.string().trim().min(1).max(LOCATION_SECRET_MAX_LENGTH).nullable(),
   secretRevealedAt: isoDateTimeDto.nullable(),
   connections: LocationConnectionsSchema,
+  /** Ambience sounds (their assets) suggested while the group is here; never shown to players. */
+  ambienceAssetIds: soundsFieldDto(AMBIENCE_FIELD_MAX),
 });
 
 export type LocationType = z.infer<typeof LocationBaseSchema>["type"];

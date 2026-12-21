@@ -17,13 +17,24 @@ import type { SearchAssetType } from "@/core/search/useSearch";
  * - `player`: the player view in the PlayerShell under `/k/<campaign>/spiel/...`
  * - `bare`: pages without navigation (sign-in)
  */
-export type RouteArea = "account" | "campaign" | "player" | "bare";
+type RouteArea = "account" | "campaign" | "player" | "bare";
+
+/**
+ * Where a module lists its routes: an area, or `table`, the pages of the campaign area in the shell
+ * of the game table (`/k/<campaign>/spieltisch/...`, without the app's navigation).
+ */
+export type RouteGroup = RouteArea | "table";
 
 /**
  * Sections of the campaign navigation, in this order. `world`, `adventure` and `compendium` are
  * collapsible groups; a divider separates the content from `play` and `play` from `manage`.
  */
 export type CampaignNavSection = "start" | "world" | "adventure" | "compendium" | "play" | "manage";
+/**
+ * Sections of the player view: `start` stands at the top (overview, discoveries, characters,
+ * notes), the others are groups that collapse (`play` sessions, chronicle and rules; `compendium`).
+ */
+export type PlayerNavSection = "start" | "play" | "compendium";
 
 export type NavItem = {
   /** Unique; routes set `meta.nav` to it to mark the entry active. */
@@ -40,8 +51,21 @@ export type NavItem = {
   feature?: string;
 } & (
   | { area: "account" }
-  | { area: "campaign"; section: CampaignNavSection; /** One of the few targets in the mobile bottom bar. */ mobile?: boolean }
-  | { area: "player"; /** Short label for the mobile bottom bar; entries without it stay in the menu. */ mobileLabel?: MessageKey }
+  | {
+      area: "campaign";
+      section: CampaignNavSection;
+      /**
+       * One of the few targets in the mobile bottom bar, or the stand-in for one (`instead`, an entry's
+       * id) while a campaign feature is on (`during`).
+       */
+      mobile?: boolean | { instead: string; during: string };
+    }
+  | {
+      area: "player";
+      section: PlayerNavSection;
+      /** Short label for the mobile bottom bar; entries without it stay in the menu. */
+      mobileLabel?: MessageKey;
+    }
   /** Header of the public pages; `route` is the base name of a page made with `localizedRoutes`. */
   | { area: "public" }
 );
@@ -52,7 +76,7 @@ export type NavItem = {
  */
 export type FrontendModule = {
   name: string;
-  routes?: Partial<Record<RouteArea, RouteRecordRaw[]>>;
+  routes?: Partial<Record<RouteGroup, RouteRecordRaw[]>>;
   nav?: NavItem[];
   /** What the module loads again when the realtime channel says one of its resources changed. */
   realtime?: RealtimeHandler[];
@@ -130,6 +154,12 @@ declare module "vue-router" {
     area?: RouteArea;
     /** Id of the navigation entry this page belongs to. */
     nav?: string;
+    /**
+     * Routes naming the same page are one page (the character sheet's tabs): changing between them
+     * neither brings a page in nor scrolls up. A lazy component alone can't tell, since each route
+     * holds its own loader until it is first opened.
+     */
+    page?: string;
     /** The page brings its own padding (canvas, board). */
     fullBleed?: boolean;
     /** Public pages with the language in the address (`localizedRoutes`): the page's language. */

@@ -3,8 +3,8 @@
     "classes": "Klassen"
   },
   "title": "Klassen",
-  "subtitle": "Klassen des Regelwerks und eigene Klassen der Kampagne",
-  "playerSubtitle": "Klassen aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "subtitle": "Klassen der Kampagne, aus dem Regelwerk übernommen oder selbst angelegt",
+  "playerSubtitle": "Klassen, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Klassen durchsuchen …",
     "page": "Klassen",
@@ -14,12 +14,8 @@
     "hitDie": "Trefferwürfel",
     "primaryAbility": "Primärattribut",
     "casting": "Zauberwirken",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
-  },
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
   },
   "casting": {
     "FULL": "Volle Zauberwirkung",
@@ -41,12 +37,12 @@
     "primary": "Primärattribut",
     "saves": "Rettungswürfe",
     "casting": "Zauberwirken",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit"
   },
   "count": "Eine Klasse | {count} Klassen",
   "shown": "{count} Klasse angezeigt | {count} Klassen angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Klassen. Das Regelwerk bringt keine mit; lege deine erste eigene Klasse an.",
+  "empty": "Noch keine Klassen. Lege deine erste eigene Klasse an.",
   "emptyFilter": "Keine Klasse passt zu Suche und Filtern.",
   "emptyPlayer": "Noch keine Klassen sichtbar.",
   "caption": "Klassen der Kampagne",
@@ -110,6 +106,7 @@
     "fromLevel": "ab Stufe {level}",
     "choices": "Wahlen",
     "choose": "{count} wählen",
+    "chooseByLevel": "Anzahl laut Stufentabelle",
     "chooseRange": "{min} bis {max} wählen",
     "description": "Beschreibung",
     "noDescription": "Noch keine Beschreibung."
@@ -141,7 +138,7 @@
     "TOOL_PROFICIENCY": "Werkzeug",
     "EQUIPMENT": "Ausrüstung",
     "FIGHTING_STYLE": "Kampfstil",
-    "WEAPON_MASTERY": "Waffenmeisterschaft",
+    "WEAPON_MASTERY": "Waffenbeherrschung",
     "EXPERTISE": "Expertise",
     "SUBCLASS": "Unterklasse",
     "FEAT": "Talent",
@@ -298,6 +295,9 @@
     "choiceLevelHint": "Leer: beim Start.",
     "choiceAtLevel": "{kind} (Stufe {level})",
     "choiceAtStart": "{kind} (Start)",
+    "countTrack": "Anzahl",
+    "countFixed": "Feste Anzahl",
+    "countTrackHint": "Eine Spalte der Stufentabelle kann sagen, wie viele auf jeder Stufe gewählt werden.",
     "minimum": "Mindestens",
     "maximum": "Höchstens",
     "replacementPolicy": "Austauschen",

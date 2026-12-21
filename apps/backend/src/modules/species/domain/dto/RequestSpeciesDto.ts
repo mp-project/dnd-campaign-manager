@@ -17,17 +17,7 @@ export const RequestCampaignSpeciesParamsSchema = RequestCampaignSpeciesListPara
   speciesId: uuidDto,
 });
 
-export const RequestSystemSpeciesParamsSchema = z.strictObject({
-  speciesId: uuidDto,
-});
-
-/** Params of routes shared by custom and global species; without a campaign it is global. */
-export const RequestSpeciesParamsSchema = z.strictObject({
-  campaignId: uuidDto.optional(),
-  speciesId: uuidDto,
-});
-
-export const RequestSpeciesVariantParamsSchema = RequestSpeciesParamsSchema.extend({
+export const RequestSpeciesVariantParamsSchema = RequestCampaignSpeciesParamsSchema.extend({
   variantId: uuidDto,
 });
 
@@ -56,12 +46,6 @@ export const RequestSpeciesCatalogQuerySchema = z
   .extend({ scope: AssetBaseSchema.shape.scope.optional() })
   .extend(paginationDto.shape);
 
-/** `status` other than ACTIVE only applies to administrators. */
-export const RequestSystemSpeciesQuerySchema = z
-  .strictObject(listFilterShape)
-  .extend({ rulesetId: uuidDto.optional() })
-  .extend(paginationDto.shape);
-
 /**
  * A character's choice of species, to check and resolve without storing it. The species comes
  * from the route. Without `size` the default size applies. `choices` answer choices of granted
@@ -86,5 +70,4 @@ export const SpeciesSelectionSchema = z.strictObject({
 
 export type RequestCampaignSpeciesQueryDto = z.infer<typeof RequestCampaignSpeciesQuerySchema>;
 export type RequestSpeciesCatalogQueryDto = z.infer<typeof RequestSpeciesCatalogQuerySchema>;
-export type RequestSystemSpeciesQueryDto = z.infer<typeof RequestSystemSpeciesQuerySchema>;
 export type SpeciesSelectionDto = z.infer<typeof SpeciesSelectionSchema>;

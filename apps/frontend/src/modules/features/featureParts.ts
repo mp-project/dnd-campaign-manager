@@ -1,4 +1,4 @@
-import { DIE_FACES } from "@/core/rules/vocabulary";
+import { DIE_FACES, isAbilityScore } from "@/core/rules/vocabulary";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 
 import type { FullFeature } from "./api";
@@ -32,7 +32,9 @@ export const DURATION_UNITS = ["INSTANT", "ROUND", "MINUTE", "HOUR", "DAY", "UNT
 export const COUNTED_DURATIONS: ReadonlySet<string> = new Set(["ROUND", "MINUTE", "HOUR", "DAY"]);
 export const SUPERSEDE_MODES = ["UPGRADE", "REPLACE"] as const;
 export const EFFECT_TYPES = ["MODIFIER", "BASE_VALUE", "ADVANTAGE", "GRANT", "RESOURCE", "HEAL", "DAMAGE", "MOVEMENT", "INFORMATION"] as const;
-export const GRANT_TYPES = ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY", "SENSE", "LANGUAGE", "PROFICIENCY"] as const;
+export const GRANT_TYPES = ["RESISTANCE", "IMMUNITY", "VULNERABILITY", "CONDITION_IMMUNITY", "SENSE", "LANGUAGE", "PROFICIENCY", "ITEM_PROFICIENCY", "SPELL"] as const;
+/** Grants whose value is content instead of a code, with the kind it is chosen from. */
+export const CONTENT_GRANTS: Readonly<Partial<Record<(typeof GRANT_TYPES)[number], "SPELL" | "ITEM">>> = { SPELL: "SPELL", ITEM_PROFICIENCY: "ITEM" };
 export const DISTANCE_UNITS = ["ft", "m"] as const;
 
 const PART_MAX = 50;
@@ -74,6 +76,8 @@ export type EffectRow = {
   stat: string;
   /** Formula: MODIFIER amount, BASE_VALUE value, RESOURCE amount, MOVEMENT distance, HEAL/DAMAGE flat part. */
   amount: string;
+  /** MODIFIER of an ability score: the score it stops at; empty: no limit. */
+  maximumScore: string;
   mode: "ADVANTAGE" | "DISADVANTAGE";
   grantType: GrantType;
   grantValue: string;
@@ -208,6 +212,7 @@ export function blankEffect(key: string, type: EffectType = "MODIFIER", activati
     type,
     stat: type === "BASE_VALUE" ? "ability.str" : type === "ADVANTAGE" ? "save.all" : "ac",
     amount: type === "MODIFIER" || type === "RESOURCE" ? "1" : "",
+    maximumScore: "",
     mode: "ADVANTAGE",
     grantType: "RESISTANCE",
     grantValue: "",
@@ -241,7 +246,7 @@ function effectRowOf(effect: Effect): EffectRow {
   const payload = effect.payload as Payload;
   switch (payload.type) {
     case "MODIFIER":
-      return { ...row, type: "MODIFIER", stat: payload.stat, amount: printFormula(payload.amount) };
+      return { ...row, type: "MODIFIER", stat: payload.stat, amount: printFormula(payload.amount), maximumScore: payload.maximumScore === undefined ? "" : String(payload.maximumScore) };
     case "BASE_VALUE":
       return { ...row, type: "BASE_VALUE", stat: payload.stat, amount: printFormula(payload.value) };
     case "ADVANTAGE":
@@ -329,7 +334,12 @@ const expression = (formula: string): Expression => (parseFormula(formula) as Ex
 function payloadOf(row: EffectRow): Payload {
   switch (row.type) {
     case "MODIFIER":
-      return { type: "MODIFIER", stat: row.stat, amount: expression(row.amount) };
+      return {
+        type: "MODIFIER",
+        stat: row.stat,
+        amount: expression(row.amount),
+        ...(isAbilityScore(row.stat) && numberOf(row.maximumScore) !== null ? { maximumScore: numberOf(row.maximumScore)! } : {}),
+      };
     case "BASE_VALUE":
       return { type: "BASE_VALUE", stat: row.stat, value: expression(row.amount) };
     case "ADVANTAGE":
@@ -418,8 +428,11 @@ export function graphOf(parts: FeatureParts): Graph {
 const NUMERIC_PARAMETERS: ReadonlySet<ParameterType> = new Set(["INTEGER", "DECIMAL", "BOOLEAN", "DISTANCE"]);
 const NUMERIC_TRACKS: ReadonlySet<TrackType> = new Set(["INTEGER", "DECIMAL", "DISTANCE"]);
 
-/** What formulas of these parts may use, as the API allows it (`buildVocabulary`). */
-export function vocabularyOf(parts: Pick<FeatureParts, "parameters" | "tracks" | "resources">) {
+/**
+ * What formulas of these parts may use, as the API allows it (`buildVocabulary`); `names` holds the
+ * options' labels for the variables of choices (`choice.<key>.<option>`: 1 when chosen, else 0).
+ */
+export function vocabularyOf(parts: Pick<FeatureParts, "parameters" | "choices" | "tracks" | "resources">) {
   const base = new Set(CONTEXT_VARIABLES);
   const dice = new Set<string>();
   for (const parameter of parts.parameters) {
@@ -430,9 +443,16 @@ export function vocabularyOf(parts: Pick<FeatureParts, "parameters" | "tracks" |
     if (NUMERIC_TRACKS.has(track.valueType)) base.add(`scale.${track.key}`);
     else if (track.valueType === "DIE") dice.add(`scale.${track.key}`);
   }
+  const names = new Map<string, string>();
+  for (const choice of parts.choices) {
+    for (const option of choice.options) {
+      base.add(`choice.${choice.key}.${option.code}`);
+      names.set(`choice.${choice.key}.${option.code}`, option.label.trim() || option.code);
+    }
+  }
   const values = new Set(base);
   for (const resource of parts.resources) values.add(`resource.${resource.key}.max`);
-  return { base, values, dice };
+  return { base, values, dice, names };
 }
 
 /* ---------- checks ---------- */
@@ -467,6 +487,7 @@ function checkEffect(row: EffectRow, at: string, vocabulary: ReturnType<typeof v
     case "MOVEMENT":
       add(`${at}.amount`, formulaIssue(row.amount, vocabulary.values));
       if (row.type !== "MOVEMENT") required("stat", row.stat);
+      if (row.type === "MODIFIER" && isAbilityScore(row.stat) && row.maximumScore.trim()) add(`${at}.maximumScore`, wholeIn(row.maximumScore, 1, 30));
       return;
     case "ADVANTAGE":
       required("stat", row.stat);
@@ -573,10 +594,33 @@ export function checkParts(parts: FeatureParts, add: Add): void {
   if (parts.supersedes.length > SUPERSEDES_MAX) add("supersedes", { key: "tooMany", params: { max: SUPERSEDES_MAX } });
 }
 
+/**
+ * Renaming a row's key as it is typed, carrying the references along. References follow only to a
+ * key no other row has: while the typed key collides with another row's (`uses2` → `uses` on the
+ * way to `uses3`), they stay on the key they named, so the other row's references are never taken
+ * over; they follow once the key is free again.
+ */
+export function keyRenamer<Row extends { key: string }>(rows: () => readonly Row[], carry: (from: string, to: string) => void) {
+  const referenced = new WeakMap<Row, string>();
+
+  return (row: Row, key: string): void => {
+    const from = referenced.get(row) ?? row.key;
+    row.key = key;
+    if (!key || rows().some((other) => other !== row && other.key === key)) {
+      referenced.set(row, from);
+      return;
+    }
+    carry(from, key);
+    referenced.set(row, key);
+  };
+}
+
 /** Keys of other parts a key change carries along: formulas and references naming the old key. */
 export function renameVariable(parts: FeatureParts, from: string, to: string): void {
   if (from === to) return;
-  const swap = (formula: string) => formula.replace(new RegExp(`(?<![\\w.])${from.replace(/\./g, "\\.")}(?![\\w])`, "g"), to);
+  // Keys are free text while typed (`a(`): every special character of the old one is escaped.
+  const pattern = new RegExp(`(?<![\\w.])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`, "g");
+  const swap = (formula: string) => formula.replace(pattern, () => to);
   for (const resource of parts.resources) resource.maximum = swap(resource.maximum);
   for (const activation of parts.activations) {
     activation.durationAmount = swap(activation.durationAmount);
@@ -586,5 +630,17 @@ export function renameVariable(parts: FeatureParts, from: string, to: string): v
     effect.amount = swap(effect.amount);
     effect.diceCount = swap(effect.diceCount);
     if (effect.diceRef === from) effect.diceRef = to;
+    // An effect kept as stored names variables inside its expressions (`{ type: "VAR", key }`,
+    // dice references): every value naming exactly the old key follows.
+    if (effect.kept) effect.kept = renamedIn(effect.kept, from, to);
   }
+}
+
+function renamedIn<T>(value: T, from: string, to: string): T {
+  if (value === from) return to as T;
+  if (Array.isArray(value)) return value.map((entry: unknown) => renamedIn(entry, from, to)) as T;
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, renamedIn(entry, from, to)])) as T;
+  }
+  return value;
 }

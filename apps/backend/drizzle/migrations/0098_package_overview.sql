@@ -1,0 +1,1 @@
+ALTER TABLE "marketplace_package_versions" ADD COLUMN "overview" jsonb;

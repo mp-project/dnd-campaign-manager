@@ -31,6 +31,11 @@
   "results": {
     "count": "Keine Einträge | Ein Eintrag | {count} Einträge"
   },
+  "slider": {
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {page} von {total}"
+  },
   "pagination": {
     "previous": "Vorherige Seite",
     "next": "Nächste Seite",
@@ -89,12 +94,22 @@
     "DISCOVERED": "Entdeckt",
     "ARCHIVED": "Archiviert",
     "READ_ONLY": "Schreibgeschützt",
+    "IMPORTING": "Wird importiert",
     "BLOCKED": "Gesperrt",
     "REJECTED": "Abgelehnt",
     "FAILED": "Gescheitert",
     "ERROR": "Fehler",
     "PREPARING": "In Vorbereitung",
-    "PAUSED": "Pausiert"
+    "PAUSED": "Pausiert",
+    "RUNNING": "Läuft",
+    "READY": "Bereit",
+    "DONE": "Fertig",
+    "UPLOADING": "Wird hochgeladen",
+    "CHECKING": "Wird geprüft",
+    "APPLYING": "Wird importiert",
+    "CHECKED": "Wartet auf Bestätigung",
+    "BUILDING": "Wird gebaut",
+    "APPROVED": "Freigegeben"
   },
   "conflict": {
     "title": "Inzwischen geändert",
@@ -178,14 +193,15 @@
     "world": "Welt",
     "adventure": "Abenteuer",
     "compendium": "Kompendium",
-    "content": "Inhalte",
-    "more": "Mehr"
+    "discoveries": "Entdeckungen",
+    "game": "Spiel",
+    "more": "Mehr",
+    "library": "Bibliothek"
   },
   "shell": {
     "toHome": "Questaria – zur Startseite",
     "mainNavigation": "Hauptnavigation",
     "sidebar": "Seitenleiste",
-    "motto": "„Große Geschichten\nbeginnen mit einem Ort.“",
     "openMenu": "Menü öffnen",
     "menu": "Navigation",
     "closeMenu": "Navigation schließen",
@@ -208,7 +224,113 @@
     "signOut": "Abmelden",
     "signOutEverywhere": "Überall abmelden",
     "cookieSettings": "Cookie-Einstellungen",
-    "breadcrumb": "Brotkrumen"
+    "breadcrumb": "Brotkrumen",
+    "libraryHint": "Deine eigenen Inhalte",
+    "officialLibraryHint": "Offizielle Inhalte ohne Edition",
+    "vignettes": {
+      "mountains": {
+        "1": "„Große Geschichten\nbeginnen mit einem Ort.“",
+        "2": "„Hinter jedem Gipfel\nwartet ein neuer Horizont.“",
+        "3": "„Wer weit wandert,\nhat viel zu erzählen.“"
+      },
+      "castle": {
+        "1": "„Jede Mauer\nhütet ein Geheimnis.“",
+        "2": "„Burgen fallen,\nLegenden bleiben.“"
+      },
+      "forest": {
+        "1": "„Im tiefen Wald\nflüstern alte Namen.“",
+        "2": "„Nicht jeder Pfad\nsteht auf der Karte.“"
+      },
+      "tower": {
+        "1": "„Wissen ist der Schlüssel\nzu jeder Tür.“",
+        "2": "„Oben im Turm\nbrennt noch Licht.“"
+      },
+      "coast": {
+        "1": "„Der Wind trägt\nneue Abenteuer heran.“",
+        "2": "„Jeder Hafen\nist ein Anfang.“"
+      },
+      "cave": {
+        "1": "„Was im Dunkeln liegt,\nwartet auf Mutige.“",
+        "2": "„Tief unten\nschläft etwas Altes.“"
+      },
+      "scroll": {
+        "1": "„Jede Legende beginnt\nmit einer Entscheidung.“",
+        "2": "„Gut geplant\nist halb gespielt.“",
+        "3": "„Neue Geschichten warten\ndarauf, erzählt zu werden.“"
+      },
+      "map": {
+        "1": "„Große Abenteuer beginnen\nmit kleinen Schritten.“",
+        "2": "„X markiert die Stelle,\nder Weg ist das Abenteuer.“"
+      },
+      "book": {
+        "1": "„Wer die Regeln kennt,\nkann sie meisterhaft biegen.“",
+        "2": "„Jedes Buch\nist eine offene Tür.“",
+        "3": "„Alte Seiten,\nneue Wunder.“"
+      },
+      "potion": {
+        "1": "„Ein Tropfen Magie\nverändert alles.“",
+        "2": "„Nicht schütteln,\nnur staunen.“"
+      },
+      "dice": {
+        "1": "„Die Würfel fallen –\ndie Geschichte beginnt.“",
+        "2": "„Eine natürliche 20\nzur rechten Zeit.“",
+        "3": "„Taten sprechen\nlauter als Worte.“"
+      },
+      "campfire": {
+        "1": "„Am Feuer werden\nHelden geboren.“",
+        "2": "„Rast gut, ihr habt\neinen weiten Weg vor euch.“",
+        "3": "„Dein nächstes Abenteuer\nwartet bereits.“"
+      },
+      "market": {
+        "1": "„Jedes Abenteuer\nfindet seinen Käufer.“",
+        "2": "„Teile deine Welten,\nentdecke fremde.“",
+        "3": "„Auf dem Markt\nreisen Geschichten weit.“"
+      },
+      "chest": {
+        "1": "„Was du sammelst,\nbleibt dein Schatz.“",
+        "2": "„Gut verwahrt\nist halb gewonnen.“"
+      },
+      "quill": {
+        "1": "„Was geschrieben steht,\nwird nicht vergessen.“",
+        "2": "„Jede Notiz\nist ein Faden der Geschichte.“"
+      },
+      "lantern": {
+        "1": "„Jedes Gesicht\nerzählt eine Geschichte.“",
+        "2": "„Ein Licht im Dunkeln\nzeigt den nächsten Schritt.“"
+      },
+      "banner": {
+        "1": "„Unter jedem Banner\nschlägt ein Herz.“",
+        "2": "„Ruf ist schnell verspielt\nund langsam gewonnen.“"
+      },
+      "swords": {
+        "1": "„Mut ist, trotzdem\nden ersten Schritt zu tun.“",
+        "2": "„Gemeinsam\nsteht man stärker.“"
+      },
+      "winterPass": {
+        "1": "„Der Pass ist kalt,\ndoch die Geschichte wärmt.“",
+        "2": "„Im tiefsten Winter\nzeigt sich, wer weitergeht.“"
+      },
+      "winterTavern": {
+        "1": "„Draußen Schnee,\ndrinnen Geschichten.“",
+        "2": "„Am Herdfeuer\nwird jede Heldentat größer.“"
+      },
+      "yuleTree": {
+        "1": "„In der längsten Nacht\nbrennen die hellsten Lichter.“",
+        "2": "„Alte Runen,\nneue Wünsche.“"
+      },
+      "winterHoard": {
+        "1": "„Auch Drachen\nteilen zur Julzeit.“",
+        "2": "„Der schönste Schatz\nist die Runde am Tisch.“"
+      },
+      "solsticeFire": {
+        "1": "„Ab heute\nwird das Licht wieder länger.“",
+        "2": "„Um das Feuer\nschließt sich der Kreis.“"
+      },
+      "snowCamp": {
+        "1": "„Eine Laterne\nreicht für eine Nacht.“",
+        "2": "„Wer zusammen friert,\nzieht zusammen weiter.“"
+      }
+    }
   },
   "notFound": {
     "title": "Seite nicht gefunden",
@@ -233,6 +355,10 @@
     "actions": "Aktionen"
   },
   "editor": {
+    "overview": "Übersicht",
+    "edit": "Bearbeiten",
+    "closeWindow": "Fenster schließen",
+    "tabs": "Übersicht und Bearbeiten",
     "sections": "Abschnitte",
     "close": "Editor schließen"
   },
@@ -258,6 +384,7 @@
   },
   "publicNav": {
     "label": "Hauptnavigation",
+    "tools": "Werkzeuge",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Kontakt",
@@ -333,8 +460,6 @@
     "change": "Auswahl ändern",
     "remove": "Auswahl entfernen",
     "hint": "Aus der Liste wählen oder nach dem Namen suchen.",
-    "rulebook": "Regelwerk",
-    "own": "Eigener Inhalt",
     "unknownInline": "nicht verfügbarer Inhalt"
   },
   "rules": {
@@ -363,16 +488,26 @@
     },
     "stats": {
       "ac": "Rüstungsklasse",
+      "acArmored": "Rüstungsklasse in Rüstung",
+      "acUnarmored": "Rüstungsklasse ohne Rüstung",
       "attack": "Angriffswürfe",
+      "attackMelee": "Angriffswürfe mit Nahkampfwaffen",
+      "attackRanged": "Angriffswürfe mit Fernkampfwaffen",
       "damage": "Schadenswürfe",
+      "damageMelee": "Schadenswürfe mit Nahkampfwaffen",
+      "damageRanged": "Schadenswürfe mit Fernkampfwaffen",
       "spellAttack": "Zauberangriffe",
       "spellDc": "Zauber-SG",
       "saveAll": "Alle Rettungswürfe",
       "save": "Rettungswurf auf {ability}",
       "ability": "{ability}",
       "check": "Attributswurf auf {ability}",
+      "checkUnproficient": "Fertigkeitswürfe ohne Übung",
+      "checkAbilityUnproficient": "Ungeübter Fertigkeitswurf auf {ability}",
+      "skill": "Fertigkeitswurf auf {skill}",
       "initiative": "Initiative",
       "speed": "Bewegungsrate",
+      "speedUnarmored": "Bewegungsrate ohne Rüstung",
       "hpMax": "Maximale Trefferpunkte",
       "concentration": "Konzentration"
     },
@@ -414,6 +549,8 @@
       "SENSE": "Sinn",
       "LANGUAGE": "Sprache",
       "PROFICIENCY": "Übung",
+      "ITEM_PROFICIENCY": "Übung mit Gegenstand",
+      "SPELL": "Zauber",
       "CONDITION": "Zustand"
     },
     "advantageModes": {
@@ -517,6 +654,11 @@
       "ANY": "Beliebige Gesinnung"
     }
   },
+  "fan": {
+    "options": "Weitere Optionen",
+    "close": "Schließen",
+    "next": "Weiterblättern (Seite {page} von {pages})"
+  },
   "pinned": {
     "pin": "Als Fenster anheften (bleibt offen, zum Vergleichen)",
     "showPinned": "Angeheftetes Fenster zeigen",
@@ -533,8 +675,6 @@
     "drag": "Ziehen, um das Fenster frei zu verschieben",
     "resize": "Größe ändern",
     "bundle": "Ein angeheftetes Fenster | {count} angeheftete Fenster",
-    "closeFan": "Fächer schließen",
-    "morePage": "Weitere Fenster (Seite {page} von {pages})",
     "pinShort": "Als Fenster anheften",
     "showPinnedShort": "Angeheftetes Fenster zeigen"
   },
@@ -545,5 +685,129 @@
     "level": "{level} %",
     "overview": "Übersicht: Ausschnitt verschieben",
     "scrollHint": "Zum Zoomen Strg bzw. ⌘ + Mausrad · Verschieben: ziehen"
+  },
+  "contentLanguage": {
+    "label": "Sprache",
+    "names": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "none": "Nicht angegeben",
+    "ofContent": "Originalsprache",
+    "saved": "Sprache gespeichert.",
+    "switch": "Sprache der Inhalte: {name}",
+    "show": "Auf {language} anzeigen",
+    "others": "Andere Sprachen",
+    "translate": "Übersetzungen",
+    "translateInto": "Übersetzen nach",
+    "original": "Original",
+    "originalFirst": "Gib zuerst an, in welcher Sprache der Inhalt geschrieben ist. Danach kannst du ihn übersetzen.",
+    "translateIntro": "Links steht das Original ({original}), rechts die Übersetzung ({language}). Was leer bleibt, erscheint im Original. Werte, Verknüpfungen und Freigaben gelten für alle Sprachen.",
+    "filled": "{filled} von {total} Texten übersetzt",
+    "clear": "Übersetzung leeren",
+    "translationSaved": "Übersetzung gespeichert.",
+    "translationRemoved": "Übersetzung entfernt.",
+    "fields": {
+      "title": "Titel",
+      "summary": "Kurzbeschreibung",
+      "name": "Name",
+      "label": "Bezeichnung",
+      "description": "Beschreibung",
+      "higherLevelDescription": "Auf höheren Graden",
+      "content": "Text",
+      "text": "Text",
+      "note": "Anmerkung",
+      "notes": "Anmerkungen",
+      "gmNotes": "SL-Notizen",
+      "secret": "Geheimnis",
+      "epithet": "Beiname",
+      "readAloud": "Vorlesetext",
+      "epilogue": "Epilog",
+      "appearance": "Aussehen",
+      "personality": "Persönlichkeit",
+      "ideals": "Ideale",
+      "bonds": "Bindungen",
+      "flaws": "Makel",
+      "backstory": "Vorgeschichte",
+      "voice": "Stimme",
+      "motto": "Motto",
+      "emblem": "Wappen",
+      "goals": "Ziele",
+      "purpose": "Zweck",
+      "protocol": "Protokoll",
+      "recap": "Rückblick",
+      "agenda": "Vorbereitung",
+      "announcement": "Ankündigung",
+      "invitationMessage": "Einladungstext",
+      "place": "Ort",
+      "age": "Alter",
+      "height": "Größe",
+      "weight": "Gewicht",
+      "roleLabel": "Rolle",
+      "creatureSubtype": "Untertyp",
+      "armorClassNote": "Hinweis zur Rüstungsklasse",
+      "alignment": "Gesinnung",
+      "senses": "Sinne",
+      "communication": "Verständigung",
+      "toolUses": "Anwendung",
+      "trigger": "Auslöser",
+      "triggerText": "Auslöser",
+      "castingTrigger": "Auslöser",
+      "attunementPrerequisite": "Voraussetzung zur Einstimmung",
+      "accessCondition": "Zugang",
+      "conflict": "Konflikt",
+      "details": "Einzelheiten",
+      "message": "Hinweis",
+      "other": "Weiteres",
+      "speciesText": "Spezies",
+      "target": "Ziel",
+      "unit": "Einheit",
+      "value": "Wert"
+    }
+  },
+  "license": {
+    "title": "Lizenz des Inhalts",
+    "label": "Lizenz",
+    "choose": "Lizenz wählen …",
+    "line": "Lizenz: {names}",
+    "contents": "{count} Inhalt | {count} Inhalte",
+    "adapted": "Die Inhalte wurden für Questaria aufbereitet und können vom Original abweichen.",
+    "state": "Lizenz angeben",
+    "change": "Lizenz ändern",
+    "save": "Lizenz speichern",
+    "remove": "Angabe entfernen",
+    "saved": "Lizenz gespeichert.",
+    "removed": "Lizenzangabe entfernt.",
+    "contentHint": "Nötig, wenn der Inhalt aus einem fremden Werk stammt. Die Angabe wandert mit, wenn du ihn kopierst, exportierst oder veröffentlichst.",
+    "attribution": "Namensnennung",
+    "attributionHint": "Wer genannt wird, auf Wunsch mit Quelle oder Link.",
+    "terms": "Lizenz und Namensnennung",
+    "termsHint": "Name der Lizenz, wer genannt wird und wo sie steht.",
+    "names": {
+      "SRD_5_1": "SRD 5.1 (CC BY 4.0)",
+      "SRD_5_2_1": "SRD 5.2.1 (CC BY 4.0)",
+      "CC_BY_4_0": "CC BY 4.0 (Namensnennung)",
+      "CC_BY_SA_4_0": "CC BY-SA 4.0 (Namensnennung, gleiche Bedingungen)",
+      "CC0_1_0": "CC0 1.0 (frei ohne Bedingungen)",
+      "QUESTARIA": "Nutzung in Questaria",
+      "OTHER": "Andere Lizenz"
+    },
+    "allows": {
+      "SRD_5_1": "Für Inhalte aus dem System Reference Document der Edition 2014. Der vorgeschriebene Hinweis erscheint automatisch.",
+      "SRD_5_2_1": "Für Inhalte aus dem System Reference Document der Edition 2024. Der vorgeschriebene Hinweis erscheint automatisch.",
+      "CC_BY_4_0": "Darf genutzt, verändert und weitergegeben werden, wenn der Urheber genannt wird.",
+      "CC_BY_SA_4_0": "Darf genutzt, verändert und weitergegeben werden, wenn der Urheber genannt wird und das Ergebnis dieselbe Lizenz trägt.",
+      "CC0_1_0": "Darf von allen ohne Bedingungen genutzt, verändert und weitergegeben werden.",
+      "QUESTARIA": "Darf in Questaria in eigenen Kampagnen genutzt und angepasst werden. Alle anderen Rechte bleiben beim Urheber.",
+      "OTHER": "Es gelten die Bedingungen der genannten Lizenz."
+    },
+    "srd": {
+      "SRD_5_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.1 („SRD 5.1”) von Wizards of the Coast LLC, das unter https://dnd.wizards.com/de/resources/systems-reference-document verfügbar ist. Das SRD 5.1 ist lizenziert gemäß der Lizenz Creative Commons Namensnennung 4.0 International, die unter https://creativecommons.org/licenses/by/4.0/legalcode.de verfügbar ist.",
+      "SRD_5_2_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International Public License (verfügbar unter https://creativecommons.org/licenses/by/4.0/legalcode.de)."
+    },
+    "problems": {
+      "codeMissing": "Wähle eine Lizenz.",
+      "attributionMissing": "Gib an, wer genannt wird."
+    }
   }
 }

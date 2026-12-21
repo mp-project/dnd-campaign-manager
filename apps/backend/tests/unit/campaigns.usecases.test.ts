@@ -31,6 +31,7 @@ function buildCampaign(overrides: Partial<CampaignRow> = {}): CampaignRow {
     version: 3,
     ownerUserId: OWNER_ID,
     rulesetId: RULESET_ID,
+    kind: "CAMPAIGN",
     name: "North Reach",
     slug: "north-reach",
     description: null,

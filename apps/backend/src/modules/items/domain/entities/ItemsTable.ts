@@ -113,6 +113,10 @@ export const ITEM_MAX_CHARGES = 1_000;
 export const ITEM_MAX_MAGIC_BONUS = 10;
 export const ITEM_MIN_MAGIC_BONUS = -5;
 
+/** What the base of a magic item can be; shields have only one form and need no choice. */
+export const BASE_ITEM_CATEGORIES = ["WEAPON", "ARMOR"] as const;
+export const BASE_ITEM_MAX_ITEMS = 100;
+
 export const itemCategoryEnum = pgEnum("item_category", ITEM_CATEGORIES);
 export const itemCurrencyEnum = pgEnum("item_currency", ITEM_CURRENCIES);
 export const itemWeaponCategoryEnum = pgEnum("item_weapon_category", WEAPON_CATEGORIES);
@@ -212,6 +216,8 @@ export const items = pgTable(
     chargesMaximum: integer("charges_maximum"),
     recharge: jsonb("recharge"),
     sentience: jsonb("sentience"),
+    /** What an instance can be made of ("any sword"); each instance chooses its base. */
+    baseItem: jsonb("base_item"),
 
     // Parts
     effects: jsonb("effects").notNull().default(sql`'[]'::jsonb`),
@@ -309,7 +315,8 @@ export const items = pgTable(
         and (${table.category} <> 'MAGIC_ITEM' or ${table.isMagical})
         and (${table.isMagical} or (${table.magicBonus} = 0 and ${table.attunementMode} = 'NONE'
           and ${table.chargesMaximum} is null and ${table.sentience} is null))
-        and (${table.magicBonus} = 0 or ${table.category} in ('WEAPON', 'ARMOR', 'SHIELD'))
+        and (${table.magicBonus} = 0 or ${table.category} in ('WEAPON', 'ARMOR', 'SHIELD') or ${table.baseItem} is not null)
+        and (${table.baseItem} is null or ${table.category} = 'MAGIC_ITEM')
         and ${table.magicBonus} between ${max(ITEM_MIN_MAGIC_BONUS)} and ${max(ITEM_MAX_MAGIC_BONUS)}
         and (${table.attunementPrerequisite} is null or ${table.attunementMode} <> 'NONE')
         and (${table.chargesMaximum} is null or ${table.chargesMaximum} between 1 and ${max(ITEM_MAX_CHARGES)})
@@ -322,7 +329,8 @@ export const items = pgTable(
         and jsonb_typeof(${table.featureGrants}) = 'array'
         and jsonb_typeof(${table.spells}) = 'array'
         and (${table.recharge} is null or jsonb_typeof(${table.recharge}) = 'object')
-        and (${table.sentience} is null or jsonb_typeof(${table.sentience}) = 'object')`,
+        and (${table.sentience} is null or jsonb_typeof(${table.sentience}) = 'object')
+        and (${table.baseItem} is null or jsonb_typeof(${table.baseItem}) = 'object')`,
     ),
   ],
 );
@@ -346,6 +354,8 @@ export const itemInstances = pgTable(
     itemAssetId: uuid("item_asset_id")
       .notNull()
       .references(() => assets.id, { onDelete: "restrict" }),
+    /** The item it is made of, when the definition leaves the base open; null: not chosen yet. */
+    baseItemAssetId: uuid("base_item_asset_id").references(() => assets.id, { onDelete: "restrict" }),
     customName: varchar("custom_name", { length: ITEM_NAME_MAX_LENGTH }),
     quantity: integer("quantity").notNull().default(1),
     ownerType: itemOwnerTypeEnum("owner_type").notNull().default("UNASSIGNED"),
@@ -369,6 +379,9 @@ export const itemInstances = pgTable(
     index("item_instances_item_idx")
       .on(table.itemAssetId)
       .where(sql`${table.deletedAt} is null`),
+    index("item_instances_base_item_idx")
+      .on(table.baseItemAssetId)
+      .where(sql`${table.deletedAt} is null and ${table.baseItemAssetId} is not null`),
     index("item_instances_owner_idx")
       .on(table.ownerAssetId)
       .where(sql`${table.deletedAt} is null and ${table.ownerAssetId} is not null`),

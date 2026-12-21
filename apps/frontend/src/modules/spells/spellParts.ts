@@ -214,7 +214,7 @@ function effectRowOf(effect: Effect): EffectRow {
     case "MODIFIER":
     case "BASE_VALUE": {
       const value = constOf(payload.type === "MODIFIER" ? payload.amount : payload.value);
-      return value === null ? keep() : { ...row, type: payload.type, stat: payload.stat, amount: String(value) };
+      return value === null || (payload.type === "MODIFIER" && payload.maximumScore !== undefined) ? keep() : { ...row, type: payload.type, stat: payload.stat, amount: String(value) };
     }
     case "ADVANTAGE":
       return { ...row, type: "ADVANTAGE", mode: payload.mode, stat: payload.on };
@@ -435,12 +435,17 @@ export function checkParts(parts: SpellPartsForm, spellLevel: number, targetKeys
   const dieTracks = new Set(parts.scalingTracks.filter((track) => track.valueType === "DIE").map((track) => track.key));
 
   const loops = cyclic(parts.effects);
+  const effectKeys = new Set(parts.effects.map((row) => row.key));
   parts.effects.forEach((row, index) => {
     const path = `effects.${index}`;
     if (loops.has(row.key)) set(`${path}.dependsOn`, { key: "cycle" });
     const target = row.kept ? row.kept.targetKey : row.targetKey || null;
     if (target !== null && !targetKeys.has(target)) set(`${path}.targetKey`, { key: "targetMissing" });
-    if (row.kept) return;
+    if (row.kept) {
+      // A stored effect naming one that is gone is refused by the API: said at the row.
+      if (row.kept.dependsOnEffectKeys.some((other) => !effectKeys.has(other))) set(`${path}.dependsOn`, { key: "effectMissing" });
+      return;
+    }
     if (row.type === "DAMAGE" || row.type === "HEAL") {
       if (row.type === "DAMAGE" && !row.damageType) set(`${path}.damageType`, required);
       if (row.diceSource === "TRACK") {

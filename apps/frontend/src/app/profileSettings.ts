@@ -4,12 +4,13 @@ import { type Me, meQuery } from "@/core/auth/session";
 import { type AppI18n, setLocale } from "@/core/i18n";
 import { setTimeZone } from "@/core/i18n/settings";
 import { setUserReducedMotion } from "@/core/motion/reducedMotion";
+import { setUserSeasonalDecor } from "@/core/seasonal/season";
 import { setFontScale } from "@/core/ui/fontScale";
 
 /**
  * Once the profile is loaded (after sign-in, or with a running session at start), its language,
- * time zone, reduced motion, text size and collapsed sidebar apply: the profile wins over the
- * browser's choice. The sidebar follows the account only when its setting changes, so a refetch
+ * time zone, reduced motion, text size, seasonal decoration and collapsed sidebar apply: the profile
+ * wins over the browser's choice. The sidebar follows the account only when its setting changes, so a refetch
  * doesn't undo the brief expanding by the campaign switcher. A language picked
  * in development with `?lang=` stays for that page load. `after` is the start language's loading,
  * which must not finish after the profile's and overwrite it. Without a profile (signed out, the
@@ -42,6 +43,7 @@ export function applyProfileSettings(
     if (!settings) return;
     setUserReducedMotion(settings.reducedMotion);
     setFontScale(settings.fontScale);
+    setUserSeasonalDecor(settings.seasonalDecor);
     if (settings.sidebarCollapsed !== appliedSidebar) {
       appliedSidebar = settings.sidebarCollapsed;
       options.setNavCollapsed(settings.sidebarCollapsed);

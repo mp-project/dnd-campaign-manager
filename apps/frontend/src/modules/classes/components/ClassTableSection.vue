@@ -52,6 +52,15 @@ function changeType(track: TrackRow, type: TrackRow["valueType"]): void {
 function setValue(track: TrackRow, level: number, value: string): void {
   track.values = { ...track.values, [level]: value };
 }
+
+/** A removed column leaves the features taking a value from it without one, so the row asks for another. */
+function removeTrack(index: number): void {
+  const key = form.value.tracks[index]?.key;
+  form.value.tracks.splice(index, 1);
+  for (const grant of form.value.grants) {
+    for (const binding of grant.bindings) if (binding.source === "TRACK" && binding.trackKey === key) binding.trackKey = "";
+  }
+}
 </script>
 
 <template>
@@ -121,7 +130,7 @@ function setValue(track: TrackRow, level: number, value: string): void {
         size="sm"
         class="mt-7"
         :label="t('classes.editor.removeTrack', { n: index + 1 })"
-        @click="form.tracks.splice(index, 1)"
+        @click="removeTrack(index)"
       />
     </fieldset>
     <div>

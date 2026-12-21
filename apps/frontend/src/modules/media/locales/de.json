@@ -1,4 +1,17 @@
 {
+  "picture": "Bild",
+  "whole": "Ganzes Bild ansehen",
+  "wholeNamed": "Ganzes Bild ansehen: {name}",
+  "crop": {
+    "choose": "Ausschnitt wählen",
+    "title": "Bildausschnitt wählen",
+    "hint": "Verschiebe den Rahmen auf den Teil, der in Listen, in der Übersicht und im Kopf des Editors erscheint. Das ganze Bild bleibt gespeichert.",
+    "frame": "Ausschnitt, mit den Pfeiltasten verschiebbar",
+    "zoom": "Vergrößerung",
+    "preview": "Vorschau",
+    "whole": "Ganzes Bild zeigen",
+    "save": "Ausschnitt speichern"
+  },
   "cover": {
     "present": "Das Titelbild erscheint in Listen und in der Ansicht.",
     "none": "Noch kein Titelbild. Es erscheint in Listen und in der Ansicht.",
@@ -10,7 +23,12 @@
     "altText": "Bildbeschreibung",
     "altTextHint": "Für Screenreader und wenn das Bild nicht lädt. Spieler brauchen sie, sobald sie das Bild sehen.",
     "forPlayers": "Spieler sehen das Bild",
-    "forPlayersHint": "Zusammen mit dem Inhalt, sobald sie ihn sehen dürfen."
+    "forPlayersHint": "Zusammen mit dem Inhalt, sobald sie ihn sehen dürfen.",
+    "inherited": "Die Übersetzung zeigt das Bild des Originals.",
+    "ofLanguage": "Dieses Bild erscheint nur in dieser Sprache.",
+    "uploadOwn": "Eigenes Bild für diese Sprache",
+    "removeOwn": "Wieder das Bild des Originals",
+    "altTextInherited": "Leer gilt die Beschreibung des Originals: {text}"
   },
   "map": {
     "present": "Die Karte erscheint im Atlas; die Orte darin werden auf ihr platziert.",
@@ -19,5 +37,37 @@
     "replace": "Karte ersetzen",
     "remove": "Karte entfernen",
     "types": "PNG, JPEG, WebP oder GIF. Ein Bild der ganzen Fläche ohne Rand; die Orte werden darauf in Anteilen der Bildgröße platziert."
+  },
+  "battlemap": {
+    "present": "Die Battlemap erscheint in der Ansicht des Encounters, mit dem Raster darüber.",
+    "none": "Noch keine Battlemap. Ein einfaches Bild ohne eingezeichnetes Raster genügt.",
+    "upload": "Battlemap hochladen",
+    "replace": "Battlemap ersetzen",
+    "remove": "Battlemap entfernen",
+    "types": "PNG, JPEG, WebP oder GIF. Das Raster wird in Anteilen der Bildbreite darübergelegt."
+  },
+  "preparing": "Bild wird vorbereitet",
+  "preparingNamed": "{name} (Bild wird vorbereitet)",
+  "scan": {
+    "pending": "Wird geprüft",
+    "pendingHint": "Die Datei wird auf Schadsoftware geprüft und steht danach zur Verfügung.",
+    "blocked": "Blockiert",
+    "blockedHint": "In der Datei wurde Schadsoftware gefunden. Sie wurde gelöscht; bitte entfernen und eine andere Datei verwenden.",
+    "blockedNamed": "{name} (blockiert: Schadsoftware gefunden)"
+  },
+  "campaignPicture": {
+    "title": "Kampagnenbild",
+    "hint": "Erscheint auf der Karte im Dashboard und im Banner der Übersicht, für alle Mitglieder.",
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "remove": "Bild entfernen",
+    "change": "Kampagnenbild ändern",
+    "types": "PNG, JPEG, WebP oder GIF; am besten im Querformat.",
+    "preparing": "Bild wird vorbereitet"
+  },
+  "roles": {
+    "COVER": "Titelbild",
+    "MAP": "Karte",
+    "BATTLEMAP": "Battlemap"
   }
 }

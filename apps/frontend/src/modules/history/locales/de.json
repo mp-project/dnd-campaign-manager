@@ -133,7 +133,43 @@
     "other": "Weitere Angabe",
     "delta": "Änderung",
     "pointsAfter": "Punkte danach",
-    "note": "Grund"
+    "note": "Grund",
+    "type": "Art",
+    "state": "Stand",
+    "run": "Durchlauf",
+    "giverAssetId": "Questgeber",
+    "handInAssetId": "Abgabe bei",
+    "locationAssetId": "Ort",
+    "goals": "Ziele",
+    "items": "Gegenstände",
+    "rewards": "Belohnung",
+    "repeatable": "Wiederholbar",
+    "maxRuns": "Höchstens Durchläufe",
+    "structure": "Struktur",
+    "acts": "Akte",
+    "routes": "Routen",
+    "connections": "Wege",
+    "kind": "Art",
+    "endKind": "Wie das Ende ausgeht",
+    "actKey": "Akt",
+    "outcomes": "Ausgänge",
+    "steps": "Schritte",
+    "readAloud": "Vorlesetext",
+    "epilogue": "Epilog",
+    "variants": "Varianten",
+    "entryCondition": "Eintrittsbedingung",
+    "nextStorylineAssetId": "Geht weiter in",
+    "storylineSection": {
+      "effects": "Folgen",
+      "repeatable": "Wiederkehrend"
+    },
+    "archivedWithStoryline": "Mit der Storyline archiviert",
+    "language": "Sprache",
+    "translationGroupId": "Andere Sprachfassung",
+    "license": "Lizenz",
+    "translations": "Texte in anderen Sprachen",
+    "crop": "Bildausschnitt",
+    "texts": "Texte"
   },
   "section": "Verlauf",
   "intro": "Jede Änderung bleibt erhalten. Rückgängig machen und Wiederherstellen legen einen neuen Eintrag an.",
@@ -160,7 +196,10 @@
     "reputation_createAccount": "Ruf-Konto eröffnet",
     "reputation_adjust": "Ruf der Gruppe geändert",
     "reputation_reverse": "Ruf-Änderung zurückgenommen",
-    "other": "Geändert"
+    "other": "Geändert",
+    "updateLanguage": "Sprache geändert",
+    "updateTranslation": "Übersetzung geändert",
+    "updateLicense": "Lizenz geändert"
   },
   "restoredFrom": "Stand {version} wiederhergestellt",
   "reason": "Grund: {reason}",
@@ -176,6 +215,7 @@
     "asset": "Inhalt",
     "assetLink": "Verknüpfung",
     "assetMedia": "Bild",
+    "assetTranslation": "Übersetzung",
     "reputation": "Ruf der Gruppe",
     "other": "Inhalt"
   },
@@ -200,5 +240,9 @@
   "version": "Stand {version}",
   "sectionHint": "Wer was wann geändert hat",
   "before": "vorher:",
-  "after": "nachher:"
+  "after": "nachher:",
+  "dashboard": {
+    "title": "Zuletzt bearbeitet",
+    "none": "Noch nichts bearbeitet. Was du in deinen Kampagnen anlegst oder änderst, steht hier."
+  }
 }

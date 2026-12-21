@@ -4,7 +4,7 @@
   },
   "title": "Gegenstände",
   "subtitle": "Ausrüstung, Schätze und magische Gegenstände der Kampagne",
-  "playerSubtitle": "Gegenstände aus dem Regelwerk und die, die deine Spielleitung freigegeben hat.",
+  "playerSubtitle": "Gegenstände, die deine Spielleitung freigegeben hat.",
   "search": {
     "placeholder": "Gegenstände durchsuchen …",
     "page": "Gegenstände",
@@ -15,7 +15,7 @@
     "category": "Kategorie",
     "rarity": "Seltenheit",
     "attunement": "Einstimmung",
-    "source": "Quelle",
+    "status": "Status",
     "archived": "Archiviert"
   },
   "columns": {
@@ -24,19 +24,17 @@
     "rarity": "Seltenheit",
     "attunement": "Einstimmung",
     "cost": "Preis",
-    "source": "Quelle"
+    "visibility": "Sichtbarkeit",
+    "rulesets": "Regelwerke"
   },
   "count": "Ein Gegenstand | {count} Gegenstände",
   "shown": "{count} Gegenstand angezeigt | {count} Gegenstände angezeigt",
   "loadMore": "Mehr laden",
-  "empty": "Noch keine Gegenstände. Das Regelwerk bringt keine mit; lege deinen ersten eigenen Gegenstand an.",
+  "empty": "Noch keine Gegenstände. Lege deinen ersten eigenen Gegenstand an.",
   "emptyPlayer": "Noch keine Gegenstände sichtbar.",
   "emptyFilter": "Kein Gegenstand passt zu Suche und Filtern.",
   "caption": "Gegenstände der Kampagne",
-  "source": {
-    "SYSTEM": "Regelwerk",
-    "CAMPAIGN": "Eigener Inhalt"
-  },
+  "libraryCaption": "Gegenstände deiner Bibliothek",
   "actions": {
     "menu": "Aktionen für {name}",
     "view": "Ansehen",
@@ -58,7 +56,8 @@
   "archive": {
     "title": "Gegenstand archivieren",
     "text": "„{name}“ verschwindet aus dem Katalog. Du kannst ihn unter „Archiviert“ wiederherstellen.",
-    "confirm": "Archivieren"
+    "confirm": "Archivieren",
+    "held": "Von diesem Gegenstand ist noch ein Exemplar im Spiel. Entferne es zuerst. | Von diesem Gegenstand sind noch {count} Exemplare im Spiel. Entferne sie zuerst."
   },
   "dialog": {
     "title": "Gegenstand",
@@ -107,7 +106,10 @@
     "regainCount": "{count} Ladungen",
     "spellLevel": "Grad {level}",
     "spellDc": "SG {dc}",
-    "spellAttack": "Angriff {bonus}"
+    "spellAttack": "Angriff {bonus}",
+    "base": "Grundlage",
+    "anyWeapon": "Jede Waffe",
+    "anyArmor": "Jede Rüstung"
   },
   "attunement": {
     "required": "Erfordert Einstimmung"
@@ -176,7 +178,6 @@
     "titleNew": "Gegenstand erstellen",
     "titleEdit": "Gegenstand bearbeiten",
     "save": "Gegenstand speichern",
-    "edit": "Im Editor öffnen",
     "sections": {
       "basics": "Grunddaten",
       "basicsHint": "Name, Art, Preis und Gewicht.",
@@ -283,7 +284,16 @@
     },
     "pictureAfterSave": "Das Bild kannst du hinzufügen, sobald der Gegenstand gespeichert ist.",
     "linksAfterSave": "Verknüpfen kannst du, sobald der Gegenstand gespeichert ist.",
-    "attunementHint": "Wirkt erst, wenn sich ein Charakter darauf eingestimmt hat."
+    "attunementHint": "Wirkt erst, wenn sich ein Charakter darauf eingestimmt hat.",
+    "base": {
+      "toggle": "Grundlage beim Vergeben wählen",
+      "hint": "Für Waffen und Rüstungen wie „Waffe +1“: Wer das Stück bekommt, wählt dabei, woraus es besteht (z. B. ein Langschwert). Angriff und Rüstungsklasse werden daraus berechnet.",
+      "kind": "Woraus es besteht",
+      "limits": "Nur diese Arten (nichts angekreuzt: alle)",
+      "items": "Nur bestimmte Gegenstände",
+      "itemsHint": "Leer lassen, wenn jeder passende Gegenstand möglich ist.",
+      "removeItem": "{name} entfernen"
+    }
   },
   "dexterityModes": {
     "FULL": "Voller Modifikator",
@@ -343,6 +353,8 @@
     "chargeCost": "Ladungen je Benutzung",
     "stat": "Wert",
     "on": "Bei",
+    "maximumScore": "Höchstwert",
+    "maximumScoreHint": "Über diesen Attributswert hinaus erhöht der Bonus nicht, zum Beispiel 20. Leer: keine Grenze.",
     "modifier": "Bonus",
     "modifierHint": "Negativ für einen Malus.",
     "baseValue": "Wird zu",
@@ -409,5 +421,9 @@
     "personality": "Persönlichkeit",
     "purpose": "Ziel",
     "conflict": "Konflikt"
+  },
+  "librarySubtitle": "Gegenstände deiner Bibliothek, für jede Kampagne mit passendem Regelwerk",
+  "rulesets": {
+    "neutral": "Jedes Regelwerk"
   }
 }

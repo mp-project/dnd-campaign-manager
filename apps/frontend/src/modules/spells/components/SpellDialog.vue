@@ -1,17 +1,19 @@
 <script setup lang="ts">
 /**
- * The list's dialog of one spell: its body (`SpellContent`, also shown in peeks and pinned windows)
- * with "Bearbeiten" for those who may change it, and pinning it as a window (the dialog closes).
+ * The list's window of one spell: its body (`SpellContent`, also shown in peeks and pinned windows)
+ * with the editor as second tab for those who may change it, and pinning it as a window (the window closes).
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import ModalDialog from "@/components/content/ModalDialog.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
+import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { spellQuery } from "../queries";
 import SpellContent from "./SpellContent.vue";
@@ -20,7 +22,7 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   spellId: string;
-  /** Where the editor is, for those who may change it; without it no edit button. */
+  /** Where the editor is, for those who may change it; without it no edit tab. */
   editTo?: RouteLocationRaw;
 }>();
 
@@ -32,37 +34,39 @@ provideContentChain(() => spell.value?.assetId);
 </script>
 
 <template>
-  <ModalDialog
+  <ContentWindow
     v-model="open"
     :title="spell?.name ?? t('spells.dialog.title')"
-    width="720px"
+    icon="nav-zauber"
+    :edit-to="!spell || (spell.view === 'FULL' && spell.status !== 'ARCHIVED') ? editTo : undefined"
   >
     <template
       v-if="spell"
       #actions
     >
+      <ContentLanguageToggle
+        :campaign-id="campaignId"
+        :asset-id="spell.assetId"
+      />
       <PinContentButton
         :asset-id="spell.assetId"
         asset-type="SPELL"
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="spell"
+      :campaign-id="campaignId"
+      :asset-id="spell.assetId"
+    />
     <SpellContent
       :campaign-id="campaignId"
       :spell-id="spellId"
     />
-    <template #footer>
-      <BaseButton
-        v-if="editTo && spell?.view === 'FULL' && spell.scope === 'CAMPAIGN' && spell.status !== 'ARCHIVED'"
-        icon="aktion-bearbeiten"
-        :to="editTo"
-      >
-        {{ t("spells.editor.edit") }}
-      </BaseButton>
-      <span v-else />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
-    </template>
-  </ModalDialog>
+    <ContentLicenseNote
+      v-if="spell"
+      :campaign-id="campaignId"
+      :asset-id="spell.assetId"
+    />
+  </ContentWindow>
 </template>

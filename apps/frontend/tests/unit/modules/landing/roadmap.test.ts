@@ -11,6 +11,7 @@ import { landingModule } from "@/modules/landing";
 import { ROADMAP_PHASES } from "@/modules/landing/roadmap";
 import RoadmapView from "@/modules/landing/views/RoadmapView.vue";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -20,7 +21,7 @@ const pages = defineFrontendModule({
 });
 
 function roadmapRouter() {
-  return createRouter({ history: createMemoryHistory(), routes: buildRoutes([landingModule, authModule, legalModule, contactModule, pages]) });
+  return createRouter({ history: createMemoryHistory(), routes: buildRoutes([landingModule, authModule, legalModule, guidesModule, contactModule, pages]) });
 }
 
 async function open(options: { url?: string; locale?: string } = {}) {

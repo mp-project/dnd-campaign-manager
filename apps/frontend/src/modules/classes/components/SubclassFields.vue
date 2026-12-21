@@ -12,6 +12,7 @@ import TextInput from "@/components/base/TextInput.vue";
 import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { SubclassClass, SubclassErrorField, SubclassForm } from "../subclassEditing";
 
@@ -19,6 +20,7 @@ const form = defineModel<SubclassForm>("form", { required: true });
 defineProps<{ errors: Record<SubclassErrorField, string>; part: "basics" | "text"; base: SubclassClass }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const statusOptions = computed(() => [
   { value: "ACTIVE" as const, label: t("common.status.ACTIVE") },
   { value: "DRAFT" as const, label: t("common.status.DRAFT") },
@@ -64,7 +66,7 @@ const statusOptions = computed(() => [
       <FormField
         :label="t('classes.editor.status')"
         name="status"
-        :hint="t('classes.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('classes.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"
@@ -73,6 +75,7 @@ const statusOptions = computed(() => [
         />
       </FormField>
       <ToggleSwitch
+        v-if="!inLibrary()"
         v-model="form.releasedToPlayers"
         :label="t('classes.editor.release')"
         :description="t('classes.subclasses.editor.releaseHint')"

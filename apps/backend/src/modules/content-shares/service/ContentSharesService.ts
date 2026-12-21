@@ -7,6 +7,8 @@ import { randomUUID } from "node:crypto";
 
 import type { ContentViewer } from "#core/content/viewer";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
+import { CHRONICLED_EVENTS, chronicledDomainEvent, chronicledEvent } from "#core/chronicle/events";
+import type { ChronicleEntryKind } from "#core/chronicle/fact";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
 import {
@@ -52,6 +54,15 @@ type ShareMembershipPort = {
     campaignId: string,
     db: AppDatabase,
   ): Promise<{ id: string; userId: string; role: "EDITOR" | "PLAYER" }[]>;
+};
+
+/** The chronicle's kind of what a share reveals; the rest is story. */
+const CHRONICLE_KIND_OF_TYPE: Partial<Record<AssetType, ChronicleEntryKind>> = {
+  NPC: "NPC",
+  LOCATION: "LOCATION",
+  ITEM: "ITEM",
+  QUEST: "QUEST",
+  NOTE: "NOTE",
 };
 
 type SharePath = { campaignId: string; shareId: string };
@@ -193,8 +204,8 @@ export class ContentSharesService {
   }
 
   /**
-   * The shared assets a share still reveals: active, of a shareable type, of the campaign or
-   * global. A share grants the asset itself, so no other grant is needed.
+   * The shared assets a share still reveals: active, of a shareable type, of the campaign. A share
+   * grants the asset itself, so no other grant is needed.
    */
   async findVisibleAsset(
     viewer: Pick<ContentViewer, "campaignId">,
@@ -205,7 +216,7 @@ export class ContentSharesService {
     return new Map(
       [...assets].filter(
         ([, asset]) =>
-          (asset.campaignId === null || asset.campaignId === viewer.campaignId) &&
+          asset.campaignId === viewer.campaignId &&
           this.isShareable(asset.assetType) &&
           asset.status === "ACTIVE",
       ),
@@ -288,13 +299,15 @@ export class ContentSharesService {
   /** One share per asset; a second one is a conflict, the existing one can be changed. */
   async createShare(
     tx: AppDatabase,
-    params: { actorId: string; campaignId: string; rulesetId: string },
+    params: { actorId: string; campaignId: string },
     input: CreateContentShareDto,
   ): Promise<ContentShareRow> {
-    // Own content of the campaign, or global content that fits its ruleset. Players see global
-    // content anyway; sharing it draws their attention to it.
+    // Archiving takes a stronger lock on the row and ends the asset's shares, so it either sees
+    // this share or the share sees the archived asset (like links).
+    await this.assets.lockForUse([input.assetId], tx);
+
     const { asset } = await this.assets.assertAvailable(
-      { assetId: input.assetId, campaignId: params.campaignId, rulesetId: params.rulesetId },
+      { assetId: input.assetId, campaignId: params.campaignId },
       tx,
     );
 
@@ -320,8 +333,77 @@ export class ContentSharesService {
       memberIds: recipients,
       actorId: params.actorId,
     });
+    await this.chronicleReveal(tx, params, share, asset.assetType, recipients);
 
     return share;
+  }
+
+  /**
+   * Makes sure every player sees the content for good: shares it, or widens the share it has.
+   * Answers what changed for `publishChange` after the commit; null when all see it already. Call
+   * `deleteExpired` before the transaction.
+   */
+  async revealToAll(
+    tx: AppDatabase,
+    params: { actorId: string; campaignId: string },
+    assetId: string,
+  ): Promise<{ shareId: string; change: "created" | "updated" } | null> {
+    const current = (await this.repository.findByAsset(tx, assetId)).find((share) => share.campaignId === params.campaignId);
+
+    if (!current) {
+      const share = await this.createShare(tx, params, { assetId, audience: "ALL_PLAYERS" });
+
+      return { shareId: share.id, change: "created" };
+    }
+    if (current.audience === "ALL_PLAYERS" && current.expiresAt === null) return null;
+
+    await this.updateShare(tx, {
+      ...params,
+      shareId: current.id,
+      command: { audience: "ALL_PLAYERS", recipientMemberIds: [], expiresAt: null, expectedVersion: current.version },
+    });
+
+    return { shareId: current.id, change: "updated" };
+  }
+
+  /** Whether any player of the campaign was shown this content. */
+  async isShared(campaignId: string, assetId: string, db: AppDatabase = this.db): Promise<boolean> {
+    return (await this.repository.findByAsset(db, assetId)).some((share) => share.campaignId === campaignId);
+  }
+
+  /**
+   * The reveal for the chronicle, in the outbox of the share's transaction: the players it reaches
+   * read it (all, or those chosen).
+   */
+  private async chronicleReveal(
+    tx: AppDatabase,
+    params: { actorId: string; campaignId: string },
+    share: ContentShareRow,
+    assetType: AssetType,
+    recipientMemberIds: readonly string[],
+  ): Promise<void> {
+    const chosen = new Set(recipientMemberIds);
+    const visibleTo =
+      share.audience === "ALL_PLAYERS"
+        ? null
+        : (await this.memberships.listActiveByCampaign(params.campaignId, tx))
+            .filter((member) => chosen.has(member.id))
+            .map((member) => member.userId);
+    const event = chronicledEvent(
+      CHRONICLED_EVENTS.contentShared,
+      params.campaignId,
+      {
+        kind: CHRONICLE_KIND_OF_TYPE[assetType] ?? "STORY",
+        code: "content.shared",
+        params: { assetType, temporary: share.expiresAt !== null },
+        subjectAssetId: share.assetId,
+        visibility: "PLAYERS",
+        visibleTo,
+      },
+      { shareId: share.id },
+    );
+
+    await this.eventBus.record(tx, [chronicledDomainEvent(event, params.actorId)]);
   }
 
   /**
@@ -346,7 +428,14 @@ export class ContentSharesService {
     }
 
     this.assertFuture(patch.expiresAt);
-    await this.assertRecipients(tx, params.campaignId, recipients);
+
+    // Only recipients named anew are checked: a stored one who left the campaign meanwhile (no
+    // longer shown, no longer reading) must not block changing the end of the share.
+    if (patch.recipientMemberIds !== undefined) {
+      await this.assertRecipients(tx, params.campaignId, recipients);
+    }
+
+    await this.assets.lockForUse([current.assetId], tx);
 
     const asset = await this.assets.requireAsset(tx, current.assetId);
 
@@ -421,7 +510,7 @@ export class ContentSharesService {
     }
 
     if (asset.status !== "ACTIVE") {
-      throw new ConflictError("Only active content can be shared", { status: asset.status });
+      throw new ConflictError("Only active content can be shared", { reason: "notActive", status: asset.status });
     }
 
     await definition.assertShareable?.(asset, db);

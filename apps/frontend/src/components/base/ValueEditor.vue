@@ -9,12 +9,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n } from "@/core/i18n";
+import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { closeValueEditor, type ValueField, valueEditor as editor } from "@/core/ui/valueEditor";
 
 import BaseButton from "./BaseButton.vue";
 import Icon from "./Icon.vue";
 import IconButton from "./IconButton.vue";
+import SelectInput from "./SelectInput.vue";
 
 const { t } = useAppI18n();
 const panel = ref<HTMLFormElement>();
@@ -129,7 +131,7 @@ watch(
     measure();
     await nextTick();
     measure(); // the panel's height is known now
-    const first = panel.value?.querySelector<HTMLInputElement>("input:not([type=checkbox]), textarea, select");
+    const first = panel.value?.querySelector<HTMLInputElement>("input:not([type=checkbox]), textarea, [role=combobox]");
     first?.focus();
     if (first?.tagName === "INPUT") first.select();
   },
@@ -151,14 +153,14 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <Transition name="fade">
+    <MotionPresence effect="backdrop">
       <div
         v-if="editor.open && mobile"
         class="fixed inset-0 z-74 bg-navy-950/50"
         aria-hidden="true"
       />
-    </Transition>
-    <Transition :name="mobile ? 'slide-up' : 'fade'">
+    </MotionPresence>
+    <MotionPresence :effect="mobile ? 'sheet' : 'popover'">
       <form
         v-if="editor.open"
         ref="panel"
@@ -253,7 +255,7 @@ onBeforeUnmount(() => {
                   :max="field.max"
                   :step="field.step ?? 1"
                   :aria-invalid="!!errors[field.key] || undefined"
-                  class="input num min-w-0 [appearance:textfield] text-center font-heading text-[1.125rem] font-bold [&::-webkit-inner-spin-button]:appearance-none"
+                  class="input num min-w-18 flex-1 [appearance:textfield] text-center font-heading text-[1.125rem] font-bold [&::-webkit-inner-spin-button]:appearance-none"
                   :class="field.noStepper ? (field.unit ? 'rounded-r-none!' : '') : 'rounded-none!'"
                 >
                 <button
@@ -276,20 +278,12 @@ onBeforeUnmount(() => {
                   class="flex items-center rounded-r-control border border-l-0 border-line-strong bg-parchment-sunk px-2.5 text-[0.875rem] text-ink-2"
                 >{{ field.unit }}</span>
               </div>
-              <select
+              <SelectInput
                 v-else-if="field.type === 'select'"
                 :id="`ve-${field.key}`"
-                v-model="editor.values[field.key]"
-                class="input"
-              >
-                <option
-                  v-for="option in field.options"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ option.label }}
-                </option>
-              </select>
+                v-model="editor.values[field.key] as string"
+                :options="field.options"
+              />
               <textarea
                 v-else-if="field.type === 'textarea'"
                 :id="`ve-${field.key}`"
@@ -370,6 +364,6 @@ onBeforeUnmount(() => {
           </BaseButton>
         </div>
       </form>
-    </Transition>
+    </MotionPresence>
   </Teleport>
 </template>

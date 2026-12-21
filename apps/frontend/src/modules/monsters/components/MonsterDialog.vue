@@ -1,18 +1,20 @@
 <script setup lang="ts">
 /**
- * The list's dialog of one monster: its body (`MonsterContent`, also shown in peeks and pinned
- * windows) with "Bearbeiten" for those who may change it, and pinning it as a window (the dialog
+ * The list's window of one monster: its body (`MonsterContent`, also shown in peeks and pinned
+ * windows) with the editor as second tab for those who may change it, and pinning it as a window (the window
  * closes).
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import ModalDialog from "@/components/content/ModalDialog.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import PinContentButton from "@/components/content/PinContentButton.vue";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentChain } from "@/core/content/contentChain";
 import { useAppI18n } from "@/core/i18n";
+import ContentLicenseNote from "@/modules/import-export/components/ContentLicenseNote.vue";
+import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
+import ContentOriginNote from "@/modules/import-export/components/ContentOriginNote.vue";
 
 import { monsterQuery } from "../queries";
 import MonsterContent from "./MonsterContent.vue";
@@ -21,7 +23,7 @@ const open = defineModel<boolean>({ required: true });
 const props = defineProps<{
   campaignId: string;
   monsterId: string;
-  /** Where the editor is, for those who may change it; without it no edit button. */
+  /** Where the editor is, for those who may change it; without it no edit tab. */
   editTo?: RouteLocationRaw;
 }>();
 
@@ -33,37 +35,39 @@ provideContentChain(() => monster.value?.assetId);
 </script>
 
 <template>
-  <ModalDialog
+  <ContentWindow
     v-model="open"
     :title="monster?.name ?? t('monsters.dialog.title')"
-    width="760px"
+    icon="nav-monster"
+    :edit-to="!monster || monster.view === 'FULL' ? editTo : undefined"
   >
     <template
       v-if="monster"
       #actions
     >
+      <ContentLanguageToggle
+        :campaign-id="campaignId"
+        :asset-id="monster.assetId"
+      />
       <PinContentButton
         :asset-id="monster.assetId"
         asset-type="MONSTER"
         @pinned="open = false"
       />
     </template>
+    <ContentOriginNote
+      v-if="monster"
+      :campaign-id="campaignId"
+      :asset-id="monster.assetId"
+    />
     <MonsterContent
       :campaign-id="campaignId"
       :monster-id="monsterId"
     />
-    <template #footer>
-      <BaseButton
-        v-if="editTo && monster?.view === 'FULL'"
-        icon="aktion-bearbeiten"
-        :to="editTo"
-      >
-        {{ t("monsters.actions.edit") }}
-      </BaseButton>
-      <span v-else />
-      <BaseButton @click="open = false">
-        {{ t("common.actions.close") }}
-      </BaseButton>
-    </template>
-  </ModalDialog>
+    <ContentLicenseNote
+      v-if="monster"
+      :campaign-id="campaignId"
+      :asset-id="monster.assetId"
+    />
+  </ContentWindow>
 </template>

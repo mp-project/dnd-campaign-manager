@@ -1,11 +1,10 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
 import type { RealtimeHandler } from "@/core/realtime/handlers";
-
-import { listFactions } from "./api";
 
 /** Loads the campaign's factions again after a realtime message about them or what they name. */
 const reloadFactions: RealtimeHandler["invalidate"] = (message, queryClient) =>
@@ -32,6 +31,7 @@ export const factionsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-factions" },
         children: [
+          importRoute("factions"),
           { path: "neu", name: "campaign-factions-new", component: editor },
           { path: ":faction", name: "campaign-factions-faction", component: detail },
           { path: ":faction/bearbeiten", name: "campaign-factions-edit", component: editor },
@@ -49,10 +49,10 @@ export const factionsModule = defineFrontendModule({
         path: "fraktionen",
         name: "player-factions",
         component: list,
-        meta: { nav: "player-factions" },
+        meta: { nav: "player-discoveries" },
         children: [{ path: ":faction", name: "player-factions-faction", component: detail }],
       },
-      { path: "fraktionen/inhalt/:asset", name: "player-factions-asset", component: byAsset, meta: { nav: "player-factions" } },
+      { path: "fraktionen/inhalt/:asset", name: "player-factions-asset", component: byAsset, meta: { nav: "player-discoveries" } },
     ],
   },
   nav: [
@@ -64,15 +64,6 @@ export const factionsModule = defineFrontendModule({
       icon: "nav-fraktionen",
       route: "campaign-factions",
       order: 30,
-      permission: "factions.read",
-    },
-    {
-      id: "player-factions",
-      area: "player",
-      label: "factions.nav.factions",
-      icon: "nav-fraktionen",
-      route: "player-factions",
-      order: 37,
       permission: "factions.read",
     },
   ],
@@ -96,8 +87,6 @@ export const factionsModule = defineFrontendModule({
       icon: "nav-fraktionen",
       routes: { campaign: "campaign-factions-asset", player: "player-factions-asset" },
       view: defineContentView({
-        resource: "factions",
-        find: async (campaignId, assetId) => (await listFactions(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/FactionContent.vue")),
         idProp: "factionId",
       }),

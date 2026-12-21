@@ -1,11 +1,11 @@
 import { z } from "zod";
 
+import { uuidDto } from "#core/http/dto";
 import { UserBaseSchema } from "#src/modules/users/domain/dto/BaseUsersDto";
-import { RequestUserParamsSchema } from "#src/modules/users/domain/dto/RequestUsersDto";
 import { UsersService } from "#src/modules/users/service/UsersService";
 
 const GetOneUserBySchema = z.union([
-  RequestUserParamsSchema,
+  z.strictObject({ userId: uuidDto }),
   UserBaseSchema.pick({ email: true }),
 ]);
 

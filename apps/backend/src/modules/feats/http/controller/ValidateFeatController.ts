@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestFeatParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
+import { RequestCampaignFeatParamsSchema } from "#src/modules/feats/domain/dto/RequestFeatDto";
 import type { ValidateFeatUseCase } from "#src/modules/feats/useCase/ValidateFeatUseCase";
 
 export class ValidateFeatController extends AbstractController {
@@ -10,7 +10,7 @@ export class ValidateFeatController extends AbstractController {
 
   handle = async (request: { params: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, featId } = RequestFeatParamsSchema.parse(request.params);
+      const { campaignId, featId } = RequestCampaignFeatParamsSchema.parse(request.params);
 
       return this.ok(
         await this.useCase.execute(request.requestContext, { campaignId: campaignId ?? null, featId }),

@@ -17,7 +17,7 @@ export class GetSubclassUseCase {
 
   async execute(
     context: RequestContext,
-    input: { campaignId?: string | undefined; subclassId: string },
+    input: { campaignId: string; subclassId: string },
   ): Promise<ResponseSubclassDto> {
     const { found, view, definition } = await this.reader.read(context, this.mode, input);
 

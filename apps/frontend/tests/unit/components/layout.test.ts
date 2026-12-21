@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import BottomNav from "@/components/layout/BottomNav.vue";
 import NavTree from "@/components/layout/NavTree.vue";
+import { type FanItem, fanPages } from "@/components/layout/quarterFan";
+import QuarterFan from "@/components/layout/QuarterFan.vue";
 import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import TabNav from "@/components/page/TabNav.vue";
 import type { NavEntry, NavLink } from "@/core/navigation/navigation";
+import { usePageOptions } from "@/core/ui/pageOptions";
 
 import { mountWithApp, testRouter } from "../helpers/mount";
 
@@ -34,14 +37,11 @@ describe("navigation tree", () => {
     wrapper.unmount();
   });
 
-  it("toggles groups and opens them from outside (mobile content)", async () => {
+  it("toggles groups", async () => {
     const { wrapper } = await mountWithApp(NavTree, { props: { account, campaign } });
     const [world] = wrapper.findAll("button[aria-expanded]");
     await world!.trigger("click");
     expect(world!.attributes("aria-expanded")).toBe("true");
-    (wrapper.vm as unknown as { openGroups: (groups: string[]) => void }).openGroups(["adventure"]);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.findAll("button[aria-expanded]").map((group) => group.attributes("aria-expanded"))).toEqual(["true", "true"]);
     wrapper.unmount();
   });
 
@@ -59,20 +59,54 @@ describe("navigation tree", () => {
 });
 
 describe("bottom bar", () => {
-  it("links targets, opens panels and marks the active one", async () => {
+  it("links targets, marks the active one and keeps the last place for the three dots", async () => {
     const { wrapper } = await mountWithApp(BottomNav, {
-      props: {
-        label: "Kampagnennavigation",
-        active: "content",
-        targets: [link("overview", "Übersicht"), { id: "content", label: "Inhalte", icon: "nav-inhalte", panel: "content" }],
-      },
+      props: { label: "Kampagnennavigation", active: "quests", targets: [link("overview", "Übersicht"), link("quests", "Quests")] },
+      slots: { more: "<button>Mehr</button>" },
     });
     expect(wrapper.find("nav").attributes("aria-label")).toBe("Kampagnennavigation");
-    const button = wrapper.find("button");
-    expect(button.classes()).toContain("bottom-nav-active");
-    await button.trigger("click");
-    expect(wrapper.emitted("panel")).toEqual([["content"]]);
+    expect(wrapper.find('[aria-current="page"]').text()).toBe("Quests");
+    expect(wrapper.findAll("a, button").map((target) => target.text())).toEqual(["Übersicht", "Quests", "Mehr"]);
+    expect(wrapper.find("ul").attributes("style")).toContain("repeat(3,");
     wrapper.unmount();
+  });
+});
+
+describe("quarter fan", () => {
+  const entries = Array.from({ length: 6 }, (_, index): FanItem => ({ id: `e${index}`, label: `Eintrag ${index}`, tone: "page" }));
+  const names = () => [...document.querySelectorAll<HTMLElement>("[data-fan-item]")].map((item) => item.textContent?.slice(1).trim());
+
+  it("shows five entries, leafs on to the rest and closes with the choice", async () => {
+    const { wrapper } = await mountWithApp(QuarterFan, {
+      props: { open: true, pages: fanPages(entries), anchor: null, label: "Weitere Optionen" },
+    });
+    await flushPromises();
+    expect(names()).toHaveLength(5);
+    document.querySelector<HTMLElement>('[data-track="fan.next"]')!.click();
+    await flushPromises();
+    expect(names()).toEqual(["Eintrag 5"]);
+    document.querySelector<HTMLElement>("[data-fan-item]")!.click();
+    expect(wrapper.emitted("pick")).toEqual([[entries[5]]]);
+    expect(wrapper.emitted("update:open")).toEqual([[false]]);
+    wrapper.unmount();
+  });
+});
+
+describe("page options", () => {
+  it("offers tabs with addresses while their page is open", async () => {
+    const router = testRouter();
+    await router.push("/konto/sicherheit");
+    const sections = usePageOptions("section");
+    const { wrapper } = await mountWithApp(TabNav, {
+      router,
+      props: {
+        label: "Konto",
+        tabs: [{ id: "profile", label: "Profil", to: "/konto/profil" }, { id: "security", label: "Sicherheit", to: "/konto/sicherheit" }],
+      },
+    });
+    expect(sections.value.map((option) => [option.id, option.active])).toEqual([["profile", false], ["security", true]]);
+    wrapper.unmount();
+    expect(sections.value).toEqual([]);
   });
 });
 

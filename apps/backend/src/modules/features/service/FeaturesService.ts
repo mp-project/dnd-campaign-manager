@@ -8,6 +8,7 @@ import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/
 import { withBaseGroup } from "#core/history/baseGroup";
 import type { ActionScope } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
+import { grantedContentOf } from "#core/rules/contracts";
 import { UUID_PATTERN } from "#core/uuid";
 import { warnFallback } from "#core/log/warnFallback";
 import type { AssetLinksService } from "#src/modules/asset-links/index";
@@ -25,10 +26,12 @@ import {
 import type { CreateFeatureDto } from "#src/modules/features/domain/dto/CreateFeatureDto";
 import type { FeatureGraph } from "#src/modules/features/domain/dto/FeatureDefinitionDto";
 import type { UpdateFeatureDto } from "#src/modules/features/domain/dto/UpdateFeatureDto";
+import { type FeatureAnswers, featureAnswersOf } from "#src/modules/features/domain/FeatureAnswers";
 import {
   collectAssetReferences,
   type DefinitionIssue,
   raisesAbilityScore,
+  usesAbilityScores,
   usesClassLevel,
 } from "#src/modules/features/domain/FeatureDefinition";
 import {
@@ -93,6 +96,9 @@ export type FeatureContent = {
   create: CreateFeatureDto;
   update: UpdateFeatureDto;
 };
+
+/** One applied feature of an actor: its row and its resolution, as `evaluateEffects` combines them. */
+export type FeatureInstance = { found: FeatureWithAsset; resolved: ResolvedFeatureGraph };
 
 /**
  * Feature definitions: global ones, maintained by administrators per ruleset, and custom ones of a
@@ -167,11 +173,6 @@ export class FeaturesService {
     return this.content.requireIn(db, path.campaignId, path.featureId);
   }
 
-  /** A global feature; custom features are 404 here. */
-  async requireSystemFeature(db: AppDatabase, featureId: string): Promise<FeatureWithAsset> {
-    return this.content.requireIn(db, null, featureId);
-  }
-
   /**
    * A feature of the campaign the viewer may read for this purpose (`ContentReadPurpose`): `MANAGE`
    * for the routes of the campaign's own features, `CATALOG` for what the campaign may use.
@@ -208,7 +209,6 @@ export class FeaturesService {
     return this.assets.referenceVisibility(access, ids, db);
   }
 
-
   /**
    * Parameters of the features behind these assets, for source modules that bind them. Assets
    * without an active feature row are missing from the result.
@@ -222,6 +222,30 @@ export class FeaturesService {
     return new Map(
       [...found].map(([assetId, { feature }]) => [assetId, parseFeatureGraph(feature).parameters]),
     );
+  }
+
+  /**
+   * The choices of features with their names, by feature asset; for a character naming what is
+   * still to choose. A stored graph that no longer parses has none.
+   */
+  async choicesOf(
+    db: AppDatabase,
+    assetIds: readonly string[],
+  ): Promise<Map<string, { name: string; choices: FeatureGraph["choices"] }>> {
+    const found = await this.repository.findByAssetIds(db, assetIds);
+    const result = new Map<string, { name: string; choices: FeatureGraph["choices"] }>();
+
+    for (const [assetId, { asset, feature }] of found) {
+      try {
+        result.set(assetId, { name: asset.title, choices: parseFeatureGraph(feature).choices });
+      } catch (error) {
+        // An unparsable stored graph offers nothing to choose; the character shows the feature as it is.
+        warnFallback(error, "feature choices skipped", { featureAssetId: assetId });
+        result.set(assetId, { name: asset.title, choices: [] });
+      }
+    }
+
+    return result;
   }
 
   /**
@@ -512,7 +536,6 @@ export class FeaturesService {
     ];
   }
 
-
   // ---------------------------------------------------------------------------
   // Rules that need the database
   // ---------------------------------------------------------------------------
@@ -588,17 +611,14 @@ export class FeaturesService {
       references.map((reference) => reference.assetId),
       db,
     );
-    const rulesetId =
-      row.campaignId === null ? null : await this.campaignAccess.findRulesetId(row.campaignId, db);
-    const ownRulesets =
-      row.campaignId === null
-        ? await this.ownRulesets(db, row.assetId)
-        : null;
+    // Global and library features may only rely on content valid wherever they are valid.
+    const checksRulesets = await this.assets.namesOwnRulesets(db, row.campaignId);
+    const ownRulesets = checksRulesets ? await this.ownRulesets(db, row.assetId) : null;
 
     for (const reference of references) {
       const target = referenced.get(reference.assetId);
 
-      if (!target || (target.campaignId !== null && target.campaignId !== row.campaignId)) {
+      if (!target || target.campaignId !== row.campaignId) {
         missing.push({ path: reference.path, message: "Asset not found" });
         continue;
       }
@@ -615,32 +635,23 @@ export class FeaturesService {
         }
       }
 
+      if (reference.assetTypes && !reference.assetTypes.includes(target.assetType)) {
+        issues.push({ path: reference.path, message: "The asset has the wrong type for this grant" });
+        continue;
+      }
+
       if (target.status === "ARCHIVED") {
         issues.push({ path: reference.path, message: "The asset is archived" });
         continue;
       }
 
-      if (row.campaignId === null) {
-        // Global definitions may only rely on global content valid wherever they are valid.
-        if (target.scope !== "SYSTEM" || target.status !== "ACTIVE") {
-          issues.push({ path: reference.path, message: "Global features can only refer to active global assets" });
-          continue;
-        }
-
-        if (!(await this.coversRulesets(db, target, ownRulesets))) {
-          issues.push({ path: reference.path, message: "The asset is not available for the rulesets of the feature" });
-        }
-
+      if (row.campaignId === null && (target.scope !== "SYSTEM" || target.status !== "ACTIVE")) {
+        issues.push({ path: reference.path, message: "Global features can only refer to active global assets" });
         continue;
       }
 
-      if (target.scope === "SYSTEM" && target.status !== "ACTIVE") {
-        missing.push({ path: reference.path, message: "Asset not found" });
-        continue;
-      }
-
-      if (rulesetId && !(await this.assets.isCompatible(db, target.id, rulesetId))) {
-        issues.push({ path: reference.path, message: "The asset is not available for the campaign ruleset" });
+      if (checksRulesets && !(await this.coversRulesets(db, target, ownRulesets))) {
+        issues.push({ path: reference.path, message: "The asset is not available for the rulesets of the feature" });
       }
     }
 
@@ -786,6 +797,45 @@ export class FeaturesService {
     );
   }
 
+  /** Whether any of the features is calculated with ability scores, so it has to be resolved again when they change. */
+  readsAbilityScores(instances: readonly FeatureInstance[]): boolean {
+    return instances.some(({ found }) => usesAbilityScores(parseFeatureGraph(found.feature)));
+  }
+
+  /**
+   * What applied features give a character beyond their totals, per feature asset: the spells and
+   * item proficiencies their passive effects grant, and what the answers to their choices give
+   * (`featureAnswersOf`).
+   */
+  async contentGivenBy(instances: readonly FeatureInstance[], db: AppDatabase): Promise<Map<string, FeatureAnswers>> {
+    const selected = instances.flatMap(({ resolved }) =>
+      resolved.choices.flatMap((choice) => choice.selections.flatMap((selection) => (selection.assetId ? [selection.assetId] : []))),
+    );
+    const assets = await this.assets.findMany([...new Set(selected)], db);
+    const evaluated = this.evaluateEffects(instances);
+    const given = new Map<string, FeatureAnswers>();
+
+    for (const [index, { found, resolved }] of instances.entries()) {
+      if (evaluated.instances[index]?.status === "REPLACED") continue;
+      const answers = featureAnswersOf(parseFeatureGraph(found.feature).choices, resolved, (assetId) => assets.get(assetId)?.assetType);
+      const entry = given.get(found.asset.id) ?? { skills: [], languages: [], spellAssetIds: [], itemAssetIds: [] };
+
+      entry.skills.push(...answers.skills);
+      entry.languages.push(...answers.languages);
+      entry.spellAssetIds.push(...answers.spellAssetIds);
+      entry.itemAssetIds.push(...answers.itemAssetIds);
+
+      for (const effect of evaluated.effects.filter((candidate) => candidate.index === index)) {
+        const granted = effect.activationKey === null && effect.applies === "TRUE" ? grantedContentOf(effect.payload) : null;
+
+        if (granted) (granted.assetTypes.includes("SPELL") ? entry.spellAssetIds : entry.itemAssetIds).push(granted.assetId);
+      }
+
+      given.set(found.asset.id, entry);
+    }
+
+    return given;
+  }
 
   private async checkAssetSelections(
     graph: FeatureGraph,
@@ -823,7 +873,7 @@ export class FeaturesService {
       (asset) => candidates.get(asset.id)?.has(asset.assetType) === true && asset.status === "ACTIVE",
     );
 
-    return input.access.readableIds("CATALOG", eligible, db);
+    return input.access.readableIds("CATALOG", eligible);
   }
 
   // ---------------------------------------------------------------------------
@@ -841,7 +891,7 @@ export class FeaturesService {
       const code = findPgErrorCode(error);
 
       if (code === "23505") {
-        throw new ConflictError("Feature code is already in use");
+        throw new ConflictError("Feature code is already in use", { reason: "codeTaken" }, { cause: error });
       }
 
       if (code === "23503") {

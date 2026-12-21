@@ -21,7 +21,55 @@ function contentActions(subject: string, prefix = subject) {
 
 const note = contentActions("note");
 const npc = contentActions("npc");
+/**
+ * Characters of the players: who they are, what they are built of (the sheet is computed from it),
+ * and the items they hold (an item added, or changed, dropped or given through the sheet).
+ */
+const character = {
+  ...contentActions("character"),
+  addItem: defineActionEvent({ type: "character.itemAdded", action: "character.addItem", subject: "character" }),
+  changeItem: defineActionEvent({ type: "character.itemChanged", action: "character.changeItem", subject: "character" }),
+  levelUp: defineActionEvent({ type: "character.leveledUp", action: "character.levelUp", subject: "character" }),
+  awardExperience: defineActionEvent({ type: "character.experienceAwarded", action: "character.awardExperience", subject: "character" }),
+  grantMilestone: defineActionEvent({ type: "character.milestoneGranted", action: "character.grantMilestone", subject: "character" }),
+  completeImport: defineActionEvent({ type: "character.importCompleted", action: "character.completeImport", subject: "character" }),
+};
 const faction = contentActions("faction");
+/** Music of a campaign: playlists and sounds (ambience, effects). */
+const playlist = contentActions("playlist");
+const sound = contentActions("sound");
+/** Encounters: their content, copies, and the game's state with its outcome, which books the group's reputation. */
+const encounter = {
+  ...contentActions("encounter"),
+  changeState: defineActionEvent({ type: "encounter.stateChanged", action: "encounter.changeState", subject: "encounter" }),
+  duplicate: defineActionEvent({ type: "encounter.duplicated", action: "encounter.duplicate", subject: "encounter" }),
+};
+
+/** Quests: their content, and the game's state and runs, which book the group's reputation. */
+const quest = {
+  ...contentActions("quest"),
+  changeState: defineActionEvent({ type: "quest.stateChanged", action: "quest.changeState", subject: "quest" }),
+  rerun: defineActionEvent({ type: "quest.rerun", action: "quest.rerun", subject: "quest" }),
+};
+/** Storylines and their scenes (own assets): content, archiving the storyline takes its scenes along. */
+const storyline = {
+  ...contentActions("storyline"),
+  createSection: defineActionEvent({ type: "storylineSection.created", action: "storyline.section.create", subject: "storylineSection" }),
+  updateSection: defineActionEvent({ type: "storylineSection.updated", action: "storyline.section.update", subject: "storylineSection" }),
+  deleteSection: defineActionEvent({ type: "storylineSection.archived", action: "storyline.section.delete", subject: "storylineSection" }),
+  restoreSection: defineActionEvent({ type: "storylineSection.restored", action: "storyline.section.restore", subject: "storylineSection" }),
+  purgeSection: defineActionEvent({ type: "storylineSection.deleted", action: "storyline.section.purge", subject: "storylineSection" }),
+};
+/** Game sessions: their planning, the invitation of the participants, calling them off, starting them at the game table and closing played ones. */
+const session = {
+  ...contentActions("session"),
+  invite: defineActionEvent({ type: "session.invited", action: "session.invite", subject: "session" }),
+  cancel: defineActionEvent({ type: "session.cancelled", action: "session.cancel", subject: "session" }),
+  start: defineActionEvent({ type: "session.started", action: "session.start", subject: "session" }),
+  applySceneEffect: defineActionEvent({ type: "session.sceneEffectApplied", action: "session.applySceneEffect", subject: "session" }),
+  withdrawStart: defineActionEvent({ type: "session.startWithdrawn", action: "session.withdrawStart", subject: "session" }),
+  close: defineActionEvent({ type: "session.closed", action: "session.close", subject: "session" }),
+};
 const monster = {
   ...contentActions("monster"),
   duplicate: defineActionEvent({ type: "monster.duplicated", action: "monster.duplicate", subject: "monster" }),
@@ -96,6 +144,11 @@ const asset = {
   archive: defineActionEvent({ type: "asset.archived", action: "asset.archive", subject: "asset" }),
   restore: defineActionEvent({ type: "asset.restored", action: "asset.restore", subject: "asset" }),
   updateTags: defineActionEvent({ type: "asset.tagsChanged", action: "asset.updateTags", subject: "asset" }),
+  updateLicense: defineActionEvent({ type: "asset.licenseChanged", action: "asset.updateLicense", subject: "asset" }),
+  updateLanguage: defineActionEvent({ type: "asset.languageChanged", action: "asset.updateLanguage", subject: "asset" }),
+  updateTranslation: defineActionEvent({ type: "asset.translationChanged", action: "asset.updateTranslation", subject: "asset" }),
+  /** An import gives content it created the tags, licence, language and pictures the file brought. */
+  completeImport: defineActionEvent({ type: "asset.importCompleted", action: "asset.completeImport", subject: "asset" }),
 };
 
 const assetLink = {
@@ -169,9 +222,19 @@ const campaignSettings = {
     action: "campaignSettings.updatePlayerRights",
     subject: "campaignSettings",
   }),
+  updateGameTable: defineActionEvent({
+    type: "campaignSettings.gameTableChanged",
+    action: "campaignSettings.updateGameTable",
+    subject: "campaignSettings",
+  }),
   updateUnits: defineActionEvent({
     type: "campaignSettings.unitsChanged",
     action: "campaignSettings.updateUnits",
+    subject: "campaignSettings",
+  }),
+  updateContentFilter: defineActionEvent({
+    type: "campaignSettings.contentFilterChanged",
+    action: "campaignSettings.updateContentFilter",
     subject: "campaignSettings",
   }),
   updateReputation: defineActionEvent({
@@ -179,9 +242,29 @@ const campaignSettings = {
     action: "campaignSettings.updateReputation",
     subject: "campaignSettings",
   }),
+  updateParty: defineActionEvent({
+    type: "campaignSettings.partyChanged",
+    action: "campaignSettings.updateParty",
+    subject: "campaignSettings",
+  }),
+  updateProgression: defineActionEvent({
+    type: "campaignSettings.progressionChanged",
+    action: "campaignSettings.updateProgression",
+    subject: "campaignSettings",
+  }),
 };
 
-/** The group's reputation: opening an account, a change by hand and taking a change back. */
+/** Story flags of a campaign (`campaign-state`): created, changed (also set or unset) and deleted. */
+const campaignFlag = {
+  create: defineActionEvent({ type: "campaignFlag.created", action: "campaignFlag.create", subject: "campaignFlag" }),
+  update: defineActionEvent({ type: "campaignFlag.changed", action: "campaignFlag.update", subject: "campaignFlag" }),
+  delete: defineActionEvent({ type: "campaignFlag.deleted", action: "campaignFlag.delete", subject: "campaignFlag" }),
+};
+
+/**
+ * The group's reputation: opening an account, a change by hand and taking a change back, and the
+ * changes of an exported campaign taken over as they were.
+ */
 const reputation = {
   createAccount: defineActionEvent({
     type: "reputationAccount.created",
@@ -190,6 +273,7 @@ const reputation = {
   }),
   adjust: defineActionEvent({ type: "reputation.adjusted", action: "reputation.adjust", subject: "reputationEntry" }),
   reverse: defineActionEvent({ type: "reputation.reversed", action: "reputation.reverse", subject: "reputationEntry" }),
+  takeOver: defineActionEvent({ type: "reputation.takenOver", action: "reputation.takeOver", subject: "reputationEntry" }),
 };
 
 /** Changes of an administrator to an account (role, status): kept as long as the security events. */
@@ -210,6 +294,7 @@ export const ACTION_EVENTS = {
   assetMedia,
   background,
   campaign,
+  campaignFlag,
   campaignMembership,
   campaignSettings,
   class: characterClass,
@@ -222,8 +307,15 @@ export const ACTION_EVENTS = {
   location,
   note,
   npc,
+  character,
+  playlist,
+  quest,
+  encounter,
+  storyline,
   reputation,
   ruleset,
+  session,
+  sound,
   species,
   spell,
   subclass,

@@ -4,8 +4,11 @@ import { ref } from "vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import BrandMark from "@/components/layout/BrandMark.vue";
 import NavFooter from "@/components/layout/NavFooter.vue";
+import { VIGNETTES } from "@/components/layout/navVignettes";
 import NavTree from "@/components/layout/NavTree.vue";
 import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
+import { type FanItem, fanPages } from "@/components/layout/quarterFan";
+import QuarterFan from "@/components/layout/QuarterFan.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
 import PublicHeader from "@/components/layout/PublicHeader.vue";
@@ -17,7 +20,7 @@ import AppBreadcrumb from "@/components/page/AppBreadcrumb.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import VersionConflictNote from "@/components/page/VersionConflictNote.vue";
 import TabNav from "@/components/page/TabNav.vue";
-import type { BottomNavTarget, NavEntry, NavLink } from "@/core/navigation/navigation";
+import type { NavEntry, NavLink } from "@/core/navigation/navigation";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
 import ShowcaseSection from "./ShowcaseSection.vue";
@@ -56,20 +59,33 @@ const campaign: NavEntry[] = [
   { kind: "divider", id: "divider-2" },
   { kind: "link", link: link("freigaben", "Freigaben", "nav-freigaben") },
 ];
-const campaignBottom: BottomNavTarget[] = [
+const campaignBottom: NavLink[] = [
   link("uebersicht", "Übersicht", "nav-uebersicht"),
-  { id: "content", label: "Inhalte", icon: "nav-inhalte", panel: "content" },
+  link("quests", "Quests", "nav-quests"),
   link("sessions", "Sessions", "nav-sessions"),
   link("notizen", "Notizen", "nav-notizen"),
-  { id: "more", label: "Mehr", icon: "aktion-mehr", panel: "more" },
 ];
-const playerBottom: BottomNavTarget[] = [
+const playerBottom: NavLink[] = [
   link("spielbrett", "Spielbrett", "nav-spielbrett"),
   link("entdeckt", "Entdeckt", "nav-entdeckungen"),
   link("gruppe", "Gruppe", "ui-users"),
   link("charakter", "Charakter", "ui-shield"),
   link("notizen", "Notizen", "nav-notizen"),
 ];
+const fanButton = ref<HTMLElement | null>(null);
+const fanOpen = ref(false);
+const fan: FanItem[][] = fanPages([
+  { id: "liste", label: "Liste", icon: "ui-list", tone: "section", active: true },
+  { id: "atlas", label: "Atlas", icon: "ui-map", tone: "section" },
+  { id: "neu", label: "Ort erstellen", icon: "aktion-hinzufuegen", tone: "action" },
+  { id: "personen", label: "Personen", icon: "nav-personen", tone: "page" },
+  { id: "fraktionen", label: "Fraktionen", icon: "nav-fraktionen", tone: "page" },
+  { id: "monster", label: "Monster", icon: "nav-monster", tone: "page" },
+]);
+
+/** Pages to switch between in the vignette demo. */
+const DEMO_PAGES = ["dashboard", "marketplace", "library", "locations", "npcs", "quests", "spells", "sessions"];
+const demoPage = ref(0);
 </script>
 
 <template>
@@ -130,17 +146,17 @@ const playerBottom: BottomNavTarget[] = [
 
     <ShowcaseComponent
       name="BottomNav"
-      description="Mobil, höchstens fünf Ziele; Kampagne mit Kompassrose, Inhalte/Mehr öffnen das Menü"
+      description="Mobil, höchstens fünf Plätze; Kampagne mit Kompassrose, der Slot more hält die drei Punkte"
     >
       <ShowcaseVariant
-        label="Kampagne, aktiv: Inhalte"
+        label="Kampagne, aktiv: Quests"
         dark
         wide
       >
         <BottomNav
           class="block! w-full max-w-md"
           :targets="campaignBottom"
-          active="content"
+          active="quests"
           label="Kampagnennavigation"
           seal-first
         />
@@ -155,6 +171,28 @@ const playerBottom: BottomNavTarget[] = [
           :targets="playerBottom"
           active="gruppe"
           label="Spielernavigation"
+        />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="QuarterFan"
+      description="Mobil hinter den drei Punkten: fünf Einträge je Seite, ein Schalter blättert weiter"
+    >
+      <ShowcaseVariant label="Bereiche, Aktion, Nachbarseiten">
+        <button
+          ref="fanButton"
+          type="button"
+          class="btn btn-secondary ml-auto"
+          @click="fanOpen = true"
+        >
+          Fächer öffnen
+        </button>
+        <QuarterFan
+          v-model:open="fanOpen"
+          :pages="fan"
+          :anchor="fanButton"
+          label="Weitere Optionen"
         />
       </ShowcaseVariant>
     </ShowcaseComponent>
@@ -448,13 +486,50 @@ const playerBottom: BottomNavTarget[] = [
       </ShowcaseVariant>
     </ShowcaseComponent>
 
-    <ShowcaseComponent name="NavFooter">
+    <ShowcaseComponent
+      name="NavFooter"
+      description="Vignette je Bereich, zufällig, wechselt beim Bereichswechsel"
+    >
       <ShowcaseVariant
-        label="Abschluss der Navigation"
+        label="Abschluss der Navigation (aktueller Bereich)"
         dark
       >
         <div class="w-69">
           <NavFooter />
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Übergänge: Seite wechseln (schnell mehrfach klicken überspringt)"
+        dark
+      >
+        <div class="flex flex-col items-center gap-3">
+          <div class="w-69">
+            <NavFooter :page="DEMO_PAGES[demoPage]" />
+          </div>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button
+              v-for="(page, index) in DEMO_PAGES"
+              :key="page"
+              type="button"
+              class="rounded-control border border-navy-line px-2 py-1 text-[0.875rem] text-parchment"
+              :class="index === demoPage && 'bg-navy-700'"
+              @click="demoPage = index"
+            >
+              {{ page }}
+            </button>
+          </div>
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Alle Vignetten"
+        dark
+      >
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-2">
+          <NavFooter
+            v-for="vignette in VIGNETTES"
+            :key="vignette.id"
+            :vignette="vignette.id"
+          />
         </div>
       </ShowcaseVariant>
     </ShowcaseComponent>

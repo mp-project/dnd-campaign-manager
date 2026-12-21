@@ -12,7 +12,8 @@ describe("spell editing", () => {
     form.rangeType = "DISTANCE";
     form.durationType = "TIMED";
     form.componentMaterial = true;
-    form.requirements = [{ type: "SPECIAL", details: "" }, { type: "SPECIAL", details: "x" }];
+    // Special requirements may be several, a focus only once.
+    form.requirements = [{ type: "SPECIAL", details: "" }, { type: "SPECIAL", details: "x" }, { type: "FOCUS", details: "" }, { type: "FOCUS", details: "" }];
     form.targets = [{ ...blankTarget([]), targetType: "AREA", size: "" , minimumCount: "3", maximumCount: "2" }];
 
     form.effects = [{ ...blankEffect("effect_1", "INFORMATION"), targetKey: "gone", message: "x" }];
@@ -24,7 +25,7 @@ describe("spell editing", () => {
       durationAmount: "required",
       componentMaterial: "materialNeeded",
       "requirements.0.details": "required",
-      "requirements.1.type": "duplicate",
+      "requirements.3.type": "duplicate",
       "targets.0.minimumCount": "minAboveMax",
       "targets.0.size": "required",
       "effects.0.targetKey": "targetMissing",

@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
+
 import type { AppDatabase } from "#core/db/pool";
-import { actors, assetLinks, assetMedia, assets, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, reputationAccounts, reputationEntries, rulesets, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
+import { actors, assetLinks, assetMedia, assets, assetTranslations, playlists, sounds, characters, characterStates, chronicleEntries, gameTableArrivals, gameTableRuns, gameTableVisits, campaignFlags, campaignMemberships, campaignSettings, campaigns, classes, features, feats, backgrounds, itemInstanceKnowledge, itemInstances, items, locationMarkers, locationPositions, locations, mediaFiles, notes, npcs, factions, monsters, quests, encounters, storylines, storylineSectionPositions, storylineSections, reputationAccounts, reputationEntries, rulesets, sessionReminders, sessionResponses, sessions, species, speciesVariants, spellLists, spells, subclasses, tags, users } from "#core/db/schema";
 
 /**
  * A campaign with one row of every tracked kind (and a foreign campaign beside it): members of
- * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a monster with its stat block, file, tag and link. Used where a test must
+ * every role, rule content of each module, a note, a place, a person, a faction with a reputation account, a quest that booked reputation, a playlist and a sound the place suggests, a session the player is invited to and answered, a monster with its stat block, an encounter with it that booked reputation, a storyline with two connected scenes (a route, a condition and an effect naming a story flag, a place on the board), file, tag and link. Used where a test must
  * cover every module at once (history rights, deleting a campaign for good).
  */
 export const FULL_CAMPAIGN_IDS = {
@@ -24,6 +26,7 @@ export const FULL_CAMPAIGN_IDS = {
   tag: "f0000000-0000-4000-8000-00000000000b",
   media: "f0000000-0000-4000-8000-00000000000c",
   assetMedia: "f0000000-0000-4000-8000-00000000000d",
+  assetTranslation: "f0000000-0000-4000-8000-0000000000e1",
   playerMembership: "e0000000-0000-4000-8000-00000000000a",
   campaignSettings: "e0000000-0000-4000-8000-00000000000b",
   noteAsset: "d0000000-0000-4000-8000-00000000000c",
@@ -67,6 +70,27 @@ export const FULL_CAMPAIGN_IDS = {
   placeReputationAccount: "f0000000-0000-4000-8000-000000000025",
   reputationShare: "f0000000-0000-4000-8000-000000000026",
   reputationReversal: "f0000000-0000-4000-8000-000000000027",
+  questAsset: "d0000000-0000-4000-8000-00000000001b",
+  quest: "f0000000-0000-4000-8000-000000000028",
+  questReputation: "f0000000-0000-4000-8000-000000000029",
+  encounterAsset: "d0000000-0000-4000-8000-00000000001c",
+  encounter: "f0000000-0000-4000-8000-00000000002a",
+  encounterReputation: "f0000000-0000-4000-8000-00000000002b",
+  storylineAsset: "d0000000-0000-4000-8000-00000000001d",
+  storyline: "f0000000-0000-4000-8000-00000000002c",
+  startSectionAsset: "d0000000-0000-4000-8000-00000000001e",
+  startSection: "f0000000-0000-4000-8000-00000000002d",
+  endSectionAsset: "d0000000-0000-4000-8000-00000000001f",
+  endSection: "f0000000-0000-4000-8000-00000000002e",
+  campaignFlag: "f0000000-0000-4000-8000-00000000002f",
+  playlistAsset: "d0000000-0000-4000-8000-000000000020",
+  playlist: "f0000000-0000-4000-8000-000000000030",
+  soundAsset: "d0000000-0000-4000-8000-000000000021",
+  sound: "f0000000-0000-4000-8000-000000000031",
+  characterAsset: "d0000000-0000-4000-8000-000000000022",
+  character: "f0000000-0000-4000-8000-000000000032",
+  sessionAsset: "d0000000-0000-4000-8000-000000000023",
+  session: "f0000000-0000-4000-8000-000000000033",
 } as const;
 
 export async function seedFullCampaign(db: AppDatabase): Promise<void> {
@@ -311,6 +335,41 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
       createdBy: ID.gm,
     },
   ]);
+  // A quest given by the faction, which booked reputation when it was completed.
+  await db.insert(assets).values({
+    id: ID.questAsset,
+    title: "Missing patrol",
+    slug: "missing-patrol",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "QUEST",
+    status: "ACTIVE",
+  });
+  await db.insert(quests).values({
+    id: ID.quest,
+    campaignId: ID.campaign,
+    assetId: ID.questAsset,
+    type: "SIDE",
+    state: "COMPLETED",
+    giverAssetId: ID.factionAsset,
+    locationAssetId: ID.locationAsset,
+    description: "Start",
+    goals: [{ key: "find", text: "Find the patrol", done: true, optional: false, hidden: false }],
+    rewards: { experience: 600, coins: [], items: [], other: null, reputation: [{ subjectAssetId: ID.factionAsset, success: 5, failure: null }] },
+  });
+  await db.insert(reputationEntries).values({
+    id: ID.questReputation,
+    campaignId: ID.campaign,
+    accountId: ID.reputationAccount,
+    subjectAssetId: ID.factionAsset,
+    delta: 5,
+    pointsAfter: 5,
+    source: "QUEST",
+    sourceAssetId: ID.questAsset,
+    sourceKey: "1:COMPLETED",
+    createdBy: ID.gm,
+  });
   await db.insert(assets).values({
     id: ID.monsterAsset,
     title: "Goblin",
@@ -351,6 +410,103 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     loot: { items: [{ itemAssetId: ID.itemAsset, quantity: "1", chance: 50 }], coins: [] },
     description: "Start",
   });
+  // An encounter with the goblin at the place, won, which booked reputation with the faction.
+  await db.insert(assets).values({
+    id: ID.encounterAsset,
+    title: "Ambush",
+    slug: "ambush",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "ENCOUNTER",
+    status: "ACTIVE",
+  });
+  await db.insert(encounters).values({
+    id: ID.encounter,
+    campaignId: ID.campaign,
+    assetId: ID.encounterAsset,
+    state: "COMPLETED",
+    outcome: "VICTORY",
+    locationAssetId: ID.locationAsset,
+    description: "Start",
+    monsters: [{ monsterAssetId: ID.monsterAsset, count: 3 }],
+    npcs: [{ npcAssetId: ID.npcAsset, side: "ALLY" }],
+    rewards: {
+      experienceFromMonsters: true,
+      experience: null,
+      coins: [],
+      items: [],
+      other: null,
+      reputation: [{ subjectAssetId: ID.factionAsset, victory: 3, defeat: null }],
+    },
+  });
+  await db.insert(reputationEntries).values({
+    id: ID.encounterReputation,
+    campaignId: ID.campaign,
+    accountId: ID.reputationAccount,
+    subjectAssetId: ID.factionAsset,
+    delta: 3,
+    pointsAfter: 8,
+    source: "ENCOUNTER",
+    sourceAssetId: ID.encounterAsset,
+    sourceKey: "VICTORY",
+    createdBy: ID.gm,
+  });
+  // A story flag the storyline's connection waits for and its start sets.
+  await db.insert(campaignFlags).values({ id: ID.campaignFlag, campaignId: ID.campaign, name: "Pact broken", createdBy: ID.gm });
+  // A storyline whose start at the place leads to an end, with the encounter as a step.
+  await db.insert(assets).values([
+    { id: ID.storylineAsset, title: "Fog pact", slug: "fog-pact", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE", status: "ACTIVE" },
+    { id: ID.startSectionAsset, title: "Into the fog", slug: "into-the-fog", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE_SECTION", status: "ACTIVE" },
+    { id: ID.endSectionAsset, title: "Light again", slug: "light-again", scope: "CAMPAIGN", origin: "CUSTOM", campaignId: ID.campaign, assetType: "STORYLINE_SECTION", status: "ACTIVE" },
+  ]);
+  await db.insert(storylines).values({
+    id: ID.storyline,
+    campaignId: ID.campaign,
+    assetId: ID.storylineAsset,
+    description: "Start",
+    acts: [{ key: "act-1", title: "Act I", summary: null }],
+    routes: [{ key: "honest", name: "Honest way", color: "GREEN", description: null }],
+    connections: [
+      {
+        key: "on",
+        fromSectionId: ID.startSection,
+        toSectionId: ID.endSection,
+        outcomeKeys: ["go"],
+        note: null,
+        condition: { type: "FLAG", flagId: ID.campaignFlag },
+        routeKey: "honest",
+      },
+    ],
+  });
+  await db.insert(storylineSections).values([
+    {
+      id: ID.startSection,
+      campaignId: ID.campaign,
+      assetId: ID.startSectionAsset,
+      storylineId: ID.storyline,
+      actKey: "act-1",
+      kind: "START",
+      locationAssetId: ID.locationAsset,
+      description: "Start",
+      outcomes: [{ key: "go", label: "Go on" }],
+      steps: [
+        { key: "fight", title: "Fight", type: "COMBAT", durationMinutes: 30, description: "", locationAssetId: null, npcAssetId: ID.npcAsset, encounterAssetId: ID.encounterAsset },
+      ],
+      effects: [{ key: "break", outcomeKey: "go", note: null, type: "FLAG", flagId: ID.campaignFlag, set: true }],
+    },
+    {
+      id: ID.endSection,
+      campaignId: ID.campaign,
+      assetId: ID.endSectionAsset,
+      storylineId: ID.storyline,
+      actKey: "act-1",
+      kind: "END",
+      endKind: "GOOD",
+      epilogue: "Dawn",
+    },
+  ]);
+  await db.insert(storylineSectionPositions).values({ sectionId: ID.startSection, campaignId: ID.campaign, view: "BOARD", x: 120, y: -40 });
   await db.insert(assets).values({
     id: ID.featureAsset,
     title: "Rage",
@@ -585,6 +741,112 @@ export async function seedFullCampaign(db: AppDatabase): Promise<void> {
     assetId: ID.asset,
     mediaId: ID.media,
     role: "DOCUMENT",
+  });
+  await db.update(assets).set({ language: "de" }).where(eq(assets.id, ID.asset));
+  await db.insert(assetTranslations).values({ id: ID.assetTranslation, campaignId: ID.campaign, assetId: ID.asset, language: "en", title: "In English" });
+  // Music: a playlist and an ambience sound the place suggests.
+  await db.insert(assets).values([
+    { id: ID.playlistAsset, title: "Tavern", slug: "tavern", assetType: "PLAYLIST" as const },
+    { id: ID.soundAsset, title: "Rain", slug: "rain", assetType: "SOUND" as const },
+  ].map((asset) => ({ ...asset, scope: "CAMPAIGN" as const, origin: "CUSTOM" as const, campaignId: ID.campaign, status: "ACTIVE" as const })));
+  await db.insert(playlists).values({ id: ID.playlist, campaignId: ID.campaign, assetId: ID.playlistAsset, mood: "FESTIVE" });
+  await db.insert(sounds).values({ id: ID.sound, campaignId: ID.campaign, assetId: ID.soundAsset, kind: "AMBIENCE", loop: true });
+  await db.update(locations).set({ ambienceAssetIds: [ID.soundAsset] }).where(eq(locations.id, ID.location));
+  // A session the player is invited to and answered.
+  await db.insert(assets).values({
+    id: ID.sessionAsset,
+    title: "Game night",
+    slug: "game-night",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "SESSION",
+    status: "ACTIVE",
+  });
+  await db.insert(sessions).values({
+    id: ID.session,
+    campaignId: ID.campaign,
+    assetId: ID.sessionAsset,
+    number: 1,
+    state: "INVITED",
+    startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    participantIds: [ID.player],
+    startSectionAssetId: ID.startSectionAsset,
+    invitedAt: new Date(),
+  });
+  await db.insert(sessionResponses).values({
+    sessionId: ID.session,
+    campaignId: ID.campaign,
+    userId: ID.player,
+    response: "YES",
+  });
+  await db.insert(sessionReminders).values({
+    sessionId: ID.session,
+    campaignId: ID.campaign,
+    kind: "ANSWER",
+    dueFor: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
+  });
+  await db.insert(chronicleEntries).values({
+    campaignId: ID.campaign,
+    sessionId: ID.session,
+    kind: "NOTE",
+    occurredAt: new Date(),
+    text: "The group reached the gate.",
+    createdBy: ID.gm,
+  });
+  // The player's character.
+  await db.insert(assets).values({
+    id: ID.characterAsset,
+    title: "Mira",
+    slug: "mira",
+    scope: "CAMPAIGN",
+    origin: "CUSTOM",
+    campaignId: ID.campaign,
+    assetType: "PLAYER_CHARACTER",
+    status: "ACTIVE",
+    createdBy: ID.player,
+  });
+  await db.insert(characters).values({
+    id: ID.character,
+    campaignId: ID.campaign,
+    assetId: ID.characterAsset,
+    playerId: ID.player,
+    abilities: { str: 10, dex: 12, con: 14, int: 8, wis: 13, cha: 15 },
+    createdBy: ID.player,
+  });
+  await db.insert(gameTableRuns).values({ sessionId: ID.session, campaignId: ID.campaign, presentUserIds: [ID.player] });
+  await db.insert(gameTableVisits).values({
+    campaignId: ID.campaign,
+    sessionId: ID.session,
+    sectionId: ID.startSection,
+    storylineId: ID.storyline,
+    sectionAssetId: ID.startSectionAsset,
+    enteredAt: new Date(),
+  });
+  await db.insert(gameTableArrivals).values({
+    campaignId: ID.campaign,
+    sessionId: ID.session,
+    characterAssetId: ID.characterAsset,
+    locationAssetId: ID.locationAsset,
+    arrivedAt: new Date(),
+  });
+  await db.insert(characterStates).values({
+    characterId: ID.character,
+    campaignId: ID.campaign,
+    state: {
+      hitPointLoss: 3,
+      tempHitPoints: 0,
+      hitDiceSpent: {},
+      deathSaves: { successes: 0, failures: 0, stable: false },
+      conditions: ["PRONE"],
+      exhaustion: 0,
+      inspiration: false,
+      resourcesSpent: {},
+      slotsSpent: {},
+      preparedSpells: {},
+      concentration: null,
+      coins: { GP: 12 },
+    },
   });
   await db.insert(tags).values({
     id: ID.tag,

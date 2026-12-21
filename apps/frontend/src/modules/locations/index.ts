@@ -1,10 +1,9 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
-
-import { listLocations } from "./api";
 
 const list = () => import("./views/LocationsView.vue");
 const detail = () => import("./views/LocationDetailView.vue");
@@ -31,6 +30,7 @@ export const locationsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-locations" },
         children: [
+          importRoute("locations"),
           { path: "neu", name: "campaign-locations-new", component: editor },
           { path: ":location/bearbeiten", name: "campaign-locations-edit", component: editor },
           { path: ":location", name: "campaign-locations-location", component: detail },
@@ -45,11 +45,11 @@ export const locationsModule = defineFrontendModule({
         path: "orte",
         name: "player-locations",
         component: list,
-        meta: { nav: "player-locations" },
+        meta: { nav: "player-discoveries" },
         children: [{ path: ":location", name: "player-locations-location", component: detail }],
       },
-      { path: "orte/atlas", name: "player-locations-atlas", component: atlas, meta: { nav: "player-locations" } },
-      { path: "orte/inhalt/:asset", name: "player-locations-asset", component: byAsset, meta: { nav: "player-locations" } },
+      { path: "orte/atlas", name: "player-locations-atlas", component: atlas, meta: { nav: "player-discoveries" } },
+      { path: "orte/inhalt/:asset", name: "player-locations-asset", component: byAsset, meta: { nav: "player-discoveries" } },
     ],
   },
   nav: [
@@ -61,15 +61,6 @@ export const locationsModule = defineFrontendModule({
       icon: "nav-orte",
       route: "campaign-locations",
       order: 10,
-      permission: "locations.read",
-    },
-    {
-      id: "player-locations",
-      area: "player",
-      label: "locations.nav.locations",
-      icon: "nav-orte",
-      route: "player-locations",
-      order: 30,
       permission: "locations.read",
     },
   ],
@@ -103,8 +94,6 @@ export const locationsModule = defineFrontendModule({
       icon: "nav-orte",
       routes: { campaign: "campaign-locations-asset", player: "player-locations-asset" },
       view: defineContentView({
-        resource: "locations",
-        find: async (campaignId, assetId) => (await listLocations(campaignId, { assetId })).data[0],
         body: defineAsyncComponent(() => import("./components/LocationContent.vue")),
         idProp: "locationId",
       }),

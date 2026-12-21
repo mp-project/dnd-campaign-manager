@@ -1,7 +1,6 @@
 {
   "nav": {
-    "settings": "Settings",
-    "tableRules": "Table rules"
+    "settings": "Settings"
   },
   "title": "Settings",
   "tabs": {
@@ -9,7 +8,10 @@
     "general": "General",
     "tableRules": "Table rules",
     "playerRights": "Player rights",
-    "reputation": "Reputation"
+    "reputation": "Reputation",
+    "party": "Group",
+    "progression": "Progression",
+    "data": "Data"
   },
   "general": {
     "title": "General",
@@ -48,9 +50,7 @@
     "action": "Delete campaign for good"
   },
   "tableRules": {
-    "title": "Table rules",
     "subtitle": "House rules, limits and safety tools of your group",
-    "playerSubtitle": "What your group agreed on",
     "intro": "What applies at the table: your own rules, agreements and everything new players should know. All members can read it.",
     "houseRules": "House rules",
     "houseRulesHint": "Format with the toolbar: bold, italic, headings, lists.",
@@ -103,7 +103,11 @@
     "playerRights": "Player rights",
     "playerRightsKeywords": "rights players share notes permissions",
     "reputation": "Reputation",
-    "reputationKeywords": "reputation standing renown switch on"
+    "reputationKeywords": "reputation standing renown switch on",
+    "party": "Group for encounters",
+    "partyKeywords": "group party characters level size difficulty encounter",
+    "progression": "Levelling up",
+    "progressionKeywords": "progression experience XP milestone level hit points roll"
   },
   "playerRights": {
     "title": "What players may do",
@@ -111,7 +115,17 @@
     "intro": "Changes apply to every player of the campaign at once. What was shared stays shared.",
     "shareNotes": "Share notes with the group",
     "shareNotesHint": "Players may open their own notes to every member or to selected players.",
+    "changeHitPoints": "Track own characters' live state",
+    "changeHitPointsHint": "Players change hit points, conditions, resources and spell slots of their characters themselves and take rests. The game master always can.",
+    "manageInventory": "Run own characters' inventory",
+    "manageInventoryHint": "Players equip and unequip items, attune, use charges, take released items from the compendium and give items to others. The game master always can.",
     "saved": "Saved."
+  },
+  "contentLanguage": {
+    "title": "Content language",
+    "intro": "Content shows in this language where it is translated, otherwise in the original. New content counts as written in it. Each person can switch what they see with the globe.",
+    "all": "The owner's language",
+    "saved": "The content language is saved."
   },
   "units": {
     "title": "Units",
@@ -127,6 +141,14 @@
     "metresShort": "m",
     "decimalSeparator": ".",
     "saved": "The units are saved."
+  },
+  "gameTable": {
+    "title": "Game table",
+    "intro": "How the running session looks for you and the editors: an open book to leaf through or one page to scroll. Phones always show the mobile view.",
+    "view": "Display",
+    "BOOK": "Book",
+    "SCROLL": "Scroll",
+    "saved": "Display saved."
   },
   "reputation": {
     "title": "The group's reputation",
@@ -148,5 +170,35 @@
       "off": "Off",
       "percent": "{percent} %"
     }
+  },
+  "party": {
+    "title": "Group for encounters",
+    "subtitle": "Which group the difficulty of encounters is computed for.",
+    "intro": "Until there are characters, the campaign computes the difficulty of its encounters for this group. An encounter can set a group of its own.",
+    "size": "Number of characters",
+    "level": "Level",
+    "sizeOption": "{count} character | {count} characters",
+    "levelOption": "Level {level}",
+    "saved": "Saved."
+  },
+  "progression": {
+    "title": "Levelling up",
+    "subtitle": "How the campaign's characters advance.",
+    "intro": "Players level up their characters themselves once a new level is reached. The game master can level them up at any time.",
+    "mode": "Advance by",
+    "modes": {
+      "XP": "Experience points",
+      "MILESTONE": "Milestones"
+    },
+    "modeHints": {
+      "XP": "The game master awards experience points; the level follows the ruleset's table.",
+      "MILESTONE": "The game master releases the next level when the group reaches a milestone."
+    },
+    "rollHitPoints": "Roll hit points",
+    "rollHitPointsHint": "When levelling up, hit points may be rolled instead of the fixed value – by the server, or at the table and typed in.",
+    "saved": "Saved."
+  },
+  "data": {
+    "subtitle": "Save the campaign as a ZIP package."
   }
 }

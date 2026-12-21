@@ -12,6 +12,165 @@ import { defineLogEvent } from "#core/log/events/definition";
 const id = z.string();
 const ids = z.array(z.string());
 
+/** Exports of a campaign as a ZIP file: asked for, built by the worker, deleted after a week. */
+const campaignExport = {
+  requested: defineLogEvent({
+    type: "campaignExport.requested",
+    category: "change",
+    subject: "campaignExport",
+    schema: z.object({ id, includeMedia: z.boolean() }),
+  }),
+  completed: defineLogEvent({
+    type: "campaignExport.completed",
+    category: "change",
+    subject: "campaignExport",
+    schema: z.object({
+      id,
+      files: z.number().int(),
+      records: z.number().int(),
+      mediaFiles: z.number().int(),
+      sizeBytes: z.number().int(),
+      durationMs: z.number().int(),
+    }),
+  }),
+  failed: defineLogEvent({
+    type: "campaignExport.failed",
+    category: "change",
+    subject: "campaignExport",
+    level: "error",
+    schema: z.object({ id, failure: z.string() }),
+  }),
+  deleted: defineLogEvent({ type: "campaignExport.deleted", category: "change", subject: "campaignExport", schema: z.object({ ids }) }),
+};
+
+/**
+ * Imports of one kind of content: the file uploaded, checked by the worker (a preview per entry),
+ * written after the decision, dropped after a day (undecided) or a week (done).
+ */
+const campaignImport = {
+  requested: defineLogEvent({
+    type: "campaignImport.requested",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({ id, contentType: z.string(), sizeBytes: z.number().int() }),
+  }),
+  checked: defineLogEvent({
+    type: "campaignImport.checked",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({ id, entries: z.number().int(), duplicates: z.number().int(), invalid: z.number().int(), durationMs: z.number().int() }),
+  }),
+  completed: defineLogEvent({
+    type: "campaignImport.completed",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({
+      id,
+      created: z.number().int(),
+      updated: z.number().int(),
+      skipped: z.number().int(),
+      failed: z.number().int(),
+      mediaFiles: z.number().int(),
+      durationMs: z.number().int(),
+    }),
+  }),
+  failed: defineLogEvent({
+    type: "campaignImport.failed",
+    category: "change",
+    subject: "campaignImport",
+    // Mostly a file that isn't one of ours; unexpected failures are reported on their own.
+    level: "warn",
+    schema: z.object({ id, failure: z.string() }),
+  }),
+  deleted: defineLogEvent({ type: "campaignImport.deleted", category: "change", subject: "campaignImport", schema: z.object({ ids }) }),
+};
+
+/**
+ * Official releases (a version of a ruleset's official package, frozen as a file) and update
+ * offers to campaigns holding an older version of a package.
+ */
+const officialRelease = {
+  released: defineLogEvent({
+    type: "officialRelease.released",
+    category: "change",
+    subject: "officialRelease",
+    schema: z.object({ id, rulesetId: id, records: z.number().int(), sizeBytes: z.number().int() }),
+  }),
+  failed: defineLogEvent({
+    type: "officialRelease.failed",
+    category: "change",
+    subject: "officialRelease",
+    level: "warn",
+    schema: z.object({ id, rulesetId: id, failure: z.string() }),
+  }),
+};
+
+const contentUpdate = {
+  offered: defineLogEvent({
+    type: "contentUpdate.offered",
+    category: "change",
+    subject: "contentUpdate",
+    schema: z.object({ sourceKind: z.string(), sourceId: id, versionId: id, campaigns: z.number().int() }),
+  }),
+};
+
+/**
+ * Marketplace packages: a version submitted (its file built by the worker), decided by a reviewer,
+ * a package locked or unlocked, deleted by its author, reported, adopted.
+ */
+const marketplace = {
+  submitted: defineLogEvent({
+    type: "marketplacePackage.submitted",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, kind: z.string(), visibility: z.string(), assets: z.number().int() }),
+  }),
+  built: defineLogEvent({
+    type: "marketplacePackage.built",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, records: z.number().int(), sizeBytes: z.number().int(), durationMs: z.number().int() }),
+  }),
+  buildFailed: defineLogEvent({
+    type: "marketplacePackage.buildFailed",
+    category: "change",
+    subject: "marketplacePackage",
+    level: "warn",
+    schema: z.object({ id, versionId: id, failure: z.string() }),
+  }),
+  deleted: defineLogEvent({
+    type: "marketplacePackage.deleted",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, visibility: z.string(), versions: z.number().int() }),
+  }),
+  reported: defineLogEvent({
+    type: "marketplacePackage.reported",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, reason: z.string() }),
+  }),
+  adopted: defineLogEvent({
+    type: "marketplacePackage.adopted",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, versionId: id, importId: id, intoCampaign: z.boolean() }),
+  }),
+  /** An administrator offered an official package to new campaigns, or stopped offering it. */
+  offered: defineLogEvent({
+    type: "marketplacePackage.offered",
+    category: "change",
+    subject: "marketplacePackage",
+    schema: z.object({ id, offered: z.boolean() }),
+  }),
+  savedToLibrary: defineLogEvent({
+    type: "campaignImport.savedToLibrary",
+    category: "change",
+    subject: "campaignImport",
+    schema: z.object({ id, assets: z.number().int() }),
+  }),
+};
+
 /** A campaign deleted for good: with its history gone, this line is what remains of it. */
 const campaign = {
   deleted: defineLogEvent({
@@ -20,6 +179,31 @@ const campaign = {
     subject: "campaign",
     security: true,
     schema: z.object({ id, members: z.number().int() }),
+  }),
+  /** The game master chose the campaign's picture (`removed`: took it away). */
+  pictureChanged: defineLogEvent({
+    type: "campaign.pictureChanged",
+    category: "change",
+    subject: "campaign",
+    schema: z.object({ id, removed: z.boolean() }),
+  }),
+  /** An administrator opened a campaign they don't belong to (`editing`: with changes unlocked); once an hour. */
+  supportOpened: defineLogEvent({
+    type: "campaign.supportOpened",
+    category: "change",
+    subject: "campaign",
+    security: true,
+    schema: z.object({ id, editing: z.boolean() }),
+  }),
+};
+
+/** A report of an account to the team (bug, feedback, help); `log`: the browser's log came along. */
+const feedback = {
+  submitted: defineLogEvent({
+    type: "feedback.submitted",
+    category: "change",
+    subject: "feedback",
+    schema: z.object({ id, kind: z.string(), log: z.boolean() }),
   }),
 };
 
@@ -56,6 +240,93 @@ const contentShare = {
   updated: defineLogEvent({ type: "contentShare.updated", category: "change", subject: "contentShare", schema: z.object({ id }) }),
   revoked: defineLogEvent({ type: "contentShare.revoked", category: "change", subject: "contentShare", schema: z.object({ id }) }),
   expired: defineLogEvent({ type: "contentShare.expired", category: "change", subject: "contentShare", schema: z.object({ ids }) }),
+};
+
+/** Where the scenes of a storyline lie on its canvases: layout without history, the last write wins. */
+const storyline = {
+  positionsSaved: defineLogEvent({
+    type: "storyline.positionsSaved",
+    category: "change",
+    subject: "storyline",
+    schema: z.object({ id, view: z.enum(["BOARD", "FOCUS"]), count: z.number().int() }),
+  }),
+};
+
+/**
+ * The live state of a character at the table (hit points, conditions, resources, slots, rests):
+ * changed often and without history, so each change is one line naming what was done, never values.
+ */
+const character = {
+  stateChanged: defineLogEvent({
+    type: "character.stateChanged",
+    category: "change",
+    subject: "character",
+    schema: z.object({ id, action: z.string() }),
+  }),
+  groupRested: defineLogEvent({
+    type: "character.groupRested",
+    category: "change",
+    subject: "character",
+    schema: z.object({ kind: z.enum(["SHORT", "LONG"]), count: z.number().int() }),
+  }),
+};
+
+/** A participant answered the invitation to a session; answers have no history, this line is their record. */
+const session = {
+  responded: defineLogEvent({
+    type: "session.responded",
+    category: "change",
+    subject: "session",
+    schema: z.object({ id, response: z.enum(["YES", "MAYBE", "NO"]) }),
+  }),
+  /**
+   * A reminder to participants was recorded: `START` before the session to those who said yes,
+   * `ANSWER` to those without an answer; `manual` when the game master asked for it.
+   */
+  reminded: defineLogEvent({
+    type: "session.reminded",
+    category: "change",
+    subject: "session",
+    schema: z.object({ id, reminder: z.enum(["START", "ANSWER"]), count: z.number().int(), manual: z.boolean() }),
+  }),
+};
+
+/**
+ * What happens at the game table (the scene played, its outcome, where characters are, pauses, who is
+ * there) has no history of its own: each change is one line naming what was done, never content.
+ */
+const gameTable = {
+  changed: defineLogEvent({
+    type: "gameTable.changed",
+    category: "change",
+    subject: "session",
+    schema: z.object({
+      id: id.nullable(),
+      action: z.enum(["PAUSE", "RESUME", "PRESENT", "SCENE", "FREE_PLAY", "SCENE_BACK", "OUTCOME", "STEP", "WHEREABOUTS", "BOARD"]),
+    }),
+  }),
+};
+
+/** Chronicle entries have no history: these lines are the record of written ones (recorded ones aren't logged). */
+const chronicle = {
+  entryCreated: defineLogEvent({
+    type: "chronicle.entryCreated",
+    category: "change",
+    subject: "chronicleEntry",
+    schema: z.object({ id, kind: z.string() }),
+  }),
+  entryChanged: defineLogEvent({
+    type: "chronicle.entryChanged",
+    category: "change",
+    subject: "chronicleEntry",
+    schema: z.object({ id, fields: z.array(z.string()) }),
+  }),
+  entryDeleted: defineLogEvent({
+    type: "chronicle.entryDeleted",
+    category: "change",
+    subject: "chronicleEntry",
+    schema: z.object({ id }),
+  }),
 };
 
 const LETTER = z.object({ id, kind: z.string().optional() });
@@ -174,6 +445,21 @@ const subscription = {
       previous: z.string(),
       expiresAt: z.string().nullable(),
       source: z.string(),
+    }),
+  }),
+};
+
+/** The seasonal decoration of the whole site, set by an administrator. */
+const seasonalTheme = {
+  changed: defineLogEvent({
+    type: "seasonalTheme.changed",
+    category: "change",
+    subject: "seasonalTheme",
+    schema: z.object({
+      theme: z.string(),
+      mode: z.string(),
+      startsAt: z.string().nullable(),
+      endsAt: z.string().nullable(),
     }),
   }),
 };
@@ -356,16 +642,28 @@ const error = {
 export const LOG_EVENTS = {
   account,
   campaign,
+  campaignExport,
+  campaignImport,
+  character,
+  chronicle,
+  gameTable,
   campaignInvitation,
   contentShare,
+  contentUpdate,
   error,
+  feedback,
   job,
   letter,
+  marketplace,
   media,
   message,
+  officialRelease,
   realtime,
   request,
+  seasonalTheme,
   security,
+  session,
+  storyline,
   subscription,
   system,
 };

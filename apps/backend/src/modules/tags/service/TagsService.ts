@@ -7,7 +7,7 @@ import { ConflictError, NotFoundError } from "#core/error/http/index";
 import { field } from "#core/history/defineTrackedEntity";
 import type { ActionScope, ChangeResult } from "#core/history/types";
 import type { AssetRow, AssetsService } from "#src/modules/assets/index";
-import { normalizeTagName } from "#src/modules/tags/domain/dto/BaseTagDto";
+import { normalizeTagName, TagBaseSchema } from "#src/modules/tags/domain/dto/BaseTagDto";
 import type { CreateTagDto } from "#src/modules/tags/domain/dto/CreateTagDto";
 import type { UpdateTagDto } from "#src/modules/tags/domain/dto/UpdateTagDto";
 import type { TagRow, TagsRepository } from "#src/modules/tags/domain/repository/TagsRepository";
@@ -111,11 +111,13 @@ export class TagsService {
 
   /**
    * A tag in use is refused unless `forceDetach` removes it from all assets first. That is a change
-   * of each asset, so archived assets refuse it and the whole deletion is rolled back.
+   * of each asset, so archived assets refuse it and the whole deletion is rolled back. Only assets
+   * the actor may see count (`hiddenAssetIds`: content private to somebody else): the tag leaves
+   * those without asking, so the refusal tells nothing about them and no stale tag stays behind.
    */
   async deleteTag(
     scope: ActionScope,
-    params: { campaignId: string; tagId: string; forceDetach: boolean },
+    params: { campaignId: string; tagId: string; forceDetach: boolean; hiddenAssetIds: readonly string[] },
   ): Promise<void> {
     const tag = await this.repository.lockForDelete(scope.tx, params.tagId);
 
@@ -126,9 +128,11 @@ export class TagsService {
     this.assertTagOfCampaign(tag, params.campaignId);
 
     const assetIds = await this.repository.listAssetIdsOfTag(scope.tx, tag.id);
+    const hidden = new Set(params.hiddenAssetIds);
+    const usageCount = assetIds.filter((assetId) => !hidden.has(assetId)).length;
 
-    if (assetIds.length > 0 && !params.forceDetach) {
-      throw new ConflictError("The tag is still in use", { usageCount: assetIds.length });
+    if (usageCount > 0 && !params.forceDetach) {
+      throw new ConflictError("The tag is still in use", { usageCount });
     }
 
     for (const assetId of assetIds) {
@@ -159,6 +163,38 @@ export class TagsService {
       field: ASSET_TAGS_FIELD,
       build: () => params.tagIds,
       ...(params.expectedVersion !== undefined ? { baseVersion: params.expectedVersion } : {}),
+    });
+  }
+
+  /**
+   * Gives the asset the tags of these names besides the ones it has, creating the campaign's tags
+   * that don't exist yet (an import, which brings tags by name). Names that aren't valid are left out.
+   */
+  async assignByNames(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; names: readonly string[] },
+  ): Promise<void> {
+    const wanted = new Map<string, string>();
+
+    for (const name of params.names) {
+      const parsed = TagBaseSchema.shape.name.safeParse(name);
+
+      if (parsed.success) wanted.set(normalizeTagName(parsed.data), parsed.data);
+    }
+    if (wanted.size === 0) return;
+
+    const existing = await this.repository.listByNormalizedNames(scope.tx, params.campaignId, [...wanted.keys()]);
+    const ids = existing.map((tag) => tag.id);
+
+    for (const [normalized, name] of wanted) {
+      if (existing.some((tag) => tag.normalizedName === normalized)) continue;
+      ids.push((await this.createTag(scope, { campaignId: params.campaignId }, { name })).id);
+    }
+    await this.prepareAssignment(scope.tx, params.campaignId, params.assetId, ids);
+    await this.assets.updateTrackedList(scope, {
+      assetId: params.assetId,
+      field: ASSET_TAGS_FIELD,
+      build: (current) => [...new Set([...current, ...ids])],
     });
   }
 
@@ -203,6 +239,14 @@ export class TagsService {
     if (active.length !== new Set(tagIds).size) {
       throw new NotFoundError("Tag not found");
     }
+  }
+
+  /**
+   * Content deleted for good (`AssetsService.deleteBase`) keeps no tags: its history is gone, so the
+   * assignments would only count it forever and block deleting the tag.
+   */
+  async dropAssignmentsOfDeleted(db: AppDatabase, assetId: string, actorId: string): Promise<void> {
+    await this.repository.deleteAssetTagsExcept(db, { assetId, keep: [], actorId });
   }
 
   /**

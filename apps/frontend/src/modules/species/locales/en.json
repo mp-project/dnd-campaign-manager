@@ -2,8 +2,8 @@
   "nav": {
     "species": "Species"
   },
-  "subtitle": "Species of the ruleset and the campaign's own species, with their variants",
-  "playerSubtitle": "Species of the ruleset and those your game master has released.",
+  "subtitle": "The campaign's species with their variants, taken over from the ruleset or made yourself",
+  "playerSubtitle": "Species your game master has released.",
   "search": {
     "placeholder": "Search species …",
     "page": "Species",
@@ -13,19 +13,15 @@
   "filter": {
     "size": "Size",
     "creatureType": "Creature type",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
-  },
-  "source": {
-    "SYSTEM": "Ruleset",
-    "CAMPAIGN": "Own content"
   },
   "columns": {
     "name": "Name",
     "creatureType": "Creature type",
     "size": "Size",
     "speed": "Speed",
-    "source": "Source"
+    "visibility": "Visibility"
   },
   "actions": {
     "menu": "Actions for {name}",
@@ -53,7 +49,7 @@
   "count": "One species | {count} species",
   "shown": "{count} species shown | {count} species shown",
   "caption": "Species of the campaign",
-  "empty": "No species yet. The ruleset brings none.",
+  "empty": "No species yet.",
   "emptyPlayer": "No species visible yet.",
   "emptyFilter": "No species matches search and filters.",
   "loadMore": "Load more",
@@ -230,7 +226,9 @@
       "codeTaken": "The campaign already has a species with this name.",
       "variantNameRequired": "Give the variant a name.",
       "variantGroupRequired": "Choose the variant’s group.",
-      "targetNotGrantedVariant": "Choose a feature the species or this variant grants."
+      "targetNotGrantedVariant": "Choose a feature the species or this variant grants.",
+      "variantsNoLongerFit": "Variants no longer fit the species: {names}. They upgrade or replace features that are missing here or come later. Change the variants first or keep the features.",
+      "grantKeyTaken": "This row has the same internal key as another row or variant. Remove it and add it again."
     },
     "groupEmpty": "No variants yet: characters can choose nothing from this group."
   },
@@ -239,8 +237,8 @@
       "nav": {
         "species": "Races"
       },
-      "subtitle": "Races of the ruleset and the campaign's own races, with their variants",
-      "playerSubtitle": "Races of the ruleset and those your game master has released.",
+      "subtitle": "The campaign's races with their variants, taken over from the ruleset or made yourself",
+      "playerSubtitle": "Races your game master has released.",
       "search": {
         "placeholder": "Search races …"
       },
@@ -251,7 +249,7 @@
       "count": "One race | {count} races",
       "shown": "{count} race shown | {count} races shown",
       "caption": "Races of the campaign",
-      "empty": "No races yet. The ruleset brings none.",
+      "empty": "No races yet.",
       "emptyPlayer": "No races visible yet.",
       "emptyFilter": "No race matches search and filters.",
       "dialog": {
@@ -277,7 +275,10 @@
           "targetNotGranted": "Choose a feature this race grants.",
           "refused": "The race wasn't saved: please check the marked sections.",
           "codeTaken": "The campaign already has a race with this name.",
-          "targetNotGrantedVariant": "Choose a feature the race or this variant grants."
+          "targetNotGrantedVariant": "Choose a feature the race or this variant grants.",
+          "forbidden": {
+            "USES_CLASS_LEVEL": "This feature depends on a class level; races can't grant it."
+          }
         },
         "groupsHint": "Groups a character chooses variants from (such as Elven Lineage). You add the variants in the race dialog; a group with variants stays."
       },

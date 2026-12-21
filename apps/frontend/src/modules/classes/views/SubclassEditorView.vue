@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own subclasses in the editor drawer, opened from the
- * class dialog (`…/:class/unterklassen/neu`, `…/:class/unterklassen/:subclass/bearbeiten`), back
- * to the class dialog afterwards. The subclass may belong to a global class as well. Sections:
+ * Creating and changing one of the campaign's own subclasses in the content window, opened from the
+ * overview of its class (`…/:class/unterklassen/neu`, `…/:class/unterklassen/:subclass/bearbeiten`).
+ * Sections:
  * basics, the cover picture, the table's own columns, features by level, choices, spellcasting
  * (only for a class that doesn't cast itself), granted spells, description and links. Levels run
  * from the class's subclass level to its highest level.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -23,11 +23,15 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import Badge from "@/components/base/Badge.vue";
 
+import { useClassFormat } from "../format";
 import type { FullSubclass } from "../api";
 import ClassChoicesSection from "../components/ClassChoicesSection.vue";
 import ClassFeaturesSection from "../components/ClassFeaturesSection.vue";
@@ -108,7 +112,9 @@ const sections = computed(() => [...((
     description: t(`classes.subclasses.editor.sectionsNav.${id}Hint`),
   }))), historySection.value]);
 /** Back to the class dialog. */
-const back = computed(() => ({
+const list = computed(() => ({ name: "campaign-classes", params: { campaign: route.params.campaign }, query: route.query }));
+/** The class the subclass belongs to: the window's first tab. */
+const overview = computed(() => ({
   name: "campaign-classes-class",
   params: { campaign: route.params.campaign, class: route.params.class },
   query: route.query,
@@ -118,7 +124,9 @@ async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("classes.subclasses.toast.saved", { name: stored.name }));
-    await router.push(back.value);
+    if (!subclassId.value) {
+      await router.replace({ name: "campaign-classes-subclass-edit", params: { ...route.params, subclass: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(SUBCLASS_FIELD_SECTIONS) as SubclassErrorField[]).find((field) => editing.errors[field]);
@@ -127,22 +135,59 @@ async function save(): Promise<void> {
     void focusFirstInvalid();
   }
 }
+const format = useClassFormat();
 </script>
 
 <template>
   <EditorDrawer
     v-model="section"
-    :title="subclassId ? t('classes.subclasses.editor.titleEdit') : t('classes.subclasses.editor.titleNew', { name: base?.name ?? '' })"
+    window
+    :view-to="overview"
+    :view-label="base?.name"
+    :title="subclassId ? (item?.name ?? t('classes.subclasses.editor.titleEdit')) : t('classes.subclasses.editor.titleNew', { name: base?.name ?? '' })"
     :sections="sections"
     :status="item?.status"
+    :summary="item?.summary"
     icon="nav-klassen"
     :save-label="t('classes.subclasses.editor.save')"
-    :close-to="back"
+    :close-to="list"
     :busy="editing.busy.value"
     :unsaved="editing.unsaved.value"
     :ready="!campaign?.readOnly && !loading && !failed"
     @save="save"
   >
+    <template
+      v-if="item && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+        icon="nav-klassen"
+      />
+    </template>
+    <template
+      v-if="item"
+      #facts
+    >
+      <span class="text-[0.9375rem] text-ink-2">{{ t("classes.subclasses.of", { name: base?.name ?? "", level: item.selectionLevel }) }}</span>
+      <Badge
+        v-if="item.spellcasting"
+        tone="blue"
+        icon="ui-sparkle"
+      >
+        {{ format.casting(item.spellcasting.castingType) }}
+      </Badge>
+    </template>
+    <template
+      v-if="item"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="loading"

@@ -7,10 +7,8 @@
  * on alignment, challenge rating, habitats and languages, at "full" the stat block areas the game
  * master revealed. Shared by the list's dialog, peeks and pinned windows.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
-import Badge from "@/components/base/Badge.vue";
 import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
@@ -27,13 +25,15 @@ import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import StatBlockTraits from "@/modules/actors/components/StatBlockTraits.vue";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import { useStatBlockFormat } from "@/modules/actors/format";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { useMonsterFormat } from "../format";
-import { CREATURE_TYPE_TONE, MONSTER_KNOWLEDGE_TONE, REVEALED_SECTIONS } from "../model";
+import { REVEALED_SECTIONS } from "../model";
 import { monsterQuery } from "../queries";
 import MonsterImage from "./MonsterImage.vue";
+import MonsterBadges from "./MonsterBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -50,13 +50,7 @@ const sectionId = useId();
 const opener = useContentOpener();
 const query = useCampaignQuery(() => props.campaignId, (id) => monsterQuery(id, props.monsterId));
 const monster = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, monster.value ? [monster.value.assetId] : []),
-    enabled: !!monster.value,
-  })),
-);
-const cover = computed(() => (monster.value ? (covers.data.value?.get(monster.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => monster.value?.assetId);
 
 /** Opens named content where the viewer may (null: shown as plain text). */
 const openerOf = (assetId: string, assetType: string) => {
@@ -107,8 +101,10 @@ const hiddenSections = computed(() => {
         <div class="grid content-start gap-3">
           <div class="flex items-center gap-4">
             <Skeleton
-              shape="circle"
-              size="7rem"
+              shape="block"
+              width="10rem"
+              height="10rem"
+              class="shrink-0"
             />
             <Skeleton
               shape="text"
@@ -135,7 +131,8 @@ const hiddenSections = computed(() => {
           <MonsterImage
             :campaign-id="campaignId"
             :cover="cover"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover?.altText ?? ''"
           />
@@ -154,27 +151,11 @@ const hiddenSections = computed(() => {
               {{ monster.view === "FULL" ? t("monsters.dialog.epithet", { epithet: monster.epithet }) : monster.epithet }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="CREATURE_TYPE_TONE[creature.creatureType] ?? 'neutral'">
-                {{ rules.creatureType(creature.creatureType) }}
-              </Badge>
-              <Badge
-                v-if="monster.challengeRating !== null"
-                tone="burgundy"
-              >
-                {{ t("monsters.dialog.challengeBadge", { rating: monster.challengeRating }) }}
-              </Badge>
-              <template v-if="monster.view === 'FULL'">
-                <Badge
-                  :tone="MONSTER_KNOWLEDGE_TONE[monster.knowledge]"
-                  icon="ui-eye"
-                >
-                  {{ t("monsters.dialog.knowledgeBadge", { level: t(`monsters.knowledge.${monster.knowledge}`) }) }}
-                </Badge>
-                <StatusBadge
-                  v-if="monster.status !== 'ACTIVE'"
-                  :status="monster.status"
-                />
-              </template>
+              <MonsterBadges :entry="monster" />
+              <StatusBadge
+                v-if="monster.view === 'FULL' && monster.status !== 'ACTIVE'"
+                :status="monster.status"
+              />
             </div>
             <!-- The full view's stat block starts with this line itself. -->
             <p
@@ -254,7 +235,8 @@ const hiddenSections = computed(() => {
             <StatTile
               v-if="playerBlock.speeds"
               :label="t('actors.statBlock.speed')"
-              :value="playerBlock.speeds.length ? statFormat.speeds(playerBlock.speeds) : '–'"
+              :value="statFormat.speedFigure(playerBlock.speeds).value"
+              :hint="statFormat.speedFigure(playerBlock.speeds).hint"
             />
           </div>
           <dl
@@ -356,6 +338,11 @@ const hiddenSections = computed(() => {
             </li>
           </ul>
         </section>
+
+        <ContentAppearances
+          :campaign-id="campaignId"
+          :asset-id="monster.assetId"
+        />
 
         <section
           v-if="monster.view === 'FULL' && monster.gmNotes"

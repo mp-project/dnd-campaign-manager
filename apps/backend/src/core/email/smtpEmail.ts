@@ -58,6 +58,7 @@ export function createSmtpEmailPort(config: SmtpEmailConfig): EmailPort {
           text: message.text,
           html: message.html,
           ...(replyTo ? { replyTo } : {}),
+          ...(message.attachments?.length ? { attachments: message.attachments } : {}),
         });
 
         messageId = info.messageId;

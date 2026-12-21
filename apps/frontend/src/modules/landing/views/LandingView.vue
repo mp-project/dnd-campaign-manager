@@ -6,7 +6,7 @@
  * cost a failed refresh. Who already has a profile loaded in this tab gets the way into the app
  * instead of the sign-in.
  */
-import { SUPPORTED_LOCALES } from "@dnd/i18n";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -22,10 +22,14 @@ import { meQuery } from "@/core/auth/session";
 import { demoScreenUrl, demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
-import { localizedPath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import { localizedPath, localizedRouteName, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { siteUrl } from "@/core/seo/site";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
+import { useSeasonalArt } from "@/core/seasonal/art";
+import { useSeason } from "@/core/seasonal/season";
 import { vReveal } from "@/core/motion/reveal";
+import { TOOLS, toolKey } from "@/modules/guides/tools/catalog";
 
 import FeatureRow, { type FeatureRowData } from "../components/FeatureRow.vue";
 import MoreSlider, { type MoreItem } from "../components/MoreSlider.vue";
@@ -56,6 +60,8 @@ import { type Screen, SCREENS } from "../screens";
 import { startPageStructuredData } from "../structuredData";
 
 const { t } = useAppI18n();
+const season = useSeason();
+const art = useSeasonalArt();
 const demo = demoUrl();
 const waitlist = useLocalizedPage("auth-waitlist");
 const marketplaceDemo = demoScreenUrl(SCREENS.marketplace.demoPath);
@@ -135,7 +141,7 @@ const features: Feature[] = [
     points: ["landing.features.campaigns.point1", "landing.features.campaigns.point2", "landing.features.campaigns.point3"],
     screen: SCREENS.map,
     layout: "left",
-    scene: { src: riverTownScene, side: "right" },
+    scene: { src: riverTownScene, art: "riverTown", side: "right" },
   },
   {
     id: "storylines",
@@ -161,7 +167,7 @@ const features: Feature[] = [
     points: ["landing.features.quests.point1", "landing.features.quests.point2", "landing.features.quests.point3"],
     screen: SCREENS.quest,
     layout: "right",
-    scene: { src: forestEdgeScene, side: "left" },
+    scene: { src: forestEdgeScene, art: "forestEdge", side: "left" },
   },
   {
     id: "characters",
@@ -186,7 +192,7 @@ const features: Feature[] = [
     points: ["landing.features.sessions.point1", "landing.features.sessions.point2", "landing.features.sessions.point3"],
     screen: SCREENS.sessions,
     layout: "right",
-    scene: { src: coastScene, side: "left" },
+    scene: { src: coastScene, art: "coast", side: "left" },
   },
 ];
 
@@ -198,10 +204,12 @@ const inventory: FeatureRowData = {
   text: "landing.features.inventory.text",
   points: ["landing.features.inventory.point1", "landing.features.inventory.point2", "landing.features.inventory.point3"],
   layout: "left",
-  scene: { src: riverTownScene, side: "right" },
+  scene: { src: riverTownScene, art: "riverTown", side: "right" },
 };
 
 const route = useRoute();
+const toolsHub = useLocalizedPage("guides");
+const tools = computed(() => TOOLS.map((tool) => ({ ...tool, to: { name: localizedRouteName(tool.route, route.meta.locale ?? DEFAULT_LOCALE) } })));
 usePageMeta({
   title: () => t("landing.meta.title"),
   description: () => t("landing.meta.description"),
@@ -256,7 +264,7 @@ const reputationPoints: MessageKey[] = [
         aria-labelledby="landing-title"
       >
         <img
-          :src="heroArt"
+          :src="art('heroDragon', heroArt)"
           alt=""
           aria-hidden="true"
           decoding="async"
@@ -264,10 +272,11 @@ const reputationPoints: MessageKey[] = [
           class="hero-art pointer-events-none absolute"
         >
         <div class="hero-shade pointer-events-none absolute inset-0 hidden lg:block" />
+        <SeasonalDecor spot="hero" />
         <div class="relative mx-auto w-full max-w-400 px-4 pt-20 md:px-10 md:pt-28 lg:pt-32 lg:pb-20">
           <div class="max-w-150">
             <p class="eyebrow text-gold-light">
-              {{ t("landing.hero.eyebrow") }}
+              {{ season === "winter" ? t("landing.hero.eyebrowWinter") : t("landing.hero.eyebrow") }}
             </p>
             <h1
               id="landing-title"
@@ -566,7 +575,7 @@ const reputationPoints: MessageKey[] = [
         aria-labelledby="landing-reputation"
       >
         <img
-          :src="castleRuinScene"
+          :src="art('castleRuin', castleRuinScene)"
           alt=""
           aria-hidden="true"
           loading="lazy"
@@ -575,7 +584,7 @@ const reputationPoints: MessageKey[] = [
         >
         <div
           v-reveal
-          class="relative mx-auto grid max-w-400 items-center gap-10 px-4 pt-20 pb-36 md:px-10 md:pt-32 md:pb-52 lg:grid-cols-[3fr_2fr]"
+          class="relative mx-auto grid max-w-400 items-center gap-10 px-4 pt-20 pb-16 md:px-10 md:pt-32 md:pb-24 lg:grid-cols-[3fr_2fr]"
         >
           <div class="lg:order-last">
             <p class="eyebrow text-brand">
@@ -624,6 +633,60 @@ const reputationPoints: MessageKey[] = [
             </ul>
           </div>
           <ScreenFrame :screen="SCREENS.reputation" />
+        </div>
+      </section>
+
+      <!-- Free tools: the way to the public tool pages -->
+      <section
+        class="parchment on-parchment relative text-ink"
+        aria-labelledby="landing-tools"
+      >
+        <div
+          v-reveal
+          class="relative mx-auto max-w-400 px-4 pt-4 pb-36 md:px-10 md:pb-52"
+        >
+          <p class="eyebrow text-brand">
+            {{ t("landing.tools.eyebrow") }}
+          </p>
+          <h2
+            id="landing-tools"
+            class="page-title mt-2"
+          >
+            {{ t("landing.tools.title") }}
+          </h2>
+          <p class="mt-4 max-w-170 text-[1.0625rem] text-ink-2">
+            {{ t("landing.tools.text") }}
+          </p>
+          <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <li
+              v-for="tool in tools"
+              :key="tool.id"
+            >
+              <RouterLink
+                data-track="landing.tools.card"
+                :data-track-detail="tool.id"
+                :to="tool.to"
+                class="tool-card card flex h-full items-center gap-3 px-4 py-3"
+              >
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
+                  <Icon
+                    :name="tool.icon"
+                    :size="20"
+                  />
+                </span>
+                <span class="font-heading text-[1rem] leading-snug text-heading">{{ t(toolKey(tool.id, "name")) }}</span>
+              </RouterLink>
+            </li>
+          </ul>
+          <BaseButton
+            data-track="landing.tools.all"
+            :to="toolsHub"
+            variant="secondary"
+            icon-right="aktion-weiter"
+            class="mt-6"
+          >
+            {{ t("landing.tools.all") }}
+          </BaseButton>
         </div>
       </section>
     </main>
@@ -763,5 +826,13 @@ const reputationPoints: MessageKey[] = [
 
 .marketplace-glow {
   background: radial-gradient(ellipse at 70% 50%, color-mix(in srgb, var(--color-gold) 22%, transparent), transparent 60%);
+}
+
+.tool-card {
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.tool-card:hover,
+.tool-card:focus-visible {
+  border-color: var(--color-gold);
 }
 </style>

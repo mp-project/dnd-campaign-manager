@@ -16,6 +16,8 @@ const stored = {
   summary: null,
   status: "DRAFT",
   releasedToPlayers: false,
+  rulesetPolicy: "RESTRICTED",
+  rulesetIds: ["r"],
   description: "Alt",
   spellIds: ["a", "b"],
 } as unknown as FullSpellList;
@@ -23,7 +25,14 @@ const stored = {
 describe("spell list editing", () => {
   it("creates without empty values", () => {
     const form = { ...blankSpellListForm(), name: "  Druiden ", spellIds: ["a"] };
-    expect(createListBodyOf(form)).toEqual({ name: "Druiden", status: "ACTIVE", releasedToPlayers: false, spellIds: ["a"] });
+    expect(createListBodyOf(form)).toEqual({
+      name: "Druiden",
+      status: "ACTIVE",
+      releasedToPlayers: false,
+      rulesetPolicy: "NEUTRAL",
+      rulesetIds: [],
+      spellIds: ["a"],
+    });
   });
 
   it("sends only what changed, an emptied text as null", () => {

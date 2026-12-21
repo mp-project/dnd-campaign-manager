@@ -1,3 +1,4 @@
+import { inShownLanguage } from "#src/modules/media/domain/inShownLanguage";
 import type { Readable } from "node:stream";
 
 import type { PublicService } from "#core/app/publicService";
@@ -7,6 +8,8 @@ import { campaignRoleOf } from "#core/content/viewer";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
+import type { ListAssetCoversDto, ResponseAssetCoverDto } from "#src/modules/media/domain/dto/AssetCoversDto";
+import { type ResponseMediaLinkDto, toMediaLinkResponse } from "#src/modules/media/domain/dto/MediaLinkDto";
 import type { ActionScope, ChangeResult } from "#core/history/types";
 import { downloadUrlWindow, normalizeFilename, type StoragePort } from "#core/storage/index";
 import type {
@@ -49,6 +52,9 @@ type MediaContentTarget = {
   /** Only images are shown inline; everything else downloads. */
   disposition: string;
 };
+
+/** A cover players may see, with a link they can load without reading its content. */
+type PlayerCover = { link: ResponseMediaLinkDto; altText: string | null };
 
 type MediaContentLink = { url: string; expiresAt: Date };
 
@@ -102,6 +108,160 @@ export class MediaService {
     return file;
   }
 
+  /**
+   * The storage key of a picture's display variant (WebP, without metadata), for content leaving
+   * the campaign as a frozen copy; null when the file isn't the campaign's, isn't a picture or its
+   * variant isn't made yet.
+   */
+  async displayVariantKey(campaignId: string, mediaId: string): Promise<string | null> {
+    const file = await this.repository.findFileById(this.db, mediaId);
+
+    if (!file || file.campaignId !== campaignId || file.status !== "READY") return null;
+    const [variant] = await this.repository.listReadyVariants(this.db, [file.id], "DISPLAY");
+
+    return variant?.storageKey ?? null;
+  }
+
+  /**
+   * The display variant keys of the covers of content of the campaign (the asset's first cover with
+   * a ready variant; shared official files too), by asset id; content without one is left out.
+   */
+  async coverVariantKeys(campaignId: string, assetIds: readonly string[]): Promise<Map<string, string>> {
+    const covers = inShownLanguage(await this.repository.listCoversOfAssets(this.db, assetIds)).filter(
+      (row) => row.file.campaignId === campaignId || row.file.scope === "SYSTEM",
+    );
+    const variants = new Map(
+      (await this.repository.listReadyVariants(this.db, [...new Set(covers.map((row) => row.file.id))], "DISPLAY")).map(
+        (variant) => [variant.mediaId, variant.storageKey],
+      ),
+    );
+    const keys = new Map<string, string>();
+
+    for (const row of covers) {
+      const key = variants.get(row.file.id);
+
+      if (key && !keys.has(row.assignment.assetId)) keys.set(row.assignment.assetId, key);
+    }
+    return keys;
+  }
+
+  /**
+   * Links to the display variant of these campaigns' pictures, by campaign id; pictures whose
+   * variant isn't ready yet are left out. Every member sees the picture, only ever as its variant.
+   */
+  async campaignPictureLinks(campaignIds: readonly string[]): Promise<Map<string, ResponseMediaLinkDto>> {
+    const files = await this.repository.listCampaignPictures(this.db, campaignIds);
+    const targets = await this.resolveContentTargets([...files.values()], "DISPLAY", { variantsOnly: true });
+    const links = new Map<string, ResponseMediaLinkDto>();
+
+    for (const [campaignId, file] of files) {
+      const target = targets.get(file.id);
+      if (!target) continue;
+      links.set(campaignId, toMediaLinkResponse({ mediaId: file.id, mimeType: target.mimeType, ...(await this.createContentLink(target)) }));
+    }
+    return links;
+  }
+
+  /**
+   * Links to the display variant of the covers players may see (`WITH_ASSET`), by asset id, for
+   * showing the picture of content they can't read themselves. Who may see it decides the caller.
+   */
+  async playerCoverLinks(assetIds: readonly string[]): Promise<Map<string, PlayerCover>> {
+    const rows = inShownLanguage(await this.repository.listCoversOfAssets(this.db, assetIds)).filter(
+      ({ assignment }) => assignment.visibility === "WITH_ASSET",
+    );
+    const targets = await this.resolveContentTargets(rows.map(({ file }) => file), "DISPLAY", { variantsOnly: true });
+    const covers = new Map<string, PlayerCover>();
+
+    for (const { assignment, file } of rows) {
+      const target = targets.get(file.id);
+      if (!target || covers.has(assignment.assetId)) continue;
+      covers.set(assignment.assetId, {
+        altText: assignment.altText,
+        link: toMediaLinkResponse({ mediaId: file.id, mimeType: target.mimeType, ...(await this.createContentLink(target)) }),
+      });
+    }
+    return covers;
+  }
+
+  /** The chosen picture file of a campaign, also before its variant is ready; null without one. */
+  async campaignPictureId(campaignId: string): Promise<string | null> {
+    return (await this.repository.listCampaignPictures(this.db, [campaignId])).get(campaignId)?.id ?? null;
+  }
+
+  /**
+   * Chooses one of the campaign's image files as its picture (null: none). A file of another
+   * campaign is 404; one that isn't an image or was blocked by the scan is 409 `notPicture`.
+   */
+  async setCampaignPicture(campaignId: string, mediaId: string | null, actorId: string): Promise<void> {
+    if (mediaId !== null) {
+      const file = await this.repository.findFileById(this.db, mediaId);
+
+      if (!file || file.scope !== "CAMPAIGN" || file.campaignId !== campaignId) throw new NotFoundError("Media not found");
+      if (!file.mimeType.startsWith("image/") || file.status === "QUARANTINED" || file.status === "FAILED") {
+        throw new ConflictError("Only an image of the campaign can be its picture", { reason: "notPicture" });
+      }
+    }
+    await this.repository.setCampaignPicture(this.db, campaignId, mediaId, actorId);
+  }
+
+  /**
+   * The cover (or map) of each of the assets the viewer reads, with links in the asked variants.
+   * Covers players don't see (not `WITH_ASSET`, unless the content is their own) are left out; the
+   * links follow the rules of the file (`listFilesForViewer`, players only get variants).
+   */
+  async coversFor(
+    access: ContentAccess,
+    assets: readonly AssetRow[],
+    { role, variants }: Pick<ListAssetCoversDto, "role" | "variants">,
+  ): Promise<ResponseAssetCoverDto[]> {
+    const readable = await access.readableIds("READ", assets);
+    const byId = new Map(assets.map((asset) => [asset.id, asset]));
+    const rows = inShownLanguage(await this.repository.listCoversOfAssets(this.db, [...readable], role));
+    const covers = new Map<string, (typeof rows)[number]>();
+
+    for (const row of rows) {
+      const { assignment } = row;
+      if (covers.has(assignment.assetId)) continue;
+      // Authors see every picture of their own content (as in its media list); others only those for players.
+      const asset = byId.get(assignment.assetId);
+      const whole = access.isFullView || (asset !== undefined && access.isOwnAuthored(asset));
+      if (whole || assignment.visibility === "WITH_ASSET") covers.set(assignment.assetId, row);
+    }
+
+    const links = await this.linksFor(access, [...covers.values()].map(({ file }) => file.id), variants);
+
+    return [...covers.values()].map(({ assignment, file }) => ({
+      assetId: assignment.assetId,
+      mediaId: file.id,
+      altText: assignment.altText,
+      crop: assignment.crop,
+      links: links.get(file.id) ?? [],
+    }));
+  }
+
+  private async linksFor(
+    access: ContentAccess,
+    mediaIds: string[],
+    variants: ListAssetCoversDto["variants"],
+  ): Promise<Map<string, ResponseAssetCoverDto["links"]>> {
+    const links = new Map<string, ResponseAssetCoverDto["links"]>();
+    if (variants.length === 0 || mediaIds.length === 0) return links;
+
+    const files = await this.listFilesForViewer(access, mediaIds);
+
+    for (const variant of new Set(variants)) {
+      const targets = await this.resolveContentTargets(files, variantKindOf(variant), { variantsOnly: !access.isFullView });
+
+      for (const [mediaId, target] of targets) {
+        const link = toMediaLinkResponse({ mediaId, mimeType: target.mimeType, ...(await this.createContentLink(target)) });
+        links.set(mediaId, [...(links.get(mediaId) ?? []), { ...link, variant }]);
+      }
+    }
+
+    return links;
+  }
+
   /** Players only get ready files attached for them to an asset they may see. */
   async requireFileForViewer(access: ContentAccess, mediaId: string): Promise<MediaFileRow> {
     const [file] = await this.listFilesForViewer(access, [mediaId]);
@@ -130,15 +290,22 @@ export class MediaService {
     }
 
     const ready = files.filter((file) => file.status === "READY");
-    const assetIdsByFile = await this.repository.listPlayerAssetIdsOfFiles(this.db, {
-      campaignId,
-      mediaIds: ready.map((file) => file.id),
-    });
-    const assets = await this.assets.findMany([...new Set([...assetIdsByFile.values()].flat())]);
+    const readyIds = ready.map((file) => file.id);
+    const assetIdsByFile = await this.repository.listPlayerAssetIdsOfFiles(this.db, { campaignId, mediaIds: readyIds });
+    // Authors see every picture of their own content (a player's character), as its media list shows.
+    const anyAssetIdsByFile = await this.repository.listAssetIdsOfFiles(this.db, readyIds);
+    const assets = await this.assets.findMany([
+      ...new Set([...assetIdsByFile.values(), ...anyAssetIdsByFile.values()].flat()),
+    ]);
     const readable = await access.readableIds("MANAGE", [...assets.values()]);
+    const own = new Set(
+      [...assets.values()].filter((asset) => readable.has(asset.id) && access.isOwnAuthored(asset)).map((asset) => asset.id),
+    );
 
-    return ready.filter((file) =>
-      (assetIdsByFile.get(file.id) ?? []).some((assetId) => readable.has(assetId)),
+    return ready.filter(
+      (file) =>
+        (assetIdsByFile.get(file.id) ?? []).some((assetId) => readable.has(assetId)) ||
+        (anyAssetIdsByFile.get(file.id) ?? []).some((assetId) => own.has(assetId)),
     );
   }
 
@@ -336,7 +503,11 @@ export class MediaService {
 
   async attach(
     scope: ActionScope,
-    params: { campaignId: string; assetId: string },
+    params: {
+      campaignId: string;
+      assetId: string;
+      onlyUploadedBy?: string | null;
+    },
     input: AttachMediaDto,
   ): Promise<{ assignment: AssetMediaRow; file: MediaFileRow }> {
     const db = scope.tx;
@@ -355,13 +526,21 @@ export class MediaService {
 
     const file = await this.repository.lockFileForUse(db, input.mediaId);
 
-    if (!file || (file.scope === "CAMPAIGN" && file.campaignId !== params.campaignId)) {
+    if (
+      !file ||
+      (file.scope === "CAMPAIGN" && file.campaignId !== params.campaignId) ||
+      (params.onlyUploadedBy && file.uploadedBy !== params.onlyUploadedBy)
+    ) {
       throw new NotFoundError("Media not found");
     }
 
-    if (file.status !== "READY") {
+    // A file still being scanned may be attached (an upload right before, an import): it shows
+    // once it is `READY`, an infected one never.
+    if (file.status !== "READY" && file.status !== "PENDING") {
       throw new ConflictError("The file is not ready", { status: file.status });
     }
+
+    assertRoleFitsFile(input.role, file);
 
     const values = {
       isImage: file.mimeType.startsWith("image/"),
@@ -372,7 +551,7 @@ export class MediaService {
     assertAltTextForPlayers(values);
 
     if (input.isPrimary) {
-      await this.clearPrimary(scope, asset.id, input.role);
+      await this.clearPrimary(scope, { assetId: asset.id, role: input.role, language: input.language });
     }
 
     const assignment = await this.withConstraintErrors(() =>
@@ -384,6 +563,9 @@ export class MediaService {
         role: input.role,
         title: input.title ?? file.title,
         caption: input.caption ?? null,
+        language: input.language,
+        translations: input.translations,
+        crop: input.crop,
         isPrimary: input.isPrimary,
         displayOrder: input.displayOrder,
       }),
@@ -419,6 +601,9 @@ export class MediaService {
         title: assignment.title,
         caption: assignment.caption,
         altText: assignment.altText,
+        language: assignment.language,
+        translations: assignment.translations,
+        crop: assignment.crop,
         visibility: assignment.visibility,
         isPrimary: assignment.isPrimary,
         displayOrder: assignment.displayOrder,
@@ -434,6 +619,14 @@ export class MediaService {
    * Fields the client sent unchanged while somebody else changed them keep the newer value; they
    * are listed in `merged`.
    */
+  /** Who uploaded the file of an assignment; undefined when there is no such assignment (the action answers 404 itself). */
+  async assignmentFileUploader(db: AppDatabase, assignmentId: string): Promise<string | null | undefined> {
+    const assignment = await this.repository.findAssignmentById(db, assignmentId);
+    if (!assignment) return undefined;
+    const [file] = await this.repository.listFilesByIds(db, [assignment.mediaId]);
+    return file?.uploadedBy ?? null;
+  }
+
   async updateAssignment(
     scope: ActionScope,
     params: AssignmentPath & { command: UpdateAssetMediaDto },
@@ -444,8 +637,14 @@ export class MediaService {
       scope.change(this.trackedAssignment, params.assignmentId, async (current) => {
         this.assertAssignmentOfPath(current, params);
 
+        if (patch.role !== undefined && patch.role !== current.role) {
+          const [file] = await this.repository.listFilesByIds(scope.tx, [current.mediaId]);
+
+          if (file) assertRoleFitsFile(patch.role, file);
+        }
+
         if (patch.isPrimary ?? current.isPrimary) {
-          await this.clearPrimary(scope, current.assetId, patch.role ?? current.role, current.id);
+          await this.clearPrimary(scope, { ...current, role: patch.role ?? current.role }, current.id);
         }
 
         return {
@@ -456,6 +655,23 @@ export class MediaService {
         };
       }),
     );
+  }
+
+  /**
+   * The tracks (`TRACK` assignments, by order) of many assets, each with its file, for the audio
+   * module's answers. Rights are the caller's: it only reads assets it may show.
+   */
+  async listTracksOf(
+    assetIds: readonly string[],
+    db: AppDatabase = this.db,
+  ): Promise<Map<string, { assignment: AssetMediaRow; file: MediaFileRow }[]>> {
+    const result = new Map<string, { assignment: AssetMediaRow; file: MediaFileRow }[]>();
+
+    for (const row of inShownLanguage(await this.repository.listAssignmentsOfAssets(db, assetIds, "TRACK"))) {
+      result.set(row.assignment.assetId, [...(result.get(row.assignment.assetId) ?? []), row]);
+    }
+
+    return result;
   }
 
   /**
@@ -487,13 +703,13 @@ export class MediaService {
 
   private async clearPrimary(
     scope: ActionScope,
-    assetId: string,
-    role: AssetMediaRow["role"],
+    { assetId, role, language }: Pick<AssetMediaRow, "assetId" | "role" | "language">,
     exceptId?: string,
   ): Promise<void> {
     const primary = await this.repository.findPrimaryAssignment(scope.tx, {
       assetId,
       role,
+      language,
       ...(exceptId ? { exceptId } : {}),
     });
 
@@ -559,4 +775,11 @@ export function streamedContentHeaders(target: MediaContentTarget): Record<strin
     etag: `"${target.etag}"`,
     "x-content-type-options": "nosniff",
   };
+}
+
+/** Only audio files are tracks: a playlist or sound plays what it holds. */
+function assertRoleFitsFile(role: AssetMediaRow["role"], file: MediaFileRow): void {
+  if (role === "TRACK" && !file.mimeType.startsWith("audio/")) {
+    throw new ConflictError("Only audio files can be tracks", { reason: "notAudio" });
+  }
 }

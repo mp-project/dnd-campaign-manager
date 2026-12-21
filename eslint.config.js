@@ -9,7 +9,7 @@ import vueI18n from "@intlify/eslint-plugin-vue-i18n";
  * Tracked tables are only written through the history, so no change can skip its entry.
  * `tests/unit/history.schema.test.ts` checks that this list matches what is registered.
  */
-const TRACKED_TABLES = ["actors", "assetLinks", "assetMedia", "assets", "backgrounds", "campaignMemberships", "campaignSettings", "campaigns", "classes", "factions", "features", "feats", "itemInstanceKnowledge", "itemInstances", "items", "locationMarkers", "locationPositions", "locations", "monsters", "notes", "npcs", "reputationAccounts", "reputationEntries", "rulesets", "species", "speciesVariants", "spellLists", "spells", "subclasses", "tags", "users"];
+const TRACKED_TABLES = ["actors", "assetLinks", "assetMedia", "assetTranslations", "assets", "backgrounds", "campaignFlags", "campaignMemberships", "campaignSettings", "campaigns", "characters", "classes", "encounters", "factions", "features", "feats", "itemInstanceKnowledge", "itemInstances", "items", "locationMarkers", "locationPositions", "locations", "monsters", "notes", "npcs", "playlists", "quests", "reputationAccounts", "reputationEntries", "rulesets", "sessions", "sounds", "species", "speciesVariants", "spellLists", "spells", "storylineSections", "storylines", "subclasses", "tags", "users"];
 
 function trackedWritesRule(tables) {
   return [
@@ -34,6 +34,10 @@ export default [
       "**/drizzle/meta/**",
       // Local only (gitignored): the clickdummy is a JavaScript reference, not part of the app.
       "clickdummy/**",
+      // Local only (gitignored): what the Playwright MCP browsers write.
+      ".playwright-mcp/**",
+      // Private repo of its own (admin website), checked there.
+      "admin/**",
       // Generated from the backend OpenAPI document (npm run api:types).
       "apps/frontend/src/core/api/generated/**",
     ],

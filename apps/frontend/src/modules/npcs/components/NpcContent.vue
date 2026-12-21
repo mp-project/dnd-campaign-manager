@@ -6,7 +6,6 @@
  * (players once revealed), relationships with other persons, the factions it belongs to and, for
  * the full view, the stat block (with the level) and the game master's notes. Shared by the list's dialog, peeks and pinned windows.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -24,13 +23,14 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { aroundName, NAME_MARK } from "@/core/i18n/nameInSentence";
 import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
-import PersonFactions from "@/modules/factions/components/PersonFactions.vue";
+import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import { useContentCover } from "@/modules/content-frame/frame";
 
-import { NPC_ATTITUDE_LOOK, NPC_LIFE_STATUS_TONE, NPC_ROLE_LOOK, orderRelationships, relationshipKey, speciesNameOf } from "../model";
+import { orderRelationships, relationshipKey, speciesNameOf } from "../model";
 import { npcQuery } from "../queries";
 import NpcPortrait from "./NpcPortrait.vue";
+import NpcBadges from "./NpcBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -45,13 +45,7 @@ const sectionId = useId();
 const opener = useContentOpener();
 const query = useCampaignQuery(() => props.campaignId, (id) => npcQuery(id, props.npcId));
 const npc = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, npc.value ? [npc.value.assetId] : []),
-    enabled: !!npc.value,
-  })),
-);
-const cover = computed(() => (npc.value ? (covers.data.value?.get(npc.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => npc.value?.assetId);
 
 /** Opens named content where the viewer may (null: shown as plain text). */
 const openerOf = (assetId: string, assetType: string) => {
@@ -95,8 +89,10 @@ const relationships = computed(() =>
         <div class="grid content-start gap-3">
           <div class="flex items-center gap-4">
             <Skeleton
-              shape="circle"
-              size="7rem"
+              shape="block"
+              width="10rem"
+              height="10rem"
+              class="shrink-0"
             />
             <Skeleton
               shape="text"
@@ -125,7 +121,8 @@ const relationships = computed(() =>
             :name="npc.name"
             :role="npc.role"
             :cover="cover"
-            :size="112"
+            :size="160"
+            zoomable
             variant="display"
             :alt="cover?.altText ?? ''"
           />
@@ -145,27 +142,11 @@ const relationships = computed(() =>
               {{ npc.view === "FULL" ? t("npcs.dialog.epithet", { epithet: npc.epithet }) : npc.epithet }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <Badge :tone="NPC_ROLE_LOOK[npc.role].tone">
-                {{ t(`npcs.roles.${npc.role}`) }}
-              </Badge>
-              <template v-if="npc.view === 'FULL'">
-                <Badge
-                  :tone="NPC_ATTITUDE_LOOK[npc.attitude].tone"
-                  :icon="NPC_ATTITUDE_LOOK[npc.attitude].icon"
-                >
-                  {{ t(`npcs.attitudes.${npc.attitude}`) }}
-                </Badge>
-                <Badge
-                  v-if="npc.lifeStatus !== 'ALIVE'"
-                  :tone="NPC_LIFE_STATUS_TONE[npc.lifeStatus]"
-                >
-                  {{ t(`npcs.lifeStatuses.${npc.lifeStatus}`) }}
-                </Badge>
-                <StatusBadge
-                  v-if="npc.status !== 'ACTIVE'"
-                  :status="npc.status"
-                />
-              </template>
+              <NpcBadges :entry="npc" />
+              <StatusBadge
+                v-if="npc.view === 'FULL' && npc.status !== 'ACTIVE'"
+                :status="npc.status"
+              />
             </div>
             <dl
               v-if="facts.length"
@@ -295,9 +276,9 @@ const relationships = computed(() =>
           </ul>
         </section>
 
-        <PersonFactions
+        <ContentAppearances
           :campaign-id="campaignId"
-          :person-asset-id="npc.assetId"
+          :asset-id="npc.assetId"
         />
 
         <SubjectReputation

@@ -4,7 +4,10 @@
  * the editor drawer, returning to that page): by email
  * address or by user tag (checked against the accounts first), the role and how long the link
  * stays valid. The backend emails the link; afterwards the list shows the new invitation.
+ * Opened from the characters page with `?charakter=<id>`, the invitation offers that prepared
+ * character: whoever accepts gets it, if it is still free then.
  */
+import { fromShortId } from "@dnd/contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -17,6 +20,7 @@ import SelectInput from "@/components/base/SelectInput.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
+import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import { errorMessageKey, isApiError } from "@/core/api/errors";
 import { isEmail } from "@/core/auth/accountRules";
 import { useMe } from "@/core/auth/session";
@@ -24,6 +28,8 @@ import { roleMessageKey, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
+import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { charactersQuery } from "@/modules/characters/queries";
 
 import { createInvitation, type InvitationRole, lookupUserTag } from "../api";
 import { invitationsQuery } from "../queries";
@@ -59,6 +65,14 @@ const sections = computed(() => [
     description: t("campaign-invitations.invite.sectionHint"),
   },
 ]);
+
+/** The prepared character the invitation offers (from the characters page), if any and still free. */
+const characterId = computed(() => (typeof route.query.charakter === "string" ? fromShortId(route.query.charakter) : null));
+const characters = useCampaignQuery(campaignId, (id) => charactersQuery(id), () => !!characterId.value);
+const offered = computed(() => {
+  const found = characters.data.value?.find((row) => row.id === characterId.value);
+  return found && !found.playerId ? found : null;
+});
 
 const ROLES: InvitationRole[] = ["PLAYER", "EDITOR"];
 const DAYS = [3, 7, 14, 30];
@@ -125,6 +139,20 @@ const createMutation = useMutation({
   mutationFn: (args: Parameters<typeof createInvitation>) => createInvitation(...args),
 });
 
+const CHARACTER_REASONS = ["characterTaken", "characterInvited", "characterNotFound"] as const;
+type CharacterReason = (typeof CHARACTER_REASONS)[number];
+function failureText(error: unknown): string {
+  const reason = isApiError(error) ? (error.details as { reason?: unknown } | undefined)?.reason : undefined;
+  if (CHARACTER_REASONS.includes(reason as CharacterReason)) {
+    // i18n-dynamic: campaign-invitations.invite.character.errors.*
+    return t(`campaign-invitations.invite.character.errors.${reason as CharacterReason}`);
+  }
+  // A 409 with its own reason (a read-only campaign …) says that; only the duplicate has none.
+  return isApiError(error) && error.status === 409 && reason === undefined
+    ? t("campaign-invitations.invite.conflict")
+    : t(errorMessageKey(error));
+}
+
 async function save(): Promise<void> {
   failure.value = "";
   if (!campaignId.value) return;
@@ -135,7 +163,8 @@ async function save(): Promise<void> {
   busy.value = true;
   try {
     const target = form.mode === "email" ? { email: form.email.trim() } : { userTag: form.userTag.trim() };
-    await createMutation.mutateAsync([campaignId.value, { ...target, role: form.role, expiresInDays: form.days }]);
+    const character = offered.value ? { characterId: offered.value.id } : {};
+    await createMutation.mutateAsync([campaignId.value, { ...target, role: form.role, expiresInDays: form.days, ...character }]);
     await queryClient.invalidateQueries({ queryKey: invitationsQuery(campaignId.value).queryKey });
     toast.show(t("campaign-invitations.invite.sent"));
     await router.push(list.value);
@@ -144,7 +173,7 @@ async function save(): Promise<void> {
       if (form.mode === "email") errors.email = t("campaign-invitations.invite.validation.self");
       else errors.userTag = t("campaign-invitations.invite.validation.self");
     } else if (isApiError(error) && error.status === 404 && form.mode === "tag") errors.userTag = t("campaign-invitations.invite.notFound");
-    else failure.value = isApiError(error) && error.status === 409 ? t("campaign-invitations.invite.conflict") : t(errorMessageKey(error));
+    else failure.value = failureText(error);
   } finally {
     busy.value = false;
   }
@@ -160,13 +189,24 @@ async function save(): Promise<void> {
     :save-label="t('campaign-invitations.invite.send')"
     :close-to="list"
     :busy="busy"
+    :ready="!campaign?.readOnly"
     width="640px"
     @save="save"
   >
-    <div class="flex flex-col gap-5">
+    <CampaignReadOnlyNote v-if="campaign?.readOnly" />
+    <div
+      v-else
+      class="flex flex-col gap-5"
+    >
       <p class="text-ink-2">
         {{ t("campaign-invitations.invite.intro", { campaign: campaign?.name ?? "" }) }}
       </p>
+      <InfoNote
+        v-if="offered"
+        icon="nav-charaktere"
+      >
+        {{ t("campaign-invitations.invite.character.note", { name: offered.name }) }}
+      </InfoNote>
 
       <SegmentedControl
         v-model="form.mode"

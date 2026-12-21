@@ -72,11 +72,11 @@ describe("ruleset DTOs", () => {
 
     const parsed = RequestRulesetListQuerySchema.parse({
       limit: 10,
-      includeArchived: "true",
+      status: "ACTIVE",
       code: "DND_5E_2014",
     });
 
-    expect(parsed.includeArchived).toBe(true);
+    expect(parsed.status).toBe("ACTIVE");
     expect(parsed.limit).toBe(10);
   });
 });

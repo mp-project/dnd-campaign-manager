@@ -31,12 +31,22 @@ export {
 } from "../../../modules/users/domain/entities/UsersTable.js";
 
 export {
+  seasonalThemeEnum,
+  seasonalThemeModeEnum,
+  seasonalThemeSettings,
+} from "../../../modules/seasonal-themes/domain/entities/SeasonalThemeTable.js";
+
+export { accountSignIns } from "../../../modules/auth/domain/entities/AccountSignInsTable.js";
+
+export {
   campaigns,
   campaignMemberships,
   campaignMemberRoleEnum,
   campaignMembershipStatusEnum,
+  campaignKindEnum,
   campaignStatusEnum,
   keptCampaigns,
+  campaignSupportAccesses,
 } from "../../../modules/campaigns/domain/entities/CampaignsTable.js";
 
 export {
@@ -50,6 +60,7 @@ export {
   assetRulesetPolicyEnum,
   assetReferences,
   assetRulesets,
+  assetTranslations,
   assetScopeEnum,
   assetStatusEnum,
   assets,
@@ -70,6 +81,7 @@ export {
   assetMedia,
   assetMediaRoleEnum,
   assetMediaVisibilityEnum,
+  campaignPictures,
   mediaFiles,
   mediaScopeEnum,
   mediaStatusEnum,
@@ -102,10 +114,37 @@ export {
 } from "../../../modules/npcs/domain/entities/NpcsTable.js";
 
 export {
+  abilityMethodEnum,
+  characterAlignmentEnum,
+  characters,
+} from "../../../modules/characters/domain/entities/CharactersTable.js";
+export { characterStates } from "../../../modules/characters/domain/entities/CharacterStateTable.js";
+
+export {
   factions,
   factionStateEnum,
   factionTypeEnum,
 } from "../../../modules/factions/domain/entities/FactionsTable.js";
+export { quests, questStateEnum, questTypeEnum } from "../../../modules/quests/domain/entities/QuestsTable.js";
+export {
+  encounterAlignmentEnum,
+  encounterDifficultyEnum,
+  encounterOutcomeEnum,
+  encounters,
+  encounterStateEnum,
+  encounterTriggerEnum,
+  encounterTypeEnum,
+} from "../../../modules/encounters/domain/entities/EncountersTable.js";
+export {
+  storylineEndKindEnum,
+  storylinePositionViewEnum,
+  storylines,
+  storylineSectionKindEnum,
+  storylineSectionPositions,
+  storylineSections,
+  storylineStateEnum,
+  storylineStructureEnum,
+} from "../../../modules/storylines/domain/entities/StorylinesTable.js";
 export {
   actorAlignmentEnum,
   actorCreatureTypeEnum,
@@ -113,6 +152,26 @@ export {
   actorSizeEnum,
 } from "../../../modules/actors/domain/entities/ActorsTable.js";
 export { monsterKnowledgeEnum, monsters } from "../../../modules/monsters/domain/entities/MonstersTable.js";
+export {
+  playlistMoodEnum,
+  playlists,
+  soundKindEnum,
+  sounds,
+} from "../../../modules/audio/domain/entities/AudioTables.js";
+export {
+  sessionModeEnum,
+  sessionReminderKindEnum,
+  sessionReminders,
+  sessionResponseEnum,
+  sessionResponses,
+  sessions,
+  sessionStateEnum,
+} from "../../../modules/sessions/domain/entities/SessionsTable.js";
+export {
+  chronicleEntries,
+  chronicleEntryKindEnum,
+  chronicleEntryVisibilityEnum,
+} from "../../../modules/chronicle/domain/entities/ChronicleEntriesTable.js";
 export {
   locationMapViewEnum,
   locationMarkers,
@@ -196,8 +255,38 @@ export {
   subscriptions,
 } from "../../../modules/subscriptions/domain/entities/SubscriptionsTable.js";
 export { campaignSettings } from "../../../modules/campaign-settings/domain/entities/CampaignSettingsTable.js";
+export { campaignFlags } from "../../../modules/campaign-state/domain/entities/CampaignFlagsTable.js";
 export {
   reputationAccounts,
   reputationEntries,
   reputationSourceEnum,
 } from "../../../modules/reputation/domain/entities/ReputationTable.js";
+export {
+  campaignExports,
+  campaignExportStatusEnum,
+} from "../../../modules/import-export/domain/entities/CampaignExportsTable.js";
+export {
+  assetOrigins,
+  campaignImports,
+  campaignImportStatusEnum,
+  contentInstalls,
+  contentSourceKindEnum,
+  officialReleases,
+  officialReleaseStatusEnum,
+} from "../../../modules/import-export/domain/entities/CampaignImportsTable.js";
+export {
+  marketplaceAdoptions,
+  marketplacePackageKindEnum,
+  marketplacePackageVisibilityEnum,
+  marketplacePackages,
+  marketplacePackageVersions,
+  marketplaceReportReasonEnum,
+  marketplaceReports,
+  marketplaceVersionStatusEnum,
+} from "../../../modules/marketplace/domain/entities/MarketplaceTables.js";
+export {
+  feedbackKindEnum,
+  feedbackReports,
+  feedbackStatusEnum,
+} from "../../../modules/feedback/domain/entities/FeedbackReportsTable.js";
+export { gameTableArrivals, gameTableRuns, gameTableVisits } from "../../../modules/game-table/domain/entities/GameTableTables.js";

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Creating and changing a person in the editor drawer (child route of the list: `…/personen/neu`,
- * `…/personen/:npc/bearbeiten`), back to the list afterwards. Sections: basics, who sees it (its
+ * Creating and changing a person in the content window (child route of the list: `…/personen/neu`,
+ * `…/personen/:npc/bearbeiten`). Sections: basics, who sees it (its
  * share), attitude and whereabouts, presentation, the stat block (its base values, skills and
  * senses, traits and actions: the last two only while it is on), relationships, factions, secret and
  * notes, portrait, links and history (relationships, factions and the last three once the person exists).
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -28,6 +28,7 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
 import { contentSharesQuery } from "@/modules/content-shares/queries";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
@@ -35,7 +36,10 @@ import { useReputationSection } from "@/modules/reputation/subject";
 import MembershipsField from "@/modules/factions/components/MembershipsField.vue";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import NpcBadges from "../components/NpcBadges.vue";
 import type { FullNpc } from "../api";
 import NpcFields from "../components/NpcFields.vue";
 import NpcRelationshipsField from "../components/NpcRelationshipsField.vue";
@@ -59,6 +63,7 @@ type Section =
   | "history";
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 const toast = useToast();
 const route = useRoute();
 const router = useRouter();
@@ -83,6 +88,7 @@ const section = ref<Section>("basics");
 const historySection = useHistorySection();
 /** "Ruf der Gruppe" for stored content that can have a reputation (the stored kind for places). */
 const reputationSection = useReputationSection(() => (npc.value ? { assetId: npc.value.assetId, type: "NPC" as const } : null));
+// The library keeps no players: nothing of it is shared.
 const sections = computed(() => [
   { id: "basics", label: t("npcs.editor.sections.basics"), icon: "orig-info" as const, description: t("npcs.editor.sections.basicsHint") },
   { id: "visibility", label: t("npcs.editor.sections.visibility"), icon: "ui-eye" as const, description: t("npcs.editor.sections.visibilityHint") },
@@ -127,8 +133,9 @@ const sections = computed(() => [
   ...reputationSection.value,
   { id: "links", label: t("npcs.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("npcs.editor.sections.linksHint") },
   historySection.value,
-]);
+].filter((section) => section.id !== "visibility" || !inLibrary()));
 const back = computed(() => ({ name: "campaign-npcs", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (npcId.value ? { name: "campaign-npcs-npc", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
@@ -137,7 +144,9 @@ async function save(): Promise<void> {
     if (editing.shareFailure.value) {
       toast.show(t("npcs.toast.shareFailed", { reason: editing.shareFailure.value }), { tone: "danger" });
     }
-    await router.push(back.value);
+    if (!npcId.value) {
+      await router.replace({ name: "campaign-npcs-edit", params: { ...route.params, npc: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   const first = (Object.keys(NPC_FIELD_SECTIONS) as NpcErrorField[]).find((field) => editing.errors[field]);
@@ -155,9 +164,12 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
 <template>
   <EditorDrawer
     v-model="section"
-    :title="npcId ? t('npcs.editor.titleEdit') : t('npcs.editor.titleNew')"
+    window
+    :title="npcId ? (npc?.name ?? t('npcs.editor.titleEdit')) : t('npcs.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="npc?.status"
+    :summary="npc?.summary"
     icon="nav-personen"
     :save-label="t('npcs.editor.save')"
     :close-to="back"
@@ -166,6 +178,31 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
     :ready="ready"
     @save="save"
   >
+    <template
+      v-if="npc && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="npc.assetId"
+        icon="nav-personen"
+      />
+    </template>
+    <template
+      v-if="npc"
+      #facts
+    >
+      <NpcBadges :entry="npc" />
+    </template>
+    <template
+      v-if="npc"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="npc.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="(npcId && loaded.isPending.value) || places.isPending.value"

@@ -3,13 +3,23 @@ import { queryOptions } from "@tanstack/vue-query";
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
 
-import { getCampaignFeature, getCatalogFeature, getCatalogFeatureOfAsset } from "./api";
+import { getCampaignFeature, getCatalogFeature, getCatalogFeatureOfAsset, listCatalogFeaturesOfAssets } from "./api";
 
 /** The feature a grant names (by its asset), for the parameters the grant binds. */
 export function grantedFeatureQuery(campaignId: string, assetId: string) {
   return queryOptions({
     queryKey: campaignKey(campaignId, "features", "of-asset", assetId),
     queryFn: () => getCatalogFeatureOfAsset(campaignId, assetId),
+    ...cachePolicy("content"),
+  });
+}
+
+/** The features of these assets with kind and summary, for lists of what a character can do. */
+export function featuresOfAssetsQuery(campaignId: string, assetIds: readonly string[]) {
+  const ids = [...new Set(assetIds)].sort();
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "features", "of-assets", ids.join(",")),
+    queryFn: () => listCatalogFeaturesOfAssets(campaignId, ids),
     ...cachePolicy("content"),
   });
 }

@@ -37,6 +37,7 @@ function buildInvitation(overrides: Partial<CampaignInvitationRow> = {}): Campai
     createdBy: OWNER_ID,
     updatedBy: OWNER_ID,
     campaignId: CAMPAIGN_ID,
+    characterId: null,
     email: "player@example.test",
     targetUserId: PLAYER_ID,
     role: "PLAYER",
@@ -166,7 +167,11 @@ function createHarness(input: {
     createUseCase: new CreateCampaignInvitationUseCase(service),
     lookupUseCase: new LookupCampaignInvitationTargetUseCase(service),
     acceptUseCase: new AcceptCampaignInvitationUseCase(history, service),
-    listMyUseCase: new ListMyCampaignInvitationsUseCase(service),
+    listMyUseCase: new ListMyCampaignInvitationsUseCase(
+      service,
+      { listSummaries: async () => [] } as never,
+      { campaignPictureLinks: async () => new Map() } as never,
+    ),
     acceptMyUseCase: new AcceptMyCampaignInvitationUseCase(history, service),
     declineMyUseCase: new DeclineMyCampaignInvitationUseCase(service),
   };
@@ -224,7 +229,7 @@ describe("campaign invitation use cases", () => {
       recipients: {
         [OWNER_ID]: {
           audience: { locale: "en", timeZone: "Europe/Berlin" },
-          channels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, reputationTierChanged: { push: true } },
+          channels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } },
         },
       },
     });
@@ -246,7 +251,7 @@ describe("campaign invitation use cases", () => {
       recipients: {
         [PLAYER_ID]: {
           audience: { locale: "de", timeZone: "Europe/Berlin" },
-          channels: { campaignInvitation: { email: false, push: true }, campaignDeleted: { email: true, push: true }, reputationTierChanged: { push: true } },
+          channels: { campaignInvitation: { email: false, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } },
         },
       },
     });
@@ -361,6 +366,7 @@ describe("campaign invitation use cases", () => {
       membershipId: MEMBERSHIP_ID,
       role: "PLAYER",
       alreadyMember: false,
+      characterId: null,
     });
   });
 
@@ -408,6 +414,10 @@ describe("campaign invitation use cases", () => {
             campaignId: CAMPAIGN_ID,
             campaignName: "Die Schatten von Elaria",
             invitedByName: "Mira Falkenstein",
+            campaignDescriptionHtml: null,
+            ruleset: null,
+            picture: null,
+            characterName: null,
             role: "PLAYER",
             expiresAt: invitation.expiresAt.toISOString(),
             createdAt: invitation.createdAt.toISOString(),
@@ -424,6 +434,7 @@ describe("campaign invitation use cases", () => {
         membershipId: MEMBERSHIP_ID,
         role: "PLAYER",
         alreadyMember: false,
+        characterId: null,
       });
       expect(repository.findByIdForUpdate).toHaveBeenCalledWith(expect.anything(), INVITATION_ID);
       expect(membershipsService.createActiveFromInvitation).toHaveBeenCalledWith(

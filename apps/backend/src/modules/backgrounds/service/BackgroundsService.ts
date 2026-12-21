@@ -149,6 +149,11 @@ export class BackgroundsService {
   // Reading
   // ---------------------------------------------------------------------------
 
+  /** Rows by asset id, whatever their status; for the character modules reading what a character names. */
+  findByAssetIds(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, BackgroundWithAsset>> {
+    return this.repository.findByAssetIds(db, assetIds);
+  }
+
   async requireBackground(db: AppDatabase, backgroundId: string): Promise<BackgroundWithAsset> {
     return this.content.require(db, backgroundId);
   }
@@ -159,11 +164,6 @@ export class BackgroundsService {
     path: { campaignId: string; backgroundId: string },
   ): Promise<BackgroundWithAsset> {
     return this.content.requireIn(db, path.campaignId, path.backgroundId);
-  }
-
-  /** A global background; custom ones are 404 here. */
-  async requireSystemBackground(db: AppDatabase, backgroundId: string): Promise<BackgroundWithAsset> {
-    return this.content.requireIn(db, null, backgroundId);
   }
 
   /** The background of a write route: a custom one of the campaign, or a global one without it. */
@@ -206,14 +206,14 @@ export class BackgroundsService {
 
     // An inactive background the viewer can read exists but can't be chosen; one it can't read is
     // missing, like everything outside the catalog.
-    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset, db))) {
+    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset))) {
       throw new ConflictError("Only active backgrounds can be chosen", {
         backgroundAssetId,
         status: found.asset.status,
       });
     }
 
-    await access.require("CATALOG", found.asset, "Background not found", db);
+    await access.require("CATALOG", found.asset, "Background not found");
 
     if (found.asset.status !== "ACTIVE") {
       throw new NotFoundError("Background not found");
@@ -564,20 +564,12 @@ export class BackgroundsService {
     db: AppDatabase,
     owner: BackgroundOwner,
   ): Promise<{ editions: number[] | null; campaignRulesetId: string | null; uses2024: boolean }> {
-    let rulesetIds: readonly string[];
-    let campaignRulesetId: string | null = null;
+    const ownsRulesets = await this.assets.namesOwnRulesets(db, owner.campaignId);
+    const campaignRulesetId = ownsRulesets ? null : await this.campaignAccess.findRulesetId(owner.campaignId as string, db);
+    const rulesetIds = ownsRulesets ? await this.assets.ownRulesets(db, owner.assetId) : campaignRulesetId ? [campaignRulesetId] : [];
 
-    if (owner.campaignId !== null) {
-      campaignRulesetId = await this.campaignAccess.findRulesetId(owner.campaignId, db);
-      rulesetIds = campaignRulesetId ? [campaignRulesetId] : [];
-    } else {
-      const own = await this.assets.ownRulesets(db, owner.assetId);
-
-      if (own === null) {
-        return { editions: null, campaignRulesetId, uses2024: true };
-      }
-
-      rulesetIds = own;
+    if (rulesetIds === null) {
+      return { editions: null, campaignRulesetId, uses2024: true };
     }
 
     const years = await this.rulesetEditions.listEditionYears(rulesetIds, db);
@@ -617,7 +609,7 @@ export class BackgroundsService {
     definition: BackgroundDefinition,
     options: { lock: boolean } = { lock: true },
   ): Promise<{ missing: DefinitionIssue[]; issues: DefinitionIssue[] }> {
-    const { editions, campaignRulesetId, uses2024 } = await this.editionsOf(db, owner);
+    const { editions, uses2024 } = await this.editionsOf(db, owner);
     const rules = collectRuleReferences(definition, uses2024);
     const references: AssetReference[] = [...rules];
     const ids = (type: "FEATURE" | "FEAT" | "ITEM") =>
@@ -645,7 +637,7 @@ export class BackgroundsService {
     ];
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
 

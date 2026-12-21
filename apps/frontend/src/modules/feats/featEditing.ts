@@ -7,6 +7,7 @@ import { useAppI18n } from "@/core/i18n";
 import { freeKey, numberOf } from "@/core/ui/formRows";
 import { useVersionedForm } from "@/core/ui/versionedForm";
 import { bindingOf, checkGrant, grantOf, grantRowOf, type GrantRow } from "@/modules/features/grants";
+import { rulesetIdsOf, rulesetValuesOf, useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import { createFeat, type CreateFeatBody, type FeatCategory, type FullFeat, updateFeat, type UpdateFeatBody } from "./api";
 import { checkPrerequisites, type GroupForm, groupOf, prerequisitesOf } from "./featPrerequisites";
@@ -60,7 +61,8 @@ export const CHOICE_ASSET_TYPES: Record<ChoiceType, readonly AssetType[]> = {
 /** Choices among the abilities: their options are the six abilities (codes `str` …). */
 export const ABILITY_CHOICES = new Set<ChoiceType>(["ABILITY_SCORE", "SAVING_THROW"]);
 
-export type OptionRow = { code: string; label: string; linkedAssetId: string | null };
+/** `forAnswers`: the answers of the choice this one depends on that offer the option; none: always. */
+export type OptionRow = { code: string; label: string; linkedAssetId: string | null; forAnswers: string[] };
 export type ChoiceRow = {
   key: string;
   label: string;
@@ -68,6 +70,10 @@ export type ChoiceRow = {
   minimumSelections: string;
   maximumSelections: string;
   dependsOnChoiceKey: string;
+  /** Abilities: the answers raise them by `increaseTotal` points in all, none above `increaseMaximum`. */
+  raises: boolean;
+  increaseTotal: string;
+  increaseMaximum: string;
   /** Options from the catalog (of `CHOICE_ASSET_TYPES`) instead of a list. */
   fromCatalog: boolean;
   /** Narrowing of catalog options as stored; the editor keeps it. */
@@ -85,6 +91,8 @@ export type FeatForm = {
   summary: string;
   status: "DRAFT" | "ACTIVE";
   releasedToPlayers: boolean;
+  /** Rulesets the content is for (only chosen in the library; none: every ruleset). */
+  rulesetIds: string[];
   category: FeatCategory;
   minimumCharacterLevel: string;
   prerequisiteCheckMode: FullFeat["prerequisiteCheckMode"];
@@ -107,14 +115,23 @@ export const blankChoice = (rows: readonly ChoiceRow[]): ChoiceRow => ({
   minimumSelections: "1",
   maximumSelections: "1",
   dependsOnChoiceKey: "",
+  raises: false,
+  increaseTotal: "1",
+  increaseMaximum: "20",
   fromCatalog: false,
   criteria: {},
   options: [],
 });
+/** The options of the choice that is answered before this one (none: it depends on no choice with own options). */
+export function answersBefore(rows: readonly ChoiceRow[], row: ChoiceRow): OptionRow[] {
+  const before = rows.find((entry) => entry.key === row.dependsOnChoiceKey);
+  return before && !catalogChoice(before) ? before.options : [];
+}
 export const blankOption = (rows: readonly OptionRow[]): OptionRow => ({
   code: freeKey("option", rows.map((row) => ({ key: row.code }))),
   label: "",
   linkedAssetId: null,
+  forAnswers: [],
 });
 
 function formOf(feat: FullFeat): FeatForm {
@@ -123,6 +140,7 @@ function formOf(feat: FullFeat): FeatForm {
     summary: feat.summary ?? "",
     status: feat.status === "DRAFT" ? "DRAFT" : "ACTIVE",
     releasedToPlayers: feat.releasedToPlayers,
+    rulesetIds: rulesetIdsOf(feat),
     category: feat.category,
     minimumCharacterLevel: text(feat.minimumCharacterLevel),
     prerequisiteCheckMode: feat.prerequisiteCheckMode,
@@ -137,9 +155,12 @@ function formOf(feat: FullFeat): FeatForm {
       minimumSelections: String(choice.minimumSelections),
       maximumSelections: String(choice.maximumSelections),
       dependsOnChoiceKey: choice.dependsOnChoiceKey ?? "",
+      raises: choice.abilityIncrease !== null,
+      increaseTotal: String(choice.abilityIncrease?.total ?? 1),
+      increaseMaximum: String(choice.abilityIncrease?.maximumScore ?? 20),
       fromCatalog: choice.optionFilter !== null,
       criteria: choice.optionFilter?.criteria ?? {},
-      options: choice.options.map((option) => ({ ...option })),
+      options: choice.options.map((option) => ({ ...option, forAnswers: [...option.forAnswers] })),
     })),
     featureGrants: byOrder(feat.featureGrants).map(grantRowOf),
     description: feat.description ?? "",
@@ -153,6 +174,7 @@ export function blankForm(): FeatForm {
     summary: "",
     status: "ACTIVE",
     releasedToPlayers: false,
+    rulesetIds: [],
     category: "GENERAL",
     minimumCharacterLevel: "",
     prerequisiteCheckMode: "ON_ACQUISITION",
@@ -169,6 +191,8 @@ export function blankForm(): FeatForm {
 /** Whether the choice's options come from the catalog (only types that offer content may). */
 const catalogChoice = (row: ChoiceRow) => row.fromCatalog && CHOICE_ASSET_TYPES[row.choiceType].length > 0;
 
+const raises = (row: ChoiceRow) => row.choiceType === "ABILITY_SCORE" && row.raises;
+
 /** What the form stands for, as the API's fields: what no longer applies is emptied. */
 function valuesOf(form: FeatForm) {
   const mode = form.repeatabilityMode;
@@ -178,6 +202,7 @@ function valuesOf(form: FeatForm) {
     summary: form.summary.trim() || null,
     status: form.status,
     releasedToPlayers: form.releasedToPlayers,
+    ...rulesetValuesOf(form.rulesetIds),
     category: form.category,
     minimumCharacterLevel: numberOf(form.minimumCharacterLevel),
     prerequisiteCheckMode: form.prerequisiteCheckMode,
@@ -188,6 +213,7 @@ function valuesOf(form: FeatForm) {
       repeatabilityChoiceKey: mode === "DISTINCT_BY_CHOICE" ? form.repeatabilityChoiceKey || null : null,
     },
     choices: form.choices.map((row, index): Choice => {
+      const answers = new Set(answersBefore(form.choices, row).map((option) => option.code));
       const catalog = catalogChoice(row);
       const linkable = CHOICE_ASSET_TYPES[row.choiceType].length > 0;
       return {
@@ -196,12 +222,13 @@ function valuesOf(form: FeatForm) {
         choiceType: row.choiceType,
         minimumSelections: numberOf(row.minimumSelections) ?? 0,
         maximumSelections: numberOf(row.maximumSelections) ?? 0,
+        abilityIncrease: raises(row) ? { total: numberOf(row.increaseTotal) ?? 0, maximumScore: numberOf(row.increaseMaximum) ?? 0 } : null,
         dependsOnChoiceKey: row.dependsOnChoiceKey && choiceKeys.has(row.dependsOnChoiceKey) ? row.dependsOnChoiceKey : null,
         optionFilter: catalog ? { assetTypes: [...CHOICE_ASSET_TYPES[row.choiceType]], criteria: row.criteria } : null,
         displayOrder: index,
         options: catalog
           ? []
-          : row.options.map((option) => ({ code: option.code, label: option.label.trim(), linkedAssetId: linkable ? option.linkedAssetId : null })),
+          : row.options.map((option) => ({ code: option.code, label: option.label.trim(), linkedAssetId: linkable ? option.linkedAssetId : null, forAnswers: option.forAnswers.filter((answer) => answers.has(answer)) })),
       };
     }),
     featureGrants: form.featureGrants.map((row, index) => ({
@@ -313,6 +340,12 @@ export function checkFeat(form: FeatForm, featAssetId: string | null): Map<strin
     set(`${path}.minimumSelections`, min === null ? required : whole(min, 0, 20));
     set(`${path}.maximumSelections`, max === null ? required : whole(max, 1, 20));
     if (min !== null && max !== null && min > max) set(`${path}.minimumSelections`, { key: "minAboveMax" });
+    if (raises(row)) {
+      const total = numberOf(row.increaseTotal);
+      set(`${path}.increaseTotal`, total === null ? required : whole(total, 1, 10));
+      if (total !== null && max !== null && max > total) set(`${path}.increaseTotal`, { key: "increaseTooSmall" });
+      set(`${path}.increaseMaximum`, numberOf(row.increaseMaximum) === null ? required : whole(numberOf(row.increaseMaximum), 1, 30));
+    }
     if (row.dependsOnChoiceKey && cyclic.has(row.key)) set(`${path}.dependsOnChoiceKey`, { key: "cycle" });
     if (catalogChoice(row)) return;
     if (row.options.length === 0) set(`${path}.options`, { key: "optionsNeeded" });
@@ -353,12 +386,13 @@ export function useFeatEditing(options: {
 }) {
   const { t } = useAppI18n();
   const queryClient = useQueryClient();
+  const libraryRulesets = useLibraryRulesets();
   const createMutation = useMutation({ mutationFn: (args: Parameters<typeof createFeat>) => createFeat(...args) });
   const updateMutation = useMutation({ mutationFn: (args: Parameters<typeof updateFeat>) => updateFeat(...args) });
 
   const editing = useVersionedForm<FeatForm>({
     stored: () => (options.feat.value ? formOf(options.feat.value) : null),
-    blank: blankForm,
+    blank: () => ({ ...blankForm(), rulesetIds: libraryRulesets.defaults() }),
     key: options.key,
     same,
   });
@@ -465,7 +499,7 @@ export function useFeatEditing(options: {
             { ...changes, expectedVersion: current.version, expectedAssetVersion: current.assetVersion } as UpdateFeatBody,
           ])) as unknown as FullFeat;
         }
-        return (await createMutation.mutateAsync([campaignId, createBodyOf(form) as unknown as CreateFeatBody])) as unknown as FullFeat;
+        return (await createMutation.mutateAsync([campaignId, libraryRulesets.createBodyIn(createBodyOf(form)) as unknown as CreateFeatBody])) as unknown as FullFeat;
       },
       {
         messageOf,

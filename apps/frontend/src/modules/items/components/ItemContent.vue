@@ -7,7 +7,6 @@
  * master's notes. Shared by the lists of game master and players; later the inventory and the
  * instances open it as well.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
@@ -19,16 +18,18 @@ import SafeHtml from "@/components/content/SafeHtml.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useContentReferences } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 import { metresOfFeet, useDistance } from "@/modules/campaign-settings/distance";
 
 import { useItemFormat } from "../format";
-import { ATTUNEMENT_LABEL, ATTUNEMENT_REQUIRED, ITEM_CATEGORY_LOOK, ITEM_RARITY_TONE } from "../model";
+import { ITEM_CATEGORY_LOOK } from "../model";
 import { itemQuery } from "../queries";
 import ItemWorkings from "./ItemWorkings.vue";
+import ItemBadges from "./ItemBadges.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -42,13 +43,7 @@ const { number } = useFormat();
 const format = useItemFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => itemQuery(id, props.itemId));
 const item = computed(() => query.data.value);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
-    enabled: !!item.value,
-  })),
-);
-const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => item.value?.assetId);
 
 type Row = { label: string; value: string; hint?: string };
 const signed = (value: number) => `${value > 0 ? "+" : ""}${number(value)}`;
@@ -108,12 +103,29 @@ const tiles = computed<Row[]>(() => {
     rows.push({
       label: t("items.dialog.magicBonus"),
       value: signed(it.magicBonus),
-      hint: it.category === "WEAPON" ? t("items.dialog.bonusWeapon") : t("items.dialog.bonusArmor"),
+      hint: (it.baseItem?.category ?? it.category) === "WEAPON" ? t("items.dialog.bonusWeapon") : t("items.dialog.bonusArmor"),
     });
   }
   if (it.chargesMaximum !== null) rows.push({ label: t("items.dialog.charges"), value: number(it.chargesMaximum) });
   return rows;
 });
+
+const bases = useContentReferences(() => props.campaignId, () => item.value?.baseItem?.itemAssetIds ?? []);
+/** What a piece of a magic weapon or armor can be made of: the named items, else its kind with the limits. */
+const baseText = computed(() => {
+  const base = item.value?.baseItem;
+  if (!base) return null;
+  if (base.itemAssetIds.length) return base.itemAssetIds.map((id) => bases.nameOf(id)).join(", ");
+  const limits = [
+    ...base.weaponCategories.map((value) => t(`items.weaponCategories.${value}`)),
+    ...base.combatTypes.map((value) => t(`items.combatTypes.${value}`)),
+    ...base.armorCategories.map((value) => t(`items.armorCategories.${value}`)),
+  ];
+  return limits.length ? limits.join(", ") : t(base.category === "WEAPON" ? "items.dialog.anyWeapon" : "items.dialog.anyArmor");
+});
+
+/** Texts of several lines stand below their label over the whole width; short values beside it. */
+const isLong = (row: Row) => row.value.length > 30;
 
 /** Everything else worth knowing, as a short list of facts. */
 const facts = computed<Row[]>(() => {
@@ -144,6 +156,7 @@ const facts = computed<Row[]>(() => {
     add(t("items.dialog.toolAbility"), it.toolAbility && t(`common.rules.abilities.${it.toolAbility}`));
   }
   if (it.category === "CONTAINER") add(t("items.dialog.capacityWeight"), it.capacityWeight !== null && format.weight(it.capacityWeight));
+  add(t("items.dialog.base"), baseText.value);
   add(t("items.dialog.attunementPrerequisite"), it.attunementPrerequisite);
   return rows;
 });
@@ -185,23 +198,17 @@ const facts = computed<Row[]>(() => {
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[13rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-48 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              :name="ITEM_CATEGORY_LOOK[item.category].icon"
-              :size="56"
-              class="text-gold"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            :icon="ITEM_CATEGORY_LOOK[item.category].icon"
+            :icon-size="56"
+            icon-class="text-gold"
+            class="mx-auto aspect-square w-48 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <p class="eyebrow flex items-center gap-1.5 text-gold">
               <Icon
@@ -214,25 +221,7 @@ const facts = computed<Row[]>(() => {
               v-if="item.rarity || item.attunementMode !== 'NONE' || item.isMagical || (item.view === 'FULL' && item.status !== 'ACTIVE')"
               class="flex flex-wrap gap-2"
             >
-              <Badge
-                v-if="item.rarity"
-                :tone="ITEM_RARITY_TONE[item.rarity]"
-              >
-                {{ t(`items.rarities.${item.rarity}`) }}
-              </Badge>
-              <Badge
-                v-if="item.attunementMode === ATTUNEMENT_REQUIRED"
-                tone="outline"
-                icon="ui-sparkle"
-              >
-                {{ t(ATTUNEMENT_LABEL) }}
-              </Badge>
-              <Badge
-                v-if="item.isMagical && item.category !== 'MAGIC_ITEM'"
-                tone="violet"
-              >
-                {{ t("items.dialog.magical") }}
-              </Badge>
+              <ItemBadges :entry="item" />
               <StatusBadge
                 v-if="item.view === 'FULL' && item.status !== 'ACTIVE'"
                 :status="item.status"
@@ -311,12 +300,16 @@ const facts = computed<Row[]>(() => {
             <div
               v-for="row in facts"
               :key="row.label"
-              class="flex items-baseline justify-between gap-4 border-b border-line py-1.5"
+              class="border-b border-line py-1.5"
+              :class="isLong(row) ? 'col-span-full' : 'flex items-baseline justify-between gap-4'"
             >
               <dt class="text-ink-2">
                 {{ row.label }}
               </dt>
-              <dd class="num text-right font-semibold">
+              <dd
+                class="num"
+                :class="!isLong(row) && 'text-right font-semibold'"
+              >
                 {{ row.value }}
               </dd>
             </div>

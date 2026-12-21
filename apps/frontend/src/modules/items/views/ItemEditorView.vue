@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Creating and changing one of the campaign's own items in the editor drawer (child route of the
- * list: `…/neu`, `…/:item/bearbeiten`), back to the list afterwards. Sections: basics, the values
+ * Creating and changing one of the campaign's own items in the content window (child route of the
+ * list: `…/neu`, `…/:item/bearbeiten`). Sections: basics, the values
  * of the category, magic, description and links, and the cover picture (saved at once, once the item
  * exists). Effects, granted features and spells and recharge follow.
  */
-import { parseRefSegment } from "@dnd/contracts";
+import { parseRefSegment, toRefSegment } from "@dnd/contracts";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -21,16 +21,20 @@ import { useAppI18n } from "@/core/i18n";
 import { focusFirstInvalid } from "@/core/ui/focusInvalid";
 import { useToast } from "@/core/ui/toast";
 import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
+import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
+import ItemBadges from "../components/ItemBadges.vue";
 import type { FullItem } from "../api";
 import ItemEffectsSection from "../components/ItemEffectsSection.vue";
 import ItemFields from "../components/ItemFields.vue";
 import { FIELD_SECTIONS, type ItemErrorField, useItemEditing } from "../itemEditing";
 import { editableItemQuery } from "../queries";
+import { ITEM_CATEGORY_LOOK } from "../model";
 
 type Section = "basics" | "picture" | "properties" | "effects" | "text" | "links" | "history";
 
@@ -48,7 +52,12 @@ const loaded = useCampaignQuery(
 );
 const item = computed<FullItem | null>(() => (loaded.data.value?.view === "FULL" ? loaded.data.value : null));
 
-const editing = useItemEditing({ campaignId, item, key: () => itemId.value });
+const editing = useItemEditing({
+  campaignId,
+  item,
+  key: () => itemId.value,
+  library: () => (campaign.value?.kind === "LIBRARY" ? { rulesetIds: [campaign.value.rulesetId] } : null),
+});
 
 const section = ref<Section>("basics");
 const historySection = useHistorySection();
@@ -61,12 +70,15 @@ const sections = computed(() => [...([
   { id: "links", label: t("items.editor.sections.links"), icon: "orig-verknuepfung" as const, description: t("items.editor.sections.linksHint") },
 ]), historySection.value]);
 const list = computed(() => ({ name: "campaign-items", params: { campaign: segment.value ?? "" }, query: route.query }));
+const overview = computed(() => (itemId.value ? { name: "campaign-items-item", params: route.params, query: route.query } : undefined));
 
 async function save(): Promise<void> {
   const stored = await editing.save();
   if (stored) {
     toast.show(t("items.toast.saved", { name: stored.name }));
-    await router.push(list.value);
+    if (!itemId.value) {
+      await router.replace({ name: "campaign-items-edit", params: { ...route.params, item: toRefSegment(stored.id) }, query: route.query });
+    }
     return;
   }
   // Show the first section with a marked field, then the field itself.
@@ -81,9 +93,12 @@ async function save(): Promise<void> {
 <template>
   <EditorDrawer
     v-model="section"
-    :title="itemId ? t('items.editor.titleEdit') : t('items.editor.titleNew')"
+    window
+    :title="itemId ? (item?.name ?? t('items.editor.titleEdit')) : t('items.editor.titleNew')"
+    :view-to="overview"
     :sections="sections"
     :status="item?.status"
+    :summary="item?.summary"
     icon="nav-gegenstaende"
     :save-label="t('items.editor.save')"
     :close-to="list"
@@ -92,6 +107,32 @@ async function save(): Promise<void> {
     :ready="!campaign?.readOnly && (!itemId || !!item)"
     @save="save"
   >
+    <template
+      v-if="item && campaignId"
+      #picture
+    >
+      <AssetPicture
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+        :icon="ITEM_CATEGORY_LOOK[item.category].icon"
+      />
+    </template>
+    <template
+      v-if="item"
+      #facts
+    >
+      <span class="eyebrow text-gold">{{ t(`items.categories.${item.category}`) }}</span>
+      <ItemBadges :entry="item" />
+    </template>
+    <template
+      v-if="item"
+      #actions
+    >
+      <ContentTranslationButton
+        :campaign-id="campaignId"
+        :asset-id="item.assetId"
+      />
+    </template>
     <template #default="{ section: current }">
       <SkeletonSwitch
         v-if="itemId && loaded.isPending.value"
@@ -171,10 +212,12 @@ async function save(): Promise<void> {
         <ItemFields
           v-else
           v-model:form="editing.form"
+          :campaign-id="campaignId ?? ''"
           :errors="editing.errors"
           :part="(current as 'basics' | 'properties' | 'text') ?? 'basics'"
           :stored-category="item?.category ?? null"
           :part-errors="editing.partErrors"
+          :library="campaign?.kind === 'LIBRARY'"
         />
       </template>
     </template>

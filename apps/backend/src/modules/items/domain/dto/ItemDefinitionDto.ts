@@ -4,7 +4,11 @@ import { jsonValueDto, uuidDto } from "#core/http/dto";
 import { DIE_FACES, effectPayloadSchema, predicateExpressionSchema } from "#core/rules/contracts";
 import { featureKeyDto } from "#src/modules/features/index";
 import {
+  BASE_ITEM_CATEGORIES,
+  BASE_ITEM_MAX_ITEMS,
   ITEM_MAX_CHARGES,
+  WEAPON_CATEGORIES,
+  WEAPON_COMBAT_TYPES,
   WEAPON_PROPERTIES,
 } from "#src/modules/items/domain/entities/ItemsTable";
 
@@ -175,6 +179,36 @@ const ItemSentienceSchema = z.strictObject({
   conflict: shortTextDto.nullable().default(null),
 });
 
+const distinct = <T extends z.ZodType>(item: T, max: number) =>
+  z
+    .array(item)
+    .max(max)
+    .refine((values) => new Set(values).size === values.length, "Every value once")
+    .default([]);
+
+/**
+ * What a magic weapon or armor can be made of ("any sword", "medium or heavy armor"): the base is
+ * chosen for each instance. Every list narrows the choice, an empty one allows all; `itemAssetIds`
+ * names the items when the rules list them.
+ */
+const BaseItemChoiceSchema = z
+  .strictObject({
+    category: z.enum(BASE_ITEM_CATEGORIES),
+    weaponCategories: distinct(z.enum(WEAPON_CATEGORIES), WEAPON_CATEGORIES.length),
+    combatTypes: distinct(z.enum(WEAPON_COMBAT_TYPES), WEAPON_COMBAT_TYPES.length),
+    armorCategories: distinct(z.enum(["LIGHT", "MEDIUM", "HEAVY"]), 3),
+    itemAssetIds: distinct(uuidDto, BASE_ITEM_MAX_ITEMS),
+  })
+  .superRefine((choice, ctx) => {
+    if (choice.category !== "WEAPON" && (choice.weaponCategories.length > 0 || choice.combatTypes.length > 0)) {
+      ctx.addIssue({ code: "custom", path: ["weaponCategories"], message: "Only weapons have weapon categories and combat types" });
+    }
+
+    if (choice.category !== "ARMOR" && choice.armorCategories.length > 0) {
+      ctx.addIssue({ code: "custom", path: ["armorCategories"], message: "Only armor has armor categories" });
+    }
+  });
+
 const part = <T extends z.ZodType>(item: T) => z.array(item).max(ITEM_PART_MAX_ITEMS);
 
 const ItemEffectsSchema = part(ItemEffectSchema);
@@ -188,9 +222,11 @@ export const ItemDefinitionPartsSchema = z.strictObject({
   spells: ItemSpellsSchema,
   recharge: ItemRechargeSchema.nullable(),
   sentience: ItemSentienceSchema.nullable(),
+  baseItem: BaseItemChoiceSchema.nullable(),
 });
 
 export type ItemEffect = z.infer<typeof ItemEffectSchema>;
 export type ItemFeatureGrant = z.infer<typeof ItemFeatureGrantSchema>;
 export type ItemSpell = z.infer<typeof ItemSpellSchema>;
+export type BaseItemChoice = z.infer<typeof BaseItemChoiceSchema>;
 export type ItemDefinitionParts = z.infer<typeof ItemDefinitionPartsSchema>;

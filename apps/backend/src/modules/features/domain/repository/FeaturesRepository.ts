@@ -1,10 +1,11 @@
 import { and, asc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { freeCodePrefix } from "#core/content/freeCode";
 import { escapeLike } from "#core/db/escapeLike";
 
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import type { FeatureType } from "#src/modules/features/domain/dto/BaseFeatureDto";
 import { features } from "#src/modules/features/domain/entities/FeaturesTable";
 
@@ -23,7 +24,7 @@ export type FeatureListFilter = {
   featureType?: FeatureType | undefined;
   search?: string | undefined;
   /** The feature of one asset (a grant names features by their asset). */
-  assetId?: string | undefined;
+  assetId?: readonly string[] | undefined;
   /** Which features, as a condition on their asset (e.g. `ContentAccess.listWhere`). */
   where: SQL;
 };
@@ -75,26 +76,45 @@ export class FeaturesRepository {
           isNull(features.deletedAt),
           filter.where,
           filter.featureType ? eq(features.featureType, filter.featureType) : undefined,
-          filter.assetId ? eq(features.assetId, filter.assetId) : undefined,
+          filter.assetId ? inArray(features.assetId, [...filter.assetId]) : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(features.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, features.code, features.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), features.id),
         ),
       )
-      .orderBy(asc(features.code), asc(features.id))
+      .orderBy(asc(shownTitle()), asc(features.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
   }
 
-  private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ feature: features, asset: assets })
+  /** Codes of the campaign's features that are `base` or `base-<n>`; for the next free code of a copy. */
+  async listCampaignCodesLike(db: AppDatabase, input: { campaignId: string; base: string }): Promise<string[]> {
+    const rows = await db
+      .select({ code: features.code })
       .from(features)
-      .innerJoin(assets, and(eq(assets.id, features.assetId), isNull(assets.deletedAt)));
+      .where(
+        and(
+          isNull(features.deletedAt),
+          eq(features.campaignId, input.campaignId),
+          or(eq(features.code, input.base), ilike(features.code, `${escapeLike(freeCodePrefix(input.base))}%`)),
+        ),
+      );
+
+    return rows.map((row) => row.code);
+  }
+
+  private selectWithAsset(db: AppDatabase) {
+    return translatedContent(
+      db,
+      db
+        .select({ feature: features, asset: assets })
+        .from(features)
+        .innerJoin(assets, and(eq(assets.id, features.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

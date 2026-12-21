@@ -1,5 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { ZodType } from "zod";
+import type { ContentTextFields } from "#core/content/contentTexts";
 import type { ContentViewer } from "#core/content/viewer";
 import type { AppDatabase } from "#core/db/pool";
 import type { RequestContext } from "#core/http/requestContext";
@@ -66,6 +68,9 @@ export type AssetDeactivateHook = {
   name: string;
   onDeactivate(asset: AssetRow, db: AppDatabase): Promise<void>;
 };
+
+/** A table whose rows belong to an asset each. */
+export type ContentTable = PgTable & { id: PgColumn; assetId: PgColumn; deletedAt: PgColumn };
 
 /** A place in stored content that refers to another asset. */
 export type ContentReference = {
@@ -163,6 +168,17 @@ type ContentPrivacy = {
    * `privateOwner`: a player's note keeps its history to its author also once it is shared.
    */
   historyOwner(asset: AssetRow, db: AppDatabase): Promise<string | null>;
+  /**
+   * The account that writes the asset as its author; without it the account that created it. A
+   * character the game master creates for a player is written by that player.
+   */
+  authorOf?(asset: AssetRow, db: AppDatabase): Promise<string | null>;
+  /**
+   * The same as `authorOf` for reading: the asset ids of the type the viewer writes as author, a
+   * select of `id` run with the viewer's one access query. Required with `authorOf`; without both
+   * the author is whoever created the asset.
+   */
+  authoredBy?(input: { campaignId: string; viewerId: string }): SQL;
 };
 
 /**
@@ -172,6 +188,12 @@ type ContentPrivacy = {
 export type ContentTypeDefinition = ContentKind & {
   assetType: AssetRow["assetType"];
   editRoutes: ContentEditRoutes;
+  /**
+   * The texts a translation may hold in another language besides name and summary: where they lie in
+   * the content's row of `table`, or in a row of its own below a name (`parts`: the stat block).
+   * Values, codes and links are no texts: they stay the same in every language.
+   */
+  texts?: { table: ContentTable; fields: ContentTextFields; parts?: Readonly<Record<string, ContentTable>> };
   /**
    * Actions of the module that change the asset (its name, status …). Those who may change the
    * content may also undo them in the history of the asset, next to archiving and restoring.
@@ -191,6 +213,12 @@ export type ContentTypeDefinition = ContentKind & {
    * not archived. Rule content that merely refers to other rules does not count.
    */
   usesContent?: boolean;
+  /**
+   * Content that uses this type's content (types with `usesContent`, e.g. a character its species
+   * variant) doesn't keep it from being archived ("deactivated"): those keep what they have, nobody
+   * chooses it anew. Other content referring to it still does.
+   */
+  archivableWhileUsed?: boolean;
   /**
    * What the content currently is or does that referring content may forbid (`forbids` of its
    * references). The kernel checks it at the end of every action that touched the content, so a
@@ -261,6 +289,9 @@ export class ContentTypeRegistry {
 
     if (type.kind === "AUTHORED") {
       const { privacy } = type;
+      if (!privacy.authorOf !== !privacy.authoredBy) {
+        throw new Error(`Content type '${type.assetType}' needs both authorOf and authoredBy, or neither`);
+      }
       this.registerVisibilityProvider({
         name: `authored:${type.assetType}`,
         visibleIds: (input) => privacy.readableBy({ campaignId: input.campaignId, viewerId: input.actorId }),
@@ -276,6 +307,11 @@ export class ContentTypeRegistry {
 
   get(assetType: AssetType): ContentTypeDefinition | undefined {
     return this.types.get(assetType);
+  }
+
+  /** Types whose content belongs to the campaign, not to the member who wrote it. */
+  sharedTypes(): AssetType[] {
+    return [...this.types.values()].filter((type) => type.kind !== "AUTHORED").map((type) => type.assetType);
   }
 
   /** Types that report references, for rebuilding the reference index. */
@@ -351,6 +387,11 @@ export class ContentTypeRegistry {
     return this.releasableTypes.has(assetType);
   }
 
+  /** Every registered rule type (`RULE`). */
+  ruleTypes(): AssetType[] {
+    return [...this.releasableTypes];
+  }
+
   /** The type of the asset lets members write their own content of it (`AUTHORED`). */
   isAuthored(assetType: AssetType): boolean {
     return this.types.get(assetType)?.kind === "AUTHORED";
@@ -373,6 +414,12 @@ export class ContentTypeRegistry {
     return type?.kind === "AUTHORED" ? type.privacy.historyOwner(asset, db) : null;
   }
 
+  /** The account writing an authored asset as its author (`ContentPrivacy.authorOf`, else its creator). */
+  async authorOf(asset: AssetRow, db: AppDatabase): Promise<string | null> {
+    const type = this.types.get(asset.assetType);
+    return type?.kind === "AUTHORED" && type.privacy.authorOf ? type.privacy.authorOf(asset, db) : asset.createdBy;
+  }
+
   /** The only account that may know the asset (a private note's author); null otherwise. */
   async privateOwnerOf(asset: AssetRow, db: AppDatabase): Promise<string | null> {
     const type = this.types.get(asset.assetType);
@@ -383,6 +430,24 @@ export class ContentTypeRegistry {
   visibilityParts(viewer: Pick<ContentViewer, "campaignId" | "actorId">): SQL[] {
     return this.visibilityProviders.map((provider) =>
       provider.visibleIds({ campaignId: viewer.campaignId, actorId: viewer.actorId }),
+    );
+  }
+
+  /** Authored types whose author is not simply the creator (`ContentPrivacy.authoredBy`). */
+  authoredByTypes(): ReadonlySet<AssetType> {
+    return new Set(
+      [...this.types.values()].flatMap((type) =>
+        type.kind === "AUTHORED" && type.privacy.authoredBy ? [type.assetType] : [],
+      ),
+    );
+  }
+
+  /** The viewer's own assets of those types, one select of `id` each. */
+  authoredByParts(viewer: Pick<ContentViewer, "actorId" | "campaignId">): SQL[] {
+    return [...this.types.values()].flatMap((type) =>
+      type.kind === "AUTHORED" && type.privacy.authoredBy
+        ? [type.privacy.authoredBy({ campaignId: viewer.campaignId, viewerId: viewer.actorId })]
+        : [],
     );
   }
 

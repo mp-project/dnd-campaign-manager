@@ -1,6 +1,7 @@
 import type { PredicateExpression, ValueExpression } from "#core/rules/contracts";
-import { listPayloadDiceRefs, listPayloadExpressions } from "#core/rules/contracts";
+import { grantedContentOf, listPayloadDiceRefs, listPayloadExpressions } from "#core/rules/contracts";
 import { assertExpressionLimits, collectVariableKeys } from "#core/rules/evaluator";
+import { UUID_PATTERN } from "#core/uuid";
 import type {
   FeatureGraph,
   ParameterValueType,
@@ -33,16 +34,8 @@ export function raisesAbilityScore(graph: Pick<FeatureGraph, "effects">): boolea
   });
 }
 
-/**
- * Whether the definition depends on the level of a class: a scaling track by `CLASS_LEVEL` or an
- * expression with `level.class`. Sources without a class level (species, feats) cannot resolve such
- * a feature.
- */
-export function usesClassLevel(graph: FeatureGraph): boolean {
-  if (graph.scalingTracks.some((track) => track.scaleBy === "CLASS_LEVEL")) {
-    return true;
-  }
-
+/** Every expression of the definition that reads variables. */
+function expressionsOf(graph: FeatureGraph): ({ kind: "value"; root: ValueExpression } | { kind: "predicate"; root: PredicateExpression })[] {
   const values: ValueExpression[] = [
     ...graph.resources.map((resource) => resource.maximumExpression),
     ...graph.activations.flatMap((activation) => [
@@ -51,14 +44,45 @@ export function usesClassLevel(graph: FeatureGraph): boolean {
     ]),
     ...graph.effects.flatMap((effect) => listPayloadExpressions(effect.payload)),
   ];
-  const expressions = [
-    ...values.map((root) => ({ kind: "value" as const, root })),
-    ...graph.effects.flatMap((effect) =>
-      effect.condition ? [{ kind: "predicate" as const, root: effect.condition }] : [],
-    ),
-  ];
 
-  return expressions.some((expression) => collectVariableKeys(expression).has("level.class"));
+  return [
+    ...values.map((root) => ({ kind: "value" as const, root })),
+    ...graph.effects.flatMap((effect) => (effect.condition ? [{ kind: "predicate" as const, root: effect.condition }] : [])),
+  ];
+}
+
+/**
+ * Whether the definition depends on the level of a class: a scaling track by `CLASS_LEVEL` or an
+ * expression with `level.class`. Sources without a class level (species, feats) cannot resolve such
+ * a feature.
+ */
+export function usesClassLevel(graph: FeatureGraph): boolean {
+  return (
+    graph.scalingTracks.some((track) => track.scaleBy === "CLASS_LEVEL") ||
+    expressionsOf(graph).some((expression) => collectVariableKeys(expression).has("level.class"))
+  );
+}
+
+function comparesAbility(node: PredicateExpression): boolean {
+  if (node.type === "ALL" || node.type === "ANY") return node.conditions.some(comparesAbility);
+  if (node.type === "NOT") return comparesAbility(node.condition);
+
+  return node.type === "ABILITY";
+}
+
+/**
+ * Whether the feature's values depend on ability scores: an expression or condition reading them, or
+ * a parameter, which the source may bind to one.
+ */
+export function usesAbilityScores(graph: FeatureGraph): boolean {
+  return (
+    graph.parameters.length > 0 ||
+    expressionsOf(graph).some(
+      (expression) =>
+        [...collectVariableKeys(expression)].some((key) => key.startsWith("ability.")) ||
+        (expression.kind === "predicate" && comparesAbility(expression.root)),
+    )
+  );
 }
 
 /** Values every resolution may provide; missing ones make results unknown, not invalid. */
@@ -81,6 +105,8 @@ const NUMERIC_SCALING_TYPES: readonly ScalingValueType[] = ["INTEGER", "DECIMAL"
 export const parameterVariable = (key: string) => `param.${key}`;
 export const scalingVariable = (key: string) => `scale.${key}`;
 export const resourceVariable = (key: string) => `resource.${key}.max`;
+/** 1 when the option was chosen, else 0; so an effect can depend on the answer. */
+export const choiceVariable = (key: string, code: string) => `choice.${key}.${code}`;
 
 /** Variables and dice an expression of this feature may use. */
 type FeatureVocabulary = {
@@ -91,7 +117,7 @@ type FeatureVocabulary = {
   diceKeys: Set<string>;
 };
 
-export function buildVocabulary(graph: Pick<FeatureGraph, "parameters" | "scalingTracks" | "resources">): FeatureVocabulary {
+export function buildVocabulary(graph: Pick<FeatureGraph, "parameters" | "choices" | "scalingTracks" | "resources">): FeatureVocabulary {
   const baseValueKeys = new Set(CONTEXT_VALUE_KEYS);
   const diceKeys = new Set<string>();
 
@@ -108,6 +134,12 @@ export function buildVocabulary(graph: Pick<FeatureGraph, "parameters" | "scalin
       baseValueKeys.add(scalingVariable(track.key));
     } else if (track.valueType === "DIE") {
       diceKeys.add(scalingVariable(track.key));
+    }
+  }
+
+  for (const choice of graph.choices) {
+    for (const option of choice.options) {
+      baseValueKeys.add(choiceVariable(choice.key, option.code));
     }
   }
 
@@ -219,6 +251,12 @@ export function validateFeatureDefinition(graph: FeatureGraph): DefinitionIssue[
       checkValue([...path, "payload"], expression, vocabulary.valueKeys);
     }
 
+    const granted = grantedContentOf(effect.payload);
+
+    if (granted && !UUID_PATTERN.test(granted.assetId)) {
+      issues.push({ path: [...path, "payload", "value"], message: "This grant names content by its asset id" });
+    }
+
     for (const ref of listPayloadDiceRefs(effect.payload)) {
       if (!vocabulary.diceKeys.has(ref)) {
         issues.push({ path: [...path, "payload", "dice", "ref"], message: `Unknown dice '${ref}'` });
@@ -255,11 +293,13 @@ function checkExpression(
 type AssetReference = {
   assetId: string;
   path: (string | number)[];
-  kind: "SUPERSEDES" | "CHOICE_OPTION" | "PARAMETER_DEFAULT";
+  kind: "SUPERSEDES" | "CHOICE_OPTION" | "PARAMETER_DEFAULT" | "GRANT";
+  /** The types the place allows; any without it. */
+  assetTypes?: readonly string[];
 };
 
 export function collectAssetReferences(
-  graph: Pick<FeatureGraph, "supersedes" | "choices" | "parameters">,
+  graph: Pick<FeatureGraph, "supersedes" | "choices" | "parameters" | "effects">,
 ): AssetReference[] {
   const references: AssetReference[] = [];
 
@@ -287,6 +327,18 @@ export function collectAssetReferences(
         assetId: parameter.defaultValue,
         path: ["parameters", index, "defaultValue"],
         kind: "PARAMETER_DEFAULT",
+      });
+    }
+  });
+  graph.effects.forEach((effect, index) => {
+    const granted = grantedContentOf(effect.payload);
+
+    if (granted && UUID_PATTERN.test(granted.assetId)) {
+      references.push({
+        assetId: granted.assetId,
+        path: ["effects", index, "payload", "value"],
+        kind: "GRANT",
+        assetTypes: granted.assetTypes,
       });
     }
   });

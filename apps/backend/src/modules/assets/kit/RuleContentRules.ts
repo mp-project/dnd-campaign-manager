@@ -86,7 +86,7 @@ export class RuleContentRules<Found extends { asset: AssetRow }, Row extends Rul
   ): Promise<Found> {
     const found = await this.require(db, id);
 
-    await access.require(purpose, found.asset, this.notFound, db);
+    await access.require(purpose, found.asset, this.notFound);
 
     return found;
   }
@@ -178,6 +178,7 @@ export class UniqueSystemCodes<Found extends { asset: AssetRow }> {
 
       if (overlaps) {
         throw new ConflictError(this.options.conflictMessage, {
+          reason: "codeTaken",
           code: row.code,
           assetId: asset.id,
         });

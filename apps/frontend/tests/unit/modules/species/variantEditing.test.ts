@@ -31,11 +31,11 @@ describe("checkVariant", () => {
 
   it("takes no grant key of the species or its other variants", () => {
     const form = { ...valid(), featureGrants: [{ ...blankSpeciesGrant([]), key: "darkvision", featureAssetId: OTHER }] };
-    expect(checkVariant(form, species).get("featureGrants.0")?.key).toBe("duplicate");
+    expect(checkVariant(form, species).get("featureGrants.0.featureAssetId")?.key).toBe("grantKeyTaken");
 
     const other = { ...valid(), featureGrants: [{ ...blankSpeciesGrant([]), key: "trance", featureAssetId: OTHER }] };
-    expect(checkVariant(other, species, [{ variantGroupCode: "lineage", featureGrants: [{ key: "trance" }] }]).get("featureGrants.0")?.key).toBe(
-      "duplicate",
+    expect(checkVariant(other, species, [{ variantGroupCode: "lineage", featureGrants: [{ key: "trance" }] }]).get("featureGrants.0.featureAssetId")?.key).toBe(
+      "grantKeyTaken",
     );
   });
 

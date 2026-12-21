@@ -133,7 +133,43 @@
     "other": "Other detail",
     "delta": "Change",
     "pointsAfter": "Points afterwards",
-    "note": "Reason"
+    "note": "Reason",
+    "type": "Kind",
+    "state": "State",
+    "run": "Run",
+    "giverAssetId": "Quest giver",
+    "handInAssetId": "Hand in to",
+    "locationAssetId": "Place",
+    "goals": "Goals",
+    "items": "Items",
+    "rewards": "Reward",
+    "repeatable": "Repeatable",
+    "maxRuns": "At most runs",
+    "structure": "Structure",
+    "acts": "Acts",
+    "routes": "Routes",
+    "connections": "Ways",
+    "kind": "Kind",
+    "endKind": "How the ending turns out",
+    "actKey": "Act",
+    "outcomes": "Outcomes",
+    "steps": "Steps",
+    "readAloud": "Read-aloud text",
+    "epilogue": "Epilogue",
+    "variants": "Variants",
+    "entryCondition": "Entry condition",
+    "nextStorylineAssetId": "Continues in",
+    "storylineSection": {
+      "effects": "Effects",
+      "repeatable": "Repeatable"
+    },
+    "archivedWithStoryline": "Archived with the storyline",
+    "language": "Language",
+    "translationGroupId": "Other language version",
+    "license": "Licence",
+    "translations": "Texts in other languages",
+    "crop": "Picture section",
+    "texts": "Texts"
   },
   "section": "History",
   "intro": "Every change is kept. Undoing and restoring add a new entry.",
@@ -160,7 +196,10 @@
     "reputation_createAccount": "Reputation account opened",
     "reputation_adjust": "Group's reputation changed",
     "reputation_reverse": "Reputation change taken back",
-    "other": "Changed"
+    "other": "Changed",
+    "updateLanguage": "Language changed",
+    "updateTranslation": "Translation changed",
+    "updateLicense": "Licence changed"
   },
   "restoredFrom": "Restored state {version}",
   "reason": "Reason: {reason}",
@@ -176,6 +215,7 @@
     "asset": "Content",
     "assetLink": "Link",
     "assetMedia": "Picture",
+    "assetTranslation": "Translation",
     "reputation": "Group's reputation",
     "other": "Content"
   },
@@ -200,5 +240,9 @@
   "version": "State {version}",
   "sectionHint": "Who changed what and when",
   "before": "before:",
-  "after": "after:"
+  "after": "after:",
+  "dashboard": {
+    "title": "Recently edited",
+    "none": "Nothing edited yet. What you create or change in your campaigns shows here."
+  }
 }

@@ -12,16 +12,69 @@
       "title": "“{campaign}” was deleted",
       "body": "{name} has deleted the campaign “{campaign}”. It can no longer be played.",
       "bodyUnknown": "The campaign “{campaign}” was deleted. It can no longer be played."
+    },
+    "sessionInvitation": {
+      "title": "Invitation to session {number}: {session}",
+      "body": "{name} invites you to the table of “{campaign}” on {when}. Let them know whether you'll be there."
+    },
+    "sessionRescheduled": {
+      "title": "Session {number} has moved",
+      "body": "“{session}” in “{campaign}” now takes place on {when}. Check whether it still suits you."
+    },
+    "sessionCancelled": {
+      "title": "Session {number} is cancelled",
+      "body": "“{session}” in “{campaign}” on {when} has been called off."
+    },
+    "sessionReminder": {
+      "title": "Tomorrow: session {number}",
+      "body": "Reminder: “{session}” in “{campaign}” starts on {when}. The dice are ready."
+    },
+    "sessionAnswerReminder": {
+      "title": "Will you join session {number}?",
+      "body": "Your answer for “{session}” in “{campaign}” on {when} is still missing."
+    },
+    "marketplaceApproved": {
+      "title": "Package approved: {package}",
+      "body": "“{package}” {version} has been reviewed and is now in the marketplace."
+    },
+    "marketplaceRejected": {
+      "title": "Not approved: {package}",
+      "body": "“{package}” {version} has been reviewed and was not approved. An approved version before it stays in the marketplace."
+    },
+    "marketplaceRevoked": {
+      "title": "Approval withdrawn: {package}",
+      "body": "The approval of “{package}” {version} was withdrawn."
+    },
+    "marketplaceLocked": {
+      "title": "Locked: {package}",
+      "body": "“{package}” is locked in the marketplace and no longer visible to others."
+    },
+    "contentUpdateOfficial": {
+      "title": "New version of the official content",
+      "body": "{source} version {version} is out for “{campaign}”. Settings › Data shows what changed and takes it over."
+    },
+    "contentUpdatePackage": {
+      "title": "New version: {source}",
+      "body": "“{source}” version {version} is out for “{campaign}”. Settings › Data shows what changed and takes it over."
     }
   },
   "letter": {
     "fromWhen": "From {from} · {when}",
     "fromQuestaria": "Questaria",
+    "fromTeam": "Questaria team",
+    "teamSafety": "The Questaria team never asks for your password or personal data.",
     "unknownTitle": "New message",
     "unknownBody": "This version of the app can't show this message yet. Reload the page to read it.",
     "archive": "Archive",
     "restore": "Restore",
-    "delete": "Delete"
+    "delete": "Delete",
+    "from": "From {from}",
+    "dialog": "Letter",
+    "position": "Letter {at} of {of}",
+    "previous": "Previous letter",
+    "next": "Next letter",
+    "toInbox": "Go to inbox",
+    "teamSignature": "Your Questaria team"
   },
   "stack": {
     "label": "Current letters",
@@ -43,6 +96,23 @@
     "buttonUnread": "Inbox, one unread letter | Inbox, one unread letter | Inbox, {count} unread letters",
     "emptyCurrent": "No current letters. New invitations arrive here.",
     "emptyArchive": "No archived letters.",
-    "loadMore": "Load older letters"
+    "loadMore": "Load older letters",
+    "list": "Letters",
+    "openLetter": "Open letter",
+    "back": "Back to the list",
+    "choose": "Choose a letter on the left to read it here.",
+    "readAll": "Mark all as read",
+    "unreadCount": "One unread letter | One unread letter | {count} unread letters",
+    "archiveLetter": "Archive “{title}”",
+    "restoreLetter": "Restore “{title}”"
+  },
+  "kinds": {
+    "invitation": "Invitation",
+    "campaign": "Campaign",
+    "session": "Session",
+    "marketplace": "Marketplace",
+    "update": "New version",
+    "team": "Message from the team",
+    "other": "Message"
   }
 }

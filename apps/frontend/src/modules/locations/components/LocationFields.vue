@@ -17,10 +17,11 @@ import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import RichTextEditor from "@/components/editor/RichTextEditor.vue";
 import { useAppI18n } from "@/core/i18n";
 import ShareAudienceField from "@/modules/content-shares/components/ShareAudienceField.vue";
+import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
 import type { LocationListItem } from "../api";
 import type { LocationErrors, LocationForm } from "../locationEditing";
-import { fitsIn, LOCATION_ACCESSIBILITIES, LOCATION_ACCESSIBILITY_LOOK, LOCATION_CONDITIONS, LOCATION_TYPE_LEVELS, LOCATION_TYPES, toTree } from "../model";
+import { fitsIn, LOCATION_ACCESSIBILITIES, LOCATION_ACCESSIBILITY_LOOK, LOCATION_CONDITIONS, LOCATION_TYPE_LEVELS, LOCATION_TYPES, toTree, withInside } from "../model";
 
 const form = defineModel<LocationForm>("form", { required: true });
 const props = defineProps<{
@@ -37,16 +38,18 @@ const props = defineProps<{
 }>();
 
 const { t } = useAppI18n();
+const { inLibrary } = useLibraryRulesets();
 
 // i18n-dynamic: locations.types.*, locations.accessibility.*, locations.conditions.*, locations.editor.accessHint.*
 const typeOptions = computed(() =>
   LOCATION_TYPES.map((value) => ({ value, label: t("locations.editor.typeOption", { type: t(`locations.types.${value}`), level: LOCATION_TYPE_LEVELS[value] }) })),
 );
-/** The places it may lie in: of a lower level than its kind, in tree order, indented by depth. */
+const ownPlaces = computed(() => (props.placeId ? withInside(props.places, props.placeId) : new Set<string>()));
+/** The places it may lie in: those its kind fits in, none inside itself, in tree order, indented by depth. */
 const parentOptions = computed(() => [
   { value: "", label: t("locations.editor.noParent") },
   ...toTree(props.places)
-    .filter((place) => place.id !== props.placeId && fitsIn(form.value.type, place.type))
+    .filter((place) => !ownPlaces.value.has(place.id) && fitsIn(form.value.type, place.type))
     .map((place) => ({ value: place.id, label: `${" ".repeat(place.depth)}${place.name} (${t(`locations.types.${place.type}`)})` })),
 ]);
 /** A parent that no longer fits the kind stays visible, so the field can say what is wrong. */
@@ -143,7 +146,7 @@ const conditionOptions = computed(() => LOCATION_CONDITIONS.map((value) => ({ va
       <FormField
         :label="t('locations.editor.status')"
         name="status"
-        :hint="t('locations.editor.statusHint')"
+        :hint="inLibrary() ? t('campaigns.library.statusHint') : t('locations.editor.statusHint')"
       >
         <SegmentedControl
           v-model="form.status"

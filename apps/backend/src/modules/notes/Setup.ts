@@ -1,4 +1,6 @@
+import { NOTE_TEXTS } from "#src/modules/notes/domain/texts";
 import { sql } from "drizzle-orm";
+import { registerNoteImport } from "#src/modules/notes/imports/noteImport";
 import type { FastifyInstance } from "fastify";
 
 import type { AppContainer } from "#core/app/container";
@@ -44,6 +46,11 @@ import { RestoreNoteUseCase } from "#src/modules/notes/useCase/RestoreNoteUseCas
 import { UpdateNoteUseCase } from "#src/modules/notes/useCase/UpdateNoteUseCase";
 import { TAGS_MODULE_DEPENDENCIES, type TagsModuleDependencies } from "#src/modules/tags/index";
 import { purgeCampaignNotes } from "#src/modules/notes/purge/purgeCampaignNotes";
+import { registerNoteExports } from "#src/modules/notes/export/noteExports";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+} from "#src/modules/import-export/index";
 
 export const NOTES_MODULE_DEPENDENCIES = "notes.module.dependencies";
 
@@ -87,6 +94,7 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
   assetsService.registerContentType({
     assetType: "NOTE",
     kind: "AUTHORED",
+    texts: NOTE_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: NOTE_ASSET_ACTIONS,
     // The category is the note's search group, so "Lore" is a section of its own in pickers.
@@ -133,6 +141,13 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  registerNoteExports(importExport, campaigns.access);
+  registerNoteImport(importExport, service, {
+    create: new CreateNoteUseCase(history, service),
+    update: new UpdateNoteUseCase(history, service),
+  });
 }
 
 export const notesModule: AppModule = {
@@ -142,6 +157,7 @@ export const notesModule: AppModule = {
     "auth",
     "history",
     "campaigns",
+    "import-export",
     "campaign-settings",
     "assets",
     "asset-links",

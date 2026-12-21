@@ -45,7 +45,9 @@
     "previewTitle": "Preview",
     "previewText": "The mist over Grauhafen lifts as the party reaches the north gate.",
     "sidebarCollapsed": "Collapsed sidebar",
-    "sidebarCollapsedHint": "Applies on larger screens. The button at the bottom of the sidebar changes it too.",
+    "sidebarCollapsedHint": "Applies on larger screens; on narrow tablets it always starts collapsed. The button at the bottom of the sidebar changes it too.",
+    "seasonalDecor": "Seasonal decoration",
+    "seasonalDecorHint": "During festive times such as Yule, snow, lights and vignettes of their own adorn the app and the public pages. Switched off, everything stays as usual.",
     "save": "Save appearance",
     "saved": "Your appearance is saved."
   },
@@ -58,8 +60,14 @@
       "campaignInvitationHint": "When someone invites you to their table by your user tag. Invitations to your email address always come by email.",
       "campaignDeleted": "Deleted campaigns",
       "campaignDeletedHint": "When a campaign you play in is deleted for good. The letter in your inbox always comes.",
+      "sessions": "Sessions",
+      "sessionsHint": "When the game master invites you to a session, changes its date or place, or calls it off. The letter in your inbox always comes.",
       "reputationTierChanged": "Reputation tiers",
-      "reputationTierChangedHint": "Only as game master: when someone else moves the group's reputation into another tier. You also see it under World › Reputation; no letter comes for it."
+      "reputationTierChangedHint": "Only as game master: when someone else moves the group's reputation into another tier. You also see it under World › Reputation; no letter comes for it.",
+      "marketplace": "Marketplace",
+      "marketplaceHint": "When your marketplace packages are reviewed, approved, rejected or locked. The letter in your inbox always comes.",
+      "adminMessagesHint": "When the team writes to you, for example about a report or a support request. The letter in your inbox always comes; the team only sends an email when it is needed.",
+      "adminMessages": "Messages from the Questaria team"
     },
     "channels": {
       "email": "Email",

@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, translatedContent } from "#src/modules/assets/index";
 import { locations } from "#src/modules/locations/domain/entities/LocationsTable";
 
 export type LocationRow = typeof locations.$inferSelect;
@@ -21,6 +21,22 @@ export type LocationNode = {
 
 /** Location rows only change through the history; reads join the asset they belong to. */
 export class LocationsRepository {
+  /** Places of the campaign suggesting a sound as ambience (the music's "Kommt vor in"). */
+  async listNamingMusic(db: AppDatabase, input: { campaignId: string; assetId: string }): Promise<{ assetId: string; type: string }[]> {
+    const rows = await db
+      .select({ assetId: locations.assetId })
+      .from(locations)
+      .where(
+        and(
+          eq(locations.campaignId, input.campaignId),
+          isNull(locations.deletedAt),
+          sql`${input.assetId} = any(${locations.ambienceAssetIds})`,
+        ),
+      );
+
+    return rows.map((row) => ({ assetId: row.assetId, type: "LOCATION_AMBIENCE" }));
+  }
+
   async findById(db: AppDatabase, locationId: string): Promise<LocationWithAsset | null> {
     const [row] = await this.selectWithAsset(db).where(
       and(eq(locations.id, locationId), isNull(locations.deletedAt)),
@@ -52,7 +68,7 @@ export class LocationsRepository {
           filter.assetId ? eq(locations.assetId, filter.assetId) : undefined,
         ),
       )
-      .orderBy(asc(sql`lower(${assets.title})`), asc(locations.id));
+      .orderBy(asc(sql`lower(${shownTitle()})`), asc(locations.id));
   }
 
   /** Every place of the campaign, archived ones too, for paths and parents. */
@@ -63,7 +79,7 @@ export class LocationsRepository {
         assetId: locations.assetId,
         parentId: locations.parentId,
         type: locations.locationType,
-        name: assets.title,
+        name: shownTitle(),
         status: assets.status,
       })
       .from(locations)
@@ -115,9 +131,12 @@ export class LocationsRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({ location: locations, asset: assets })
-      .from(locations)
-      .innerJoin(assets, and(eq(assets.id, locations.assetId), isNull(assets.deletedAt)));
+    return translatedContent(
+      db,
+      db
+        .select({ location: locations, asset: assets })
+        .from(locations)
+        .innerJoin(assets, and(eq(assets.id, locations.assetId), isNull(assets.deletedAt))),
+    );
   }
 }

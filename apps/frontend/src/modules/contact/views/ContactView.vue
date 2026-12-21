@@ -99,6 +99,10 @@ function prepareChallenge(): Promise<ContactChallengeSolution> {
   }
   return challenge;
 }
+/** Starts the task ahead; its failure only matters when sending. */
+function warmUp(): void {
+  void prepareChallenge();
+}
 /** The backend refused the task (expired, used …): worth one more try with a new one. */
 function challengeRefused(error: unknown): boolean {
   return isApiError(error) && error.status === 400 && typeof (error.details as { challenge?: unknown } | undefined)?.challenge === "string";
@@ -224,7 +228,7 @@ function writeAgain(): void {
         data-track="contact"
         class="mt-6 grid gap-4 md:grid-cols-2"
         novalidate
-        @focusin="prepareChallenge"
+        @focusin="warmUp"
         @submit.prevent="submit"
       >
         <FormField

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/talente/:feat`: the feat dialog over the list. Closing goes back to the list with its
+ * `…/talente/:feat`: the feat window beside the list. Closing goes back to the list with its
  * filters, so a link to a feat can be shared and the browser's back button closes it.
  */
 import { parseRefSegment } from "@dnd/contracts";

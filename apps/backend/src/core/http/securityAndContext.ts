@@ -1,9 +1,11 @@
+import { useStartLanguage } from "#core/content/shownLanguage";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { LOG_EVENTS } from "#core/log/catalog/index";
 import { logEvent } from "#core/log/events/index";
 import { warnFallback } from "#core/log/warnFallback";
 import { forgetNotedSignIns, noteSignIn } from "#core/auth/signIns";
+import { SUPPORT_EDIT_HEADER, supportEditsOf } from "#core/campaign/supportView";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AppContainer, CampaignAccessFacts } from "#core/app/container";
@@ -150,7 +152,7 @@ async function authenticate(
   request.authSessionId = identity.sessionId;
 
   try {
-    await noteSignIn(container.ports.cacheStore, identity, actor);
+    await noteSignIn(container.ports.cacheStore, identity, actor, accountPort.noteSignIn?.bind(accountPort));
   } catch (error) {
     // Logging a sign-in must never refuse the request it came with.
     warnFallback(error, "Could not note the sign-in");
@@ -187,9 +189,12 @@ function resolveRequestContext(request: FastifyRequest): RequestContext {
     };
   }
 
+  const supportEdits = supportEditsOf(request.authenticatedActor.systemRole, request.headers[SUPPORT_EDIT_HEADER]);
+
   return {
     actorId: request.authenticatedActor.actorId,
     systemRole: request.authenticatedActor.systemRole,
+    ...(supportEdits.length ? { supportEdits } : {}),
   };
 }
 
@@ -235,6 +240,7 @@ async function resolveCampaignContext(
   };
 
   if (found) {
+    await useStartLanguage(async () => (await container.ports.contentLanguage?.startLanguageOf(found.campaignId)) ?? null);
     // Use cases read the campaign from here instead of looking it up again.
     request.requestContext = {
       ...baseContext,
@@ -249,6 +255,7 @@ async function resolveCampaignContext(
   const campaignContext: CampaignContext = {
     actorId: baseContext.actorId,
     systemRole: baseContext.systemRole,
+    ...(baseContext.supportEdits ? { supportEdits: baseContext.supportEdits } : {}),
     campaignId: accessFacts.campaignId,
     rulesetId: accessFacts.rulesetId,
     campaignMemberId: accessFacts.membershipActive

@@ -28,27 +28,27 @@ export const classesPermissionDefinitions: readonly PermissionDefinition[] = [
     key: CLASSES_PERMISSIONS.read,
     campaignRoles: ANY_CAMPAIGN_ROLE,
     description:
-      "Read classes; players only active global classes and released custom ones, in the player view",
+      "Read classes of a campaign; players only released ones, in the player view",
   },
   {
     key: CLASSES_PERMISSIONS.create,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Create classes; global ones administrators only, custom ones per campaign",
+    description: "Create classes of a campaign (GMs and editors)",
   },
   {
     key: CLASSES_PERMISSIONS.update,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Update classes; global ones administrators only, custom ones per campaign",
+    description: "Update classes of a campaign (GMs and editors)",
   },
   {
     key: CLASSES_PERMISSIONS.delete,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Archive classes; global ones administrators only, custom ones per campaign",
+    description: "Archive classes of a campaign (GMs and editors)",
   },
   {
     key: CLASSES_PERMISSIONS.restore,
     campaignRoles: CAMPAIGN_EDITOR_ROLES,
-    description: "Restore archived classes; global ones administrators only, custom ones per campaign",
+    description: "Restore archived classes of a campaign (GMs and editors)",
   },
   {
     key: CLASSES_PERMISSIONS.validate,

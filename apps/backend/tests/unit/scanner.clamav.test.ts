@@ -89,4 +89,29 @@ describe("ClamAV scanner", () => {
     expect(() => parseReply("stream: lstat() failed. ERROR")).toThrow(ScannerUnavailableError);
     expect(() => parseReply("")).toThrow(ScannerUnavailableError);
   });
+
+  // Jest catches unhandled rejections itself; that the reply's failure is handled at once is
+  // `reply.catch` in the scanner (checked by hand against a resetting server).
+  it("reports a connection reset during a slow file as an outage", async () => {
+    const server = createServer((socket: Socket) => {
+      socket.once("data", () => socket.resetAndDestroy());
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const address = server.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+
+    async function* slow() {
+      yield Buffer.from("first");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      yield Buffer.from("second");
+    }
+
+    try {
+      await expect(new ClamAvScanner({ host: "127.0.0.1", port }).scan(Readable.from(slow()))).rejects.toBeInstanceOf(
+        ScannerUnavailableError,
+      );
+    } finally {
+      await close(server);
+    }
+  });
 });

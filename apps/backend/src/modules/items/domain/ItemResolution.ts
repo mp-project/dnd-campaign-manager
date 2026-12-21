@@ -29,6 +29,8 @@ export type ResolvableItem = ItemColumns &
   Pick<ItemDefinitionParts, "weaponProperties" | "effects" | "featureGrants" | "spells"> & {
     code: string;
     assetId: string;
+    /** What the instance is made of; a proficiency in the base counts for the item. */
+    base?: { code: string; assetId: string } | null;
   };
 
 type ResolvedItemEffect = {
@@ -46,6 +48,7 @@ type ResolvedItemEffect = {
 
 type ItemTotals = {
   modifiers: Record<string, number>;
+  cappedModifiers: { stat: string; amount: number; maximumScore: number }[];
   baseValues: Record<string, number>;
   grants: { grantType: string; value: string }[];
   advantages: { mode: "ADVANTAGE" | "DISADVANTAGE"; on: string }[];
@@ -106,8 +109,9 @@ function proficiencyOf(
   }
 
   const codes = new Set(actor.proficiencies);
+  const own = [categoryCode, item.code, item.assetId, item.base?.code, item.base?.assetId];
 
-  return (categoryCode !== undefined && codes.has(categoryCode)) || codes.has(item.code) || codes.has(item.assetId);
+  return own.some((code) => code !== undefined && codes.has(code));
 }
 
 function modifierOf(actor: ActorSnapshot, ability: "str" | "dex"): number | null {
@@ -277,7 +281,7 @@ function valuesOf(item: ResolvableItem, input: ItemResolveInput): Record<string,
 
 /** Adds up passive effects that are active and apply: like the totals of features. */
 function addUpEffects(effects: readonly ResolvedItemEffect[]): ItemTotals {
-  const totals: ItemTotals = { modifiers: {}, baseValues: {}, grants: [], advantages: [] };
+  const totals: ItemTotals = { modifiers: {}, cappedModifiers: [], baseValues: {}, grants: [], advantages: [] };
   const grantKeys = new Set<string>();
 
   for (const effect of effects) {
@@ -289,7 +293,9 @@ function addUpEffects(effects: readonly ResolvedItemEffect[]): ItemTotals {
 
     switch (payload.type) {
       case "MODIFIER":
-        if (payload.amount !== null) {
+        if (payload.amount !== null && payload.maximumScore !== undefined) {
+          totals.cappedModifiers.push({ stat: payload.stat, amount: payload.amount, maximumScore: payload.maximumScore });
+        } else if (payload.amount !== null) {
           totals.modifiers[payload.stat] = (totals.modifiers[payload.stat] ?? 0) + payload.amount;
         }
         break;

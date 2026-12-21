@@ -5,11 +5,9 @@
  * it gives and its own columns; its spellcasting (a class without one), the choices and the
  * description. The body of peeks and pinned windows of `SUBCLASS`, opened from the class dialog.
  */
-import { useQuery } from "@tanstack/vue-query";
 import { computed, useId } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
-import Icon from "@/components/base/Icon.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
 import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
@@ -25,8 +23,8 @@ import { useContentReferences, warningOf } from "@/core/content/references";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
-import MediaImage from "@/modules/media/components/MediaImage.vue";
-import { assetCoversQuery } from "@/modules/media/queries";
+import ContentPicture from "@/modules/media/components/ContentPicture.vue";
+import { useContentCover } from "@/modules/content-frame/frame";
 
 import { useClassFormat } from "../format";
 import { subclassQuery } from "../queries";
@@ -44,13 +42,7 @@ const format = useClassFormat();
 const query = useCampaignQuery(() => props.campaignId, (id) => subclassQuery(id, props.subclassId));
 const item = computed(() => query.data.value);
 provideContentChain(() => item.value?.assetId);
-const covers = useQuery(
-  computed(() => ({
-    ...assetCoversQuery(props.campaignId, item.value ? [item.value.assetId] : []),
-    enabled: !!item.value,
-  })),
-);
-const cover = computed(() => (item.value ? (covers.data.value?.get(item.value.assetId) ?? null) : null));
+const cover = useContentCover(() => props.campaignId, () => item.value?.assetId);
 
 const references = useContentReferences(
   () => props.campaignId,
@@ -70,8 +62,8 @@ const references = useContentReferences(
 );
 const { nameOf } = references;
 const warning = (assetId: string) => (item.value?.view === "FULL" ? warningOf(references.get(assetId)) : null);
-/** Who sees it: global ones everybody, own ones once released. */
-const visibility = computed(() => (item.value?.view === "FULL" && (item.value.scope === "SYSTEM" || item.value.releasedToPlayers) ? "all" : "gm"));
+/** Who sees it: every player once released. */
+const visibility = computed(() => (item.value?.view === "FULL" && item.value.releasedToPlayers ? "all" : "gm"));
 
 const tracks = computed(() => format.ordered(item.value?.progressionTracks ?? []));
 const spellGrants = computed(() => format.ordered(item.value?.spellGrants ?? []));
@@ -103,7 +95,9 @@ const choices = computed(() =>
     title: [
       ...(choice.level ? [t("classes.dialog.fromLevel", { level: number(choice.level) })] : []),
       t(`classes.choiceTypes.${choice.choiceType}`),
-      choice.minimumSelections === choice.maximumSelections
+      choice.countTrackKey
+        ? t("classes.dialog.chooseByLevel")
+        : choice.minimumSelections === choice.maximumSelections
         ? t("classes.dialog.choose", { count: number(choice.maximumSelections) })
         : t("classes.dialog.chooseRange", { min: number(choice.minimumSelections), max: number(choice.maximumSelections) }),
     ].join(" · "),
@@ -136,34 +130,22 @@ const choices = computed(() =>
         class="grid gap-6"
       >
         <div class="grid gap-5 @md:grid-cols-[7rem_minmax(0,1fr)]">
-          <div class="mx-auto flex aspect-square w-28 items-center justify-center overflow-hidden rounded-card border border-line bg-parchment-sunk @md:w-full">
-            <MediaImage
-              v-if="cover"
-              :campaign-id="campaignId"
-              :media-id="cover.mediaId"
-              :alt="cover.altText ?? ''"
-              variant="display"
-              fit="contain"
-              class="size-full p-2"
-            />
-            <Icon
-              v-else
-              name="nav-klassen"
-              :size="48"
-              class="text-brand"
-            />
-          </div>
+          <ContentPicture
+            :campaign-id="campaignId"
+            :cover="cover"
+            variant="display"
+            :alt="cover?.altText ?? ''"
+            zoomable
+            icon="nav-klassen"
+            :icon-size="48"
+            icon-class="text-brand"
+            class="mx-auto aspect-square w-28 self-start @md:w-full"
+          />
           <div class="flex min-w-0 flex-col gap-3">
             <p class="meta">
               {{ t("classes.subclasses.of", { name: nameOf(item.classAssetId), level: number(item.selectionLevel) }) }}
             </p>
             <div class="flex flex-wrap items-center gap-2">
-              <Badge
-                :tone="item.scope === 'SYSTEM' ? 'gold' : 'violet'"
-                :icon="item.scope === 'SYSTEM' ? 'orig-buch' : 'aktion-bearbeiten'"
-              >
-                {{ t(`classes.source.${item.scope}`) }}
-              </Badge>
               <Badge
                 v-if="spellcasting"
                 tone="blue"

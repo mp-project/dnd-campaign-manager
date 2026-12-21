@@ -4,7 +4,7 @@ import { escapeLike } from "#core/db/escapeLike";
 import { ascendingAfter } from "#core/db/keyset";
 import type { AppDatabase } from "#core/db/pool";
 import { decodeStringCursor } from "#core/http/listResponse";
-import { assets, type AssetRow } from "#src/modules/assets/index";
+import { assets, type AssetRow, shownTitle, titleContains, translatedContent } from "#src/modules/assets/index";
 import { classes } from "#src/modules/classes/index";
 import { subclasses } from "#src/modules/subclasses/domain/entities/SubclassesTable";
 
@@ -77,14 +77,14 @@ export class SubclassesRepository {
           filter.assetId ? eq(subclasses.assetId, filter.assetId) : undefined,
           filter.search
             ? or(
-                ilike(assets.title, `%${escapeLike(filter.search)}%`),
+                titleContains(filter.search),
                 ilike(subclasses.code, `%${escapeLike(filter.search)}%`),
               )
             : undefined,
-          ascendingAfter(filter.cursor, decodeStringCursor, subclasses.code, subclasses.id),
+          ascendingAfter(filter.cursor, decodeStringCursor, shownTitle(), subclasses.id),
         ),
       )
-      .orderBy(asc(subclasses.code), asc(subclasses.id))
+      .orderBy(asc(shownTitle()), asc(subclasses.id))
       .limit(filter.limit + 1);
 
     return { items: rows.slice(0, filter.limit), hasMore: rows.length > filter.limit };
@@ -97,6 +97,30 @@ export class SubclassesRepository {
    * straight from the stored json, so a definition that no longer parses cannot break what
    * players see elsewhere.
    */
+  /**
+   * Custom spell lists released subclasses cast from (with their own spellcasting), as a select of
+   * text `id`; only while players may choose the class too, like `releasedReferencedIdsQuery`.
+   */
+  releasedSpellListIdsQuery(campaignId: string): SQL {
+    return sql`
+      select ${subclasses.spellcasting} ->> 'spellListAssetId'
+      from ${subclasses}
+      join ${assets} on ${assets.id} = ${subclasses.assetId} and ${assets.deletedAt} is null
+      join ${classes} on ${classes.id} = ${subclasses.classId}
+      join ${assets} as class_asset on class_asset.id = ${classes.assetId}
+        and class_asset.deleted_at is null
+        and (
+          class_asset.campaign_id is null
+          or (class_asset.status = 'ACTIVE' and class_asset.released_to_players = true)
+        )
+      where ${subclasses.deletedAt} is null
+        and ${subclasses.campaignId} = ${campaignId}
+        and ${assets.status} = 'ACTIVE'
+        and ${assets.releasedToPlayers} = true
+        and ${subclasses.spellcasting} ->> 'spellListAssetId' is not null
+    `;
+  }
+
   /** Released content's references as a select of text `id` (for `AssetsService.campaignAssetsAmong`). */
   releasedReferencedIdsQuery(campaignId: string): SQL {
     return sql`
@@ -130,18 +154,21 @@ export class SubclassesRepository {
   }
 
   private selectWithAsset(db: AppDatabase) {
-    return db
-      .select({
-        subclass: subclasses,
-        asset: assets,
-        base: {
-          classAssetId: classes.assetId,
-          selectionLevel: classes.subclassSelectionLevel,
-          maximumLevel: classes.maximumLevel,
-        },
-      })
-      .from(subclasses)
-      .innerJoin(assets, and(eq(assets.id, subclasses.assetId), isNull(assets.deletedAt)))
-      .innerJoin(classes, eq(classes.id, subclasses.classId));
+    return translatedContent(
+      db,
+      db
+        .select({
+          subclass: subclasses,
+          asset: assets,
+          base: {
+            classAssetId: classes.assetId,
+            selectionLevel: classes.subclassSelectionLevel,
+            maximumLevel: classes.maximumLevel,
+          },
+        })
+        .from(subclasses)
+        .innerJoin(assets, and(eq(assets.id, subclasses.assetId), isNull(assets.deletedAt)))
+        .innerJoin(classes, eq(classes.id, subclasses.classId)),
+    );
   }
 }

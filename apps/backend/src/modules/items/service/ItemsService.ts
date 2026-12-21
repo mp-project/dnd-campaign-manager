@@ -27,18 +27,21 @@ import {
 import {
   type ActorSnapshot,
   checkTypedValue,
+  type FeatureInstance,
   type FeaturesService,
   toResolvedFeatureResponse,
 } from "#src/modules/features/index";
 import { columnsOfCreate, type CreateItemDto, type ForkItemDto } from "#src/modules/items/domain/dto/CreateItemDto";
-import type { ItemDefinitionParts, ItemFeatureGrant } from "#src/modules/items/domain/dto/ItemDefinitionDto";
+import type { BaseItemChoice, ItemDefinitionParts, ItemFeatureGrant } from "#src/modules/items/domain/dto/ItemDefinitionDto";
 import type { UpdateItemDto } from "#src/modules/items/domain/dto/UpdateItemDto";
 import {
+  collectBaseReferences,
   collectGrantReferences,
   collectSpellReferences,
   type DefinitionIssue,
 } from "#src/modules/items/domain/ItemDefinition";
-import { contextValuesOf, type ItemResolveInput, resolveItem } from "#src/modules/items/domain/ItemResolution";
+import { fitsBaseChoice, withBaseItem } from "#src/modules/items/domain/BaseItem";
+import { contextValuesOf, type ItemResolveInput, type ResolvableItem, resolveItem } from "#src/modules/items/domain/ItemResolution";
 import { ITEM_CODE_MAX_LENGTH } from "#src/modules/items/domain/entities/ItemsTable";
 import {
   type ItemRecord,
@@ -186,6 +189,18 @@ export class ItemsService {
     return this.content.requireReadable(access, itemId, purpose, db);
   }
 
+  /** The definition parts of a stored item, or null when they no longer parse (the item then does nothing). */
+  definitionPartsOf(found: ItemWithAsset): ItemDefinitionParts | null {
+    return tryParseItemDefinition(found.item);
+  }
+
+  /** What an instance of the item can be made of; null when that isn't open (or there is no such item). */
+  async baseChoiceOf(db: AppDatabase, assetId: string): Promise<BaseItemChoice | null> {
+    const found = await this.findByAsset(db, assetId);
+
+    return (found && tryParseItemDefinition(found.item)?.baseItem) ?? null;
+  }
+
   /** The definition behind an item asset, regardless of its status; null if there is none. */
   async findByAsset(db: AppDatabase, assetId: string): Promise<ItemWithAsset | null> {
     return (await this.repository.findByAssetIds(db, [assetId])).get(assetId) ?? null;
@@ -220,9 +235,11 @@ export class ItemsService {
     return this.assets.referenceVisibility(
       access,
       definitions.flatMap((definition) =>
-        [...collectGrantReferences(definition.featureGrants), ...collectSpellReferences(definition.spells)].map(
-          (reference) => reference.assetId,
-        ),
+        [
+          ...collectGrantReferences(definition.featureGrants),
+          ...collectSpellReferences(definition.spells),
+          ...collectBaseReferences(definition.baseItem),
+        ].map((reference) => reference.assetId),
       ),
       db,
     );
@@ -432,8 +449,8 @@ export class ItemsService {
 
   /**
    * What a stored item refers to, for the reference index: granted and targeted features and
-   * asset ids bound to their parameters (`DEFINITION`), and the spells it casts (`SPELL`). Null
-   * while the definition doesn't parse, so the stored references stay.
+   * asset ids bound to their parameters, the items it can be made of (`DEFINITION`), and the spells
+   * it casts (`SPELL`). Null while the definition doesn't parse, so the stored references stay.
    */
   async listContentReferences(asset: AssetRow, db: AppDatabase): Promise<ContentReference[] | null> {
     const found = await this.findByAsset(db, asset.id);
@@ -550,6 +567,7 @@ export class ItemsService {
       ...collectGrantReferences(definition.featureGrants).map((reference) => ({ ...reference, kind: "DEFINITION" as const })),
       ...bound.map((reference) => ({ ...reference, assetTypes: ASSET_TYPES, kind: "DEFINITION" as const })),
       ...collectSpellReferences(definition.spells).map((reference) => ({ ...reference, kind: "SPELL" as const })),
+      ...collectBaseReferences(definition.baseItem).map((reference) => ({ ...reference, kind: "DEFINITION" as const })),
     ];
   }
 
@@ -568,13 +586,12 @@ export class ItemsService {
     const references: AssetReference[] = [
       ...collectGrantReferences(definition.featureGrants),
       ...collectSpellReferences(definition.spells),
+      ...collectBaseReferences(definition.baseItem),
     ];
     const bindingIssues = await this.collectBindingIssues(db, definition.featureGrants, references, options);
-    const campaignRulesetId =
-      item.campaignId === null ? null : await this.campaignAccess.findRulesetId(item.campaignId, db);
     const { missing, issues } = await this.assets.collectReferenceIssues(
       db,
-      { assetId: item.assetId, campaignId: item.campaignId, campaignRulesetId },
+      { assetId: item.assetId, campaignId: item.campaignId },
       references,
     );
     const spellRows = await this.spells.findByAssetIds(
@@ -597,7 +614,20 @@ export class ItemsService {
         : [];
     });
 
-    return { missing, issues: [...issues, ...bindingIssues, ...levelIssues] };
+    return { missing, issues: [...issues, ...bindingIssues, ...levelIssues, ...(await this.collectBaseIssues(db, definition.baseItem))] };
+  }
+
+  /** Named bases that can't be one: magical themselves, or outside the rest of the choice. */
+  private async collectBaseIssues(db: AppDatabase, choice: BaseItemChoice | null): Promise<DefinitionIssue[]> {
+    const bases = await this.repository.findByAssetIds(db, choice?.itemAssetIds ?? []);
+
+    return (choice?.itemAssetIds ?? []).flatMap((assetId, index) => {
+      const base = bases.get(assetId);
+
+      return choice && base && !fitsBaseChoice(choice, base.item)
+        ? [{ path: ["baseItem", "itemAssetIds", index], message: "The item can't be a base of this kind" }]
+        : [];
+    });
   }
 
   /**
@@ -683,15 +713,18 @@ export class ItemsService {
   /**
    * What the item gives an actor in a state (see `resolveItem`), with every active granted feature
    * resolved for the actor. `isVisible` leaves out grants and spells of assets the reader may not
-   * see. Nothing is stored or spent. Callers inside a transaction pass its handle as `db`.
+   * see; `base` is what the instance is made of. Nothing is stored or spent. Callers inside a transaction pass its handle as `db`.
    */
   async resolve(
     found: ItemWithAsset,
     input: ItemResolveInput & {
       definition: ItemDefinitionParts;
+      base?: ItemWithAsset | null | undefined;
       access: ContentAccess;
       isVisible: (assetId: string) => boolean;
       db?: AppDatabase | undefined;
+      /** Receives every granted feature that applies, so an actor's sheet can add up its effects. */
+      collect?: ((instance: FeatureInstance) => void) | undefined;
     },
   ) {
     const db = input.db ?? this.db;
@@ -704,8 +737,12 @@ export class ItemsService {
       ),
       spells: input.definition.spells.filter((spell) => input.isVisible(spell.spellAssetId)),
     };
+    const base = input.base ?? null;
     const resolved = resolveItem(
-      { ...found.item, ...visible, code: found.item.code, assetId: found.asset.id },
+      {
+        ...withBaseItem({ ...found.item, ...visible }, base?.item ?? null),
+        base: input.definition.baseItem && base ? { code: base.item.code, assetId: base.asset.id } : null,
+      } as ResolvableItem,
       { actor: input.actor, state: input.state, attack: input.attack },
     );
     const grants = new Map(visible.featureGrants.map((grant) => [grant.key, grant]));
@@ -746,6 +783,7 @@ export class ItemsService {
         actor,
         db,
       });
+      input.collect?.({ found: feature, resolved: graph });
 
       featureGrants.push({
         ...grant,
@@ -847,3 +885,6 @@ function itemProperties(item: Pick<ItemRow, "category" | "toolCategory">): Conte
     ...(item.toolCategory === null ? [] : [toolCategoryProperty(item.toolCategory)]),
   ];
 }
+
+/** What an item gives an actor in a state (`ItemsService.resolve`). */
+export type ResolvedItem = Awaited<ReturnType<ItemsService["resolve"]>>;

@@ -1,6 +1,5 @@
-import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { escapeLike } from "#core/db/escapeLike";
 import type { AppDatabase } from "#core/db/pool";
 import {
   rulesetLevelProgressions,
@@ -60,6 +59,60 @@ export class RulesetRepository {
       .limit(1);
 
     return rows[0] ?? null;
+  }
+
+  /**
+   * Locks an existing ruleset row: `share` while something starts to use it, `update` while it
+   * is deleted, so neither happens unseen by the other.
+   */
+  async lockById(db: AppDatabase, rulesetId: string, mode: "share" | "update"): Promise<RulesetRow | null> {
+    const rows = await db
+      .select()
+      .from(rulesets)
+      .where(and(eq(rulesets.id, rulesetId), isNull(rulesets.deletedAt)))
+      .for(mode);
+
+    return rows[0] ?? null;
+  }
+
+  /** Every ruleset that isn't deleted (archived ones too), by edition and name. */
+  async listAll(
+    db: AppDatabase,
+  ): Promise<
+    Pick<RulesetRow, "id" | "code" | "name" | "editionYear" | "status" | "description" | "attribution" | "licenseCode" | "version">[]
+  > {
+    return db
+      .select({
+        id: rulesets.id,
+        code: rulesets.code,
+        name: rulesets.name,
+        editionYear: rulesets.editionYear,
+        status: rulesets.status,
+        description: rulesets.description,
+        attribution: rulesets.attribution,
+        licenseCode: rulesets.licenseCode,
+        version: rulesets.version,
+      })
+      .from(rulesets)
+      .where(isNull(rulesets.deletedAt))
+      .orderBy(asc(rulesets.editionYear), asc(rulesets.name), asc(rulesets.id));
+  }
+
+  /** Code, name and edition of rulesets by id or by code (active ones for codes); deleted ones are missing. */
+  async listSummaries(
+    db: AppDatabase,
+    by: { ids: readonly string[] } | { code: string },
+  ): Promise<{ id: string; code: string; name: string; editionYear: number }[]> {
+    if ("ids" in by && by.ids.length === 0) return [];
+    return db
+      .select({ id: rulesets.id, code: rulesets.code, name: rulesets.name, editionYear: rulesets.editionYear })
+      .from(rulesets)
+      .where(
+        and(
+          isNull(rulesets.deletedAt),
+          "ids" in by ? inArray(rulesets.id, [...new Set(by.ids)]) : eq(rulesets.code, by.code),
+        ),
+      );
   }
 
   /** Edition years of the rulesets in one query; unknown and deleted ids are missing. */
@@ -218,23 +271,12 @@ export class RulesetRepository {
 
     if (filters.status) {
       where.push(eq(rulesets.status, filters.status));
-    } else if (!filters.includeArchived) {
+    } else {
       where.push(eq(rulesets.status, "ACTIVE"));
     }
 
     if (filters.editionYear !== undefined) {
       where.push(eq(rulesets.editionYear, filters.editionYear));
-    }
-
-    if (filters.search) {
-      const searchCondition = or(
-        ilike(rulesets.name, `%${escapeLike(filters.search)}%`),
-        ilike(rulesets.code, `%${escapeLike(filters.search)}%`),
-      );
-
-      if (searchCondition) {
-        where.push(searchCondition);
-      }
     }
 
     return where;

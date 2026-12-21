@@ -1,4 +1,6 @@
+import { BACKGROUND_TEXTS } from "#src/modules/backgrounds/domain/texts";
 import type { FastifyInstance } from "fastify";
+import { registerBackgroundImport } from "#src/modules/backgrounds/imports/backgroundImport";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -25,7 +27,6 @@ import { GetBackgroundSectionController } from "#src/modules/backgrounds/http/co
 import { GetBackgroundUsagesController } from "#src/modules/backgrounds/http/controller/GetBackgroundUsagesController";
 import { ListBackgroundCatalogController } from "#src/modules/backgrounds/http/controller/ListBackgroundCatalogController";
 import { ListCampaignBackgroundsController } from "#src/modules/backgrounds/http/controller/ListCampaignBackgroundsController";
-import { ListSystemBackgroundsController } from "#src/modules/backgrounds/http/controller/ListSystemBackgroundsController";
 import { ResolveBackgroundController } from "#src/modules/backgrounds/http/controller/ResolveBackgroundController";
 import { RestoreBackgroundController } from "#src/modules/backgrounds/http/controller/RestoreBackgroundController";
 import { UpdateBackgroundController } from "#src/modules/backgrounds/http/controller/UpdateBackgroundController";
@@ -44,7 +45,6 @@ import { GetBackgroundUseCase } from "#src/modules/backgrounds/useCase/GetBackgr
 import { BackgroundListing } from "#src/modules/backgrounds/useCase/BackgroundListing";
 import { ListBackgroundCatalogUseCase } from "#src/modules/backgrounds/useCase/ListBackgroundCatalogUseCase";
 import { ListCampaignBackgroundsUseCase } from "#src/modules/backgrounds/useCase/ListCampaignBackgroundsUseCase";
-import { ListSystemBackgroundsUseCase } from "#src/modules/backgrounds/useCase/ListSystemBackgroundsUseCase";
 import { ResolveBackgroundUseCase } from "#src/modules/backgrounds/useCase/ResolveBackgroundUseCase";
 import { RestoreBackgroundUseCase } from "#src/modules/backgrounds/useCase/RestoreBackgroundUseCase";
 import { UpdateBackgroundUseCase } from "#src/modules/backgrounds/useCase/UpdateBackgroundUseCase";
@@ -68,6 +68,17 @@ import { PublishBackgroundChangesHandler } from "#src/modules/backgrounds/events
 import { ForkBackgroundController } from "#src/modules/backgrounds/http/controller/ForkBackgroundController";
 import { ForkBackgroundUseCase } from "#src/modules/backgrounds/useCase/ForkBackgroundUseCase";
 import { purgeCampaignBackgrounds } from "#src/modules/backgrounds/purge/purgeCampaignBackgrounds";
+import {
+  IMPORT_EXPORT_MODULE_DEPENDENCIES,
+  type ImportExportModuleDependencies,
+  tableFile,
+} from "#src/modules/import-export/index";
+import { backgrounds } from "#src/modules/backgrounds/domain/entities/BackgroundsTable";
+import { CreateBackgroundSchema } from "#src/modules/backgrounds/domain/dto/CreateBackgroundDto";
+import {
+  BackgroundLifecycleCommandSchema,
+  UpdateBackgroundSchema,
+} from "#src/modules/backgrounds/domain/dto/UpdateBackgroundDto";
 
 export const BACKGROUNDS_MODULE_DEPENDENCIES = "backgrounds.module.dependencies";
 
@@ -122,6 +133,7 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
   assetsService.registerContentType({
     assetType: "BACKGROUND",
     kind: "RULE",
+    texts: BACKGROUND_TEXTS,
     editRoutes: (input, db) => service.findEditRoutes(input, db),
     revertibleActions: BACKGROUND_ASSET_ACTIONS,
     references: (asset, db) => service.listContentReferences(asset, db),
@@ -144,6 +156,22 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
 
   campaigns.purge.register({ module: "backgrounds", purge: purgeCampaignBackgrounds });
 
+  const create = new CreateBackgroundUseCase(history, service.writer);
+  const update = new UpdateBackgroundUseCase(history, service.writer);
+  const archive = new DeleteBackgroundUseCase(history, service.writer);
+  const restore = new RestoreBackgroundUseCase(history, service.writer);
+
+  assetsService.global.register("BACKGROUND", {
+    create: (context, command) =>
+      create.execute(context, { campaignId: null, command: CreateBackgroundSchema.parse(command) }),
+    update: (context, backgroundId, command) =>
+      update.execute(context, { campaignId: null, backgroundId, command: UpdateBackgroundSchema.parse(command) }),
+    archive: (context, backgroundId, command) =>
+      archive.execute(context, { campaignId: null, backgroundId, command: BackgroundLifecycleCommandSchema.parse(command) }),
+    restore: (context, backgroundId, command) =>
+      restore.execute(context, { campaignId: null, backgroundId, command: BackgroundLifecycleCommandSchema.parse(command) }),
+  });
+
   app.register(async (backgroundsApp) => {
     registerBackgroundsRoutes(backgroundsApp, {
       listCampaignBackgroundsController: new ListCampaignBackgroundsController(
@@ -152,17 +180,11 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       listBackgroundCatalogController: new ListBackgroundCatalogController(
         new ListBackgroundCatalogUseCase(listing),
       ),
-      listSystemBackgroundsController: new ListSystemBackgroundsController(
-        new ListSystemBackgroundsUseCase(listing),
-      ),
       getCampaignBackgroundController: new GetBackgroundController(
         new GetBackgroundUseCase(service, reader, "campaign"),
       ),
       getCatalogBackgroundController: new GetBackgroundController(
         new GetBackgroundUseCase(service, reader, "catalog"),
-      ),
-      getSystemBackgroundController: new GetBackgroundController(
-        new GetBackgroundUseCase(service, reader, "system"),
       ),
       catalogSectionControllers,
       getCampaignBackgroundUsagesController: new GetBackgroundUsagesController(
@@ -177,16 +199,20 @@ async function registerBackgroundsModule(app: FastifyInstance, container: AppCon
       getBackgroundFeatOptionsController: new GetBackgroundFeatOptionsController(
         new GetBackgroundFeatOptionsUseCase(reader, selection),
       ),
-      createBackgroundController: new CreateBackgroundController(new CreateBackgroundUseCase(history, service.writer)),
-      updateBackgroundController: new UpdateBackgroundController(new UpdateBackgroundUseCase(history, service.writer)),
-      deleteBackgroundController: new DeleteBackgroundController(new DeleteBackgroundUseCase(history, service.writer)),
-      restoreBackgroundController: new RestoreBackgroundController(new RestoreBackgroundUseCase(history, service.writer)),
+      createBackgroundController: new CreateBackgroundController(create),
+      updateBackgroundController: new UpdateBackgroundController(update),
+      deleteBackgroundController: new DeleteBackgroundController(archive),
+      restoreBackgroundController: new RestoreBackgroundController(restore),
       validateBackgroundController: new ValidateBackgroundController(new ValidateBackgroundUseCase(service)),
       forkBackgroundController: new ForkBackgroundController(
         new ForkBackgroundUseCase(history, service.writer, service, assetsService, media.service),
       ),
     });
   });
+
+  const importExport = container.dependencies.require<ImportExportModuleDependencies>(IMPORT_EXPORT_MODULE_DEPENDENCIES);
+  importExport.exports.registerFile(tableFile("backgrounds", "backgrounds", backgrounds, { content: true }));
+  registerBackgroundImport(importExport, service, { create, update });
 }
 
 export const backgroundsModule: AppModule = {
@@ -197,6 +223,7 @@ export const backgroundsModule: AppModule = {
     "history",
     "ruleset",
     "campaigns",
+    "import-export",
     "assets",
     "asset-links",
     "features",

@@ -410,6 +410,8 @@ const classChoiceShape = {
   choiceType: z.enum(CLASS_CHOICE_TYPES),
   minimumSelections: z.number().int().min(0).max(50),
   maximumSelections: z.number().int().min(1).max(50),
+  /** A progression track (`INTEGER`) that says how many are chosen at the class level instead of minimum and maximum. */
+  countTrackKey: featureKeyDto.nullable().default(null),
   replacementPolicy: z.enum(REPLACEMENT_POLICIES).default("NONE"),
   optionFilter: z
     .strictObject({ assetTypes: z.array(AssetBaseSchema.shape.assetType).min(1).max(5) })

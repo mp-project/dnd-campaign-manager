@@ -1,6 +1,7 @@
+import type { PublicService } from "#core/app/publicService";
 import type { ActionScope, HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import { ContentMutation, type ContentWriter } from "#src/modules/assets/index";
+import { type AssetsService, ContentMutation, type ContentWriter } from "#src/modules/assets/index";
 import type { MediaModuleDependencies } from "#src/modules/media/index";
 import type { DuplicateMonsterDto } from "#src/modules/monsters/domain/dto/CreateMonsterDto";
 import type { ResponseMonsterFullDto } from "#src/modules/monsters/domain/dto/ResponseMonsterDto";
@@ -20,6 +21,7 @@ export class DuplicateMonsterUseCase extends ContentMutation<MonsterContent, Dup
     history: HistoryPort,
     writer: ContentWriter<MonsterContent>,
     private readonly service: MonstersService,
+    private readonly assetsService: PublicService<AssetsService>,
     private readonly media: MediaModuleDependencies["service"],
   ) {
     super(history, writer);
@@ -34,6 +36,11 @@ export class DuplicateMonsterUseCase extends ContentMutation<MonsterContent, Dup
       name: input.command.name,
     });
 
+    await this.assetsService.copyLicenseAndTranslations(scope, {
+      campaignId: input.campaignId,
+      fromAssetId: source.asset.id,
+      toAssetId: copy.asset.id,
+    });
     await this.media.copyAssignments(scope, {
       campaignId: input.campaignId,
       fromAssetId: source.asset.id,

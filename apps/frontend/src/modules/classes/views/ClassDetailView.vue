@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * `…/klassen/:class`: the class dialog over the list. Closing goes back to the list with its
+ * `…/klassen/:class`: the class window beside the list. Closing goes back to the list with its
  * filters, so a link to a class can be shared and the browser's back button closes it.
  */
 import { parseRefSegment, toRefSegment } from "@dnd/contracts";
@@ -22,7 +22,7 @@ const editTo = computed(() =>
     ? { name: "campaign-classes-edit", params: { campaign: route.params.campaign, class: route.params.class }, query: route.query }
     : undefined,
 );
-/** Where the class's subclasses are written, for those who may change them (also for global classes). */
+/** Where the class's subclasses are written, for those who may change them. */
 const subclassEditTo = computed(() => {
   if (route.meta.area !== "campaign" || !can("subclasses.update") || campaign.value?.readOnly) return undefined;
   return (subclassId: string | null) =>

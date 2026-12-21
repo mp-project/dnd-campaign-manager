@@ -1,4 +1,4 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 import { nextFreeCode } from "#core/content/freeCode";
 import type { PublicService } from "#core/app/publicService";
@@ -175,11 +175,6 @@ export class FeatsService {
     return this.content.requireIn(db, path.campaignId, path.featId);
   }
 
-  /** A global feat; custom feats are 404 here. */
-  async requireSystemFeat(db: AppDatabase, featId: string): Promise<FeatWithAsset> {
-    return this.content.requireIn(db, null, featId);
-  }
-
   /** The feat of a write route: a custom one of the campaign, or a global one without it. */
   async requireForWrite(
     db: AppDatabase,
@@ -215,14 +210,14 @@ export class FeatsService {
   ): Promise<FeatWithAsset & { definition: FeatDefinition }> {
     const found = await this.requireFeat(db, featId);
 
-    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset, db))) {
+    if (found.asset.status !== "ACTIVE" && (await access.allows("READ", found.asset))) {
       throw new ConflictError("Only active feats can be chosen", {
         featId,
         status: found.asset.status,
       });
     }
 
-    await access.require("CATALOG", found.asset, "Feat not found", db);
+    await access.require("CATALOG", found.asset, "Feat not found");
 
     if (found.asset.status !== "ACTIVE") {
       throw new ConflictError("Only active feats can be chosen", { featId, status: found.asset.status });
@@ -252,16 +247,20 @@ export class FeatsService {
   }
 
   /**
-   * Custom features a released feat grants, upgrades to or offers as options. Players of the
-   * campaign may see them through the feat; global features are visible anyway. Read without
-   * parsing the definitions, so one stored definition that no longer parses cannot break it.
+   * Custom features a released feat grants, upgrades to or offers as options, and content its grants
+   * bind by hand, as a select of `id` (visibility provider). Players of the campaign may see them
+   * through the feat; global content is visible anyway. Read without parsing the definitions, so one stored definition that
+   * no longer parses cannot break it.
    */
-  /** Custom features released content of the campaign grants, as a select of `id` (visibility provider). */
-  releasedFeatureIds(input: { campaignId: string }): SQL {
-    return this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
+  releasedContentIds(input: { campaignId: string }): SQL {
+    const granted = this.assets.campaignAssetsAmong(this.repository.releasedReferencedIdsQuery(input.campaignId), {
       campaignId: input.campaignId,
       types: ["FEATURE"],
     });
+    const bound = this.assets.campaignAssetsAmong(this.repository.releasedBoundIdsQuery(input.campaignId), {
+      campaignId: input.campaignId,
+    });
+    return sql`${granted} union ${bound}`;
   }
 
   /**
@@ -645,20 +644,10 @@ export class FeatsService {
     }
 
     const message = `${row.category} feats exist from the ${FEAT_CATEGORY_EDITION_YEAR} rules on`;
-    let rulesetIds: readonly string[];
+    const rulesetIds = await this.assets.rulesetsOfContent(db, row);
 
-    if (row.campaignId !== null) {
-      const rulesetId = await this.campaignAccess.findRulesetId(row.campaignId, db);
-
-      rulesetIds = rulesetId ? [rulesetId] : [];
-    } else {
-      const own = await this.assets.ownRulesets(db, row.assetId);
-
-      if (own === null) {
-        return [{ path: ["category"], message: `${message}; neutral feats are GENERAL` }];
-      }
-
-      rulesetIds = own;
+    if (rulesetIds === null) {
+      return [{ path: ["category"], message: `${message}; neutral feats are GENERAL` }];
     }
 
     const years = await this.rulesetEditions.listEditionYears(rulesetIds, db);
@@ -686,11 +675,9 @@ export class FeatsService {
       ...collectChoiceReferences(definition.choices),
     ];
     const bindingIssues = await this.collectBindingIssues(db, definition, references, options);
-    const campaignRulesetId =
-      owner.campaignId === null ? null : await this.campaignAccess.findRulesetId(owner.campaignId, db);
     const result = await this.assets.collectReferenceIssues(
       db,
-      { assetId: owner.assetId, campaignId: owner.campaignId, campaignRulesetId },
+      { assetId: owner.assetId, campaignId: owner.campaignId },
       references,
     );
 

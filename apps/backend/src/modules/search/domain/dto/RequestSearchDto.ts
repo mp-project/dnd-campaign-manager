@@ -9,7 +9,7 @@ const typesDto = enumListQueryDto(z.enum(ASSET_TYPES));
 /**
  * One search: `q` from two characters; with `types` from one, or empty to list that kind by name
  * (a picker that opens before anything is typed). `facet` narrows one type to a group of it
- * (`searchFacets` of the content type, e.g. the notes' category `LORE`). `limit` hits at most.
+ * (`searchFacets` of the content type, e.g. the notes' category `LORE`). `language` leaves out content stated to be in another one. `limit` hits at most.
  */
 export const RequestSearchQuerySchema = z
   .strictObject({

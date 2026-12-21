@@ -1,6 +1,6 @@
 import { AbstractController } from "#core/http/controller/AbstractController";
 import type { RequestContext } from "#core/http/requestContext";
-import { RequestItemParamsSchema } from "#src/modules/items/domain/dto/RequestItemDto";
+import { RequestCampaignItemParamsSchema } from "#src/modules/items/domain/dto/RequestItemDto";
 import type { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseCase";
 
 export class ValidateItemController extends AbstractController {
@@ -10,7 +10,7 @@ export class ValidateItemController extends AbstractController {
 
   handle = async (request: { params: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, itemId } = RequestItemParamsSchema.parse(request.params);
+      const { campaignId, itemId } = RequestCampaignItemParamsSchema.parse(request.params);
 
       return this.ok(
         await this.useCase.execute(request.requestContext, { campaignId: campaignId ?? null, itemId }),

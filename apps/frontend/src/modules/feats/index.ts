@@ -1,10 +1,9 @@
 import { defineAsyncComponent } from "vue";
+import { importRoute } from "@/modules/import-export/importEntry";
 
 import { campaignKey } from "@/core/api/queryClient";
 import { defineContentView } from "@/core/content/contentPeek";
 import { defineFrontendModule } from "@/core/modules";
-
-import { listFeatCatalog } from "./api";
 
 const list = () => import("./views/FeatsView.vue");
 const detail = () => import("./views/FeatDetailView.vue");
@@ -27,6 +26,7 @@ export const featsModule = defineFrontendModule({
         component: list,
         meta: { nav: "campaign-feats" },
         children: [
+          importRoute("feats"),
           { path: "neu", name: "campaign-feats-new", component: editor },
           { path: ":feat/bearbeiten", name: "campaign-feats-edit", component: editor },
           { path: ":feat", name: "campaign-feats-feat", component: detail },
@@ -59,6 +59,7 @@ export const featsModule = defineFrontendModule({
     {
       id: "player-feats",
       area: "player",
+      section: "compendium",
       label: "feats.nav.feats",
       icon: "nav-talente",
       route: "player-feats",
@@ -96,8 +97,6 @@ export const featsModule = defineFrontendModule({
       icon: "nav-talente",
       routes: { campaign: "campaign-feats-asset", player: "player-feats-asset" },
       view: defineContentView({
-        resource: "feats",
-        find: async (campaignId, assetId) => (await listFeatCatalog(campaignId, { assetId, limit: 1 })).data[0],
         body: defineAsyncComponent(() => import("./components/FeatContent.vue")),
         idProp: "featId",
       }),

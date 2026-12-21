@@ -11,11 +11,10 @@ export class DeleteSpeciesVariantController extends AbstractController {
 
   handle = async (request: { params: unknown; query: unknown; requestContext: RequestContext }) =>
     this.execute(async () => {
-      const { campaignId, ...path } = RequestSpeciesVariantParamsSchema.parse(request.params);
+      const path = RequestSpeciesVariantParamsSchema.parse(request.params);
       const command = SpeciesLifecycleCommandSchema.parse(request.query);
 
       return this.ok(await this.useCase.execute(request.requestContext, {
-        campaignId: campaignId ?? null,
         ...path,
         command,
       }));

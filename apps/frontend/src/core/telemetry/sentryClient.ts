@@ -8,6 +8,7 @@
  */
 import {
   addBreadcrumb,
+  breadcrumbsIntegration,
   captureException,
   init,
   logger as sentryLogger,
@@ -39,6 +40,21 @@ const LEFT_OUT = new Set(["GlobalHandlers", "Console", "Vue"]);
 
 const TAGS = ["source", "status", "code", "requestId"];
 
+/** Attribute values Sentry always appends to a clicked element (labels, titles, alt texts, names: content and people's names). */
+const CLICK_TARGET_TEXTS = /\[(?:aria-label|title|alt|name)=".*?"\](?=[\s.#[>]|$)/g;
+
+/**
+ * A breadcrumb as it may leave the browser: addresses scrubbed, and a clicked element named by its
+ * tag, classes and `data-track` only.
+ */
+export function scrubSentryBreadcrumb<T extends { category?: string; message?: string }>(breadcrumb: T): T {
+  const scrubbed = scrubAddresses(breadcrumb);
+  if (scrubbed.category?.startsWith("ui.") && typeof scrubbed.message === "string") {
+    scrubbed.message = scrubbed.message.replace(CLICK_TARGET_TEXTS, "");
+  }
+  return scrubbed;
+}
+
 /**
  * Keeps only the scrubbed address and the user id of the request; addresses anywhere else (tags,
  * contexts, breadcrumbs, exception messages) lose query, fragment and slug.
@@ -47,7 +63,7 @@ export function scrubSentryEvent<T extends ErrorEvent>(event: T): T {
   if (event.request?.url) event.request = { url: scrubAddress(event.request.url) };
   else delete event.request;
   if (event.user) event.user = event.user.id === undefined ? {} : { id: event.user.id };
-  if (event.breadcrumbs) event.breadcrumbs = scrubAddresses(event.breadcrumbs);
+  if (event.breadcrumbs) event.breadcrumbs = event.breadcrumbs.map(scrubSentryBreadcrumb);
   if (event.tags) event.tags = scrubAddresses(event.tags);
   if (event.contexts) event.contexts = scrubAddresses(event.contexts);
   if (event.extra) event.extra = scrubAddresses(event.extra);
@@ -63,11 +79,15 @@ export function startSentryClient(settings: SentryClientSettings) {
     environment: settings.environment,
     release: settings.release,
     dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
-    integrations: (defaults) => defaults.filter((integration) => !LEFT_OUT.has(integration.name)),
+    // Clicks name the element by its `data-track` mark (the fixed attributes Sentry adds are stripped in `beforeBreadcrumb`).
+    integrations: (defaults) => [
+      ...defaults.filter((integration) => !LEFT_OUT.has(integration.name) && integration.name !== "Breadcrumbs"),
+      breadcrumbsIntegration({ dom: { serializeAttribute: ["data-track"] } }),
+    ],
     replaysSessionSampleRate: settings.replaySessionSampleRate,
     replaysOnErrorSampleRate: settings.replayOnErrorSampleRate,
     beforeSend: scrubSentryEvent,
-    beforeBreadcrumb: (breadcrumb) => scrubAddresses(breadcrumb),
+    beforeBreadcrumb: (breadcrumb) => scrubSentryBreadcrumb(breadcrumb),
     beforeSendLog: (log) => ({
       ...log,
       message: scrubText(String(log.message)),

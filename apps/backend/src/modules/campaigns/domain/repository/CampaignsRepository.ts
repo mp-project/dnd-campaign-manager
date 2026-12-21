@@ -1,12 +1,13 @@
-import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 
-import type { CampaignReadOnly } from "#core/campaign/campaignWrites";
+import type { CampaignViewReadOnly } from "#core/campaign/campaignWrites";
 import type { AppDatabase } from "#core/db/pool";
 import { escapeLike } from "#core/db/escapeLike";
 import type { CampaignRole } from "#core/http/requestContext";
 import {
   campaigns,
   campaignMemberships,
+  campaignSupportAccesses,
   keptCampaigns,
 } from "#src/modules/campaigns/domain/entities/CampaignsTable";
 import type { RequestCampaignDto } from "#src/modules/campaigns/domain/dto/RequestCampaignDto";
@@ -40,18 +41,63 @@ export type CampaignAggregate = {
   effectivePermissions: string[];
   /** Active members with an active account, the game master included; only lists count them. */
   memberCount?: number;
+  /** The first members by name, the game master first; only lists name them. */
+  members?: Array<{ userId: string; displayName: string; isOwner: boolean }>;
   /** Why nothing may change; set where it was looked up (reads), else derived from `archivedAt`. */
-  readOnly?: CampaignReadOnly | null;
+  readOnly?: CampaignViewReadOnly | null;
 };
 
+/** Members a campaign card shows by name; the rest are counted. */
+const CARD_MEMBERS = 5;
+
 export class CampaignsRepository {
+  /** Campaigns made with a ruleset, archived ones too; its official workbench doesn't count. */
+  async countByRuleset(db: AppDatabase, rulesetId: string): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(campaigns)
+      .where(and(eq(campaigns.rulesetId, rulesetId), eq(campaigns.kind, "CAMPAIGN"), isNull(campaigns.deletedAt)));
+
+    return row?.count ?? 0;
+  }
+
+  /** The official workbenches (one per ruleset at most). */
+  async listWorkbenches(db: AppDatabase): Promise<Array<{ id: string; rulesetId: string; slug: string; name: string }>> {
+    return db
+      .select({ id: campaigns.id, rulesetId: campaigns.rulesetId, slug: campaigns.slug, name: campaigns.name })
+      .from(campaigns)
+      .where(and(eq(campaigns.kind, "WORKBENCH"), isNull(campaigns.deletedAt)));
+  }
+
+  /** The official campaigns (`OFFICIAL`), archived ones too, newest change first. */
+  async listOfficial(db: AppDatabase): Promise<CampaignRow[]> {
+    return db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.kind, "OFFICIAL"), isNull(campaigns.deletedAt)))
+      .orderBy(desc(campaigns.updatedAt), desc(campaigns.id));
+  }
+
+  /** The account's library (`LIBRARY`), if it has one. */
+  async findLibraryOf(db: AppDatabase, ownerUserId: string): Promise<CampaignRow | null> {
+    const [row] = await db
+      .select()
+      .from(campaigns)
+      .where(and(eq(campaigns.ownerUserId, ownerUserId), eq(campaigns.kind, "LIBRARY"), isNull(campaigns.deletedAt)))
+      .limit(1);
+
+    return row ?? null;
+  }
+
   async findMembershipCampaign(db: AppDatabase, campaignId: string) {
     const [campaign] = await db
       .select({
         id: campaigns.id,
         ownerUserId: campaigns.ownerUserId,
         rulesetId: campaigns.rulesetId,
+        kind: campaigns.kind,
         name: campaigns.name,
+        description: campaigns.description,
       })
       .from(campaigns)
       .where(and(eq(campaigns.id, campaignId), isNull(campaigns.deletedAt)))
@@ -141,11 +187,24 @@ export class CampaignsRepository {
       where counted.campaign_id = ${campaigns.id} and counted.status = 'ACTIVE' and counted.deleted_at is null
         and member.status = 'ACTIVE' and member.deleted_at is null
     )`;
+    const members = sql<Array<{ userId: string; displayName: string; isOwner: boolean }>>`(
+      select coalesce(json_agg(json_build_object('userId', shown.id, 'displayName', shown.display_name, 'isOwner', shown.is_owner)), '[]'::json)
+      from (
+        select member.id, member.display_name, member.id = ${campaigns.ownerUserId} as is_owner
+        from ${campaignMemberships} as listed
+        join ${users} as member on member.id = listed.user_id
+        where listed.campaign_id = ${campaigns.id} and listed.status = 'ACTIVE' and listed.deleted_at is null
+          and member.status = 'ACTIVE' and member.deleted_at is null
+        order by member.id = ${campaigns.ownerUserId} desc, member.display_name
+        limit ${CARD_MEMBERS}
+      ) as shown
+    )`;
     const rows = await db
       .select({
         campaign: campaigns,
         membership: campaignMemberships,
         memberCount,
+        members,
       })
       .from(campaigns)
       .leftJoin(
@@ -173,7 +232,50 @@ export class CampaignsRepository {
       role: null,
       effectivePermissions: [],
       memberCount: Number(row.memberCount),
+      members: row.members,
     }));
+  }
+
+  /** The campaigns (not libraries or workbenches, not archived) the actor leads or edits, by name. */
+  async listLedBy(db: AppDatabase, actorId: string): Promise<Array<{ id: string; slug: string; name: string }>> {
+    return db
+      .select({ id: campaigns.id, slug: campaigns.slug, name: campaigns.name })
+      .from(campaigns)
+      .innerJoin(campaignMemberships, eq(campaignMemberships.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaignMemberships.userId, actorId),
+          eq(campaignMemberships.role, "EDITOR"),
+          eq(campaignMemberships.status, "ACTIVE"),
+          isNull(campaignMemberships.deletedAt),
+          eq(campaigns.kind, "CAMPAIGN"),
+          isNull(campaigns.archivedAt),
+          isNull(campaigns.deletedAt),
+        ),
+      )
+      .orderBy(asc(campaigns.name));
+  }
+
+  /** The actor's active, unarchived campaigns (kind CAMPAIGN) with their role, by name. */
+  async listMembershipsOf(
+    db: AppDatabase,
+    actorId: string,
+  ): Promise<Array<{ id: string; slug: string; name: string; role: "EDITOR" | "PLAYER" }>> {
+    return db
+      .select({ id: campaigns.id, slug: campaigns.slug, name: campaigns.name, role: campaignMemberships.role })
+      .from(campaigns)
+      .innerJoin(campaignMemberships, eq(campaignMemberships.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaignMemberships.userId, actorId),
+          eq(campaignMemberships.status, "ACTIVE"),
+          isNull(campaignMemberships.deletedAt),
+          eq(campaigns.kind, "CAMPAIGN"),
+          isNull(campaigns.archivedAt),
+          isNull(campaigns.deletedAt),
+        ),
+      )
+      .orderBy(asc(campaigns.name));
   }
 
   async countForActor(
@@ -203,6 +305,10 @@ export class CampaignsRepository {
       );
 
     return row?.total ?? 0;
+  }
+
+  async createSupportAccess(db: AppDatabase, values: { campaignId: string; adminId: string; editing: boolean }): Promise<void> {
+    await db.insert(campaignSupportAccesses).values(values);
   }
 
   async resolveCampaignAccess(input: {
@@ -265,7 +371,7 @@ export class CampaignsRepository {
   }
 
   private buildListWhere(filter: CampaignListFilter) {
-    const where = [isNull(campaigns.deletedAt)];
+    const where = [isNull(campaigns.deletedAt), eq(campaigns.kind, "CAMPAIGN")];
 
     if (filter.status) {
       where.push(eq(campaigns.status, filter.status));
@@ -435,6 +541,7 @@ export class CampaignsRepository {
       .where(
         and(
           inArray(campaigns.ownerUserId, [...ownerUserIds]),
+          eq(campaigns.kind, "CAMPAIGN"),
           isNull(campaigns.deletedAt),
           isNull(campaigns.archivedAt),
         ),
@@ -447,7 +554,12 @@ export class CampaignsRepository {
       .select({ total: sql<number>`count(*)::int` })
       .from(campaigns)
       .where(
-        and(eq(campaigns.ownerUserId, ownerUserId), isNull(campaigns.deletedAt), isNull(campaigns.archivedAt)),
+        and(
+          eq(campaigns.ownerUserId, ownerUserId),
+          eq(campaigns.kind, "CAMPAIGN"),
+          isNull(campaigns.deletedAt),
+          isNull(campaigns.archivedAt),
+        ),
       );
 
     return row?.total ?? 0;

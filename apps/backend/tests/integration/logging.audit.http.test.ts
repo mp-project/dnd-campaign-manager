@@ -1,7 +1,9 @@
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { rulesets, users } from "#core/db/schema";
+import { accountChanges } from "#test/helpers/accountChanges";
 import { buildTestApp } from "#test/helpers/buildTestApp";
 import { captureLogs } from "#test/helpers/logCapture";
+import { fillCampaignsButOne } from "#test/helpers/plans";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -111,7 +113,7 @@ describe("log lines of committed actions", () => {
     });
 
     expect(renamed.statusCode).toBe(200);
-    expect(line("campaign.updated")).toMatchObject({ campaign: { id: created.id, version: 2, fields: ["name"] } });
+    expect(line("campaign.updated")).toMatchObject({ campaign: { id: created.id, version: 2, fields: ["name", "slug"] } });
 
     const history = await session.injectAs(OWNER, {
       method: "GET",
@@ -129,7 +131,7 @@ describe("log lines of committed actions", () => {
     });
 
     expect(undone.statusCode).toBeLessThan(300);
-    expect(line("history.reverted")).toMatchObject({ campaign: { id: created.id, fields: ["name"] } });
+    expect(line("history.reverted")).toMatchObject({ campaign: { id: created.id, fields: ["name", "slug"] } });
     expect(JSON.stringify(line("history.reverted"))).not.toContain("Elaria");
   });
 
@@ -145,13 +147,12 @@ describe("log lines of committed actions", () => {
       emailVerifiedAt: new Date(),
     });
 
-    const response = await session.injectAs(admin, {
-      method: "PATCH",
-      url: `/api/v1/users/${OWNER.actorId}`,
-      payload: { expectedVersion: 1, displayName: "Geheimer Name", status: "DISABLED" },
-    });
-
-    expect(response.statusCode).toBe(200);
+    await accountChanges(session.app).change(
+      admin,
+      OWNER.actorId,
+      { displayName: "Geheimer Name", status: "DISABLED" },
+      "user.update",
+    );
 
     const user = line("user.updated");
 
@@ -161,6 +162,7 @@ describe("log lines of committed actions", () => {
   });
 
   it("writes no line for a rejected request", async () => {
+    await fillCampaignsButOne(db, OWNER.actorId, RULESET_ID);
     expect((await createCampaign("doppelt")).statusCode).toBe(201);
     const before = events().length;
 

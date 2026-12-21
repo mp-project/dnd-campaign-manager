@@ -8,6 +8,7 @@ type MediaUploadFile = {
   content: Buffer;
   title?: string;
   altText?: string;
+  durationSeconds?: number;
 };
 
 /**

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Desktop top bar (76 px). In a campaign: switcher, ruleset, role (skeleton chips while they load);
+ * Desktop top bar (76 px). In a campaign: switcher, ruleset, role (skeleton chips while they load;
+ * in the library only what it is, since its content names its own rulesets);
  * on account pages the area.
  * Modules add their parts before the account menu (`FrontendModule.shell.header`: letters).
  */
@@ -13,6 +14,7 @@ import Skeleton from "@/components/base/Skeleton.vue";
 import { campaignHomePath, roleMessageKey, useMyCampaigns, useRuleset } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 
 import ConnectionStatus from "./ConnectionStatus.vue";
 import ShellParts from "./ShellParts.vue";
@@ -40,17 +42,19 @@ const campaignItems = computed<DropdownItem[]>(() => [
 </script>
 
 <template>
-  <header class="hidden h-19 shrink-0 items-center gap-3 border-b border-navy-line bg-navy-900 px-5 text-parchment md:flex">
+  <header class="relative hidden h-19 shrink-0 items-center gap-3 border-b border-navy-line bg-navy-900 px-5 text-parchment md:flex">
+    <SeasonalDecor spot="topbar" />
     <template v-if="campaign && inCampaign">
       <DropdownMenu
         :items="campaignItems"
         align="left"
         dark
+        class="min-w-0"
       >
         <template #trigger="{ toggle, open }">
           <button
             type="button"
-            class="shell-chip min-w-60"
+            class="shell-chip w-60 max-w-full"
             :aria-expanded="open"
             :aria-label="`${campaign.name} – ${t('common.shell.switchCampaign')}`"
             @click="toggle"
@@ -68,8 +72,16 @@ const campaignItems = computed<DropdownItem[]>(() => [
         </template>
       </DropdownMenu>
       <span
-        v-if="ruleset.data.value"
+        v-if="campaign.kind === 'LIBRARY' && campaign.isOwner"
         class="shell-chip"
+      ><Icon
+        name="nav-bibliothek"
+        :size="22"
+        class="text-gold-light"
+      />{{ t("common.shell.libraryHint") }}</span>
+      <span
+        v-else-if="ruleset.data.value && campaign.kind !== 'LIBRARY'"
+        class="shell-chip hidden! lg:inline-flex!"
         :title="t('common.shell.ruleset')"
       ><Icon
         name="orig-wuerfel"
@@ -83,8 +95,8 @@ const campaignItems = computed<DropdownItem[]>(() => [
         width="10rem"
       />
       <span
-        v-if="campaign.role"
-        class="shell-chip"
+        v-if="campaign.role && campaign.kind !== 'LIBRARY'"
+        class="shell-chip hidden! 2xl:inline-flex!"
         :title="t('common.shell.role')"
       ><Icon
         name="orig-krone"
@@ -122,7 +134,7 @@ const campaignItems = computed<DropdownItem[]>(() => [
       class="text-gold-light"
     />{{ t("common.nav.account") }}</span>
 
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ml-auto flex shrink-0 items-center gap-2">
       <ConnectionStatus />
       <ShellParts place="header" />
       <UserMenu :switch-to="nav.viewSwitch.value" />

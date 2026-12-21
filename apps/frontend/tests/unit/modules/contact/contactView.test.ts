@@ -47,8 +47,10 @@ import { contactModule } from "@/modules/contact";
 import ContactView from "@/modules/contact/views/ContactView.vue";
 import { landingModule } from "@/modules/landing";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 
 import { mountWithApp } from "../../helpers/mount";
+import { chooseOption } from "../../helpers/select";
 
 const pages = defineFrontendModule({
   name: "pages",
@@ -58,7 +60,7 @@ const pages = defineFrontendModule({
 async function open(url = "/kontakt", locale = "de") {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: buildRoutes([landingModule, authModule, legalModule, contactModule, pages]),
+    routes: buildRoutes([landingModule, authModule, legalModule, guidesModule, contactModule, pages]),
   });
   await router.push(url);
   const { wrapper } = await mountWithApp(ContactView, { router, locale });
@@ -73,7 +75,7 @@ async function fill(wrapper: Wrapper, values: Partial<Record<"firstName" | "last
   await inputs[0]!.setValue(values.firstName ?? "Mira");
   await inputs[1]!.setValue(values.lastName ?? "Falkenstein");
   await inputs[2]!.setValue(values.email ?? "mira@example.test");
-  await wrapper.find("form select").setValue("SUPPORT");
+  await chooseOption(wrapper.find("form [role=combobox]").element, "SUPPORT");
   await wrapper.find("form textarea").setValue(values.message ?? "Meine Spieler sehen die freigegebene Karte nicht.");
   await wrapper.find("form input[type=checkbox]").setValue(true);
 }
@@ -103,15 +105,8 @@ describe("contact page", () => {
     expect(wrapper.findAll("form label").map((label) => label.text().replace(/\*$/, "").trim())).toEqual(
       expect.arrayContaining(["Vorname", "Nachname", "E-Mail-Adresse", "Thema", "Nachricht"]),
     );
-    expect(wrapper.findAll("form select option").map((option) => option.text())).toEqual([
-      "Thema wählen",
-      "Allgemeine Frage",
-      "Hilfe und Probleme",
-      "Feedback und Ideen",
-      "Datenschutz",
-      "Presse und Kooperation",
-      "Sonstiges",
-    ]);
+    const topic = wrapper.find("form [role=combobox]");
+    expect(topic.text()).toBe("Thema wählen");
     expect(wrapper.text()).toContain("Ich habe die Datenschutzerklärung gelesen");
     const hrefs = wrapper.findAll("a").map((link) => link.attributes("href"));
     expect(hrefs).toEqual(expect.arrayContaining(["/faq", "/datenschutz"]));
@@ -126,6 +121,16 @@ describe("contact page", () => {
     await wrapper.find("form textarea").trigger("focusin");
     await flushPromises();
     expect(challenges.solved).toBe(1);
+
+    await topic.trigger("click");
+    expect(wrapper.findAll("form [role=option]").map((option) => option.text())).toEqual([
+      "Allgemeine Frage",
+      "Hilfe und Probleme",
+      "Feedback und Ideen",
+      "Datenschutz",
+      "Presse und Kooperation",
+      "Sonstiges",
+    ]);
     wrapper.unmount();
   });
 

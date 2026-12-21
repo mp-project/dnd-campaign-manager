@@ -14,6 +14,7 @@ import SkeletonSwitch from "@/components/base/SkeletonSwitch.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
+import IconButton from "@/components/base/IconButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import TextInput from "@/components/base/TextInput.vue";
 import SafeHtml from "@/components/content/SafeHtml.vue";
@@ -28,6 +29,7 @@ import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignInfiniteQuery, useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
+import { offerPageOptions } from "@/core/ui/pageOptions";
 import { useFormat } from "@/core/i18n/format";
 import { useSettledTerm } from "@/core/search/settledTerm";
 import { provideContentMentions } from "@/core/content/contentMentions";
@@ -40,7 +42,7 @@ import type { FullNote, NoteListItem } from "../api";
 import NoteFields from "../components/NoteFields.vue";
 import { CATEGORY_ICON } from "../model";
 import { useNoteEditing } from "../noteEditing";
-import { noteQuery, notesQuery } from "../queries";
+import { editableNoteQuery, noteQuery, notesQuery } from "../queries";
 import { useCampaignReaders } from "../campaignReaders";
 
 const { t } = useAppI18n();
@@ -91,10 +93,11 @@ const detail = useCampaignQuery(
   (id) => noteQuery(id, pickedId.value ?? ""),
   () => !!pickedId.value,
 );
-const ownNote = computed<FullNote | null>(() =>
-  detail.data.value?.view === "FULL" && detail.data.value.authorId === myId.value ? detail.data.value : null,
-);
-const reading = computed(() => (detail.data.value && !ownNote.value ? detail.data.value : null));
+const isOwn = computed(() => detail.data.value?.view === "FULL" && detail.data.value.authorId === myId.value);
+/** One's own note opens for writing, so as it was written. */
+const written = useCampaignQuery(campaignId, (id) => editableNoteQuery(id, pickedId.value ?? ""), () => isOwn.value && !!pickedId.value);
+const ownNote = computed<FullNote | null>(() => (isOwn.value && written.data.value?.view === "FULL" ? written.data.value : null));
+const reading = computed(() => (detail.data.value && !isOwn.value ? detail.data.value : null));
 const writing = computed(() => picked.value === "new" || !!ownNote.value);
 
 const editing = useNoteEditing({
@@ -132,6 +135,9 @@ const breadcrumb = computed(() => [
   { label: campaign.value?.name ?? "", to: campaign.value ? campaignHomePath(campaign.value) : "/dashboard" },
   { label: t("notes.title") },
 ]);
+offerPageOptions("action", () => [
+  { id: "create", label: t("notes.player.newNote"), icon: "aktion-hinzufuegen", action: () => void router.replace({ query: { notiz: "neu" } }) },
+]);
 </script>
 
 <template>
@@ -149,6 +155,15 @@ const breadcrumb = computed(() => [
       >
         {{ t("notes.player.newNote") }}
       </BaseButton>
+    </template>
+    <template #mobile-actions>
+      <!-- Phones: the head has no room for the label beside the title. -->
+      <IconButton
+        icon="aktion-hinzufuegen"
+        :label="t('notes.player.newNote')"
+        variant="primary"
+        @click="router.replace({ query: { notiz: 'neu' } })"
+      />
     </template>
   </PageHeader>
 
@@ -242,13 +257,15 @@ const breadcrumb = computed(() => [
       </BaseButton>
     </div>
 
+    <!-- Phones stack the list above the panel: with nothing picked it would only point "to the left". -->
     <section
       ref="panel"
-      class="card scroll-mt-4 p-4 md:p-5"
+      class="card scroll-mt-4 p-4 md:block md:p-5"
+      :class="!picked && 'hidden'"
       aria-labelledby="note-panel-title"
     >
       <SkeletonSwitch
-        v-if="pickedId && detail.isPending.value"
+        v-if="pickedId && (detail.isPending.value || (isOwn && written.isPending.value))"
         loading
       >
         <template #skeleton>
@@ -260,10 +277,10 @@ const breadcrumb = computed(() => [
         </template>
       </SkeletonSwitch>
       <InfoNote
-        v-else-if="pickedId && detail.isError.value"
+        v-else-if="pickedId && (detail.isError.value || (isOwn && written.isError.value))"
         tone="danger"
       >
-        {{ t(errorMessageKey(detail.error.value)) }}
+        {{ t(errorMessageKey(detail.error.value ?? written.error.value)) }}
       </InfoNote>
       <template v-else-if="writing">
         <h2

@@ -1,9 +1,51 @@
-import { queryOptions } from "@tanstack/vue-query";
+import { type QueryClient, queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
+import { campaignKey, meKey } from "@/core/api/queryClient";
 
-import { type AssetCover, listAssetCovers, listAssetMedia, type MediaVariant, type PictureRole } from "./api";
+import {
+  type AssetCover,
+  getCampaignPicture,
+  listAssetCovers,
+  listAssetMedia,
+  listMyCampaignPictures,
+  type MediaLink,
+  type MediaVariant,
+  type PictureRole,
+} from "./api";
+
+/** Without a link: ask again soon, a picture may become ready meanwhile. */
+const NO_LINK_SECONDS = 60;
+/** Without any picture: nothing to renew; choosing one reloads the list anyway. */
+const NO_PICTURES_SECONDS = 3600;
+
+/**
+ * The pictures of the account's active campaigns, by campaign id (dashboard cards); kept until the
+ * first of their links is about to end.
+ */
+export const myCampaignPicturesQuery = queryOptions({
+  queryKey: meKey("campaign-pictures"),
+  queryFn: async () => {
+    const { data } = await listMyCampaignPictures();
+    return {
+      links: new Map<string, MediaLink>(data.map((entry) => [entry.campaignId, entry.link])),
+      expiresInSeconds: Math.min(NO_PICTURES_SECONDS, ...data.map((entry) => entry.link.expiresInSeconds)),
+    };
+  },
+  ...cachePolicy("signedUrl"),
+});
+
+/** The campaign's picture (overview banner, settings); `mediaId` only for game master and editors. */
+export function campaignPictureQuery(campaignId: string) {
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "media", "picture"),
+    queryFn: async () => {
+      const picture = await getCampaignPicture(campaignId);
+      return { ...picture, expiresInSeconds: picture.link?.expiresInSeconds ?? NO_LINK_SECONDS };
+    },
+    ...cachePolicy("signedUrl"),
+  });
+}
 import { loadMediaLink } from "./linkLoader";
 
 /** The link of a file for `<img src>` and the like; kept until shortly before it expires. */
@@ -15,15 +57,30 @@ export function mediaLinkQuery(campaignId: string, mediaId: string, variant?: Me
   });
 }
 
-/** The cover pictures of a list page's assets (one request for the whole page). */
+/** Links that came along with covers go where `mediaLinkQuery` looks for them, so their pictures ask for none. */
+export function keepMediaLinks(client: QueryClient, campaignId: string, covers: readonly Pick<AssetCover, "links">[]): void {
+  for (const { variant, ...link } of covers.flatMap((cover) => cover.links)) {
+    client.setQueryData(mediaLinkQuery(campaignId, link.mediaId, variant).queryKey, link);
+  }
+}
+
+/** One cache entry per role, so a cover never stands in for a map. */
+const PICTURE_KEYS: Record<PictureRole, string> = { COVER: "covers", MAP: "maps", BATTLEMAP: "battlemaps" };
+
+/** The size each picture usually shows in; its link comes along with the answer. */
+const PICTURE_VARIANTS: Record<PictureRole, MediaVariant> = { COVER: "thumbnail", MAP: "display", BATTLEMAP: "display" };
+
+/** The cover pictures of a list page's assets with their links (one request for the whole page). */
 export function assetCoversQuery(campaignId: string, assetIds: readonly string[], role: PictureRole = "COVER") {
   const ids = [...new Set(assetIds)].sort();
   return queryOptions({
-    queryKey: campaignKey(campaignId, "media", role === "MAP" ? "maps" : "covers", ...ids),
-    queryFn: async () =>
-      ids.length === 0
-        ? new Map<string, AssetCover>()
-        : new Map((await listAssetCovers(campaignId, ids, role)).data.map((cover) => [cover.assetId, cover])),
+    queryKey: campaignKey(campaignId, "media", PICTURE_KEYS[role], ...ids),
+    queryFn: async ({ client }) => {
+      if (ids.length === 0) return new Map<string, AssetCover>();
+      const { data } = await listAssetCovers(campaignId, ids, role, PICTURE_VARIANTS[role]);
+      keepMediaLinks(client, campaignId, data);
+      return new Map<string, AssetCover>(data.map((cover) => [cover.assetId, cover]));
+    },
     ...cachePolicy("list"),
   });
 }

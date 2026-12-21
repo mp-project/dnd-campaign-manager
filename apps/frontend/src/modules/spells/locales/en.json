@@ -3,8 +3,8 @@
     "spells": "Spells"
   },
   "title": "Spells",
-  "subtitle": "Spells of the ruleset and the campaign's own spells",
-  "playerSubtitle": "Spells from the ruleset and those your game master released.",
+  "subtitle": "The campaign's spells, taken over from the ruleset or made yourself",
+  "playerSubtitle": "Spells your game master has released.",
   "search": {
     "placeholder": "Search spells …",
     "page": "Spells",
@@ -17,32 +17,29 @@
     "list": "Spell list",
     "ritual": "Ritual",
     "concentration": "Concentration",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "listMax": "At most {max} spell lists at once."
   },
   "columns": {
     "name": "Name",
-    "level": "Level",
-    "school": "School",
+    "school": "School · Level",
     "castingTime": "Casting time",
     "range": "Range",
     "duration": "Duration",
     "lists": "Spell lists",
-    "source": "Source"
+    "visibility": "Visibility",
+    "timeAndRange": "Time · Range"
   },
   "count": "One spell | {count} spells",
   "shown": "{count} spell shown | {count} spells shown",
   "loadMore": "Load more",
-  "empty": "No spells yet. The ruleset brings none; create your first own spell.",
+  "empty": "No spells yet. Create your first own spell.",
   "emptyPlayer": "No spells visible yet.",
   "emptyFilter": "No spell matches the search and filters.",
   "caption": "Spells of the campaign",
-  "source": {
-    "SYSTEM": "Ruleset",
-    "CAMPAIGN": "Own content"
-  },
   "actions": {
     "menu": "Actions for {name}",
     "view": "View",
@@ -194,7 +191,6 @@
     "titleNew": "Create spell",
     "titleEdit": "Edit spell",
     "save": "Save spell",
-    "edit": "Edit",
     "sectionsNav": {
       "basics": "Basics",
       "basicsHint": "Name, level, school and who sees the spell.",
@@ -371,7 +367,8 @@
       "trackKey": "Lower-case letters, digits and _, starting with a letter.",
       "cantripSlot": "Cantrips grow with character level.",
       "stepsNeeded": "Name at least one step.",
-      "ascending": "The steps must ascend."
+      "ascending": "The steps must ascend.",
+      "effectMissing": "This effect depends on an effect that no longer exists. Remove it."
     },
     "effectsHint": "Each effect hits a target of the spell; a saving throw or attack roll decides whether it works.",
     "noEffects": "No effects yet.",
@@ -516,7 +513,6 @@
     "dialogTitle": "Spell list",
     "spells": "Spells of the list",
     "noSpells": "The list holds no spells you can see.",
-    "edit": "Edit",
     "titleNew": "New spell list",
     "titleEdit": "Edit spell list",
     "save": "Save spell list",

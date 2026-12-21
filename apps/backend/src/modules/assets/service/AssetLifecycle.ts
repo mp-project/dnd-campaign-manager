@@ -1,4 +1,6 @@
 import type { CampaignAccessPort } from "#core/campaign/campaignAccess";
+import type { ContentLanguage } from "#core/content/language";
+import type { ContentLicense } from "#core/content/license";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import type { AppDatabase } from "#core/db/pool";
 import { ConflictError, NotFoundError, ValidationError, VersionConflictError } from "#core/error/http/index";
@@ -8,6 +10,7 @@ import type { UpdateAssetMetadataDto } from "#src/modules/assets/domain/dto/Upda
 import type { AssetRecord, AssetRow, AssetsRepository } from "#src/modules/assets/domain/repository/AssetsRepository";
 import { slugify } from "#src/modules/assets/domain/slugify";
 import { assertReleasable, type TrackedAsset } from "#src/modules/assets/history/TrackedAsset";
+import type { AssetTranslations } from "#src/modules/assets/service/AssetTranslations";
 import type { ContentTypeRegistry } from "#src/modules/assets/service/ContentTypeRegistry";
 
 export type AssetCommandInput = {
@@ -26,6 +29,9 @@ export class AssetLifecycle {
     private readonly trackedAsset: TrackedAsset,
     private readonly campaignAccess: CampaignAccessPort,
     private readonly types: ContentTypeRegistry,
+    private readonly translations: AssetTranslations,
+    /** The language new content of a campaign is in unless its author says otherwise. */
+    private readonly startLanguageOf: (campaignId: string) => Promise<ContentLanguage | null>,
   ) {}
 
   registerTrackedList(field: string, rule: ListFieldRule, action: string): void {
@@ -54,6 +60,49 @@ export class AssetLifecycle {
     }));
   }
 
+  /** Sets the licence of content; unchanged it writes nothing. */
+  async updateLicense(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; license: ContentLicense | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return scope.change(this.trackedAsset, params.assetId, (current) => {
+      if (current.campaignId !== params.campaignId) throw new NotFoundError("Asset not found");
+
+      return {
+        set: { license: params.license },
+        ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
+      };
+    });
+  }
+
+  /** Sets the language of content; unchanged it writes nothing. */
+  async updateLanguage(
+    scope: ActionScope,
+    params: { campaignId: string; assetId: string; language: ContentLanguage | null; baseVersion?: number },
+  ): Promise<ChangeResult<AssetRow>> {
+    return scope.change(this.trackedAsset, params.assetId, (current) => {
+      if (current.campaignId !== params.campaignId) throw new NotFoundError("Asset not found");
+
+      return {
+        set: { language: params.language },
+        ...(params.baseVersion !== undefined ? { baseVersion: params.baseVersion } : {}),
+      };
+    });
+  }
+
+  /** A copy of content stays under the licence of its source, and in its languages. */
+  async copyLicenseAndTranslations(scope: ActionScope, params: { campaignId: string; fromAssetId: string; toAssetId: string }): Promise<void> {
+    const source = await this.repository.findById(scope.tx, params.fromAssetId);
+
+    if (source?.license) {
+      await this.updateLicense(scope, { campaignId: params.campaignId, assetId: params.toAssetId, license: source.license });
+    }
+    if (source?.language) {
+      await this.updateLanguage(scope, { campaignId: params.campaignId, assetId: params.toAssetId, language: source.language });
+    }
+    await this.translations.copy(scope, params);
+  }
+
   async createBase(
     scope: ActionScope,
     params: { actorId: string; campaignId: string | null },
@@ -71,12 +120,19 @@ export class AssetLifecycle {
     if (isSystem) {
       rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [...new Set(data.rulesetIds ?? [])] : [];
     } else {
-      if (data.rulesetIds !== undefined) {
-        throw new ValidationError("Campaign assets always use the campaign ruleset");
-      }
-
       const campaign = await this.requireCampaign(db, params.campaignId as string, params.actorId);
-      rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [campaign.rulesetId] : [];
+
+      if (campaign.kind === "LIBRARY") {
+        // Library content names its own rulesets; the library's is only the default.
+        const named = data.rulesetIds?.length ? data.rulesetIds : [campaign.rulesetId];
+        rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [...new Set(named)] : [];
+      } else {
+        if (data.rulesetIds !== undefined) {
+          throw new ValidationError("Campaign assets always use the campaign ruleset");
+        }
+
+        rulesetIds = data.rulesetPolicy === "RESTRICTED" ? [campaign.rulesetId] : [];
+      }
     }
 
     if (data.rulesetPolicy === "RESTRICTED" && rulesetIds.length === 0) {
@@ -100,7 +156,7 @@ export class AssetLifecycle {
       throw new ValidationError("Asset slug cannot be derived from title");
     }
 
-    const asset = await this.withConstraintErrors(() =>
+    const asset = await this.withConstraintErrors(async () =>
       scope.create(this.trackedAsset, {
         assetType: data.assetType,
         title: data.title,
@@ -114,6 +170,7 @@ export class AssetLifecycle {
         rulesetPolicy: data.rulesetPolicy,
         sourceReference: data.sourceReference ?? null,
         releasedToPlayers: data.releasedToPlayers,
+        language: params.campaignId ? await this.startLanguageOf(params.campaignId) : null,
         rulesetIds,
       }),
     );
@@ -141,7 +198,9 @@ export class AssetLifecycle {
           await this.assertFamilyMatches(db, fields.assetFamilyId, current.assetType);
         }
 
-        if (current.scope === "CAMPAIGN" && rulesetIds !== undefined) {
+        const library = await this.libraryOf(db, current, params.actorId);
+
+        if (current.scope === "CAMPAIGN" && !library && rulesetIds !== undefined) {
           throw new ValidationError("Campaign assets always use the campaign ruleset");
         }
 
@@ -156,6 +215,7 @@ export class AssetLifecycle {
           nextPolicy,
           rulesetIds,
           actorId: params.actorId,
+          library,
         });
         const set: Record<string, unknown> = Object.fromEntries(
           Object.entries(fields).filter(([, value]) => value !== undefined),
@@ -240,6 +300,14 @@ export class AssetLifecycle {
     return { asset, rulesetIds: rulesetIds.get(asset.id) ?? [] };
   }
 
+  /** The library an asset lies in (with its default ruleset), else null. */
+  private async libraryOf(db: AppDatabase, asset: AssetRow, actorId: string): Promise<{ defaultRulesetId: string } | null> {
+    if (asset.scope !== "CAMPAIGN" || !asset.campaignId) return null;
+    const campaign = await this.requireCampaign(db, asset.campaignId, actorId);
+
+    return campaign.kind === "LIBRARY" ? { defaultRulesetId: campaign.rulesetId } : null;
+  }
+
   private async requireCampaign(db: AppDatabase, campaignId: string, actorId: string) {
     const campaign = await this.campaignAccess.findCampaignRole(campaignId, actorId, db);
 
@@ -277,6 +345,8 @@ export class AssetLifecycle {
       nextPolicy: AssetRow["rulesetPolicy"];
       rulesetIds: string[] | undefined;
       actorId: string;
+      /** The library's default ruleset when the asset lies in a library. */
+      library: { defaultRulesetId: string } | null;
     },
   ): Promise<string[] | null> {
     const policyChanged = input.nextPolicy !== input.current.rulesetPolicy;
@@ -287,6 +357,11 @@ export class AssetLifecycle {
 
     if (input.current.scope === "SYSTEM") {
       return input.rulesetIds ?? null;
+    }
+
+    if (input.library) {
+      if (input.rulesetIds?.length) return [...new Set(input.rulesetIds)];
+      return policyChanged || input.rulesetIds !== undefined ? [input.library.defaultRulesetId] : null;
     }
 
     if (!policyChanged) {

@@ -20,6 +20,7 @@ import MetaItem from "@/components/data/MetaItem.vue";
 import StatTile from "@/components/data/StatTile.vue";
 import UsageMeter from "@/components/data/UsageMeter.vue";
 import VisibilityLabel from "@/components/data/VisibilityLabel.vue";
+import ContentWindow from "@/components/content/ContentWindow.vue";
 import EditorDrawer from "@/components/editor/EditorDrawer.vue";
 import LinkPicker, { type LinkCandidate } from "@/components/editor/LinkPicker.vue";
 import ReferenceField from "@/components/editor/ReferenceField.vue";
@@ -40,6 +41,7 @@ const places: Place[] = [
   { id: "2", name: "Zum Kupferkrug", type: "Taverne", status: "DRAFT", documents: 3, updated: "10.11.2026" },
   { id: "3", name: "Höhle am Westpfad", type: "Verlies", status: "ARCHIVED", documents: 1, updated: "02.11.2026" },
 ];
+const windowOpen = ref(false);
 const columns = [
   { key: "name", label: "Name", sortable: true },
   { key: "type", label: "Typ", sortable: true },
@@ -47,6 +49,7 @@ const columns = [
   { key: "documents", label: "Dokumente", class: "text-right" },
   { key: "updated", label: "Geändert", sortable: true },
 ];
+const selectedPlace = ref<string | null>("1");
 const sort = ref<TableSort>({ key: "name", direction: "asc" });
 const sorted = computed(() => {
   if (!sort.value) return places;
@@ -110,6 +113,7 @@ const mentionSource: MentionSource = {
   ),
   searching: computed(() => false),
   select: (section) => (mentionSection.value = section),
+  open: () => undefined,
   remember: () => undefined,
 };
 const richText = ref("Treffpunkt mit @[Hauptmann Rovan](npc:rovan) am **Nordtor**.\n\n- Siegel zeigen\n- Nach dem Weg fragen");
@@ -162,6 +166,19 @@ async function saveField(markdown: string): Promise<void> {
             />
           </template>
         </DataTable>
+      </ShowcaseVariant>
+      <ShowcaseVariant
+        label="Auswählbar (Vorschau daneben)"
+        wide
+      >
+        <DataTable
+          class="w-full"
+          :columns="columns"
+          :rows="sorted"
+          selectable
+          :selected-id="selectedPlace"
+          @select="selectedPlace = $event.id"
+        />
       </ShowcaseVariant>
       <ShowcaseVariant
         label="Leer"
@@ -607,6 +624,27 @@ async function saveField(markdown: string): Promise<void> {
         </BaseButton>
       </ShowcaseVariant>
     </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="ContentWindow"
+      description="Fenster neben einer Liste: Übersicht als erster Reiter, Bearbeiten als zweiter; bleibt beim Klick daneben offen"
+    >
+      <ShowcaseVariant label="Übersicht">
+        <BaseButton
+          icon="ui-eye"
+          @click="windowOpen = true"
+        >
+          Ort ansehen
+        </BaseButton>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+    <ContentWindow
+      v-model="windowOpen"
+      title="Zum Kupferkrug"
+      icon="nav-orte"
+    >
+      <p>Eine Taverne am Hafen von Grauhafen.</p>
+    </ContentWindow>
 
     <EditorDrawer
       v-if="editorOpen"

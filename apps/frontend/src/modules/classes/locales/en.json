@@ -3,8 +3,8 @@
     "classes": "Classes"
   },
   "title": "Classes",
-  "subtitle": "Classes of the ruleset and the campaign's own classes",
-  "playerSubtitle": "Classes of the ruleset and those your game master released.",
+  "subtitle": "The campaign's classes, taken over from the ruleset or made yourself",
+  "playerSubtitle": "Classes your game master has released.",
   "search": {
     "placeholder": "Search classes …",
     "page": "Classes",
@@ -14,12 +14,8 @@
     "hitDie": "Hit die",
     "primaryAbility": "Primary ability",
     "casting": "Spellcasting",
-    "source": "Source",
+    "status": "Status",
     "archived": "Archived"
-  },
-  "source": {
-    "SYSTEM": "Ruleset",
-    "CAMPAIGN": "Own content"
   },
   "casting": {
     "FULL": "Full spellcasting",
@@ -41,12 +37,12 @@
     "primary": "Primary ability",
     "saves": "Saving throws",
     "casting": "Spellcasting",
-    "source": "Source"
+    "visibility": "Visibility"
   },
   "count": "One class | {count} classes",
   "shown": "{count} class shown | {count} classes shown",
   "loadMore": "Load more",
-  "empty": "No classes yet. The ruleset brings none; create your first own class.",
+  "empty": "No classes yet. Create your first own class.",
   "emptyFilter": "No class matches search and filters.",
   "emptyPlayer": "No classes visible yet.",
   "caption": "Classes of the campaign",
@@ -110,6 +106,7 @@
     "fromLevel": "from level {level}",
     "choices": "Choices",
     "choose": "Choose {count}",
+    "chooseByLevel": "number from the level table",
     "chooseRange": "Choose {min} to {max}",
     "description": "Description",
     "noDescription": "No description yet."
@@ -298,6 +295,9 @@
     "choiceLevelHint": "Empty: at the start.",
     "choiceAtLevel": "{kind} (level {level})",
     "choiceAtStart": "{kind} (start)",
+    "countTrack": "Number",
+    "countFixed": "Fixed number",
+    "countTrackHint": "A column of the level table can say how many are chosen at each level.",
     "minimum": "At least",
     "maximum": "At most",
     "replacementPolicy": "Replace",

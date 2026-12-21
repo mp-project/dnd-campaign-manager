@@ -520,7 +520,9 @@
         "q4": "How do I save the sheet I filled in?",
         "a4": "Open it in a PDF reader or your browser, fill it in and choose Save or Download. If you use “Print to PDF”, the fields usually can't be edited afterwards.",
         "q5": "Which pages do I need?",
-        "a5": "Always the first, as it holds everything for checks and combat. The second is for looks, story and worn gear, the third for your inventory. You need the fourth only for characters who cast spells."
+        "a5": "Always the first, as it holds everything for checks and combat. The second is for looks, story and worn gear, the third for your inventory. You need the fourth only for characters who cast spells.",
+        "q6": "Can I bring the filled-in sheet into Questaria?",
+        "a6": "Yes. Save the filled-in PDF, start a new character in your campaign and choose “From PDF character sheet”. Questaria looks up species, class, background, spells and items by name in the compendium. Anything without a clear match is shown before you create the character, and you choose it yourself. Handwritten or scanned sheets can't be read."
       },
       "bridge": "In Questaria the character sheet does the maths: modifiers, Armor Class, hit points and attacks follow from class, species and gear. A step-by-step assistant guides you through creation."
     },

@@ -36,7 +36,7 @@ import {
 import type { ItemsService } from "#src/modules/items/service/ItemsService";
 
 /** How many items one actor can be attuned to at a time. */
-const ATTUNEMENT_LIMIT = 3;
+export const ATTUNEMENT_LIMIT = 3;
 
 /** Asset types an owner type accepts; `OTHER` takes any campaign asset but items. */
 const OWNER_ASSET_TYPES: Record<Exclude<ItemInstanceRow["ownerType"], "UNASSIGNED">, readonly AssetType[] | null> = {
@@ -161,12 +161,13 @@ export class ItemInstancesService {
 
   /**
    * A new instance of an item the campaign may use: global and active for its ruleset, or its own
-   * and not archived. Charges start full unless given.
+   * and not archived. Charges start full unless given; `placement` says how its holder has it.
    */
   async create(
     scope: ActionScope,
     params: { campaignId: string },
     command: CreateItemInstanceDto,
+    placement: Pick<ItemInstanceRow, "equipped" | "attuned" | "quickAccess"> = { equipped: false, attuned: false, quickAccess: null },
   ): Promise<ItemInstanceRow> {
     const db = scope.tx;
     const rulesetId = await this.campaignAccess.findRulesetId(params.campaignId, db);
@@ -199,9 +200,7 @@ export class ItemInstancesService {
       condition: command.state.condition,
       currentCharges:
         command.state.currentCharges !== undefined ? command.state.currentCharges : definition.item.chargesMaximum,
-      equipped: false,
-      attuned: false,
-      quickAccess: null,
+      ...placement,
       notes: command.state.notes,
     };
 

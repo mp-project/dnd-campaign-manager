@@ -35,8 +35,7 @@ export function useNpcTemplateImport() {
   const busy = ref(false);
 
   async function draftOf(campaign: string, file: File): Promise<NpcTemplateDraft> {
-    const { id, values } = await readTemplate(file);
-    if (id !== "npc") throw new OtherTemplateError(t(templateKey(id, "name")));
+    const { values } = await readTemplate(file, "npc");
     const kind = values.get("person.species");
     const [places, species] = await Promise.all([
       queryClient.fetchQuery(locationsQuery(campaign)),
@@ -56,9 +55,8 @@ export function useNpcTemplateImport() {
   }
 
   function problemOf(error: unknown): string {
-    if (error instanceof OtherTemplateError) return t("npcs.template.errors.other", { template: error.template });
     // i18n-dynamic: npcs.template.errors.*
-    if (error instanceof TemplateReadError) return t(`npcs.template.errors.${error.problem}`);
+    if (error instanceof TemplateReadError) return t(`npcs.template.errors.${error.problem}`, { template: error.template ? t(templateKey(error.template, "name")) : "" });
     return t(errorMessageKey(error));
   }
 
@@ -81,11 +79,4 @@ export function useNpcTemplateImport() {
   }
 
   return { busy, open };
-}
-
-/** The file is another of our templates. */
-class OtherTemplateError extends Error {
-  constructor(readonly template: string) {
-    super(template);
-  }
 }

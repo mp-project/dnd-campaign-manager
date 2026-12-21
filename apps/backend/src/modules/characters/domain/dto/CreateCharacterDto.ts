@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 import { uuidDto } from "#core/http/dto";
+import { CURRENCIES } from "#core/rules/vocabulary";
 import { AssetEditableStatusSchema } from "#src/modules/assets/index";
+import { COINS_MAX } from "#src/modules/characters/domain/CharacterState";
 import { CharacterBaseSchema } from "#src/modules/characters/domain/dto/BaseCharacterDto";
 
 const codeDto = z.string().min(1).max(60);
@@ -34,6 +36,39 @@ const StartingEquipmentSchema = z.strictObject({
 export type StartingEquipmentDto = z.infer<typeof StartingEquipmentSchema>;
 
 /**
+ * What a character already has that was played elsewhere (a filled paper sheet). Written with the
+ * character, so it exists whole or not at all; a player needs the rights that running the inventory
+ * and the live state take.
+ */
+const CarriedOverSchema = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        itemAssetId: uuidDto,
+        quantity: z.number().int().min(1).max(1_000_000).default(1),
+        /** Where the character has it at hand ("belt"). */
+        quickAccess: z.string().trim().min(1).max(60).nullable().default(null),
+        equipped: z.boolean().default(false),
+        /** Taken over as far as the item and the number of attuned items allow it. */
+        attuned: z.boolean().default(false),
+      }),
+    )
+    .max(100)
+    .default([]),
+  coins: z.partialRecord(z.enum(CURRENCIES), z.number().int().min(0).max(COINS_MAX)).default({}),
+  experience: CharacterBaseSchema.shape.experience.default(0),
+  /** Current hit points, at most the maximum; null: all of them. */
+  hitPoints: z.number().int().min(0).max(9_999).nullable().default(null),
+  temporaryHitPoints: z.number().int().min(0).max(9_999).default(0),
+  preparedSpells: z
+    .array(z.strictObject({ classKey: z.string().min(1).max(60), spellAssetId: uuidDto }))
+    .max(100)
+    .default([]),
+});
+
+export type CarriedOverDto = z.infer<typeof CarriedOverSchema>;
+
+/**
  * Asset and character are created in one action; pictures and links follow through their routes.
  * `playerId` is set only by GMs and editors (a player's character is always the player's own).
  */
@@ -60,6 +95,7 @@ export const CreateCharacterSchema = CharacterBaseSchema.pick({ name: true, abil
     backstory: CharacterBaseSchema.shape.backstory.optional(),
     gmNotes: CharacterBaseSchema.shape.gmNotes.optional(),
     startingEquipment: StartingEquipmentSchema.nullable().default(null),
+    carriedOver: CarriedOverSchema.nullable().default(null),
   });
 
 export type CreateCharacterDto = z.infer<typeof CreateCharacterSchema>;

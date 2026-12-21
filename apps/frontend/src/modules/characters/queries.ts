@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from "@tanstack/vue-query";
+import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/vue-query";
 
 import { cachePolicy } from "@/core/api/cachePolicy";
 import { campaignKey } from "@/core/api/queryClient";
@@ -38,6 +38,35 @@ export function characterPreviewQuery(campaignId: string, build: Build, characte
     queryFn: () => previewCharacter(campaignId, { ...build, ...(characterId ? { characterId } : {}) }),
     placeholderData: keepPreviousData,
     ...cachePolicy("private"),
+  });
+}
+
+const CATALOG_PAGE = 100;
+/** Pages of one kind read at once; more than this is a loop. */
+const CATALOG_PAGES = 20;
+
+/** Everything of one kind the campaign offers to choose, all pages; `key` tells filtered lists apart. */
+export function wholeCatalog<T extends { selectable: boolean }>(
+  queryClient: QueryClient,
+  campaignId: string,
+  module: string,
+  load: (paging: { limit: number; cursor?: string }) => Promise<{ data: T[]; pageInfo: { nextCursor: string | null } }>,
+  ...key: unknown[]
+): Promise<T[]> {
+  return queryClient.fetchQuery<T[]>({
+    queryKey: campaignKey(campaignId, module, "all", ...key),
+    queryFn: async () => {
+      const rows: T[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < CATALOG_PAGES; page += 1) {
+        const answer = await load({ limit: CATALOG_PAGE, ...(cursor ? { cursor } : {}) });
+        rows.push(...answer.data.filter((row) => row.selectable));
+        cursor = answer.pageInfo.nextCursor ?? undefined;
+        if (!cursor) break;
+      }
+      return rows;
+    },
+    ...cachePolicy("list"),
   });
 }
 

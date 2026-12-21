@@ -10,16 +10,19 @@ import type { CharacterInventoryEntryDto } from "#src/modules/characters/domain/
 import type { CharacterWithAsset, CharactersRepository } from "#src/modules/characters/domain/repository/CharactersRepository";
 import type { CharacterStateRepository } from "#src/modules/characters/domain/repository/CharacterStateRepository";
 import type { HeldItem, ResolvedCharacter } from "#src/modules/characters/service/CharacterSheetService";
-import type { StartingEquipmentDto } from "#src/modules/characters/domain/dto/CreateCharacterDto";
+import type { CarriedOverDto, StartingEquipmentDto } from "#src/modules/characters/domain/dto/CreateCharacterDto";
 import { classStartingEquipment, fitsClassFilter, type ClassEquipmentOption } from "#src/modules/characters/domain/StartingEquipment";
 import { changeCoins } from "#src/modules/characters/domain/CharacterState";
 import { parseClassDefinition, type ClassesModuleDependencies } from "#src/modules/classes/index";
-import { effectiveKnowledge, type ItemsModuleDependencies, withBaseItem } from "#src/modules/items/index";
+import { ATTUNEMENT_LIMIT, effectiveKnowledge, type ItemsModuleDependencies, withBaseItem } from "#src/modules/items/index";
 
 const refusedAll = (issues: { path: (string | number)[]; code: string; message: string }[]) =>
   new ConflictError("The starting equipment doesn't fit", {
     issues: issues.map((issue) => ({ ...issue, path: ["startingEquipment", ...issue.path] })),
   });
+/** Rows a new character's belongings may become; pieces that don't stack are one row each. */
+const SINGLE_PIECES_MAX = 200;
+const tooManyPieces = () => new ConflictError("Too many single items at once", { reason: "tooManyPieces" });
 const refused = (path: (string | number)[], code: string, message: string) => refusedAll([{ path, code, message }]);
 
 const archivedConflict = () => new ConflictError("Archived characters hold their items unchanged", { reason: "characterArchived" });
@@ -182,6 +185,51 @@ export class CharacterInventoryService {
         state: { condition: "PRISTINE", notes: null },
       },
     );
+  }
+
+  /**
+   * Items a new character had before, from what the campaign's compendium shows the writer: one
+   * stack each, or every piece by itself where the item doesn't stack. Attuned are the marked ones
+   * the item allows, one copy each, up to the limit.
+   */
+  async takeOver(scope: ActionScope, access: ContentAccess, found: CharacterWithAsset, carried: CarriedOverDto["items"]): Promise<void> {
+    const definitions = await this.items.service.findByAssetIds(scope.tx, [...new Set(carried.map((item) => item.itemAssetId))]);
+    const readable = await access.readableIds("CATALOG", [...definitions.values()].map((row) => row.asset));
+    const attuned = new Set<string>();
+
+    const pieces = carried.flatMap((item) => {
+      const definition = definitions.get(item.itemAssetId)?.item;
+      if (!definition || !readable.has(item.itemAssetId)) throw new NotFoundError("Item not found", { itemAssetId: item.itemAssetId });
+      if (definition.isStackable) return [{ ...item, definition }];
+      if (item.quantity > SINGLE_PIECES_MAX) throw tooManyPieces();
+      return Array.from({ length: item.quantity }, () => ({ ...item, quantity: 1, definition }));
+    });
+    if (pieces.length > SINGLE_PIECES_MAX) throw tooManyPieces();
+
+    for (const { definition, ...piece } of pieces) {
+      const attune =
+        piece.attuned &&
+        piece.quantity === 1 &&
+        definition.attunementMode !== "NONE" &&
+        !attuned.has(piece.itemAssetId) &&
+        attuned.size < ATTUNEMENT_LIMIT;
+      if (attune) attuned.add(piece.itemAssetId);
+
+      await this.items.instances.create(
+        scope,
+        { campaignId: found.character.campaignId },
+        {
+          itemDefinitionAssetId: piece.itemAssetId,
+          baseItemAssetId: null,
+          quantity: piece.quantity,
+          customName: null,
+          ownerType: "ACTOR",
+          ownerAssetId: found.asset.id,
+          state: { condition: "PRISTINE", notes: null },
+        },
+        { equipped: piece.equipped, attuned: attune, quickAccess: piece.quickAccess },
+      );
+    }
   }
 
   /**

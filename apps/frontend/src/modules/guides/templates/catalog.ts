@@ -19,7 +19,7 @@ type TemplateEntry = {
 
 /** The public templates, in the order the overview shows them. */
 export const TEMPLATES = [
-  { id: "characterSheet", route: "guides-template-character-sheet", icon: "orig-person", files: { de: "dnd-charakterbogen", en: "dnd-character-sheet" }, examples: 6, steps: 5, questions: 5 },
+  { id: "characterSheet", route: "guides-template-character-sheet", icon: "orig-person", files: { de: "dnd-charakterbogen", en: "dnd-character-sheet" }, examples: 6, steps: 5, questions: 6 },
   { id: "sessionZero", route: "guides-template-session-zero", icon: "ui-users", files: { de: "session-zero-vorlage", en: "session-zero-template" }, examples: 6, steps: 5, questions: 4 },
   { id: "sessionNotes", route: "guides-template-session-notes", icon: "ui-scroll", files: { de: "dnd-sessionprotokoll", en: "dnd-session-notes" }, examples: 4, steps: 4, questions: 3 },
   { id: "npc", route: "guides-template-npc", icon: "orig-krone", files: { de: "npc-steckbrief", en: "npc-template" }, examples: 7, steps: 5, questions: 4 },

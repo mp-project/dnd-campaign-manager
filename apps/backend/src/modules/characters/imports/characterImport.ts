@@ -56,7 +56,7 @@ export function registerCharacterImport(
         experience: CharacterBaseSchema.shape.experience.optional(),
         milestoneLevel: CharacterBaseSchema.shape.milestoneLevel.optional(),
       })
-      .omit({ playerId: true, startingEquipment: true }),
+      .omit({ playerId: true, startingEquipment: true, carriedOver: true }),
     toCommand: (record, refs) => ({
       ...assetFieldsOf(record),
       abilities: record.abilities,
@@ -105,6 +105,7 @@ export function registerCharacterImport(
       const fields: Partial<CreateCharacterDto> = { ...command };
 
       delete fields.startingEquipment;
+      delete fields.carriedOver;
       delete fields.playerId;
       await useCases.update.execute(writer.context, {
         campaignId: writer.campaignId,

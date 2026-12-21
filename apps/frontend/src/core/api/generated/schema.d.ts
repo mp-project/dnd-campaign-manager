@@ -93981,6 +93981,38 @@ export interface operations {
                             };
                         } | null;
                     } | null;
+                    /** @default null */
+                    carriedOver?: {
+                        /** @default [] */
+                        items?: {
+                            /** Format: uuid */
+                            itemAssetId: string;
+                            /** @default 1 */
+                            quantity?: number;
+                            /** @default null */
+                            quickAccess?: string | null;
+                            /** @default false */
+                            equipped?: boolean;
+                            /** @default false */
+                            attuned?: boolean;
+                        }[];
+                        /** @default {} */
+                        coins?: {
+                            [key: string]: number;
+                        };
+                        /** @default 0 */
+                        experience?: number;
+                        /** @default null */
+                        hitPoints?: number | null;
+                        /** @default 0 */
+                        temporaryHitPoints?: number;
+                        /** @default [] */
+                        preparedSpells?: {
+                            classKey: string;
+                            /** Format: uuid */
+                            spellAssetId: string;
+                        }[];
+                    } | null;
                 };
             };
         };

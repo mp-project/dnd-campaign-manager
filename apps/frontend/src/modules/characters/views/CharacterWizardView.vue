@@ -32,6 +32,7 @@ import { useMe } from "@/core/auth/session";
 import { campaignHomePath, useCampaignEdition, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useReferences } from "@/core/content/references";
+import { errorMessageKey } from "@/core/api/errors";
 import { useAppI18n, useGlossary } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { flowFor } from "@/core/motion/effects";
@@ -42,12 +43,18 @@ import { useLeaveGuard } from "@/core/ui/leaveGuard";
 import { useShellStore } from "@/core/ui/shell";
 import { useToast } from "@/core/ui/toast";
 import { membersQuery } from "@/modules/campaign-memberships/queries";
+import { settingsQuery } from "@/modules/campaign-settings/queries";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
+import { templateKey } from "@/modules/guides/templates/catalog";
+import { readTemplate, TemplateReadError } from "@/modules/guides/templates/readTemplate";
 
 import { createCharacter } from "../api";
 import { blankBuild, MAX_LEVEL, newClass, scoresFromPool, STANDARD_ARRAY, totalLevel, withBackground, withClass, withoutClass, withSpecies } from "../build";
+import { carriedBody, type CarriedSheet, stillLostSpells, stillOpen } from "../carriedSheet";
 import { type BuildState, isOpen, useCharacterBuild } from "../characterBuild";
 import { type CharacterDraft, dropDraft, readDraft, writeDraft } from "../characterDraft";
+import { writtenCharacter } from "../characterTemplate";
+import { characterFromTemplate } from "../characterTemplateImport";
 import { useChoiceText } from "../choiceText";
 import BuildAbilities from "../components/BuildAbilities.vue";
 import BuildChoices from "../components/BuildChoices.vue";
@@ -55,6 +62,7 @@ import BuildClasses from "../components/BuildClasses.vue";
 import BuildFeats from "../components/BuildFeats.vue";
 import RandomCharacterDialog from "../components/wizard/RandomCharacterDialog.vue";
 import OptionPicker from "../components/wizard/OptionPicker.vue";
+import WizardCarried from "../components/wizard/WizardCarried.vue";
 import WizardCharacter from "../components/wizard/WizardCharacter.vue";
 import WizardProgress from "../components/wizard/WizardProgress.vue";
 import WizardSummary from "../components/wizard/WizardSummary.vue";
@@ -102,6 +110,8 @@ const equipment = ref<StartingChoice>(noEquipment());
 const name = ref("");
 const summary = ref("");
 const playerId = ref("");
+/** What the PDF sheet the character was begun from brings beside the build. */
+const carried = ref<CarriedSheet | null>(null);
 const visited = ref<WizardStep[]>(["species"]);
 
 const speciesId = computed({
@@ -201,7 +211,7 @@ const missing = computed<Record<WizardStep, Missing[]>>(() => {
     spells,
     equipment: parts.includes("incomplete")
       ? [required("equipment", t("characters.guide.equipmentIncomplete"))]
-      : parts.includes("nothing")
+      : parts.includes("nothing") && !carried.value?.items.length
         ? [later("equipment", t("characters.wizard.equipment"))]
         : [],
     details: name.value.trim() ? [] : [required("details", t("characters.fields.name"))],
@@ -282,7 +292,7 @@ const ready = ref(false);
 const kept = ref(true);
 const created = ref(false);
 const begun = computed(
-  () => !!speciesId.value || !!startingClassId.value || !!backgroundId.value || !!name.value.trim() || !!summary.value.trim() || visited.value.length > 1,
+  () => !!speciesId.value || !!startingClassId.value || !!backgroundId.value || !!name.value.trim() || !!summary.value.trim() || visited.value.length > 1 || !!carried.value,
 );
 
 function load(state: Omit<CharacterDraft, "savedAt" | "step">): void {
@@ -292,6 +302,7 @@ function load(state: Omit<CharacterDraft, "savedAt" | "step">): void {
   summary.value = state.summary;
   playerId.value = state.playerId;
   visited.value = state.visited;
+  carried.value = state.carried ?? null;
 }
 watch(
   [() => me.data.value?.id, campaignId],
@@ -306,7 +317,7 @@ watch(
   { immediate: true },
 );
 watch(
-  () => ({ build: builder.build, method: builder.method, pool: builder.pool, equipment: equipment.value, name: name.value, summary: summary.value, playerId: playerId.value, visited: visited.value, step: wanted.value }),
+  () => ({ build: builder.build, method: builder.method, pool: builder.pool, equipment: equipment.value, name: name.value, summary: summary.value, playerId: playerId.value, visited: visited.value, carried: carried.value, step: wanted.value }),
   (state) => {
     const account = me.data.value?.id;
     if (!ready.value || resuming.value || created.value || !account || !campaignId.value || !begun.value) return;
@@ -371,6 +382,57 @@ function rollAgain(): void {
   else openRandom();
 }
 
+// From a PDF sheet -------------------------------------------------------------------------------
+const sheetFile = ref<HTMLInputElement | null>(null);
+const reading = ref(false);
+
+function onSheetChosen(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (file) void takeOverSheet(file);
+}
+/** Fills the wizard with a filled character sheet and shows the summary; nothing is saved yet. */
+async function takeOverSheet(file: File): Promise<void> {
+  const id = campaignId.value;
+  if (!id || reading.value) return;
+  reading.value = true;
+  try {
+    const written = writtenCharacter((await readTemplate(file, "characterSheet")).values);
+    const rights = gameMaster.value ? null : (await queryClient.ensureQueryData(settingsQuery(id))).playerRights;
+    const { state, carried: rest } = await characterFromTemplate(queryClient, id, written, {
+      languageName: rules.language,
+      skillName: rules.skill,
+      currencyName: rules.currency,
+      atHand: t("characters.template.atHand"),
+      mayCarryItems: rights?.manageInventory ?? true,
+      mayChangeState: rights?.changeHitPoints ?? true,
+    });
+    load({ ...state, equipment: noEquipment(), name: written.name, summary: "", playerId: playerId.value, visited: [...WIZARD_STEPS], carried: rest });
+    rolled.value = null;
+    await builder.settle();
+    await go("summary");
+  } catch (error) {
+    toast.show(sheetProblem(error), { tone: "danger" });
+  } finally {
+    reading.value = false;
+  }
+}
+function sheetProblem(error: unknown): string {
+  // i18n-dynamic: characters.template.errors.*
+  if (error instanceof TemplateReadError) return t(`characters.template.errors.${error.problem}`, { template: error.template ? t(templateKey(error.template, "name")) : "" });
+  return t(errorMessageKey(error));
+}
+const openInSheet = computed(() => (carried.value ? stillOpen(carried.value, builder.build) : []));
+const lostInSheet = computed(() => (carried.value ? [...carried.value.lostItems, ...stillLostSpells(carried.value, builder.computed?.spells ?? [])] : []));
+/** Increases still to choose come on top of the scores, which already are the sheet's. */
+const increasesOpen = computed(() => builder.open.some((choice) => choice.kind === "ABILITY_INCREASE" || choice.choiceType === "ABILITY"));
+/** The sheet's hit point maximum, where the app computes another one. */
+const overrides = computed(() => {
+  const { maxHitPoints, ...others } = builder.build.overrides;
+  return maxHitPoints === undefined || maxHitPoints === builder.sheet?.hitPoints.max.computed ? others : { ...others, maxHitPoints };
+});
+
 // Who it is, in words ----------------------------------------------------------------------------
 const named = useReferences(campaignOrNull, () =>
   [speciesId.value, backgroundId.value, ...builder.build.classes.map((row) => row.classAssetId), ...builder.build.feats.map((row) => row.featAssetId)].filter(
@@ -401,7 +463,13 @@ const summaryRows = computed(() => {
     abilities: builder.sheet ? builder.sheet.abilities.map((row) => `${rules.ability(row.ability)} ${row.score}`).join(" · ") : ABILITIES.map((ability) => `${rules.ability(ability)} ${builder.build.abilities[ability]}`).join(" · "),
     feats: list(builder.build.feats.map((row) => nameOf(row.featAssetId))) || t("characters.guide.noFeats"),
     spells: t("characters.guide.spellCount", spellCount, { count: spellCount }),
-    equipment: parts.includes("complete") ? t("characters.guide.equipmentTaken") : t("characters.equipment.nothing"),
+    equipment:
+      [
+        parts.includes("complete") ? t("characters.guide.equipmentTaken") : "",
+        carried.value?.items.length ? t("characters.template.items", carried.value.items.length, { count: carried.value.items.length }) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") || t("characters.equipment.nothing"),
     details: name.value.trim() || none,
     summary: "",
   };
@@ -422,8 +490,12 @@ async function create(): Promise<void> {
   busy.value = true;
   try {
     const startingEquipment = startingEquipmentBody(equipment.value);
+    const build = await builder.savedParts();
     const done = await createCharacter(id, {
-      ...(await builder.savedParts()),
+      ...build,
+      ...(carried.value
+        ? { overrides: overrides.value, ...carriedBody(carried.value, builder.build, builder.castings, lostInSheet.value, t("characters.template.lostHeading")) }
+        : {}),
       name: name.value.trim(),
       ...(summary.value.trim() ? { summary: summary.value.trim() } : {}),
       ...(gameMaster.value && playerId.value ? { playerId: playerId.value } : {}),
@@ -463,6 +535,17 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
         v-if="!resuming"
         #actions
       >
+        <BaseButton
+          v-if="!begun && !readOnly"
+          variant="ghost"
+          icon="ui-scroll"
+          :loading="reading"
+          :disabled="busy"
+          data-track="characters.template.open"
+          @click="sheetFile?.click()"
+        >
+          {{ t("characters.template.button") }}
+        </BaseButton>
         <BaseButton
           v-if="canRoll && !begun"
           variant="ghost"
@@ -509,6 +592,15 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
         />
       </template>
     </PageHeader>
+    <input
+      ref="sheetFile"
+      type="file"
+      accept=".pdf,application/pdf"
+      class="sr-only"
+      tabindex="-1"
+      aria-hidden="true"
+      @change="onSheetChosen"
+    >
 
     <CampaignReadOnlyNote v-if="readOnly" />
     <SkeletonSwitch
@@ -570,6 +662,17 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
                   {{ t(`characters.guide.hints.${step}` as never) }}
                 </p>
               </header>
+              <BaseButton
+                v-if="!begun"
+                class="self-start md:hidden"
+                icon="ui-scroll"
+                :loading="reading"
+                :disabled="busy"
+                data-track="characters.template.open"
+                @click="sheetFile?.click()"
+              >
+                {{ t("characters.template.button") }}
+              </BaseButton>
               <InfoNote
                 v-if="builder.error"
                 tone="danger"
@@ -670,13 +773,17 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
                   @change="builder.change($event)"
                 />
               </template>
-              <WizardEquipment
-                v-else-if="step === 'equipment'"
-                v-model="equipment"
-                :campaign-id="campaignId ?? ''"
-                :class-asset-id="startingClassId"
-                :background-asset-id="backgroundId"
-              />
+              <template v-else-if="step === 'equipment'">
+                <InfoNote v-if="carried?.items.length">
+                  {{ t("characters.template.equipmentHint", carried.items.length, { count: carried.items.length }) }}
+                </InfoNote>
+                <WizardEquipment
+                  v-model="equipment"
+                  :campaign-id="campaignId ?? ''"
+                  :class-asset-id="startingClassId"
+                  :background-asset-id="backgroundId"
+                />
+              </template>
               <div
                 v-else-if="step === 'details'"
                 class="flex max-w-2xl flex-col gap-4"
@@ -741,6 +848,15 @@ const waiting = computed(() => !ready.value || (step.value !== wanted.value && b
                     {{ t("characters.random.again") }}
                   </BaseButton>
                 </div>
+                <WizardCarried
+                  v-if="carried"
+                  :carried="carried"
+                  :open="openInSheet"
+                  :lost="lostInSheet"
+                  :species-term="speciesTerm"
+                  :increases-open="increasesOpen"
+                  :max-hit-points="builder.sheet?.hitPoints.max.value ?? null"
+                />
                 <WizardSummary
                   :rows="summaryRows"
                   @go="go"

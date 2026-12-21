@@ -520,7 +520,9 @@
         "q4": "Wie speichere ich den ausgefüllten Bogen?",
         "a4": "Öffne das PDF in einem PDF-Programm oder im Browser, füll es aus und wähle Speichern oder Herunterladen. Mit „Als PDF drucken“ lassen sich die Felder später meist nicht mehr ändern.",
         "q5": "Welche Seiten brauche ich?",
-        "a5": "Die erste immer, denn sie enthält alles für Proben und Kampf. Die zweite ist für Aussehen, Geschichte und getragene Ausrüstung, die dritte für das Inventar. Die vierte brauchst du nur für Figuren, die zaubern."
+        "a5": "Die erste immer, denn sie enthält alles für Proben und Kampf. Die zweite ist für Aussehen, Geschichte und getragene Ausrüstung, die dritte für das Inventar. Die vierte brauchst du nur für Figuren, die zaubern.",
+        "q6": "Kann ich den ausgefüllten Bogen in Questaria übernehmen?",
+        "a6": "Ja. Speichere das ausgefüllte PDF, lege in deiner Kampagne einen neuen Charakter an und wähle „Aus PDF-Charakterbogen“. Volk, Klasse, Hintergrund, Zauber und Gegenstände sucht Questaria über den Namen im Kompendium. Was nicht eindeutig passt, siehst du vor dem Erstellen und wählst es selbst. Handschriftliche oder gescannte Bögen lassen sich nicht einlesen."
       },
       "bridge": "In Questaria rechnet der Charakterbogen mit: Modifikatoren, Rüstungsklasse, Trefferpunkte und Angriffe ergeben sich aus Klasse, Volk und Ausrüstung. Ein Assistent führt dich durch die Erstellung."
     },

@@ -1,5 +1,6 @@
 import { logger } from "@/core/log";
 
+import type { CarriedSheet } from "./carriedSheet";
 import type { BuildState } from "./characterBuild";
 import type { StartingChoice } from "./startingEquipment";
 import { isWizardStep, type WizardStep } from "./wizardSteps";
@@ -12,6 +13,8 @@ export type CharacterDraft = BuildState & {
   playerId: string;
   step: WizardStep;
   visited: WizardStep[];
+  /** Begun from a filled PDF sheet: what it brings beside the build. */
+  carried?: CarriedSheet | null;
   savedAt: string;
 };
 

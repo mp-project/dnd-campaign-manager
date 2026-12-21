@@ -385,6 +385,7 @@
   "publicNav": {
     "label": "Main navigation",
     "tools": "Tools",
+    "templates": "Templates",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Contact",

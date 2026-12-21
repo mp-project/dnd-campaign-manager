@@ -22,7 +22,8 @@
     "editions": {
       "2014": "2014",
       "2024": "2024"
-    }
+    },
+    "relatedTemplates": "Passende Vorlagen"
   },
   "tools": {
     "encounter": {
@@ -254,6 +255,900 @@
         "a2": "Leg dir vor der Session eine Liste mit fünf Namen pro Volk und drei Tavernennamen an – die Spieler fragen immer."
       },
       "bridge": "In Questaria legst du jeden benannten NPC mit einem Klick als Eintrag an, mit Ort, Fraktion und Notizen – und findest ihn wieder, wenn die Gruppe nach drei Wochen nach dem Wirt fragt."
+    }
+  },
+  "templatesBreadcrumb": "Vorlagen",
+  "templatesHub": {
+    "meta": {
+      "title": "D&D-Vorlagen als PDF – Charakterbogen, Session Zero, NPC",
+      "description": "Kostenlose Vorlagen für D&D 5E zum Ausfüllen und Ausdrucken: Charakterbogen, Session Zero, Sessionprotokoll, NPC, Kampagnenplanung, Encounter und DM-Screen."
+    },
+    "eyebrow": "Kostenlos · ohne Anmeldung",
+    "title": "Vorlagen für deine D&D-Runde",
+    "lead": "Acht Bögen für Vorbereitung und Spieltisch, als PDF zum Ausfüllen am Bildschirm oder zum Ausdrucken. Zu jedem gibt es eine kurze Anleitung.",
+    "open": "Zur Vorlage"
+  },
+  "templatePage": {
+    "download": "PDF herunterladen",
+    "hint": "Kostenlos, ohne Anmeldung. Das PDF lässt sich am Bildschirm ausfüllen oder ausdrucken.",
+    "edition": "Regeln",
+    "preview": "Vorschau der ersten Seite: {name}",
+    "content": "Das steht auf dem Bogen",
+    "example": "Ausgefülltes Beispiel",
+    "steps": "So füllst du den Bogen aus",
+    "print": "So druckst du den Schirm",
+    "tools": "Passende Werkzeuge",
+    "related": "Weitere Vorlagen",
+    "footer": "Kostenlose Vorlage von Questaria",
+    "page": "Seite {page} von {pages}",
+    "portrait": "Porträt",
+    "cantrips": "Zaubertricks",
+    "spellLevel": "Grad {level}",
+    "deathSaves": "Rettungswürfe gegen den Tod",
+    "hitPoints": "Trefferpunkte",
+    "successes": "Erfolge",
+    "failures": "Fehlschläge",
+    "loadHint": "Das Gesamtgewicht zählt Ausrüstung, Schnellzugriff und Inventar zusammen. Die Einheit wählst du selbst.",
+    "choosePicture": "Bild auswählen",
+    "pictureHint": "Ein Bild lässt sich nur im Adobe Reader auswählen. Du kannst den Rahmen auch leer drucken und das Porträt zeichnen oder einkleben."
+  },
+  "templates": {
+    "characterSheet": {
+      "name": "Charakterbogen",
+      "card": "Der ganze Charakter auf vier Seiten. Das PDF rechnet Modifikatoren und Boni selbst aus.",
+      "meta": {
+        "title": "D&D-Charakterbogen als PDF auf Deutsch, ausfüllbar (5E)",
+        "description": "Deutscher Charakterbogen für D&D 5E als kostenloses PDF, das Modifikatoren, Rettungswürfe und Fertigkeiten berechnet. Zum Ausfüllen oder Drucken, für 2014 und 2024."
+      },
+      "subline": "Ausfüllbar und mit Berechnung, für die Regeln von 2014 und 2024",
+      "lead": "Auf der ersten Seite steht alles, was du am Spieltisch brauchst. Die zweite gehört deiner Figur und dem, was sie trägt. Auf der dritten stehen Inventar und Schnellzugriff, auf der vierten die Zauber. Modifikatoren und Boni rechnet das PDF aus, wenn dein Programm das unterstützt.",
+      "sheet": {
+        "basics": {
+          "title": "Charakter",
+          "fields": {
+            "name": "Name",
+            "player": "Gespielt von",
+            "class": "Klasse",
+            "subclass": "Unterklasse",
+            "level": "Stufe",
+            "experience": "XP",
+            "species": "Volk / Spezies",
+            "background": "Hintergrund",
+            "alignment": "Gesinnung"
+          }
+        },
+        "abilities": {
+          "title": "Attribute",
+          "fields": {
+            "score": "Wert",
+            "modifier": "Modifikator"
+          }
+        },
+        "skills": {
+          "title": "Fertigkeiten",
+          "fields": {
+            "proficient": "Geübt",
+            "expertise": "Expertise",
+            "extra": "Extra",
+            "bonus": "Bonus"
+          }
+        },
+        "combat": {
+          "title": "Kampf",
+          "fields": {
+            "armorClass": "Rüstungsklasse",
+            "initiative": "Initiative",
+            "initiativeExtra": "Extra für Initiative",
+            "speed": "Bewegungsrate",
+            "proficiencyBonus": "Übungsbonus",
+            "inspiration": "Inspiration",
+            "passivePerception": "Passive Wahrnehmung",
+            "passivePerceptionExtra": "Extra für passive Wahrnehmung",
+            "hitPointsMax": "TP-Maximum",
+            "hitPointsCurrent": "Aktuelle TP",
+            "hitPointsTemporary": "Temporäre TP",
+            "hitDice": "Trefferwürfel",
+            "hitDiceSpent": "Verbraucht",
+            "deathSaveSuccesses": "Erfolge gegen den Tod",
+            "deathSaveFailures": "Fehlschläge gegen den Tod"
+          }
+        },
+        "attacks": {
+          "title": "Angriffe",
+          "fields": {
+            "name": "Waffe oder Zauber",
+            "bonus": "Bonus",
+            "damage": "Schaden und Art"
+          }
+        },
+        "features": {
+          "title": "Merkmale und Talente",
+          "fields": {
+            "text": "Merkmale aus Klasse, Volk und Talenten"
+          }
+        },
+        "proficiencies": {
+          "title": "Übung",
+          "fields": {
+            "armorWeapons": "Rüstungen und Waffen",
+            "tools": "Werkzeuge"
+          }
+        },
+        "personality": {
+          "title": "Persönlichkeit",
+          "fields": {
+            "traits": "Eigenschaften",
+            "ideals": "Ideale",
+            "bonds": "Bindungen",
+            "flaws": "Makel"
+          }
+        },
+        "appearance": {
+          "title": "Aussehen",
+          "fields": {
+            "age": "Alter",
+            "height": "Größe",
+            "weight": "Gewicht",
+            "looks": "Woran man dich erkennt",
+            "portrait": "Porträt"
+          }
+        },
+        "coins": {
+          "title": "Münzen",
+          "fields": {
+            "copper": "Kupfer",
+            "silver": "Silber",
+            "electrum": "Elektrum",
+            "gold": "Gold",
+            "platinum": "Platin"
+          }
+        },
+        "equipment": {
+          "title": "Ausrüstung",
+          "fields": {
+            "name": "Gegenstand",
+            "count": "Anzahl",
+            "attuned": "Eingestimmt",
+            "weight": "Gew. je Stück"
+          }
+        },
+        "backstory": {
+          "title": "Hintergrundgeschichte",
+          "fields": {
+            "text": "Woher du kommst und was du willst"
+          }
+        },
+        "spellcasting": {
+          "title": "Zauberwirken",
+          "fields": {
+            "ability": "Attribut",
+            "saveDc": "Zauber-SG",
+            "saveDcExtra": "Extra für Zauber-SG",
+            "attackBonus": "Zauberangriff",
+            "attackBonusExtra": "Extra für Zauberangriff"
+          }
+        },
+        "spells": {
+          "title": "Zauber nach Grad",
+          "fields": {
+            "total": "Zauberplätze",
+            "used": "Verbraucht",
+            "prepared": "Vorbereitet",
+            "name": "Name"
+          }
+        },
+        "saves": {
+          "title": "Rettungswürfe",
+          "fields": {
+            "proficient": "Geübt",
+            "extra": "Extra",
+            "bonus": "Bonus"
+          }
+        },
+        "languages": {
+          "title": "Sprachen",
+          "fields": {
+            "text": "Sprachen, die du sprichst"
+          }
+        },
+        "quickAccess": {
+          "title": "Schnellzugriff",
+          "fields": {
+            "name": "Gegenstand",
+            "place": "Wo? (z. B. Gürtel)",
+            "count": "Anzahl",
+            "note": "Wirkung",
+            "weight": "Gew. je Stück"
+          }
+        },
+        "inventory": {
+          "title": "Inventar",
+          "fields": {
+            "name": "Gegenstand",
+            "count": "Anzahl",
+            "weight": "Gew. je Stück"
+          }
+        },
+        "load": {
+          "title": "Gewicht",
+          "fields": {
+            "total": "Gesamtgewicht",
+            "equipment": "Gewicht der Ausrüstung",
+            "unit": "Einheit"
+          }
+        }
+      },
+      "example": {
+        "intro": "So sieht ein Anfang aus: eine Schurkin der Stufe 1 nach den Regeln von 2024.",
+        "l1": "Charakter",
+        "l2": "Geschicklichkeit",
+        "l3": "Rüstungsklasse",
+        "l4": "Trefferpunkte",
+        "l5": "Angriff",
+        "l6": "Passive Wahrnehmung",
+        "t1": "Tamsin, Halbling, Schurkin der Stufe 1, Hintergrund Kriminelle",
+        "t2": "Wert 17, Modifikator +3, Rettungswurf geübt: +5",
+        "t3": "14: Lederrüstung 11 plus Geschicklichkeit 3",
+        "t4": "10: 8 aus der Klasse plus Konstitution 2",
+        "t5": "Kurzschwert, +5 zum Treffen, 1W6+3 Stichschaden",
+        "t6": "13: 10 plus Weisheit 1 plus Übung 2"
+      },
+      "steps": {
+        "s1": "Beginne mit Klasse, Volk und Hintergrund. Aus ihnen folgt fast alles andere.",
+        "s2": "Trag Stufe und Attributswerte ein. Übungsbonus, Modifikatoren, Initiative und passive Wahrnehmung rechnet das PDF aus.",
+        "s3": "Hak an, worin du geübt bist. Der Übungsbonus kommt dazu, bei Expertise doppelt. Boni aus Gegenständen oder Talenten gehören ins Feld „Extra“.",
+        "s4": "Trag Rüstungsklasse, Trefferpunkte und Angriffe ein. Diese drei brauchst du im ersten Kampf.",
+        "s5": "Notiere aktuelle Trefferpunkte und verbrauchte Zauberplätze mit Bleistift. Was du im Kampf schnell greifen willst, etwa einen Heiltrank am Gürtel, kommt auf der dritten Seite in den Schnellzugriff."
+      },
+      "faq": {
+        "q1": "Gilt der Bogen für 2014 und 2024?",
+        "a1": "Ja. Beide Fassungen nutzen dieselben Werte. Nur einzelne Begriffe unterscheiden sich, etwa Volk (2014) und Spezies (2024).",
+        "q2": "Ist das der offizielle Charakterbogen?",
+        "a2": "Nein. Es ist ein eigener Bogen von Questaria mit eigener Gestaltung. Du kannst ihn in jeder Runde benutzen, die D&D 5E spielt.",
+        "q3": "Rechnet das PDF die Werte aus?",
+        "a3": "Ja: Modifikatoren, Übungsbonus, Rettungswürfe, Fertigkeiten, Initiative, passive Wahrnehmung, Zauber-SG, Zauberangriff und Gesamtgewicht. Rüstungsklasse, Trefferpunkte und Angriffe trägst du selbst ein. Das Rechnen klappt in Programmen, die Skripte in PDFs ausführen, zum Beispiel am Computer in Chrome, Firefox oder im Adobe Reader. In anderen Programmen, etwa der Vorschau am Mac und vielen Handy-Apps, füllst du die Felder von Hand aus. Ein Porträt lässt sich im Adobe Reader auswählen, sonst ist der Rahmen zum Zeichnen oder Einkleben da. Die Einheit für Gewichte wählst du selbst: Pfund oder Kilogramm. Rechne schon eingetragene Gewichte beim Wechsel um.",
+        "q4": "Wie speichere ich den ausgefüllten Bogen?",
+        "a4": "Öffne das PDF in einem PDF-Programm oder im Browser, füll es aus und wähle Speichern oder Herunterladen. Mit „Als PDF drucken“ lassen sich die Felder später meist nicht mehr ändern.",
+        "q5": "Welche Seiten brauche ich?",
+        "a5": "Die erste immer, denn sie enthält alles für Proben und Kampf. Die zweite ist für Aussehen, Geschichte und getragene Ausrüstung, die dritte für das Inventar. Die vierte brauchst du nur für Figuren, die zaubern."
+      },
+      "bridge": "In Questaria rechnet der Charakterbogen mit: Modifikatoren, Rüstungsklasse, Trefferpunkte und Angriffe ergeben sich aus Klasse, Volk und Ausrüstung. Ein Assistent führt dich durch die Erstellung."
+    },
+    "sessionZero": {
+      "name": "Session-Zero-Vorlage",
+      "card": "Ton, Grenzen, Hausregeln und Termine klären, bevor es losgeht.",
+      "meta": {
+        "title": "Session Zero: Vorlage und Checkliste als PDF (D&D)",
+        "description": "Session-Zero-Vorlage für D&D: Ton, Grenzen, Hausregeln, Termine und Charaktere auf einem Bogen. Kostenloses PDF zum Ausfüllen, mit Beispiel."
+      },
+      "subline": "Checkliste für das Gespräch vor der ersten Session",
+      "lead": "In der Session Zero klärt die Runde, was sie spielen will und was nicht. Dieser Bogen führt in fünf Abschnitten durch das Gespräch; am Ende habt ihr eure Absprachen schriftlich.",
+      "sheet": {
+        "campaign": {
+          "title": "Kampagne",
+          "fields": {
+            "name": "Name",
+            "gameMaster": "Spielleitung",
+            "players": "Mitspielende und Charaktere",
+            "rules": "Regeln (2014 / 2024)",
+            "startLevel": "Startstufe",
+            "premise": "Prämisse in zwei Sätzen"
+          }
+        },
+        "tone": {
+          "title": "Ton und Schwerpunkte",
+          "fields": {
+            "mood": "Stimmung, von ernst bis albern",
+            "combat": "Kampf (1–5)",
+            "exploration": "Erkundung (1–5)",
+            "roleplay": "Rollenspiel (1–5)",
+            "deadliness": "Wie tödlich darf es werden?"
+          }
+        },
+        "limits": {
+          "title": "Grenzen",
+          "fields": {
+            "never": "Kommt nicht vor",
+            "fade": "Nur angedeutet",
+            "ask": "Vorher nachfragen",
+            "pause": "So unterbrechen wir eine Szene"
+          }
+        },
+        "organisation": {
+          "title": "Organisation",
+          "fields": {
+            "rhythm": "Rhythmus",
+            "duration": "Beginn und Dauer",
+            "place": "Ort oder Plattform",
+            "minimum": "Ab wie vielen Leuten spielen wir?",
+            "cancelling": "Absagen: bis wann und wo?"
+          }
+        },
+        "rules": {
+          "title": "Regeln und Charaktere",
+          "fields": {
+            "abilityScores": "Attributswerte",
+            "advancement": "XP oder Meilensteine",
+            "houseRules": "Hausregeln",
+            "sources": "Erlaubte Quellen",
+            "connections": "Woher kennen sich die Charaktere?",
+            "open": "Noch offen"
+          }
+        }
+      },
+      "example": {
+        "intro": "So könnte der Bogen für eine Kampagne in der Hafenstadt Grauhafen aussehen:",
+        "l1": "Prämisse",
+        "l2": "Regeln und Start",
+        "l3": "Ton",
+        "l4": "Kommt nicht vor",
+        "l5": "Nur angedeutet",
+        "l6": "Termine",
+        "t1": "Seit drei Wochen liegt Nebel über Grauhafen, und Schiffe verschwinden. Ihr seid in der Hafenstadt gestrandet.",
+        "t2": "2024, Stufe 1, Aufstieg nach Meilensteinen",
+        "t3": "Düster mit Humor. Kampf 3, Erkundung 4, Rollenspiel 4",
+        "t4": "Gewalt gegen Kinder",
+        "t5": "Folter",
+        "t6": "Alle zwei Wochen donnerstags, 19 bis 22:30 Uhr, ab drei Leuten. Absagen bis Mittwochabend."
+      },
+      "steps": {
+        "s1": "Trag Kampagne und Prämisse vorher ein. Die Runde soll auf etwas Konkretes reagieren können.",
+        "s2": "Lass alle den Ton getrennt einschätzen und vergleicht erst danach. Über die größten Abstände solltet ihr sprechen.",
+        "s3": "Biete an, Grenzen auch privat zu nennen. Niemand muss sie begründen.",
+        "s4": "Legt fest, ab wie vielen Leuten ihr spielt. Das erspart die Diskussion bei jeder Absage.",
+        "s5": "Schickt den ausgefüllten Bogen allen und schaut nach drei oder vier Sessions noch einmal darauf."
+      },
+      "faq": {
+        "q1": "Wie lange dauert eine Session Zero?",
+        "a1": "Plant ein bis zwei Stunden für das Gespräch ein. Baut ihr die Charaktere gemeinsam, wird daraus ein ganzer Abend.",
+        "q2": "Braucht man das auch unter Freunden?",
+        "a2": "Ja, in kürzerer Form. Auch Freunde haben verschiedene Vorstellungen davon, wie ernst oder tödlich eine Kampagne sein soll.",
+        "q3": "Was sind Lines und Veils?",
+        "a3": "Lines sind Themen, die im Spiel nicht vorkommen. Veils dürfen vorkommen, werden aber nur angedeutet. Im Bogen heißen sie „Kommt nicht vor“ und „Nur angedeutet“.",
+        "q4": "Geht das auch mitten in der Kampagne?",
+        "a4": "Ja. Ein guter Moment ist das Ende eines Handlungsbogens oder wenn jemand neu dazukommt."
+      },
+      "bridge": "In den Einstellungen deiner Kampagne hältst du die Tischregeln fest, und alle Mitspielenden können sie jederzeit nachlesen."
+    },
+    "sessionNotes": {
+      "name": "Sessionprotokoll",
+      "card": "Was ist passiert, was ist offen, wer hat die Beute?",
+      "meta": {
+        "title": "Sessionprotokoll für D&D – Vorlage als PDF",
+        "description": "Vorlage für dein D&D-Sessionprotokoll: Ereignisse, NPCs, offene Fäden, XP und Beute auf einer Seite. Kostenloses PDF zum Ausfüllen, mit Beispiel."
+      },
+      "subline": "Vorlage für Notizen nach jeder D&D-Session",
+      "lead": "Ein gutes Protokoll beantwortet drei Fragen: Was ist passiert, was ist noch offen, und womit geht es weiter? Der Bogen hat dafür eine Seite, die du in zehn Minuten ausfüllst.",
+      "sheet": {
+        "session": {
+          "title": "Session",
+          "fields": {
+            "number": "Nummer",
+            "date": "Datum",
+            "worldDate": "Datum in der Spielwelt",
+            "present": "Anwesend"
+          }
+        },
+        "story": {
+          "title": "Was passiert ist",
+          "fields": {
+            "summary": "Das Wichtigste in drei Sätzen",
+            "events": "Ereignisse",
+            "decisions": "Entscheidungen mit Folgen",
+            "threads": "Offene Fäden"
+          }
+        },
+        "people": {
+          "title": "Getroffene NPCs",
+          "fields": {
+            "name": "Name",
+            "opinion": "Was sie jetzt über die Gruppe denken"
+          }
+        },
+        "rewards": {
+          "title": "Belohnung",
+          "fields": {
+            "experience": "XP oder Meilenstein",
+            "loot": "Beute und wer sie trägt"
+          }
+        },
+        "next": {
+          "title": "Wie es weitergeht",
+          "fields": {
+            "lastMoment": "Letzter Moment",
+            "prepare": "Für die nächste Session vorbereiten"
+          }
+        }
+      },
+      "example": {
+        "intro": "Session 4 einer Kampagne in Grauhafen:",
+        "l1": "Das Wichtigste",
+        "l2": "Offene Fäden",
+        "l3": "Belohnung",
+        "l4": "Letzter Moment",
+        "t1": "Die Gruppe hat das Lagerhaus am Hafen durchsucht und Kisten mit einem unbekannten Siegel gefunden. Hafenmeisterin Jorna Teerhand hat gelogen, was die Ladung angeht. Ein Schmuggler ist entkommen.",
+        "t2": "Wem gehört das Siegel? Wen warnt der Schmuggler?",
+        "t3": "75 XP pro Kopf",
+        "t4": "Im Nebel läutet eine Schiffsglocke, obwohl kein Schiff im Hafen liegt."
+      },
+      "steps": {
+        "s1": "Schreib am Tisch nur Stichworte mit: Namen, Entscheidungen, Beute.",
+        "s2": "Füll den Bogen am selben Abend oder am nächsten Tag aus, solange du dich erinnerst.",
+        "s3": "Notiere den letzten Moment möglichst genau. Mit ihm beginnt die nächste Session.",
+        "s4": "Streiche erledigte Fäden und übertrage die offenen auf den nächsten Bogen."
+      },
+      "faq": {
+        "q1": "Wer schreibt das Protokoll?",
+        "a1": "Das kann die Spielleitung tun oder reihum ein Spieler. Schreibt ein Spieler, siehst du nebenbei, was bei der Gruppe angekommen ist.",
+        "q2": "Wie ausführlich soll es sein?",
+        "a2": "Eine Seite reicht. Entscheidungen, Namen und offene Fragen brauchst du später wieder, einzelne Kampfrunden nicht.",
+        "q3": "Sollen die Spieler es lesen?",
+        "a3": "Die Zusammenfassung ja. Behalte Hintergründe und deine Vorbereitung für dich, am besten auf einem eigenen Blatt."
+      },
+      "bridge": "Schließt du in Questaria eine Session ab, hältst du Protokoll und XP an einer Stelle fest. Die Chronik sammelt dazu, was in der Kampagne passiert ist."
+    },
+    "npc": {
+      "name": "NPC-Steckbrief",
+      "card": "Wunsch, Geheimnis und Stimme auf einer Seite.",
+      "meta": {
+        "title": "NPC-Vorlage für D&D 5E – Steckbrief als PDF",
+        "description": "NPC-Steckbrief für D&D: Rolle, Wunsch, Geheimnis, Stimme und Verbindungen auf einem Blatt. Kostenloses PDF zum Ausfüllen, mit Beispiel."
+      },
+      "subline": "Vorlage für Nichtspielercharaktere in D&D",
+      "lead": "Für einen NPC, den man sich merkt, brauchst du vor allem drei Dinge: einen Wunsch, ein Geheimnis und eine erkennbare Art zu sprechen. Der Steckbrief stellt sie in den Mittelpunkt und lässt Platz für den Rest.",
+      "sheet": {
+        "person": {
+          "title": "Person",
+          "fields": {
+            "name": "Name",
+            "epithet": "Beiname",
+            "role": "Rolle",
+            "species": "Volk / Spezies",
+            "place": "Ort",
+            "attitude": "Haltung zur Gruppe",
+            "portrait": "Porträt"
+          }
+        },
+        "core": {
+          "title": "Kern",
+          "fields": {
+            "wants": "Will …",
+            "hides": "Verbirgt …"
+          }
+        },
+        "portrayal": {
+          "title": "Auftreten",
+          "fields": {
+            "appearance": "Aussehen in zwei Merkmalen",
+            "voice": "Stimme und Eigenart",
+            "line": "Ein typischer Satz"
+          }
+        },
+        "connections": {
+          "title": "Verbindungen",
+          "fields": {
+            "name": "Person oder Fraktion",
+            "relationship": "Beziehung"
+          }
+        },
+        "play": {
+          "title": "Im Spiel",
+          "fields": {
+            "offers": "Was die Gruppe bekommt",
+            "otherwise": "Was passiert, wenn die Gruppe nichts tut",
+            "notes": "Notizen"
+          }
+        }
+      },
+      "example": {
+        "intro": "Die Hafenmeisterin von Grauhafen:",
+        "l1": "Name",
+        "l2": "Will",
+        "l3": "Verbirgt",
+        "l4": "Aussehen",
+        "l5": "Stimme",
+        "l6": "Typischer Satz",
+        "l7": "Sonst",
+        "t1": "Jorna Teerhand, „die Hand am Tau“, Zwergin",
+        "t2": "ihren verschwundenen Bruder zurück",
+        "t3": "dass sie Schmuggler gegen Hinweise auf ihn passieren lässt",
+        "t4": "Teerflecken an den Händen, Pfeife ohne Tabak",
+        "t5": "Spricht leise und beantwortet Fragen mit Gegenfragen",
+        "t6": "„Und wer will das wissen?“",
+        "t7": "Tut die Gruppe nichts, lässt sie auch das nächste Schiff durch."
+      },
+      "steps": {
+        "s1": "Beginne mit dem Wunsch. Aus ihm ergibt sich, wie die Figur auf die Gruppe reagiert.",
+        "s2": "Wähle ein Geheimnis, das die Gruppe herausfinden kann und das dann etwas ändert.",
+        "s3": "Beschränk dich auf zwei äußere Merkmale. Mehr behält am Tisch niemand.",
+        "s4": "Sprich den typischen Satz einmal laut. Findest du die Stimme wieder, reicht das.",
+        "s5": "Verbinde die Figur mit mindestens einer anderen Person oder Fraktion."
+      },
+      "faq": {
+        "q1": "Braucht jeder NPC einen Steckbrief?",
+        "a1": "Nein. Für Randfiguren genügen Name, Rolle und eine Eigenart. Füll den Bogen aus, wenn die Gruppe wiederkommt.",
+        "q2": "Braucht ein NPC Spielwerte?",
+        "a2": "Nur, wenn ein Kampf wahrscheinlich ist. Dann reicht meist ein passender Wertekasten aus dem Regelwerk.",
+        "q3": "Wie viele NPCs soll ich vorbereiten?",
+        "a3": "Zwei bis drei ausgearbeitete je Ort genügen. Für spontane Begegnungen hilft eine Liste mit Namen, zum Beispiel aus dem Namensgenerator."
+      },
+      "bridge": "In Questaria hängt jede Person an Orten, Fraktionen und anderen Personen. Das Geheimnis bleibt verborgen, bis du es für die Spieler aufdeckst."
+    },
+    "campaign": {
+      "name": "Kampagnenplanung",
+      "card": "Von der Prämisse bis zur ersten Szene.",
+      "meta": {
+        "title": "D&D-Kampagne planen – Vorlage als PDF",
+        "description": "Vorlage zur Kampagnenplanung für D&D: Prämisse, Gegenspieler, Fraktionen, Orte, Akte und Startszene. Kostenloses PDF zum Ausfüllen, mit Beispiel."
+      },
+      "subline": "Vorlage für den Aufbau einer D&D-Kampagne",
+      "lead": "Zum Start brauchst du eine Prämisse, einen Gegenspieler mit einem Plan, einen Ort und eine erste Szene. Die Vorlage bringt das auf zwei Seiten und skizziert den Rest nur so weit, wie du ihn bald brauchst.",
+      "sheet": {
+        "premise": {
+          "title": "Prämisse",
+          "fields": {
+            "name": "Name der Kampagne",
+            "tone": "Ton",
+            "text": "Prämisse in zwei Sätzen"
+          }
+        },
+        "villain": {
+          "title": "Gegenspieler",
+          "fields": {
+            "name": "Wer?",
+            "goal": "Ziel",
+            "means": "Mittel",
+            "weakness": "Schwäche"
+          }
+        },
+        "plan": {
+          "title": "Was geschieht, wenn niemand eingreift",
+          "fields": {
+            "step1": "Zuerst",
+            "step2": "Dann",
+            "step3": "Danach",
+            "step4": "Am Ende"
+          }
+        },
+        "opening": {
+          "title": "Startszene",
+          "fields": {
+            "place": "Ort",
+            "event": "Was passiert?",
+            "choice": "Erste Entscheidung der Gruppe"
+          }
+        },
+        "factions": {
+          "title": "Drei Fraktionen",
+          "fields": {
+            "name": "Name",
+            "wants": "Will",
+            "has": "Hat",
+            "fears": "Fürchtet"
+          }
+        },
+        "places": {
+          "title": "Fünf Orte",
+          "fields": {
+            "name": "Name",
+            "reason": "Wofür die Gruppe hingeht"
+          }
+        },
+        "people": {
+          "title": "Fünf NPCs",
+          "fields": {
+            "name": "Name",
+            "role": "Rolle in der Geschichte"
+          }
+        },
+        "acts": {
+          "title": "Drei Akte",
+          "fields": {
+            "question": "Frage, die der Akt beantwortet",
+            "turn": "Wendepunkt"
+          }
+        },
+        "hooks": {
+          "title": "Einstieg",
+          "fields": {
+            "quests": "Quests zum Einstieg",
+            "characters": "Anknüpfungspunkte der Charaktere"
+          }
+        }
+      },
+      "example": {
+        "intro": "Der Kern der Kampagne „Der Nebelpakt“:",
+        "l1": "Prämisse",
+        "l2": "Gegenspielerin",
+        "l3": "Greift niemand ein",
+        "l4": "Startszene",
+        "t1": "Seit drei Wochen liegt Nebel über Grauhafen, und Schiffe verschwinden. Ihr seid in der Hafenstadt gestrandet.",
+        "t2": "Veyra bricht alte Siegel, um den Nebel über der Stadt dauerhaft zu machen.",
+        "t3": "Schiffe verschwinden, der Hafen schließt, die Stadt hungert, das letzte Siegel bricht.",
+        "t4": "Ein leeres Schiff treibt in den Hafen. Gehen die Charaktere an Bord oder holen sie die Wache?"
+      },
+      "steps": {
+        "s1": "Schreib die Prämisse so, dass sie als Einladung an deine Spieler taugt.",
+        "s2": "Gib dem Gegenspieler einen Plan, der auch ohne die Gruppe voranschreitet. So reagiert die Welt, statt zu warten.",
+        "s3": "Lass die Startszene mit einer Entscheidung enden.",
+        "s4": "Arbeite nur den ersten Akt aus. Für die übrigen genügt je eine Frage, die er beantworten soll.",
+        "s5": "Trag nach der Session Zero die Anknüpfungspunkte der Charaktere ein."
+      },
+      "faq": {
+        "q1": "Wie weit soll ich vorausplanen?",
+        "a1": "Zwei bis drei Sessions im Detail, alles andere als Skizze. Die Entscheidungen der Gruppe ändern den Rest ohnehin.",
+        "q2": "Wie lang ist eine Kampagne?",
+        "a2": "Von wenigen Abenden bis zu mehreren Jahren. Für die erste sind sechs bis zehn Sessions mit einem klaren Ende ein gutes Ziel.",
+        "q3": "Eigene Welt oder fertiges Abenteuer?",
+        "a3": "Ein fertiges Abenteuer spart Vorbereitung, eine eigene Welt lässt dir mehr Freiheit. Die Vorlage hilft bei beidem: Auch ein gekauftes Abenteuer versteht man besser, wenn man es auf zwei Seiten zusammenfasst."
+      },
+      "bridge": "Aus der Skizze wird in Questaria eine Kampagne mit Orten, Fraktionen, Personen und Quests, die aufeinander verweisen. Akte und Szenen ordnest du als Storyline an."
+    },
+    "encounter": {
+      "name": "Encounter-Planer",
+      "card": "Gegner, Gelände, Ziel und Belohnung für einen Kampf.",
+      "meta": {
+        "title": "Encounter-Planer für D&D 5E – Vorlage als PDF",
+        "description": "Encounter planen für D&D 5E: Ziel, Gegner, Gelände, Taktik und Belohnung auf zwei Seiten. Kostenloses PDF zum Ausfüllen, mit Initiativeliste und Beispiel."
+      },
+      "subline": "Vorlage für Kämpfe und andere Begegnungen",
+      "lead": "Ein Encounter wird spannend, wenn beide Seiten etwas wollen und der Ort eine Rolle spielt. Der Planer fragt danach, bevor es an die Gegner geht, und bietet Platz für Initiative und Trefferpunkte.",
+      "sheet": {
+        "encounter": {
+          "title": "Begegnung",
+          "fields": {
+            "name": "Name",
+            "place": "Ort",
+            "trigger": "Auslöser",
+            "partyWants": "Was will die Gruppe?",
+            "foesWant": "Was wollen die Gegner?"
+          }
+        },
+        "foes": {
+          "title": "Gegner",
+          "fields": {
+            "name": "Name",
+            "count": "Anzahl",
+            "rating": "HG (CR)",
+            "armorClass": "RK",
+            "hitPoints": "TP",
+            "experience": "XP"
+          }
+        },
+        "rating": {
+          "title": "Schwierigkeit",
+          "fields": {
+            "party": "Gruppe (Anzahl, Stufe)",
+            "experience": "XP gesamt",
+            "difficulty": "Ergebnis"
+          }
+        },
+        "terrain": {
+          "title": "Gelände",
+          "fields": {
+            "cover": "Deckung",
+            "danger": "Gefahr",
+            "usable": "Etwas zum Benutzen"
+          }
+        },
+        "course": {
+          "title": "Ablauf",
+          "fields": {
+            "tactics": "Taktik in den ersten zwei Runden",
+            "retreat": "Wann fliehen oder verhandeln sie?",
+            "twist": "Wendung"
+          }
+        },
+        "aftermath": {
+          "title": "Danach",
+          "fields": {
+            "reward": "Belohnung",
+            "victory": "Folgen bei Sieg",
+            "defeat": "Folgen bei Niederlage",
+            "escape": "Folgen bei Flucht"
+          }
+        },
+        "initiative": {
+          "title": "Initiative",
+          "fields": {
+            "value": "Wert",
+            "name": "Name",
+            "hitPoints": "TP",
+            "conditions": "Zustände und Notizen"
+          }
+        }
+      },
+      "example": {
+        "intro": "„Hinterhalt am Nordtor“ in Grauhafen:",
+        "l1": "Gruppe",
+        "l2": "Gegner",
+        "l3": "Schwierigkeit",
+        "l4": "Was die Gegner wollen",
+        "l5": "Gelände",
+        "l6": "Rückzug",
+        "t1": "Vier Charaktere der Stufe 3",
+        "t2": "Vier Banditen (CR 1/8) und zwei Schläger (CR 1/2)",
+        "t3": "300 XP, also 75 pro Kopf: mittel nach den Regeln von 2014, niedrig nach denen von 2024",
+        "t4": "Den Wagen, keine Toten",
+        "t5": "Umgestürzter Karren als Deckung, glattes Pflaster, die Kette des Fallgitters",
+        "t6": "Sind die Schläger besiegt, fliehen die Banditen."
+      },
+      "steps": {
+        "s1": "Leg zuerst fest, was beide Seiten wollen. „Alle besiegen“ ist nur eine von vielen Möglichkeiten.",
+        "s2": "Wähl die Gegner aus und prüf die Schwierigkeit mit dem Encounter-Rechner.",
+        "s3": "Gib dem Ort drei Dinge: eine Deckung, eine Gefahr und etwas, das man benutzen kann.",
+        "s4": "Schreib auf, wann die Gegner aufgeben. Das verkürzt Kämpfe, die schon entschieden sind.",
+        "s5": "Notiere die Folgen einer Niederlage. Sie muss nicht das Ende der Gruppe bedeuten."
+      },
+      "faq": {
+        "q1": "Wie viele Gegner sind gut?",
+        "a1": "Etwa so viele wie Charaktere. Ein einzelner Gegner kommt zu selten an die Reihe, sehr viele machen die Runden lang.",
+        "q2": "Wie berechne ich die Schwierigkeit?",
+        "a2": "Mit den XP der Gegner und der Stufe der Gruppe. Der Encounter-Rechner erledigt das nach den Regeln von 2014 und 2024.",
+        "q3": "Kann ich den Bogen auch ohne Kampf nutzen?",
+        "a3": "Ja. Bei Verhandlungen, Rätseln oder Verfolgungen lässt du die Gegnertabelle leer. Ziele, Ort, Wendung und Folgen funktionieren genauso."
+      },
+      "bridge": "In Questaria rechnet sich die Schwierigkeit aus deinen Gegnern und deiner Gruppe selbst. Belohnung, Ort und beteiligte Personen hängen gleich mit daran."
+    },
+    "backstory": {
+      "name": "Charakter-Hintergrund: 15 Fragen",
+      "card": "15 Fragen, aus denen eine Vorgeschichte wird.",
+      "meta": {
+        "title": "D&D-Hintergrundgeschichte schreiben – 15 Fragen als PDF",
+        "description": "15 Fragen für die Hintergrundgeschichte deines D&D-Charakters: Herkunft, Ziel, Schwäche und Verbindungen. Kostenloses PDF zum Ausfüllen, mit Beispiel."
+      },
+      "subline": "Fragebogen für die Vorgeschichte deines D&D-Charakters",
+      "lead": "Eine gute Hintergrundgeschichte erklärt, warum dein Charakter aufbricht, und lässt der Spielleitung etwas zum Anknüpfen. Beantworte die 15 Fragen in je ein, zwei Sätzen, dann hast du beides.",
+      "sheet": {
+        "character": {
+          "title": "Charakter",
+          "fields": {
+            "name": "Name",
+            "player": "Gespielt von",
+            "species": "Volk / Spezies",
+            "class": "Klasse",
+            "background": "Hintergrund",
+            "portrait": "Porträt"
+          }
+        },
+        "origin": {
+          "title": "Herkunft",
+          "fields": {
+            "home": "1. Wo bist du aufgewachsen?",
+            "family": "2. Wer hat dich großgezogen?",
+            "work": "3. Was hast du vor dem Abenteuerleben gemacht?",
+            "training": "4. Woher kannst du, was du kannst?"
+          }
+        },
+        "departure": {
+          "title": "Aufbruch",
+          "fields": {
+            "reason": "5. Was hat dich aus deinem alten Leben gerissen?",
+            "goal": "6. Was willst du erreichen?",
+            "leftBehind": "7. Was hast du zurückgelassen?"
+          }
+        },
+        "personality": {
+          "title": "Persönlichkeit",
+          "fields": {
+            "belief": "8. Woran glaubst du?",
+            "fear": "9. Was fürchtest du?",
+            "weakness": "10. Welche Schwäche bringt dich in Schwierigkeiten?",
+            "mark": "11. Woran erkennt man dich sofort?"
+          }
+        },
+        "connections": {
+          "title": "Verbindungen",
+          "fields": {
+            "trusted": "12. Wem vertraust du?",
+            "enemy": "13. Wer ist nicht gut auf dich zu sprechen?",
+            "party": "14. Woher kennst du jemanden aus der Gruppe?",
+            "secret": "15. Welches Geheimnis darf die Spielleitung verwenden?"
+          }
+        }
+      },
+      "example": {
+        "intro": "Einige Antworten von Tamsin, einer Halbling-Schurkin aus Grauhafen:",
+        "l1": "Aufgewachsen",
+        "l2": "Früher",
+        "l3": "Aufbruch",
+        "l4": "Ziel",
+        "l5": "Schwäche",
+        "l6": "Geheimnis",
+        "t1": "In den Gassen am Hafen von Grauhafen",
+        "t2": "Reparierte Netze und lernte nebenbei, Schlösser zu öffnen",
+        "t3": "Ihr Ziehvater fuhr mit einem der verschwundenen Schiffe hinaus",
+        "t4": "Herausfinden, was mit ihm geschah",
+        "t5": "Kann keine verschlossene Tür in Ruhe lassen",
+        "t6": "Sie hat das Schiff selbst beladen und weiß, dass die Frachtliste falsch war."
+      },
+      "steps": {
+        "s1": "Antworte kurz. Offene Stellen füllen sich beim Spielen.",
+        "s2": "Lies vorher die Prämisse der Kampagne und verknüpfe mindestens eine Antwort mit ihr.",
+        "s3": "Wähl ein Ziel, das die Gruppe mitverfolgen kann.",
+        "s4": "Sprich Frage 14 mit einem Mitspieler ab.",
+        "s5": "Gib den Bogen vor der ersten Session der Spielleitung."
+      },
+      "faq": {
+        "q1": "Wie lang soll eine Hintergrundgeschichte sein?",
+        "a1": "Eine halbe bis eine Seite. Alles darüber liest die Spielleitung vielleicht gern, kann es am Tisch aber selten verwenden.",
+        "q2": "Muss etwas Tragisches passiert sein?",
+        "a2": "Nein. Neugier, Schulden oder ein Versprechen sind ebenso gute Gründe aufzubrechen. Lebende Angehörige geben der Spielleitung sogar mehr Stoff.",
+        "q3": "Ist das dasselbe wie der Hintergrund im Regelwerk?",
+        "a3": "Nicht ganz. Der Hintergrund in den Regeln, etwa Akolyth oder Krimineller, bringt Übungen und Ausrüstung. Die Fragen erzählen die Geschichte dazu."
+      },
+      "bridge": "In Questaria steht die Vorgeschichte mit Idealen, Bindungen und Makeln direkt beim Charakterbogen. Die Spielleitung liest mit und kann eigene Notizen ergänzen, die du nicht siehst."
+    },
+    "dmScreen": {
+      "name": "Spielleiterschirm",
+      "card": "Zustände, SG, Deckung und Rasten zum Nachschlagen, für 2014 und 2024.",
+      "meta": {
+        "title": "DM-Screen für D&D 5E auf Deutsch – Spickzettel als PDF",
+        "description": "Spielleiterschirm zum Ausdrucken: Zustände, Schwierigkeitsgrade, Deckung, Aktionen und Rasten auf Deutsch, für die Regeln von 2014 und 2024. Kostenloses PDF."
+      },
+      "subline": "DM-Screen zum Ausdrucken, nach den Regeln von 2014 und 2024",
+      "lead": "Der Spickzettel sammelt, was am Tisch am häufigsten nachgeschlagen wird: Zustände, Schwierigkeitsgrade, Deckung, Aktionen, Konzentration und Rasten. Wähl die Regeln deiner Runde und druck ihn aus.",
+      "sheet": {
+        "checks": {
+          "title": "Proben"
+        },
+        "fight": {
+          "title": "Im Kampf"
+        },
+        "danger": {
+          "title": "Gefahr"
+        },
+        "conditions1": {
+          "title": "Zustände"
+        },
+        "conditions2": {
+          "title": "Zustände"
+        },
+        "conditions3": {
+          "title": "Zustände"
+        },
+        "rests": {
+          "title": "Rasten und Schaden"
+        },
+        "houseRules": {
+          "title": "Eure Hausregeln",
+          "fields": {
+            "text": "Platz für Absprachen und Notizen"
+          }
+        }
+      },
+      "steps": {
+        "s1": "Druck das PDF auf A4 im Querformat, möglichst auf festem Papier.",
+        "s2": "Kleb die Seiten nebeneinander oder steck sie in einen Schirm mit Klarsichttaschen.",
+        "s3": "Schreib eure Hausregeln in das freie Feld auf der letzten Seite."
+      },
+      "faq": {
+        "q1": "Welche Fassung brauche ich?",
+        "a1": "Die eurer Regelbücher. Steht dort 2024 oder SRD 5.2, nimm 2024, sonst 2014.",
+        "q2": "Ist das der offizielle Spielleiterschirm?",
+        "a2": "Nein. Es ist ein eigener Spickzettel auf Grundlage des frei lizenzierten SRD, mit eigenen Formulierungen.",
+        "q3": "Darf ich ihn weitergeben?",
+        "a3": "Ja, kostenlos und unverändert, solange der Quellenhinweis zum SRD erhalten bleibt.",
+        "q4": "Brauche ich überhaupt einen Schirm?",
+        "a4": "Nein. Viele Spielleiter würfeln offen und legen den Spickzettel flach neben sich."
+      },
+      "bridge": "In Questaria schlägst du Regeln und Zustände direkt in der Kampagne nach, in der Fassung deiner Runde und zusammen mit euren Tischregeln.",
+      "compare": {
+        "title": "2014 und 2024: Was ist anders?",
+        "rule": "Regel",
+        "n1": "Überraschung",
+        "a1": "Im ersten Zug weder Bewegung noch Aktion",
+        "b1": "Nachteil auf Initiative",
+        "n2": "Verstecken",
+        "a2": "Heimlichkeit gegen die Wahrnehmung der Suchenden",
+        "b2": "Heimlichkeit gegen SG 15",
+        "n3": "Inspiration",
+        "a3": "Vorteil auf einen W20-Wurf",
+        "b3": "Einen gerade geworfenen Würfel neu werfen",
+        "n4": "Trefferwürfel nach langer Rast",
+        "a4": "Bis zur Hälfte zurück",
+        "b4": "Alle zurück"
+      }
     }
   }
 }

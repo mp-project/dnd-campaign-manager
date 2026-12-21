@@ -57,6 +57,8 @@ export function usePageMeta(options: {
   title: () => string;
   description: () => string;
   structuredData?: () => object[];
+  /** Path of the page's own preview picture (1200 × 630), else the site's. */
+  image?: () => string | undefined;
 }): void {
   const route = useRoute();
   const { t } = useAppI18n();
@@ -71,7 +73,7 @@ export function usePageMeta(options: {
     const title = path === "" ? options.title() : `${options.title()} – ${brand}`;
     const description = options.description();
     const url = absoluteUrl(address(locale));
-    const image = absoluteUrl(ogImagePath(path, locale));
+    const image = absoluteUrl(options.image?.() ?? ogImagePath(path, locale));
 
     document.title = title;
     meta("description", "name", description);

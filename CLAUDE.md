@@ -41,6 +41,7 @@ npm run load:rest -- -e VUS=200 -e DURATION=2m            # k6 REST load (pages 
 npm run i18n:check --workspace @dnd/frontend   # same keys/placeholders everywhere, used keys exist, glossary complete, every message compiles
 npm run i18n:types --workspace @dnd/frontend   # regenerate message key types after changing German messages
 npm run og:images --workspace @dnd/frontend    # photograph public/og preview pictures from /_vorschaubild/<start|seite> (dev server running)
+npm run templates:pdf --workspace @dnd/frontend   # public template PDFs for the dev server (the build makes its own)
 # backend workspace (--workspace @dnd/backend): media:worker, media:cleanup, realtime, realtime:dev, db:migrate:prod (also at root)
 ```
 
@@ -144,7 +145,7 @@ Kernel and platform:
 - `contact` (B): public contact form with proof of work.
 - `seasonal-themes` (B): seasonal decoration of the whole site (admin switch, public `GET /seasonal-theme`), account setting `seasonalDecor`.
 - `feedback` (B, F): reports to the team from the top bar (bug, feedback, help) with screenshot and log; worked on in the admin website.
-- `landing`, `legal`, `guides`: public pages, frontend only (`apps/frontend/CLAUDE.md`); `guides` holds the free tools (`/werkzeuge`, `/en/tools`).
+- `landing`, `legal`, `guides`: public pages, frontend only (`apps/frontend/CLAUDE.md`); `guides` holds the free tools (`/werkzeuge`, `/en/tools`) and the PDF templates (`/vorlagen`, `/en/templates`).
 
 Campaigns:
 

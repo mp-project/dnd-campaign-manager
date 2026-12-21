@@ -1,7 +1,6 @@
-import { localizedPath } from "@dnd/i18n";
 import { expect, type Page, test } from "@playwright/test";
 
-import { PUBLIC_PAGES } from "../../apps/frontend/src/core/seo/publicPages";
+import { pageAddress, PUBLIC_PAGES } from "../../apps/frontend/src/core/seo/publicPages";
 
 /** What the browser reports against the Content-Security-Policy (report only: logged, not blocked). */
 function cspViolations(page: Page): string[] {
@@ -25,7 +24,7 @@ test("start page responds in German and English", async ({ page }) => {
 
 // Every public page in every language, the sign-in pages included (Clerk loads there when the build
 // has a publishable key, so its sources are checked too).
-for (const address of PUBLIC_PAGES.flatMap((entry) => entry.locales.map((locale) => localizedPath(entry.path, locale)))) {
+for (const address of PUBLIC_PAGES.flatMap((entry) => entry.locales.map((locale) => pageAddress(entry, locale)))) {
   test(`public page ${address} keeps to the Content-Security-Policy`, async ({ page }) => {
     const violations = cspViolations(page);
     const response = await page.goto(address);

@@ -22,6 +22,7 @@ import {
   ITEM_MAX_QUANTITY,
   ITEM_MIN_MAGIC_BONUS,
   ITEM_NAME_MAX_LENGTH,
+  ITEM_PLACE_MAX_LENGTH,
   ITEM_OWNER_TYPES,
   ITEM_RARITIES,
   ITEM_TEXT_MAX_LENGTH,
@@ -160,6 +161,8 @@ export const ItemInstanceBaseSchema = z.strictObject({
   currentCharges: z.number().int().min(0).max(ITEM_MAX_CHARGES).nullable(),
   equipped: z.boolean(),
   attuned: z.boolean(),
+  /** Where an actor has it at hand ("belt"); null: somewhere in the pack. */
+  quickAccess: z.string().trim().min(1).max(ITEM_PLACE_MAX_LENGTH).nullable(),
   notes: itemTextDto.nullable(),
 });
 

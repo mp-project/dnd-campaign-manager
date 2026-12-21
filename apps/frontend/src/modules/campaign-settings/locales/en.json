@@ -129,7 +129,7 @@
   },
   "units": {
     "title": "Units",
-    "intro": "Content stores distances in feet, as the rules print them. With metres the campaign shows them converted (5 feet = 1.5 m) and takes input in metres.",
+    "intro": "Content stores distances in feet and weights in pounds, as the rules print them. With metres and kilograms the campaign shows them converted (5 feet = 1.5 m, 1 pound = 0.5 kg) and takes input in that unit.",
     "distance": "Distances",
     "FEET": "Feet",
     "METRES": "Metres",
@@ -140,7 +140,14 @@
     "feetShort": "ft",
     "metresShort": "m",
     "decimalSeparator": ".",
-    "saved": "The units are saved."
+    "saved": "The units are saved.",
+    "weight": "Weights",
+    "POUNDS": "Pounds",
+    "KILOGRAMS": "Kilograms",
+    "pounds": "{count} lb.",
+    "kilograms": "{count} kg",
+    "poundsShort": "lb.",
+    "kilogramsShort": "kg"
   },
   "gameTable": {
     "title": "Game table",

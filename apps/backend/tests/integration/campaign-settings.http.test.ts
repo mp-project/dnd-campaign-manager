@@ -95,7 +95,7 @@ describe("campaign settings and archive over HTTP", () => {
         version: 0,
         tableRules: { houseRules: "", houseRulesHtml: "", lines: [], veils: [], safetyTools: [], notes: "" },
         playerRights: { shareNotes: true, changeHitPoints: true, manageInventory: true },
-        units: { distance: "FEET" },
+        units: { distance: "FEET", weight: "POUNDS" },
         contentFilter: { language: "de" },
         reputation: { enabled: false, sharePercent: 25 },
         party: { size: 4, level: 1 },
@@ -161,19 +161,22 @@ describe("campaign settings and archive over HTTP", () => {
     const writeUnits = (actor: TestActor, payload: object) =>
       injectAs(actor, { method: "PATCH", url: `${settingsUrl}/units`, payload });
 
-    expect((await read(PLAYER)).json().units).toEqual({ distance: "FEET" });
+    expect((await read(PLAYER)).json().units).toEqual({ distance: "FEET", weight: "POUNDS" });
     const first = await writeUnits(GM, { distance: "METRES", expectedVersion: 0 });
     expect(first.statusCode).toBe(200);
-    expect(first.json().units).toEqual({ distance: "METRES" });
-    expect((await read(PLAYER)).json().units).toEqual({ distance: "METRES" });
+    expect(first.json().units).toEqual({ distance: "METRES", weight: "POUNDS" });
+    expect((await read(PLAYER)).json().units).toEqual({ distance: "METRES", weight: "POUNDS" });
 
     for (const actor of [EDITOR, PLAYER]) {
       expect((await writeUnits(actor, { distance: "FEET", expectedVersion: 1 })).statusCode).toBe(403);
     }
     expect((await writeUnits(GM, { distance: "MILES", expectedVersion: 1 })).statusCode).toBe(400);
     expect((await writeUnits(GM, { expectedVersion: 1 })).statusCode).toBe(400);
+    expect((await writeUnits(GM, { weight: "STONES", expectedVersion: 1 })).statusCode).toBe(400);
     // Another section keeps them.
-    expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES" });
+    expect((await writeRules(GM, { notes: "Be kind", expectedVersion: 1 })).json().units).toEqual({ distance: "METRES", weight: "POUNDS" });
+    // Each unit is chosen by itself.
+    expect((await writeUnits(GM, { weight: "KILOGRAMS", expectedVersion: 2 })).json().units).toEqual({ distance: "METRES", weight: "KILOGRAMS" });
   });
 
   it("lets only the game master choose how the game table looks, a book until then", async () => {

@@ -32,6 +32,8 @@ import { campaignKey, meKey } from "@/core/api/queryClient";
 import { lastCampaignId, rememberCampaign, useCurrentCampaign } from "@/core/campaign/campaign";
 import ArchivedCampaignsCard from "@/modules/campaigns/components/ArchivedCampaignsCard.vue";
 import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
+import WeightInput from "@/modules/campaign-settings/components/WeightInput.vue";
+import { useWeight } from "@/modules/campaign-settings/weight";
 import GeneralTab from "@/modules/campaign-settings/views/GeneralTab.vue";
 import TableRulesTab from "@/modules/campaign-settings/views/TableRulesTab.vue";
 import RulebookView from "@/modules/ruleset/views/RulebookView.vue";
@@ -142,6 +144,34 @@ describe("campaign settings", () => {
     expect(feet).toBe("32");
     // What was typed stays while it means the same distance.
     expect((input.element as HTMLInputElement).value).toBe("9,5");
+  });
+
+  it("saves the weight unit by itself, and weights then show and are taken in kilograms", async () => {
+    const SETTINGS = { campaignId: CAMPAIGN_ID, version: 3, tableRules: RULES, playerRights: { shareNotes: true, changeHitPoints: true }, units: { distance: "METRES", weight: "POUNDS" }, gameTable: { view: "BOOK" }, contentFilter: { language: null } };
+    const metric = { ...SETTINGS, version: 4, units: { distance: "METRES", weight: "KILOGRAMS" } };
+    server.answers["GET /api/v1/ruleset"] = { status: 200, body: { data: [] } };
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: SETTINGS };
+    server.answers[`PATCH /api/v1/campaigns/${CAMPAIGN_ID}/settings/units`] = { status: 200, body: metric };
+    const { wrapper } = await open(GeneralTab, `/k/${SEGMENT}/einstellungen/allgemein`);
+    [...document.body.querySelectorAll<HTMLElement>("[role=radio]")].find((entry) => entry.textContent?.trim() === "Kilogramm")!.click();
+    await flushPromises();
+    expect(server.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([{ weight: "KILOGRAMS", expectedVersion: 3 }]);
+    wrapper.unmount();
+
+    let pounds = "3";
+    const Host = defineComponent({
+      setup: () => {
+        const weight = useWeight();
+        return () => [h("p", weight.format(0.25)), h(WeightInput, { modelValue: pounds, "onUpdate:modelValue": (value: string) => (pounds = value) })];
+      },
+    });
+    server.answers[`GET /api/v1/campaigns/${CAMPAIGN_ID}/settings`] = { status: 200, body: metric };
+    const field = await open(Host, `/k/${SEGMENT}/einstellungen/allgemein`);
+    expect(field.wrapper.text()).toContain("0,125 kg");
+    const input = field.wrapper.find("input");
+    expect((input.element as HTMLInputElement).value).toBe("1,5");
+    await input.setValue("2,25");
+    expect(pounds).toBe("4.5");
   });
 
   it("saves at once how the game table looks", async () => {

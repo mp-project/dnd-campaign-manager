@@ -201,6 +201,7 @@ export class ItemInstancesService {
         command.state.currentCharges !== undefined ? command.state.currentCharges : definition.item.chargesMaximum,
       equipped: false,
       attuned: false,
+      quickAccess: null,
       notes: command.state.notes,
     };
 
@@ -260,7 +261,7 @@ export class ItemInstancesService {
   /**
    * Gives pieces to another owner. The whole stack moves unless `quantity` is smaller: then a new
    * instance with that many pieces (and the same state and knowledge) goes to the new owner. What
-   * moves is neither equipped nor attuned any more.
+   * moves is neither equipped nor attuned nor at hand any more.
    */
   async transfer(
     scope: ActionScope,
@@ -290,6 +291,7 @@ export class ItemInstancesService {
         ...owner,
         equipped: false,
         attuned: false,
+        quickAccess: null,
       }));
 
       return { source: moved, transferred: moved };
@@ -409,6 +411,7 @@ export class ItemInstancesService {
         current.currentCharges === null || item.chargesMaximum === null ? null : Math.min(current.currentCharges, item.chargesMaximum),
       equipped: false,
       attuned: false,
+      quickAccess: null,
       notes: current.notes,
     };
 
@@ -770,6 +773,7 @@ const MERGE_STATE_FIELDS = [
   "currentCharges",
   "equipped",
   "attuned",
+  "quickAccess",
   "customName",
   "notes",
 ] as const satisfies readonly (keyof ItemInstanceRow)[];

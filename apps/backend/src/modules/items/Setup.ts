@@ -174,6 +174,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     create: new CreateItemInstanceUseCase(history, instances, presenter),
     equip: new EquipItemInstanceUseCase(history, instances, presenter),
     attune: new AttuneItemInstanceUseCase(history, instances, presenter),
+    update: new UpdateItemInstanceUseCase(history, instances, presenter),
   };
   const listInstances = new ListItemInstancesUseCase(instances, assetsService, presenter);
   const createItemUseCase = new CreateItemUseCase(history, service.writer);
@@ -214,7 +215,7 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
     listItemInstances: new ListItemInstancesController(listInstances),
     createItemInstance: new CreateItemInstanceController(instanceUseCases.create),
     getItemInstance: new GetItemInstanceController(new GetItemInstanceUseCase(instances, assetsService, presenter)),
-    updateItemInstance: new UpdateItemInstanceController(new UpdateItemInstanceUseCase(history, instances, presenter)),
+    updateItemInstance: new UpdateItemInstanceController(instanceUseCases.update),
     deleteItemInstance: new DeleteItemInstanceController(new DeleteItemInstanceUseCase(history, instances, presenter)),
     transferItemInstance: new TransferItemInstanceController(
       new TransferItemInstanceUseCase(history, instances, presenter),

@@ -37,7 +37,7 @@ export const EXAMPLE_CAMPAIGN: { manifest: { campaign: ImportRecord }; files: Re
       {
         tableRules: { houseRules: "Tränke kosten eine Bonusaktion.", lines: ["Gewalt gegen Kinder"], veils: ["Folter"], safetyTools: ["X_CARD"], notes: "" },
         playerRights: { shareNotes: true, changeHitPoints: true, manageInventory: true },
-        units: { distance: "METRES" },
+        units: { distance: "METRES", weight: "KILOGRAMS" },
         contentFilter: { language: "de" },
         reputation: { enabled: true, sharePercent: 25 },
         party: { size: 4, level: 2 },
@@ -394,7 +394,7 @@ export const EXAMPLE_CAMPAIGN: { manifest: { campaign: ImportRecord }; files: Re
       },
     ],
     "item-instances": [
-      { itemAssetId: "gegenstand-scherbe", quantity: 2, ownerType: "ACTOR", ownerAssetId: "charakter-mira", condition: "PRISTINE", notes: null },
+      { itemAssetId: "gegenstand-scherbe", quantity: 2, ownerType: "ACTOR", ownerAssetId: "charakter-mira", condition: "PRISTINE", quickAccess: "Gürtel", notes: null },
       { itemAssetId: "gegenstand-laterne", quantity: 1, ownerType: "LOCATION", ownerAssetId: "ort-leuchtturm", currentCharges: 2 },
     ],
     sessions: [

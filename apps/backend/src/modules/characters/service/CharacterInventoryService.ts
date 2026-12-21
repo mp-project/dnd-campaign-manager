@@ -224,6 +224,9 @@ export class CharacterInventoryService {
       case "RENAME":
         await instances.update(scope, path, { customName: command.customName, expectedVersion: command.expectedVersion });
         return;
+      case "QUICK_ACCESS":
+        await instances.update(scope, path, { quickAccess: command.place, expectedVersion: command.expectedVersion });
+        return;
       case "BASE":
         await this.requireBase(access, command.baseItemAssetId, tx);
         await instances.update(scope, path, { baseItemAssetId: command.baseItemAssetId, expectedVersion: command.expectedVersion });
@@ -312,6 +315,7 @@ export class CharacterInventoryService {
           condition: row.condition,
           equipped: row.equipped,
           attuned: row.attuned,
+          quickAccess: row.quickAccess,
           attunementRequired: identified && found.item.attunementMode === "REQUIRED",
           magical: identified && found.item.isMagical,
           currentCharges: identified ? row.currentCharges ?? found.item.chargesMaximum : null,

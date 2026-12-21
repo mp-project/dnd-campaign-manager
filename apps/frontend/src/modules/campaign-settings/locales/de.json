@@ -129,7 +129,7 @@
   },
   "units": {
     "title": "Maßeinheiten",
-    "intro": "Inhalte speichern Entfernungen in Fuß, wie die Regeln sie drucken. Mit Metern zeigt die Kampagne sie umgerechnet (5 Fuß = 1,5 m) und nimmt Eingaben in Metern.",
+    "intro": "Inhalte speichern Entfernungen in Fuß und Gewichte in Pfund, wie die Regeln sie drucken. Mit Metern und Kilogramm zeigt die Kampagne sie umgerechnet (5 Fuß = 1,5 m, 1 Pfund = 0,5 kg) und nimmt Eingaben in dieser Einheit.",
     "distance": "Entfernungen",
     "FEET": "Fuß",
     "METRES": "Meter",
@@ -140,7 +140,14 @@
     "feetShort": "Fuß",
     "metresShort": "m",
     "decimalSeparator": ",",
-    "saved": "Die Maßeinheiten sind gespeichert."
+    "saved": "Die Maßeinheiten sind gespeichert.",
+    "weight": "Gewichte",
+    "POUNDS": "Pfund",
+    "KILOGRAMS": "Kilogramm",
+    "pounds": "{count} Pfd.",
+    "kilograms": "{count} kg",
+    "poundsShort": "Pfd.",
+    "kilogramsShort": "kg"
   },
   "gameTable": {
     "title": "Spieltisch",

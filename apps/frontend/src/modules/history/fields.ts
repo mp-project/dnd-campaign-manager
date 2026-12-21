@@ -138,6 +138,7 @@ export const HISTORY_FIELDS: ReadonlySet<string> = new Set([
   "language",
   "translationGroupId",
   "attunementMode",
+  "quickAccess",
   "attunementPrerequisite",
   "chargesMaximum",
   "recharge",

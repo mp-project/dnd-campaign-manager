@@ -87,8 +87,8 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 
 - `SheetInventory`; `inventoryEditing.ts` `useCharacterInventory`: answers replace the cached sheet, `canChange` mirrors the API with `manageInventory`.
 - The purse: value editor with the amounts now, sent as deltas through the live state.
-- Carried weight against the capacity.
-- Items with quantity, weight, charges, badges (unidentified, magical, attuned), apart by worn ("Ausgerüstet") and in the pack, a button to put them on or off, and a menu: attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
+- Carried weight against the capacity, in the campaign's unit (`useWeight`).
+- Items with quantity, weight, charges, badges (unidentified, magical, attuned), apart by at hand ("Griffbereit", with the place as badge; a worn item stays with the worn ones), worn ("Ausgerüstet") and in the pack, a button to put them on or off, and a menu: keep at hand/put away, attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
 - "Gegenstand hinzufügen" picks an item of the compendium (`ContentReferenceInput`); a magic weapon or armor with an open base (`choosesBase`) also asks for its base (`BaseItemInput` of `items`), which may stay open ("Grundlage offen") and is chosen or changed from the menu.
 
 ## Progress

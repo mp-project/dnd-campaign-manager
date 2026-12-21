@@ -12,7 +12,7 @@ import { type CampaignSettingsService, sentParts } from "#src/modules/campaign-s
 type UpdateUnitsInput = { campaignId: string; changes: UpdateUnitsDto };
 
 /**
- * The game master chooses the units distances are shown in (only the sent ones change). Same
+ * The game master chooses the units distances and weights are shown in (only the sent ones change). Same
  * versioning and archive rule as the table rules; undone like them.
  */
 export class UpdateUnitsUseCase extends MutationUseCase<UpdateUnitsInput, ResponseCampaignSettingsDto> {

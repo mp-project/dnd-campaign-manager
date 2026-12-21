@@ -169,7 +169,8 @@
     "license": "Licence",
     "translations": "Texts in other languages",
     "crop": "Picture section",
-    "texts": "Texts"
+    "texts": "Texts",
+    "quickAccess": "At hand"
   },
   "section": "History",
   "intro": "Every change is kept. Undoing and restoring add a new entry.",

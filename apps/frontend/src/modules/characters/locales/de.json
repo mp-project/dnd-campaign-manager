@@ -437,7 +437,6 @@
     "carrying": "Traglast",
     "carryingOf": "{weight} von {capacity}",
     "overloaded": "Mehr als die Traglast (Stärke × 15).",
-    "pounds": "{weight} Pfd.",
     "worn": "Ausgerüstet",
     "pack": "Im Gepäck",
     "items": "Gegenstände",
@@ -481,7 +480,15 @@
     "baseHint": "Angriff, Schaden und Rüstungsklasse richten sich danach.",
     "baseOpen": "Grundlage offen",
     "chooseBase": "Grundlage wählen",
-    "baseTitle": "Grundlage für „{name}“"
+    "baseTitle": "Grundlage für „{name}“",
+    "quick": "Griffbereit",
+    "keepAtHand": "Griffbereit halten",
+    "changePlace": "Platz ändern",
+    "putAway": "Ins Gepäck legen",
+    "place": "Wo?",
+    "placeDefault": "Gürtel",
+    "placeHint": "Zum Beispiel Gürtel, Köcher oder Stiefel.",
+    "placeTooLong": "Höchstens {max} Zeichen."
   },
   "attacks": {
     "title": "Angriffe",

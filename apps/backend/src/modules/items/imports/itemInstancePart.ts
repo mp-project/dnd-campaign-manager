@@ -2,10 +2,11 @@ import { z } from "zod";
 
 import { warnFallback } from "#core/log/warnFallback";
 import type { ImportExportModuleDependencies } from "#src/modules/import-export/index";
-import { ITEM_CONDITIONS, ITEM_MAX_CHARGES, ITEM_MAX_QUANTITY, ITEM_NAME_MAX_LENGTH, ITEM_OWNER_TYPES } from "#src/modules/items/domain/entities/ItemsTable";
+import { ITEM_CONDITIONS, ITEM_MAX_CHARGES, ITEM_MAX_QUANTITY, ITEM_NAME_MAX_LENGTH, ITEM_PLACE_MAX_LENGTH, ITEM_OWNER_TYPES } from "#src/modules/items/domain/entities/ItemsTable";
 import type { AttuneItemInstanceUseCase } from "#src/modules/items/useCase/AttuneItemInstanceUseCase";
 import type { CreateItemInstanceUseCase } from "#src/modules/items/useCase/CreateItemInstanceUseCase";
 import type { EquipItemInstanceUseCase } from "#src/modules/items/useCase/EquipItemInstanceUseCase";
+import type { UpdateItemInstanceUseCase } from "#src/modules/items/useCase/UpdateItemInstanceUseCase";
 
 const ItemInstanceRecordSchema = z.strictObject({
   itemAssetId: z.uuid(),
@@ -18,17 +19,18 @@ const ItemInstanceRecordSchema = z.strictObject({
   currentCharges: z.number().int().min(0).max(ITEM_MAX_CHARGES).nullable().optional(),
   equipped: z.boolean().optional(),
   attuned: z.boolean().optional(),
+  quickAccess: z.string().trim().min(1).max(ITEM_PLACE_MAX_LENGTH).nullable().optional().describe("Where its holder has it at hand, e.g. the belt"),
   notes: z.string().nullable().optional(),
 });
 
 /**
  * Instances of `item-instances.json` as part of a whole campaign: each through the instance
- * commands (create, then equip and attune as stored), held by the content built for its owner. An
+ * commands (create, then equip, attune and at hand as stored), held by the content built for its owner. An
  * instance whose owner didn't come along lies unassigned; one of an item that is missing is left out.
  */
 export function registerItemInstancePart(
   importExport: ImportExportModuleDependencies,
-  useCases: { create: CreateItemInstanceUseCase; equip: EquipItemInstanceUseCase; attune: AttuneItemInstanceUseCase },
+  useCases: { create: CreateItemInstanceUseCase; equip: EquipItemInstanceUseCase; attune: AttuneItemInstanceUseCase; update: UpdateItemInstanceUseCase },
 ): void {
   importExport.imports.registerCampaignPart({
     module: "items",
@@ -70,7 +72,10 @@ export function registerItemInstancePart(
             version = (await useCases.equip.execute(writer.context, { ...path, command: { equipped: true, expectedVersion: version } })).version;
           }
           if (ownerType === "ACTOR" && record.attuned === true) {
-            await useCases.attune.execute(writer.context, { ...path, command: { attuned: true, expectedVersion: version } });
+            version = (await useCases.attune.execute(writer.context, { ...path, command: { attuned: true, expectedVersion: version } })).version;
+          }
+          if (ownerType === "ACTOR" && typeof record.quickAccess === "string") {
+            await useCases.update.execute(writer.context, { ...path, command: { quickAccess: record.quickAccess, expectedVersion: version } });
           }
           written += 1;
         } catch (error) {

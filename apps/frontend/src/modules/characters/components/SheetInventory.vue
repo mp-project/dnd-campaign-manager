@@ -2,12 +2,13 @@
 /**
  * What the character carries: the coin purse (changed in the value editor, live state like hit
  * points), the carried weight against the capacity, and every item with its quantity, weight,
- * charges and whether it is equipped or attuned. What is worn stands apart, with a button at each row to put it on or off; the menu uses
+ * charges and whether it is equipped or attuned. What is at hand (with its place: belt, quiver) and what is worn stand apart, with a button at each row to put it on or off; the menu uses
  * charges, changes the quantity or name, gives the item to another character and drops it. Items
  * the player doesn't know yet show as unknown until the game master identifies them for them.
  * A magic weapon or armor whose base is open ("Weapon +1") names what the piece is made of, chosen
  * when it is added or later. New items come from the compendium (players: what is released to them).
  */
+import { useWeight } from "@/modules/campaign-settings/weight";
 import BaseItemInput from "@/modules/items/components/BaseItemInput.vue";
 import ContentPicture from "@/modules/media/components/ContentPicture.vue";
 import type { ItemCategory } from "@/modules/items/api";
@@ -48,6 +49,9 @@ const props = defineProps<{
   editing: ReturnType<typeof useCharacterState>;
 }>();
 
+/** Longest place an item is at hand at, as the API takes it. */
+const PLACE_MAX = 60;
+
 const { t } = useAppI18n();
 const format = useFormat();
 const rules = useRuleLabels();
@@ -67,15 +71,16 @@ const receivers = computed(() =>
   (others.data.value ?? []).filter((row) => row.id !== props.character.id).map((row) => ({ value: row.id, label: row.name })),
 );
 
-/** What is worn and held first, the rest in the pack. */
+/** What is at hand first (a worn item stays with the worn ones and only names its place), then what is worn, the rest in the pack. */
 const parts = computed(() =>
   [
+    { id: "quick", title: t("characters.inventory.quick"), entries: props.character.inventory.filter((entry) => entry.quickAccess !== null && !entry.equipped) },
     { id: "equipped", title: t("characters.inventory.worn"), entries: props.character.inventory.filter((entry) => entry.equipped) },
-    { id: "pack", title: t("characters.inventory.pack"), entries: props.character.inventory.filter((entry) => !entry.equipped) },
+    { id: "pack", title: t("characters.inventory.pack"), entries: props.character.inventory.filter((entry) => !entry.equipped && entry.quickAccess === null) },
   ].filter((part) => part.entries.length),
 );
 const nameOf = (entry: InventoryEntry) => entry.customName ?? entry.name ?? t("characters.inventory.unknownItem");
-const weightText = (pounds: number) => t("characters.inventory.pounds", { weight: format.number(pounds) });
+const { format: weightText } = useWeight();
 // i18n-dynamic: items.categories.*
 const COINS: Record<(typeof CURRENCIES)[number], string> = { CP: "var(--color-coin-copper)", SP: "var(--color-coin-silver)", EP: "var(--color-coin-electrum)", GP: "var(--color-coin-gold)", PP: "var(--color-coin-platinum)" };
 const coverOf = useCharacterPortraits(
@@ -104,6 +109,37 @@ function menu(entry: InventoryEntry): DropdownItem[] {
   if (!canChange.value) return [];
   const version = entry.version;
   const items: DropdownItem[] = [];
+  items.push({
+    label: entry.quickAccess === null ? t("characters.inventory.keepAtHand") : t("characters.inventory.changePlace"),
+    icon: "aktion-bearbeiten",
+    action: (anchor) =>
+      editValues(anchor, {
+        title: t("characters.inventory.quick"),
+        hint: t("characters.inventory.placeHint"),
+        fields: [
+          {
+            key: "place",
+            label: t("characters.inventory.place"),
+            type: "text",
+            value: entry.quickAccess ?? t("characters.inventory.placeDefault"),
+            validate: (value) => (String(value).trim().length > PLACE_MAX ? t("characters.inventory.placeTooLong", { max: PLACE_MAX }) : ""),
+          },
+        ],
+        onSave: (values) =>
+          send(entry, {
+            action: "QUICK_ACCESS",
+            place: String(values.place).trim() || t("characters.inventory.placeDefault"),
+            expectedVersion: version,
+          }),
+      }),
+  });
+  if (entry.quickAccess !== null) {
+    items.push({
+      label: t("characters.inventory.putAway"),
+      icon: "orig-truhe",
+      action: () => void attempt(() => send(entry, { action: "QUICK_ACCESS", place: null, expectedVersion: version })),
+    });
+  }
   if (entry.attunementRequired) {
     items.push({
       label: entry.attuned ? t("characters.inventory.endAttunement") : t("characters.inventory.attune"),
@@ -357,6 +393,12 @@ function editCoins(anchor: HTMLElement): void {
               >({{ entry.name }})</span>
             </p>
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 text-[0.875rem]">
+              <Badge
+                v-if="entry.quickAccess !== null"
+                tone="outline"
+              >
+                {{ entry.quickAccess }}
+              </Badge>
               <span v-if="categoryOf(entry)">{{ categoryOf(entry) }}</span>
               <span v-if="entry.baseItem">{{ entry.baseItem.name }}</span>
               <Badge

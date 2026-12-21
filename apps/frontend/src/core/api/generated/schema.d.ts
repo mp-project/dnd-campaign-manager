@@ -2261,7 +2261,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Changes the units distances are shown in (game master); content keeps feet. `expectedVersion` is the settings' version, 0 while nothing was stored. */
+        /** @description Changes the units distances and weights are shown in (game master); content keeps feet. `expectedVersion` is the settings' version, 0 while nothing was stored. */
         patch: operations["updateCampaignUnits"];
         trace?: never;
     };
@@ -20424,6 +20424,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -20563,6 +20565,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -20732,6 +20736,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -20900,6 +20906,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -21037,6 +21045,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     distance?: "FEET" | "METRES";
+                    /** @enum {string} */
+                    weight?: "POUNDS" | "KILOGRAMS";
                     expectedVersion: number;
                 };
             };
@@ -21068,6 +21078,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -21236,6 +21248,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -21404,6 +21418,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -21572,6 +21588,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -21741,6 +21759,8 @@ export interface operations {
                         units: {
                             /** @enum {string} */
                             distance: "FEET" | "METRES";
+                            /** @enum {string} */
+                            weight: "POUNDS" | "KILOGRAMS";
                         };
                         contentFilter: {
                             /** @enum {string|null} */
@@ -83667,6 +83687,7 @@ export interface operations {
                             currentCharges: number | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             notes: string | null;
                             /** @enum {string} */
                             view: "FULL";
@@ -83736,6 +83757,7 @@ export interface operations {
                             ownerAssetId: string | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             currentCharges: number | null;
                             appearance: {
                                 /** @enum {string} */
@@ -84996,6 +85018,7 @@ export interface operations {
                             currentCharges: number | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             notes: string | null;
                             /** @enum {string} */
                             view: "FULL";
@@ -85065,6 +85088,7 @@ export interface operations {
                             ownerAssetId: string | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             currentCharges: number | null;
                             appearance: {
                                 /** @enum {string} */
@@ -85503,6 +85527,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -85703,6 +85728,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -85772,6 +85798,7 @@ export interface operations {
                         ownerAssetId: string | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         currentCharges: number | null;
                         appearance: {
                             /** @enum {string} */
@@ -86254,6 +86281,7 @@ export interface operations {
                     /** @enum {string} */
                     condition?: "PRISTINE" | "WORN" | "DAMAGED" | "BROKEN" | "DESTROYED";
                     currentCharges?: number | null;
+                    quickAccess?: string | null;
                     notes?: string | null;
                     expectedVersion: number;
                 };
@@ -86297,6 +86325,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -86512,6 +86541,7 @@ export interface operations {
                             currentCharges: number | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             notes: string | null;
                             /** @enum {string} */
                             view: "FULL";
@@ -86594,6 +86624,7 @@ export interface operations {
                             currentCharges: number | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             notes: string | null;
                             /** @enum {string} */
                             view: "FULL";
@@ -86803,6 +86834,7 @@ export interface operations {
                             currentCharges: number | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             notes: string | null;
                             /** @enum {string} */
                             view: "FULL";
@@ -86885,6 +86917,7 @@ export interface operations {
                             currentCharges: number | null;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             notes: string | null;
                             /** @enum {string} */
                             view: "FULL";
@@ -87095,6 +87128,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -87302,6 +87336,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -87509,6 +87544,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -87716,6 +87752,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -87924,6 +87961,7 @@ export interface operations {
                         currentCharges: number | null;
                         equipped: boolean;
                         attuned: boolean;
+                        quickAccess: string | null;
                         notes: string | null;
                         /** @enum {string} */
                         view: "FULL";
@@ -94599,6 +94637,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -96429,6 +96468,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -97512,6 +97552,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -97680,6 +97721,11 @@ export interface operations {
                     /** @enum {string} */
                     action: "RENAME";
                     customName: string | null;
+                    expectedVersion: number;
+                } | {
+                    /** @enum {string} */
+                    action: "QUICK_ACCESS";
+                    place: string | null;
                     expectedVersion: number;
                 } | {
                     /** @enum {string} */
@@ -98357,6 +98403,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -99146,6 +99193,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -99942,6 +99990,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -100881,6 +100930,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;
@@ -101677,6 +101727,7 @@ export interface operations {
                             condition: string;
                             equipped: boolean;
                             attuned: boolean;
+                            quickAccess: string | null;
                             attunementRequired: boolean;
                             magical: boolean;
                             currentCharges: number | null;

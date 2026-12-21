@@ -437,7 +437,6 @@
     "carrying": "Carrying",
     "carryingOf": "{weight} of {capacity}",
     "overloaded": "More than the capacity (Strength × 15).",
-    "pounds": "{weight} lb.",
     "worn": "Equipped",
     "pack": "In the pack",
     "items": "Items",
@@ -481,7 +480,15 @@
     "baseHint": "Attack, damage and armor class follow from it.",
     "baseOpen": "Base open",
     "chooseBase": "Choose base",
-    "baseTitle": "Base for “{name}”"
+    "baseTitle": "Base for “{name}”",
+    "quick": "At hand",
+    "keepAtHand": "Keep at hand",
+    "changePlace": "Change place",
+    "putAway": "Put into the pack",
+    "place": "Where?",
+    "placeDefault": "Belt",
+    "placeHint": "For example belt, quiver or boot.",
+    "placeTooLong": "At most {max} characters."
   },
   "attacks": {
     "title": "Attacks",

@@ -49,7 +49,7 @@ const CLOAK = {
   effects: [{ key: "guard", activation: "EQUIPPED", payload: { type: "MODIFIER", stat: "ac", amount: { type: "CONST", value: 1 } } }],
 };
 
-type Entry = { choosesBase: boolean; baseItem: { name: string } | null; category: string; id: string; version: number; identified: boolean; itemAssetId: string | null; name: string | null; quantity: number; equipped: boolean };
+type Entry = { choosesBase: boolean; baseItem: { name: string } | null; category: string; id: string; version: number; identified: boolean; itemAssetId: string | null; name: string | null; quantity: number; equipped: boolean; quickAccess: string | null };
 
 type Character = {
   id: string;
@@ -337,6 +337,28 @@ describe("characters: inventory", () => {
     const current = entryOf(after, "Arrows");
     const removed = await changeOk(hero, current, { action: "REMOVE", expectedVersion: current.version });
     expect(removed.inventory).toEqual([]);
+  });
+
+  it("keeps an item at hand at a named place until it is put away or given on", async () => {
+    const arrows = await createItem(ARROWS);
+    let hero = await addOk(await createCharacter(), arrows.assetId, PLAYER, { quantity: 20 });
+    const friend = await createCharacter({ name: "Friend" }, OTHER_PLAYER);
+    const place = async (value: string | null) => {
+      const entry = entryOf(hero, "Arrows");
+      hero = await changeOk(hero, entry, { action: "QUICK_ACCESS", place: value, expectedVersion: entry.version });
+      return entryOf(hero, "Arrows").quickAccess;
+    };
+
+    expect(entryOf(hero, "Arrows").quickAccess).toBeNull();
+    expect(await place(" Belt ")).toBe("Belt");
+    expect(await place(null)).toBeNull();
+    expect(await place("Quiver")).toBe("Quiver");
+    status(await change(hero, entryOf(hero, "Arrows"), { action: "QUICK_ACCESS", place: "", expectedVersion: entryOf(hero, "Arrows").version }), 400);
+
+    const entry = entryOf(hero, "Arrows");
+    hero = await changeOk(hero, entry, { action: "GIVE", characterId: friend.id, quantity: 5, expectedVersion: entry.version });
+    expect(entryOf(hero, "Arrows").quickAccess).toBe("Quiver");
+    expect(entryOf(await read(friend, OTHER_PLAYER), "Arrows").quickAccess).toBeNull();
   });
 
   it("keeps coins in the purse, never below zero", async () => {

@@ -16,7 +16,7 @@ Table `campaign_settings`, one row per campaign, tracked `campaignSettings`, his
   - `changeHitPoints`, default true: players track their own characters' live state;
   - `manageInventory`, default true: players run their own characters' inventory.
 - Table rules (`PATCH …/settings/table-rules`).
-- `units` (`PATCH …/settings/units`): `distance` `FEET` (default) or `METRES`; content always stores feet, only the frontend converts.
+- `units` (`PATCH …/settings/units`): `distance` `FEET` (default) or `METRES`, `weight` `POUNDS` (default) or `KILOGRAMS`; content always stores feet and pounds, only the frontend converts.
 - `contentFilter` (`PATCH …/settings/content-filter`): `language` `de`/`en` or null: the language translated content is shown in while a person asked for none (`contentLanguageOf`, `ports.contentLanguage`). Null means the owner's language (`CampaignsService.ownerLanguageOf`; null for workbenches and official campaigns, which show the original).
 - `reputation` (`PATCH …/settings/reputation`; read via `CampaignSettingsModuleDependencies.service.reputation`): `enabled`, default false; `sharePercent` 0/10/25/50, default 25.
 - `party` (`PATCH …/settings/party`; read via `CampaignSettingsModuleDependencies.service.party`): the group encounters are planned for until characters exist: `size` 1..10, `level` 1..20, default 4 × 1.

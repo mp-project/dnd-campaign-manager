@@ -13,6 +13,13 @@ Wer darüber schreibt, läuft durch History, Inhaltsprüfung, Referenzindex und 
 eigenen Tabellen im Schema `admin`, ohne die App zu verdrahten (drizzle-kit liest sie).
 Anmeldung: `identityPort` und `accountPort` des Kerns (dieselbe Clerk-Instanz, dieselben Kontoregeln).
 
+**Als Paket:** Der Deploy-Workflow veröffentlicht den Kern mit jedem Release als `@mp-project/questaria-kernel`
+(GitHub Packages, Version `0.1.<Lauf>`, `gitHead` = Release; Job `kernel`, `npm run kernel:pack`). Das Paket ist
+das gebaute `dist` mit denselben `exports`; `#core/*` und `#src/*` zeigen in `dist`. Die Admin-Website
+installiert es unter dem Namen `@dnd/backend` und wählt die Version des laufenden Release, weil die Tabellen
+des Kerns das migrierte Schema sind. **Was `kernel.ts` exportiert, ist eine öffentliche Schnittstelle**:
+Änderungen daran brauchen eine passende Admin-Version.
+
 ## Regeln für die gemeinsame Datenbank
 
 - **Das Schema `public` migriert nur diese App.** Tabellen nur der Admin-Website liegen im Schema `admin` mit

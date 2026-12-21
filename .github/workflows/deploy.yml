@@ -208,3 +208,36 @@ jobs:
             sleep 5
           done
           exit 1
+
+  # The domain kernel as the npm package @mp-project/questaria-kernel (GitHub Packages), which the
+  # private admin website installs as @dnd/backend. One version per deployed release; the admin
+  # website names the version that fits the database schema running now.
+  kernel:
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE }}
+      - uses: ./.github/actions/setup-workspace
+      - name: Build backend
+        run: npm run build --workspace @dnd/backend
+      - name: Lay out the package
+        run: npm run kernel:pack --workspace @dnd/backend -- --version "$VERSION" --release "$RELEASE" --out "$RUNNER_TEMP/kernel"
+      - name: Publish
+        working-directory: ${{ runner.temp }}/kernel
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '@mp-project:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > .npmrc
+          # A rerun of the same workflow run publishes nothing again.
+          if npm view "@mp-project/questaria-kernel@$VERSION" version >/dev/null 2>&1; then
+            echo "Version $VERSION is already published"
+            exit 0
+          fi
+          npm publish
+          echo "::notice::Kernel @mp-project/questaria-kernel@$VERSION (release ${RELEASE::7}) published"

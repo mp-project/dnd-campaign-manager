@@ -56,7 +56,8 @@
     "mail:check": "NODE_OPTIONS=--conditions=development tsx scripts/check-mail.ts",
     "redis:check": "NODE_OPTIONS=--conditions=development tsx scripts/check-redis.ts",
     "openapi:export": "NODE_OPTIONS=--conditions=development tsx scripts/export-openapi.ts",
-    "import-guide:export": "NODE_OPTIONS=--conditions=development tsx scripts/export-import-guide.ts"
+    "import-guide:export": "NODE_OPTIONS=--conditions=development tsx scripts/export-import-guide.ts",
+    "kernel:pack": "NODE_OPTIONS=--conditions=development tsx scripts/pack-kernel.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1162.0",

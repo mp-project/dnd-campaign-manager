@@ -46,6 +46,7 @@ import WaitlistView from "@/modules/auth/views/WaitlistView.vue";
 import { contactModule } from "@/modules/contact";
 import { landingModule } from "@/modules/landing";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -67,7 +68,7 @@ function signedIn(overrides: Partial<NonNullable<typeof clerk.instance>> = {}) {
 }
 
 async function open(component: Component, url: string) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, landingModule, contactModule, pages]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, guidesModule, landingModule, contactModule, pages]) });
   await router.push(url);
   const queryClient = new QueryClient();
   queryClient.setQueryData(["me", "profile"], { id: "account", displayName: "Lea", userTag: "lea#000001" });

@@ -11,6 +11,7 @@ import { contactModule } from "@/modules/contact";
 import { landingModule } from "@/modules/landing";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -23,7 +24,7 @@ const pages = defineFrontendModule({
 export function landingRouter() {
   return createRouter({
     history: createMemoryHistory(),
-    routes: buildRoutes([landingModule, authModule, legalModule, contactModule, pages]),
+    routes: buildRoutes([landingModule, authModule, legalModule, guidesModule, contactModule, pages]),
   });
 }
 

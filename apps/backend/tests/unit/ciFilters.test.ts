@@ -41,6 +41,10 @@ const READ_ACROSS: Record<string, readonly string[]> = {
     // tests/unit/core/api/errors.test.ts: a text for every code the backend sends.
     "apps/backend/src/core/error/http/codes.ts",
     "apps/backend/src/core/storage/errors.ts",
+    // tests/unit/modules/guides/rules.test.ts: the public tools' copy of the rules.
+    "apps/backend/src/core/rules/encounterDifficulty.ts",
+    "apps/backend/src/core/rules/vocabulary.ts",
+    "apps/backend/src/modules/ruleset/defaults/DefaultRulesetData.ts",
     // Linted and checked by knip in the frontend job.
     "infra/cloudflare/posthog-relay/worker.js",
   ],

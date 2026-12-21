@@ -8,6 +8,7 @@ import { authModule } from "@/modules/auth";
 import { contactModule } from "@/modules/contact";
 import { landingModule } from "@/modules/landing";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 import ImprintView from "@/modules/legal/views/ImprintView.vue";
 import PrivacyView from "@/modules/legal/views/PrivacyView.vue";
 
@@ -19,7 +20,7 @@ const pages = defineFrontendModule({
 });
 
 async function open(component: typeof ImprintView, url: string, locale = "de") {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, landingModule, contactModule, pages]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, guidesModule, landingModule, contactModule, pages]) });
   await router.push(url);
   const { wrapper } = await mountWithApp(component, { router, locale });
   return { wrapper, router };
@@ -64,12 +65,13 @@ describe("legal pages", () => {
     expect(footerLinks).toContain("/en/warteliste");
     expect(footerLinks).not.toContain("/login");
     const legal = footer.find("nav").findAll("a");
-    expect(legal.map((link) => link.attributes("href"))).toEqual(["/datenschutz", "/impressum"]);
+    expect(legal.map((link) => link.attributes("href"))).toEqual(["/en/tools", "/datenschutz", "/impressum"]);
     // The page shown is marked (underlined) like in the header.
-    expect(legal.map((link) => link.attributes("aria-current"))).toEqual(["page", undefined]);
-    // The header leads to FAQ, roadmap and contact in the active language, but no longer to sign-in.
+    expect(legal.map((link) => link.attributes("aria-current"))).toEqual([undefined, "page", undefined]);
+    // The header leads to the tools, FAQ, roadmap and contact in the active language, but no longer to sign-in.
     const header = wrapper.find("header nav").findAll("a");
     expect(header.map((link) => [link.text(), link.attributes("href")])).toEqual([
+      ["Tools", "/en/tools"],
       ["FAQ", "/en/faq"],
       ["Roadmap", "/en/roadmap"],
       ["Contact", "/en/kontakt"],
@@ -107,7 +109,7 @@ describe("legal pages", () => {
 
   it("goes back where the visitor came from", async () => {
     // The browser history knows the previous page of the app (`state.back`).
-    const router = createRouter({ history: createWebHistory(), routes: buildRoutes([authModule, legalModule, landingModule, contactModule, pages]) });
+    const router = createRouter({ history: createWebHistory(), routes: buildRoutes([authModule, legalModule, guidesModule, landingModule, contactModule, pages]) });
     await router.push("/login");
     await router.push("/impressum");
     const { wrapper } = await mountWithApp(ImprintView, { router });

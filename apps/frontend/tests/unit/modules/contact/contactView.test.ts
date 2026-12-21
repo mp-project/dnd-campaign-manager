@@ -47,6 +47,7 @@ import { contactModule } from "@/modules/contact";
 import ContactView from "@/modules/contact/views/ContactView.vue";
 import { landingModule } from "@/modules/landing";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 
 import { mountWithApp } from "../../helpers/mount";
 import { chooseOption } from "../../helpers/select";
@@ -59,7 +60,7 @@ const pages = defineFrontendModule({
 async function open(url = "/kontakt", locale = "de") {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: buildRoutes([landingModule, authModule, legalModule, contactModule, pages]),
+    routes: buildRoutes([landingModule, authModule, legalModule, guidesModule, contactModule, pages]),
   });
   await router.push(url);
   const { wrapper } = await mountWithApp(ContactView, { router, locale });

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from "@dnd/i18n";
+import { DEFAULT_LOCALE, type Locale, localizedPath, SUPPORTED_LOCALES } from "@dnd/i18n";
 import type { RouteLocationNormalizedLoaded } from "vue-router";
 
 /**
@@ -10,6 +10,8 @@ import type { RouteLocationNormalizedLoaded } from "vue-router";
 export interface PublicPage {
   name: string;
   path: string;
+  /** The path in other languages where it differs from `path` (`tools/encounter-calculator`). */
+  paths?: Partial<Record<Locale, string>>;
   /** Languages the page exists in; more than one only for pages made with `localizedRoutes`. */
   locales: readonly Locale[];
   /** Indexed and listed in the sitemap. */
@@ -27,6 +29,12 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { name: "landing-faq", path: "faq", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "landing-roadmap", path: "roadmap", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "import-format", path: "importformat", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "guides", path: "werkzeuge", paths: { en: "tools" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "guides-encounter", path: "werkzeuge/encounter-rechner", paths: { en: "tools/encounter-calculator" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "guides-xp", path: "werkzeuge/xp-rechner", paths: { en: "tools/xp-calculator" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "guides-point-buy", path: "werkzeuge/point-buy", paths: { en: "tools/point-buy" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "guides-dice", path: "werkzeuge/wuerfel", paths: { en: "tools/dice-roller" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "guides-names", path: "werkzeuge/npc-namen", paths: { en: "tools/npc-names" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "contact", path: "kontakt", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "legal-imprint", path: "impressum", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: true },
   { name: "legal-privacy", path: "datenschutz", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: true },
@@ -40,4 +48,9 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
 export function publicPageOf(route: Pick<RouteLocationNormalizedLoaded, "name" | "meta">): PublicPage | undefined {
   const name = route.meta.localizedName ?? (typeof route.name === "string" ? route.name : undefined);
   return PUBLIC_PAGES.find((page) => page.name === name);
+}
+
+/** The address of a page in one language: its own path there, under the language's prefix. */
+export function pageAddress(page: Pick<PublicPage, "path" | "paths">, locale: Locale): string {
+  return localizedPath(page.paths?.[locale] ?? page.path, locale);
 }

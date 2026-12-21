@@ -1,0 +1,259 @@
+{
+  "breadcrumb": "Tools",
+  "hub": {
+    "meta": {
+      "title": "Free DM Tools for D&D 5E – Encounters, XP, Point Buy, Dice",
+      "description": "Free tools for DMs and players: build encounters, look up XP and levels, spend point buy, roll dice online and find NPC names. No sign-up needed."
+    },
+    "eyebrow": "Free · no sign-up",
+    "title": "Tools for DMs and players",
+    "lead": "Small helpers for prep and for the table – free, no sign-up, for the 2014 and 2024 rules. Whatever you work out here, Questaria can keep for your whole campaign.",
+    "open": "Open"
+  },
+  "page": {
+    "howItWorks": "How it works",
+    "faq": "FAQ",
+    "bridgeTitle": "More of this in Questaria",
+    "demo": "View the demo",
+    "waitlist": "Pre-register",
+    "related": "More tools",
+    "source": "Source of the rules values",
+    "edition": "Rules",
+    "editions": {
+      "2014": "2014",
+      "2024": "2024"
+    }
+  },
+  "tools": {
+    "encounter": {
+      "name": "Encounter Calculator",
+      "card": "How dangerous is this fight for your party? Difficulty and XP at a glance.",
+      "meta": {
+        "title": "D&D 5E Encounter Calculator (2014 & 2024 Rules)",
+        "description": "Work out how hard an encounter is for your party: add monsters by CR, set party size and level, and get the difficulty under the 2014 or 2024 rules."
+      },
+      "subline": "Build balanced encounters for D&D 5E – 2014 and 2024 rules",
+      "lead": "Enter your party and the monsters – the calculator shows how hard the encounter is under the 2014 or 2024 rules and how much XP it's worth.",
+      "ui": {
+        "party": "Party",
+        "size": "Number of characters",
+        "level": "Level",
+        "monsters": "Monsters",
+        "rating": "CR",
+        "count": "Count",
+        "addMonster": "Add monster",
+        "removeMonster": "Remove monster",
+        "result": "Result",
+        "noMonsters": "Add at least one monster.",
+        "experience": "Total XP",
+        "perCharacter": "XP per character",
+        "adjusted": "Adjusted XP (× {multiplier})",
+        "thresholds": "Your party's thresholds",
+        "ratings2014": {
+          "TRIVIAL": "Trivial",
+          "EASY": "Easy",
+          "MEDIUM": "Medium",
+          "HARD": "Hard",
+          "DEADLY": "Deadly"
+        },
+        "ratings2024": {
+          "EASY": "Low",
+          "MEDIUM": "Moderate",
+          "HARD": "High",
+          "DEADLY": "Beyond high"
+        },
+        "budgetTable": "XP budget per character (2024)",
+        "budgetLevel": "Level",
+        "budgetLow": "Low",
+        "budgetModerate": "Moderate",
+        "budgetHigh": "High",
+        "ratingOption": "CR {rating} ({experience} XP)"
+      },
+      "how": {
+        "2024": "2024 rules: Every party has an XP budget for low, moderate and high difficulty, per character and level. Add up the XP of all monsters and compare: the encounter takes the lowest difficulty whose budget it stays within.",
+        "2014": "2014 rules: The monsters' XP is multiplied by a factor for how many there are – lots of weak monsters are more dangerous than their XP suggests. Small parties count one step higher, large parties one step lower. The result is compared with the party's thresholds.",
+        "limits": "What the calculator doesn't know: terrain, surprise, the party's spells and magic items, the monsters' tactics. The difficulty is a starting point, not a verdict."
+      },
+      "faq": {
+        "q1": "Which rules should I use, 2014 or 2024?",
+        "a1": "Whichever your table plays. The 2024 method is simpler and leaves more headroom at the top; the 2014 method punishes large groups of monsters harder.",
+        "q2": "Why is my \"medium\" encounter so deadly?",
+        "a2": "Usually it's lots of ranged attackers, or conditions like prone or paralyzed. Plan such fights one step harder.",
+        "q3": "How many encounters per day?",
+        "a3": "The 2014 guidance is six to eight medium or hard encounters between long rests; the 2024 rules leave it to the DM. Many tables run fewer, harder fights.",
+        "q4": "Do allies count?",
+        "a4": "Not in the calculator. A strong ally lowers the difficulty noticeably – when in doubt, count it as an extra character."
+      },
+      "bridge": "In Questaria, encounters live in your campaign: party size and level come from its settings, monsters from your compendium, the difficulty updates with every change – and after the fight the app awards XP and reputation."
+    },
+    "xp": {
+      "name": "XP & Level Calculator",
+      "card": "How much XP until the next level? With proficiency bonus and an XP split after combat.",
+      "meta": {
+        "title": "D&D 5E XP Table & Level Calculator",
+        "description": "How much XP do you need for the next level? Enter XP, see level and proficiency bonus, and split XP fairly after a fight."
+      },
+      "subline": "Experience points and levels for D&D 5E",
+      "lead": "Enter a character's XP – the calculator shows level, proficiency bonus and how much XP is left until the next level. Below it is the full XP table from level 1 to 20.",
+      "ui": {
+        "experience": "Character XP",
+        "level": "Level",
+        "proficiency": "Proficiency bonus",
+        "toNext": "Until level {level}",
+        "maxLevel": "Highest level reached",
+        "split": "Split XP after a fight",
+        "earned": "XP from the fight",
+        "characters": "Number of characters",
+        "each": "XP each",
+        "table": "XP table",
+        "tableLevel": "Level",
+        "tableExperience": "XP required",
+        "tableProficiency": "Proficiency bonus",
+        "amount": "{amount} XP",
+        "lookup": "Look up a level"
+      },
+      "how": {
+        "one": "Characters level up once their total XP reaches the next level's threshold. XP from combat is split evenly among everyone who took part. The proficiency bonus goes up by one every four levels, from +2 to +6."
+      },
+      "faq": {
+        "q1": "XP or milestones?",
+        "a1": "With milestones the party levels up together at key points of the story – less bookkeeping, more story. XP also rewards side paths. Both are common; decide before the first session.",
+        "q2": "Is there XP outside combat?",
+        "a2": "Yes. Many DMs award XP for solved puzzles, negotiations and goals reached – about as much as an encounter of similar difficulty.",
+        "q3": "What happens to leftover XP?",
+        "a3": "It carries over toward the next level. Whether a character levels up at once or at the next rest is up to your table."
+      },
+      "bridge": "Questaria tracks XP or milestones per campaign, awards XP when a session closes, and shows every player on their character sheet when the next level is coming."
+    },
+    "pointBuy": {
+      "name": "Point Buy Calculator",
+      "card": "27 points, six abilities: spend, compare, see the modifiers.",
+      "meta": {
+        "title": "D&D 5E Point Buy Calculator – Ability Scores",
+        "description": "Spend 27 points on Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. With costs, modifiers, the standard array and 2014 or 2024 bonuses."
+      },
+      "subline": "Ability scores for D&D 5E",
+      "lead": "Every ability starts at 8. With 27 points you buy scores up to 15; the calculator shows the points left and the modifiers.",
+      "ui": {
+        "left": "Points left",
+        "overspent": "{count} points over",
+        "ability": "Ability",
+        "score": "Score",
+        "cost": "Cost",
+        "bonus": "Bonus",
+        "total": "Final",
+        "modifier": "Modifier",
+        "standardArray": "Standard array",
+        "reset": "Reset",
+        "bonus2014": "Enter the racial bonus freely",
+        "bonus2024": "Bonus from the background",
+        "spread21": "+2 / +1",
+        "spread111": "+1 / +1 / +1",
+        "standardNote": "The standard array (15, 14, 13, 12, 10, 8) costs exactly 27 points.",
+        "bonusInvalid21": "For +2 / +1: one ability +2, another +1.",
+        "bonusInvalid111": "For +1 / +1 / +1: three different abilities +1 each."
+      },
+      "how": {
+        "one": "Scores up to 13 cost one point per step, 14 and 15 cost two each. The modifier is the score minus 10, halved and rounded down. Under the 2014 rules the bonus comes from your race, under the 2024 rules from your background."
+      },
+      "faq": {
+        "q1": "Point buy, standard array or rolling?",
+        "a1": "Point buy and the standard array are fair – everyone starts equally strong. Rolling is more exciting but can create big gaps at the table.",
+        "q2": "Is an odd score worth it?",
+        "a2": "Only if a later bonus makes it even. A 15 gives the same modifier as a 14.",
+        "q3": "Can I go above 15?",
+        "a3": "Not with point buy. Only the bonuses from race or background raise scores to 16 or 17."
+      },
+      "bridge": "Questaria's character wizard guides you through species, class, background and ability scores – with the standard array, rolling or free entry – and builds the whole sheet from it."
+    },
+    "dice": {
+      "name": "Dice Roller",
+      "card": "A d20 with advantage, 8d6 for that fireball, or 4d6 for fresh ability scores.",
+      "meta": {
+        "title": "Online Dice Roller for D&D – d20, Advantage, 4d6",
+        "description": "Roll dice online: d4 to d100, full expressions like 2d6+3, with advantage or disadvantage – or roll ability scores with 4d6. Free, no sign-up."
+      },
+      "subline": "Online dice for D&D and other tabletop RPGs",
+      "lead": "Type an expression like 1d20+5 or 8d6, or click a die. Every roll shows each die and the total.",
+      "ui": {
+        "die": "d{sides}",
+        "rollDie": "Roll a d{sides}",
+        "expression": "Dice expression",
+        "placeholder": "e.g. 2d6+3",
+        "roll": "Roll",
+        "invalid": "I don't understand that. Examples: 1d20+5, 2d6+3, 4d6.",
+        "mode": "Advantage",
+        "normal": "Normal",
+        "advantage": "Advantage",
+        "disadvantage": "Disadvantage",
+        "abilities": "Roll ability scores",
+        "abilitiesResult": "Ability scores (4d6, drop the lowest)",
+        "history": "Recent rolls",
+        "empty": "No rolls yet.",
+        "kept": "kept: {value}",
+        "example": "1d20+5",
+        "sum": "Total {total}",
+        "withModifier": "(incl. {modifier})",
+        "natural20": "Natural 20!",
+        "natural1": "Natural 1"
+      },
+      "how": {
+        "one": "2d6+3 means two six-sided dice plus three. With advantage you roll two d20s and take the higher, with disadvantage the lower. Rolls are made in your browser with a cryptographic random number generator."
+      },
+      "faq": {
+        "q1": "d or W?",
+        "a1": "Both work: English rulebooks write d (die), German ones W (Würfel). The roller understands either.",
+        "q2": "What's a natural 20?",
+        "a2": "A 20 on the die itself, before any bonuses. On an attack roll it's a critical hit.",
+        "q3": "Are the rolls really random?",
+        "a3": "Yes, as random as your browser can make them – fair dice, no loaded ones."
+      },
+      "bridge": "At the game table in Questaria, players roll straight from their character sheet; attacks, saving throws and damage already know their bonuses."
+    },
+    "names": {
+      "name": "NPC Name Generator",
+      "card": "Names for NPCs, taverns and places, for when the players ask again: \"What's the innkeeper called?\"",
+      "meta": {
+        "title": "NPC Name Generator for D&D – Fantasy Names",
+        "description": "Fantasy names for NPCs – humans, elves, dwarves and more – for taverns and for places. Ten at a time, original names you're free to use. Free for your game."
+      },
+      "subline": "Fantasy names for people, taverns and places",
+      "lead": "Pick what needs a name – an NPC, a tavern or a place – and get ten suggestions. Like one? Copy it with a click.",
+      "ui": {
+        "kind": "What needs a name?",
+        "kinds": {
+          "npc": "NPCs",
+          "tavern": "Taverns",
+          "place": "Places"
+        },
+        "species": "Species",
+        "speciesNames": {
+          "human": "Human",
+          "elf": "Elf",
+          "dwarf": "Dwarf",
+          "halfling": "Halfling",
+          "gnome": "Gnome",
+          "dragonborn": "Dragonborn",
+          "half-orc": "Half-orc",
+          "tiefling": "Tiefling",
+          "goliath": "Goliath",
+          "half-elf": "Half-elf"
+        },
+        "again": "New names",
+        "copy": "Copy {name}",
+        "copied": "Copied \"{name}\".",
+        "copyFailed": "Copying didn't work – select the name by hand."
+      },
+      "how": {
+        "one": "The names are built from syllable and word lists written for Questaria. They sound like their people without coming from books or films – you're free to use them."
+      },
+      "faq": {
+        "q1": "Can I publish these names in my adventure?",
+        "a1": "Yes. The lists belong to Questaria; the names you pick are yours.",
+        "q2": "Tip for improvised NPCs?",
+        "a2": "Before the session, jot down five names per species and three tavern names – the players always ask."
+      },
+      "bridge": "In Questaria you save any named NPC as an entry with one click – with place, faction and notes – and find them again when the party asks about the innkeeper three weeks later."
+    }
+  }
+}

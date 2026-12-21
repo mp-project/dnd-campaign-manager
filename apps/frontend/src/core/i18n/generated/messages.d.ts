@@ -24,6 +24,7 @@ export type MessageSchema = {
   "feedback": typeof import("../../../modules/feedback/locales/de.json");
   "game-table": typeof import("../../../modules/game-table/locales/de.json");
   "glossary": typeof import("../../../locales/de/glossary.json");
+  "guides": typeof import("../../../modules/guides/locales/de.json");
   "history": typeof import("../../../modules/history/locales/de.json");
   "import-export": typeof import("../../../modules/import-export/locales/de.json");
   "items": typeof import("../../../modules/items/locales/de.json");

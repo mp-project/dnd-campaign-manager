@@ -384,6 +384,7 @@
   },
   "publicNav": {
     "label": "Main navigation",
+    "tools": "Tools",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Contact",

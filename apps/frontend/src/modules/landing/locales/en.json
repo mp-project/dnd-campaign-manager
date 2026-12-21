@@ -601,5 +601,11 @@
         "condition": "Night"
       }
     }
+  },
+  "tools": {
+    "eyebrow": "Free · no sign-up",
+    "title": "Tools for every table",
+    "text": "Build encounters, look up XP, spend point buy, roll dice, find NPC names – our free tools help today, no account needed.",
+    "all": "All tools"
   }
 }

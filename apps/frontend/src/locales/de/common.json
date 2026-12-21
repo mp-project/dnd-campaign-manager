@@ -384,6 +384,7 @@
   },
   "publicNav": {
     "label": "Hauptnavigation",
+    "tools": "Werkzeuge",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Kontakt",

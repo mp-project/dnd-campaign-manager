@@ -2,7 +2,7 @@
 /**
  * Footer of the pages outside the app (start page, FAQ, roadmap, legal pages, sign-in): gothic
  * ruins under a golden circle whose mountain ridge rises into the section above, the wing seal and
- * the page's closing content on them and a bar with the links to privacy and imprint and, with Cookiebot, the cookie settings (FAQ, roadmap
+ * the page's closing content on them and a bar with the links to the tools, privacy and imprint and, with Cookiebot, the cookie settings (FAQ, roadmap
  * and contact are in the header). The content is the default slot; without one it is the call to action of the start
  * page (pre-registration or into the app, the demo). The section above must not clip vertically,
  * so the ridge can stand on it. `headingId` names the call's heading for `aria-labelledby`.
@@ -12,6 +12,7 @@ import { useRoute } from "vue-router";
 import BaseButton from "@/components/base/BaseButton.vue";
 import { hasConsentManager, openConsentSettings } from "@/core/consent/consent";
 import { useAppI18n } from "@/core/i18n";
+import { useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { vReveal } from "@/core/motion/reveal";
 import { usePublicNavigation } from "@/core/navigation/publicNavigation";
 import { useSeasonalArt } from "@/core/seasonal/art";
@@ -31,6 +32,7 @@ const LEGAL = [
   { name: "legal-privacy", label: "common.legal.privacy" },
   { name: "legal-imprint", label: "common.legal.imprint" },
 ] as const;
+const tools = useLocalizedPage("guides");
 const consentManager = hasConsentManager();
 </script>
 
@@ -98,12 +100,18 @@ const consentManager = hasConsentManager();
       class="relative flex flex-wrap items-center justify-center gap-x-4 border-t border-navy-line/60 py-3 text-[0.875rem] text-parchment/80"
       :aria-label="t('common.siteFooter.navLabel')"
     >
+      <PublicNavLink
+        data-track="footer.tools"
+        :to="tools"
+        :active="route.meta.localizedName === 'guides'"
+      >
+        {{ t("common.publicNav.tools") }}
+      </PublicNavLink>
       <template
-        v-for="(page, index) in LEGAL"
+        v-for="page in LEGAL"
         :key="page.name"
       >
         <span
-          v-if="index > 0"
           class="h-4 w-px bg-navy-line"
           aria-hidden="true"
         />

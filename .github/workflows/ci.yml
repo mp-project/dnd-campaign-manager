@@ -54,6 +54,10 @@ jobs:
               # The frontend knows every error code the backend sends (errors test).
               - apps/backend/src/core/error/http/codes.ts
               - apps/backend/src/core/storage/errors.ts
+              # The public tools' copy of the rules equals the backend's (guides rules test).
+              - apps/backend/src/core/rules/encounterDifficulty.ts
+              - apps/backend/src/core/rules/vocabulary.ts
+              - apps/backend/src/modules/ruleset/defaults/DefaultRulesetData.ts
       - id: result
         env:
           EVENT: ${{ github.event_name }}

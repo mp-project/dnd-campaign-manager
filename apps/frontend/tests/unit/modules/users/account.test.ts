@@ -42,6 +42,7 @@ import { buildRoutes } from "@/app/router";
 import type { Me } from "@/core/auth/session";
 import { authModule } from "@/modules/auth";
 import { legalModule } from "@/modules/legal";
+import { guidesModule } from "@/modules/guides";
 import { usersModule } from "@/modules/users";
 import AppearanceTab from "@/modules/users/views/AppearanceTab.vue";
 import ProfileTab from "@/modules/users/views/ProfileTab.vue";
@@ -64,7 +65,7 @@ const ME: Me = {
 };
 
 async function open(component: Component, url: string, me: Me = ME) {
-  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, usersModule]) });
+  const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, guidesModule, usersModule]) });
   await router.push(url);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(["me", "profile"], me);

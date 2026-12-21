@@ -8,7 +8,7 @@ import { frontendModules } from "@/app/modules";
 import { localizedPath, localizedRouteName } from "@/core/i18n/localizedRoutes";
 import { installAppHead } from "@/core/seo/appHead";
 import { jsonLd, usePageMeta } from "@/core/seo/pageMeta";
-import { PUBLIC_PAGES } from "@/core/seo/publicPages";
+import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -43,7 +43,7 @@ describe("public pages", () => {
       for (const locale of page.locales) {
         const name = page.locales.length > 1 ? localizedRouteName(page.name, locale) : page.name;
         expect(router.hasRoute(name), name).toBe(true);
-        expect(router.resolve({ name }).path).toBe(localizedPath(page.path, locale));
+        expect(router.resolve({ name }).path).toBe(pageAddress(page, locale));
       }
     }
   });

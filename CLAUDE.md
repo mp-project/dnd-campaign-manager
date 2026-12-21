@@ -143,7 +143,7 @@ Kernel and platform:
 - `contact` (B): public contact form with proof of work.
 - `seasonal-themes` (B): seasonal decoration of the whole site (admin switch, public `GET /seasonal-theme`), account setting `seasonalDecor`.
 - `feedback` (B, F): reports to the team from the top bar (bug, feedback, help) with screenshot and log; worked on in the admin website.
-- `landing`, `legal`: public pages, frontend only (`apps/frontend/CLAUDE.md`).
+- `landing`, `legal`, `guides`: public pages, frontend only (`apps/frontend/CLAUDE.md`); `guides` holds the free tools (`/werkzeuge`, `/en/tools`).
 
 Campaigns:
 

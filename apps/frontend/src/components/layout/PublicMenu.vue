@@ -19,6 +19,7 @@ import type { IconName } from "@/components/base/iconNames";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
+import { layoutTop } from "@/core/ui/layoutTop";
 import { usePublicNavigation } from "@/core/navigation/publicNavigation";
 
 import PublicNavLink from "./PublicNavLink.vue";
@@ -90,7 +91,7 @@ function goTo(section: string): void {
   const target = document.querySelector(`[aria-labelledby="${section}"]`);
   if (!(target instanceof HTMLElement)) return;
   const header = trigger.value?.closest("header")?.offsetHeight ?? 0;
-  window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - header, behavior: reduceMotion.value ? "auto" : "smooth" });
+  window.scrollTo({ top: layoutTop(target) - header, behavior: reduceMotion.value ? "auto" : "smooth" });
 }
 
 watch(() => route.fullPath, () => close(false));

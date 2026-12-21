@@ -314,6 +314,10 @@
         "title": "Charaktere und Spielrunde",
         "hint": "Charaktererstellung, Sessions und Verlauf"
       },
+      "gameMaster": {
+        "title": "Spielleiter werden",
+        "hint": "Kampagne planen, Session Zero und die erste Session"
+      },
       "account": {
         "title": "Konto und Sicherheit",
         "hint": "Anmeldung, Geräte und Daten"
@@ -399,12 +403,33 @@
       "motion": {
         "question": "Kann ich Animationen abschalten?",
         "answer": "Ja. Stell in deinem Profil „Bewegung reduzieren“ ein. Hat dein Gerät die Einstellung bereits aktiviert, hält sich Questaria ohnehin daran."
+      },
+      "start": {
+        "question": "Wie werde ich Spielleiter in D&D?",
+        "answer": "Fang klein an: Für den ersten Abend reichen eine Startszene, zwei oder drei NPCs, ein Kampf und ein Ende mit einer offenen Frage. Du musst nicht alle Regeln kennen, es genügt, wenn du weißt, wie eine Probe und ein Angriff funktionieren. Unsere kostenlosen Anleitungen führen dich Schritt für Schritt bis zum ersten Spielabend."
+      },
+      "planCampaign": {
+        "question": "Wie plane ich eine D&D-Kampagne?",
+        "answer": "Beginne mit einer Prämisse, die Lust aufs Spielen macht, einem Gegenspieler mit einem Plan, einem Ort und einer ersten Szene. Als Einsteiger arbeitest du nur die nächsten zwei bis drei Sessions aus, mit mehr Erfahrung planst du weiter voraus. Die Anleitung zeigt das in sieben Schritten an einem durchgehenden Beispiel."
+      },
+      "sessionZero": {
+        "question": "Was ist eine Session Zero?",
+        "answer": "Eine Session Zero ist ein Treffen vor dem ersten Spielabend. Die Runde klärt dabei den Ton der Kampagne, persönliche Grenzen, Regeln am Tisch, Termine und die Charaktere. Plant dafür ein bis zwei Stunden ein."
+      },
+      "npcs": {
+        "question": "Wie schreibe ich gute NPCs?",
+        "answer": "Gib jedem wichtigen NPC einen Wunsch, ein Geheimnis und eine erkennbare Art zu sprechen. Der Wunsch bestimmt, wie die Figur handelt, das Geheimnis macht sie interessant, und an der Stimme erkennen deine Spieler sie wieder. Für Randfiguren genügen ein Name und eine Eigenart."
       }
     },
     "links": {
       "demo": "Demo ansehen",
       "register": "Vorab registrieren",
-      "privacy": "Zur Datenschutzerklärung"
+      "privacy": "Zur Datenschutzerklärung",
+      "guideCampaign": "Anleitung: Kampagne planen",
+      "guideSessionZero": "Anleitung: Session Zero",
+      "guideFirstSession": "Anleitung: Die erste Session leiten",
+      "guideNpcs": "Anleitung: Gute NPCs schreiben",
+      "guides": "Alle Anleitungen"
     },
     "contact": {
       "title": "Deine Frage ist nicht dabei?",

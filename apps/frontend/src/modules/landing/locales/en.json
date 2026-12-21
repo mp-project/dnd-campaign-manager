@@ -314,6 +314,10 @@
         "title": "Characters and game night",
         "hint": "Character creation, sessions and history"
       },
+      "gameMaster": {
+        "title": "Becoming a DM",
+        "hint": "Planning a campaign, session zero and the first session"
+      },
       "account": {
         "title": "Account and security",
         "hint": "Sign-in, devices and data"
@@ -399,12 +403,33 @@
       "motion": {
         "question": "Can I turn off animations?",
         "answer": "Yes. Switch on “Reduce motion” in your profile. If your device already has that setting turned on, Questaria follows it anyway."
+      },
+      "start": {
+        "question": "How do I become a DM in D&D?",
+        "answer": "Start small: for the first evening, an opening scene, two or three NPCs, one fight and an ending with an open question are enough. You don't have to know every rule, only how a check and an attack work. Our free guides take you step by step to your first evening of play."
+      },
+      "planCampaign": {
+        "question": "How do I plan a D&D campaign?",
+        "answer": "Begin with a premise that makes people want to play, a villain with a plan, one place and an opening scene. As a beginner, prepare only the next two or three sessions in detail; with more experience you can plan further ahead. The guide shows this in seven steps with one running example."
+      },
+      "sessionZero": {
+        "question": "What is a session zero?",
+        "answer": "A session zero is a meeting before the first evening of play. The group settles the tone of the campaign, personal limits, table rules, scheduling and the characters. Allow one to two hours for it."
+      },
+      "npcs": {
+        "question": "How do I write good NPCs?",
+        "answer": "Give every important NPC a want, a secret and a recognizable way of speaking. The want decides how they act, the secret makes them interesting, and the voice is how your players know them again. For minor characters, a name and one quirk are enough."
       }
     },
     "links": {
       "demo": "Try the demo",
       "register": "Pre-register",
-      "privacy": "Read the privacy policy"
+      "privacy": "Read the privacy policy",
+      "guideCampaign": "Guide: Plan a campaign",
+      "guideSessionZero": "Guide: Session zero",
+      "guideFirstSession": "Guide: Run your first session",
+      "guideNpcs": "Guide: Write great NPCs",
+      "guides": "All guides"
     },
     "contact": {
       "title": "Your question isn't here?",

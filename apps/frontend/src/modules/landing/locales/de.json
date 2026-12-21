@@ -604,8 +604,11 @@
   },
   "tools": {
     "eyebrow": "Kostenlos · ohne Anmeldung",
-    "title": "Werkzeuge für jede Runde",
-    "text": "Encounter berechnen, XP nachschlagen, Attribute verteilen, würfeln, NPC-Namen finden – unsere kostenlosen Werkzeuge helfen schon heute, auch ohne Konto.",
-    "all": "Alle Werkzeuge"
+    "title": "Werkzeuge und Vorlagen für jede Runde",
+    "text": "Encounter berechnen, würfeln, NPC-Namen finden oder einen Charakterbogen als PDF ausfüllen – unsere kostenlosen Werkzeuge und Vorlagen helfen schon heute, auch ohne Konto.",
+    "tools": "Werkzeuge",
+    "templates": "Vorlagen als PDF",
+    "allTools": "Alle Werkzeuge",
+    "allTemplates": "Alle Vorlagen"
   }
 }

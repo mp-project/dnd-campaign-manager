@@ -8,7 +8,12 @@
     "eyebrow": "Kostenlos · ohne Anmeldung",
     "title": "Werkzeuge für Spielleiter und Spieler",
     "lead": "Kleine Helfer für die Vorbereitung und den Spieltisch – kostenlos, ohne Anmeldung, nach den Regeln von 2014 und 2024. Alles, was du hier ausrechnest, kann Questaria auch für deine ganze Kampagne festhalten.",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "other": {
+      "title": "Vorlagen als PDF",
+      "text": "Bögen zum Ausfüllen am Bildschirm oder zum Ausdrucken, vom Charakterbogen bis zum Spielleiterschirm.",
+      "all": "Alle Vorlagen"
+    }
   },
   "page": {
     "howItWorks": "So funktioniert's",
@@ -266,7 +271,12 @@
     "eyebrow": "Kostenlos · ohne Anmeldung",
     "title": "Vorlagen für deine D&D-Runde",
     "lead": "Acht Bögen für Vorbereitung und Spieltisch, als PDF zum Ausfüllen am Bildschirm oder zum Ausdrucken. Zu jedem gibt es eine kurze Anleitung.",
-    "open": "Zur Vorlage"
+    "open": "Zur Vorlage",
+    "other": {
+      "title": "Passende Werkzeuge",
+      "text": "Kleine Rechner und Helfer, die dir beim Ausfüllen Arbeit abnehmen.",
+      "all": "Alle Werkzeuge"
+    }
   },
   "templatePage": {
     "download": "PDF herunterladen",

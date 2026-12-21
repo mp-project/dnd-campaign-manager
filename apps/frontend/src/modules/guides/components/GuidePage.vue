@@ -23,6 +23,7 @@ import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 import { absoluteUrl } from "@/core/seo/site";
 
 import { type GuideArea, type GuideLinks, HUBS } from "../guidePages";
+import GuideLinkCard from "./GuideLinkCard.vue";
 
 const props = defineProps<{
   area: GuideArea;
@@ -235,20 +236,11 @@ usePageMeta({
                 v-for="other in list.links"
                 :key="other.id"
               >
-                <RouterLink
+                <GuideLinkCard
                   :data-track="`${area}.related`"
                   :data-track-detail="other.id"
-                  :to="other.to"
-                  class="guide-link card flex items-center gap-3 px-4 py-3"
-                >
-                  <span class="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
-                    <Icon
-                      :name="other.icon"
-                      :size="20"
-                    />
-                  </span>
-                  <span class="font-heading text-[1.0625rem] text-heading">{{ other.name }}</span>
-                </RouterLink>
+                  :link="other"
+                />
               </li>
             </ul>
           </nav>
@@ -283,12 +275,5 @@ usePageMeta({
 }
 .guide-head {
   box-shadow: 0 22px 36px -18px color-mix(in srgb, var(--color-navy-950) 55%, transparent);
-}
-.guide-link {
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-.guide-link:hover,
-.guide-link:focus-visible {
-  border-color: var(--color-gold);
 }
 </style>

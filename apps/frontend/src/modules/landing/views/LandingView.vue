@@ -6,7 +6,7 @@
  * cost a failed refresh. Who already has a profile loaded in this tab gets the way into the app
  * instead of the sign-in.
  */
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@dnd/i18n";
+import { SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -22,14 +22,15 @@ import { meQuery } from "@/core/auth/session";
 import { demoScreenUrl, demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
-import { localizedPath, localizedRouteName, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import { localizedPath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { siteUrl } from "@/core/seo/site";
 import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 import { useSeasonalArt } from "@/core/seasonal/art";
 import { useSeason } from "@/core/seasonal/season";
 import { vReveal } from "@/core/motion/reveal";
-import { TOOLS, toolKey } from "@/modules/guides/tools/catalog";
+import GuideLinkCard from "@/modules/guides/components/GuideLinkCard.vue";
+import { useGuideLinks } from "@/modules/guides/guidePages";
 
 import FeatureRow, { type FeatureRowData } from "../components/FeatureRow.vue";
 import MoreSlider, { type MoreItem } from "../components/MoreSlider.vue";
@@ -209,7 +210,8 @@ const inventory: FeatureRowData = {
 
 const route = useRoute();
 const toolsHub = useLocalizedPage("guides");
-const tools = computed(() => TOOLS.map((tool) => ({ ...tool, to: { name: localizedRouteName(tool.route, route.meta.locale ?? DEFAULT_LOCALE) } })));
+const templatesHub = useLocalizedPage("guides-templates");
+const { toolLinks, templateLinks } = useGuideLinks();
 usePageMeta({
   title: () => t("landing.meta.title"),
   description: () => t("landing.meta.description"),
@@ -636,7 +638,7 @@ const reputationPoints: MessageKey[] = [
         </div>
       </section>
 
-      <!-- Free tools: the way to the public tool pages -->
+      <!-- Free tools and templates: the way to their public pages -->
       <section
         class="parchment on-parchment relative text-ink"
         aria-labelledby="landing-tools"
@@ -657,25 +659,19 @@ const reputationPoints: MessageKey[] = [
           <p class="mt-4 max-w-170 text-[1.0625rem] text-ink-2">
             {{ t("landing.tools.text") }}
           </p>
-          <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <h3 class="section-title mt-8">
+            {{ t("landing.tools.tools") }}
+          </h3>
+          <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <li
-              v-for="tool in tools"
-              :key="tool.id"
+              v-for="link in toolLinks()"
+              :key="link.id"
             >
-              <RouterLink
+              <GuideLinkCard
                 data-track="landing.tools.card"
-                :data-track-detail="tool.id"
-                :to="tool.to"
-                class="tool-card card flex h-full items-center gap-3 px-4 py-3"
-              >
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
-                  <Icon
-                    :name="tool.icon"
-                    :size="20"
-                  />
-                </span>
-                <span class="font-heading text-[1rem] leading-snug text-heading">{{ t(toolKey(tool.id, "name")) }}</span>
-              </RouterLink>
+                :data-track-detail="link.id"
+                :link="link"
+              />
             </li>
           </ul>
           <BaseButton
@@ -683,9 +679,33 @@ const reputationPoints: MessageKey[] = [
             :to="toolsHub"
             variant="secondary"
             icon-right="aktion-weiter"
-            class="mt-6"
+            class="mt-5"
           >
-            {{ t("landing.tools.all") }}
+            {{ t("landing.tools.allTools") }}
+          </BaseButton>
+          <h3 class="section-title mt-8">
+            {{ t("landing.tools.templates") }}
+          </h3>
+          <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li
+              v-for="link in templateLinks()"
+              :key="link.id"
+            >
+              <GuideLinkCard
+                data-track="landing.templates.card"
+                :data-track-detail="link.id"
+                :link="link"
+              />
+            </li>
+          </ul>
+          <BaseButton
+            data-track="landing.templates.all"
+            :to="templatesHub"
+            variant="secondary"
+            icon-right="aktion-weiter"
+            class="mt-5"
+          >
+            {{ t("landing.tools.allTemplates") }}
           </BaseButton>
         </div>
       </section>
@@ -826,13 +846,5 @@ const reputationPoints: MessageKey[] = [
 
 .marketplace-glow {
   background: radial-gradient(ellipse at 70% 50%, color-mix(in srgb, var(--color-gold) 22%, transparent), transparent 60%);
-}
-
-.tool-card {
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-.tool-card:hover,
-.tool-card:focus-visible {
-  border-color: var(--color-gold);
 }
 </style>

@@ -604,8 +604,11 @@
   },
   "tools": {
     "eyebrow": "Free · no sign-up",
-    "title": "Tools for every table",
-    "text": "Build encounters, look up XP, spend point buy, roll dice, find NPC names – our free tools help today, no account needed.",
-    "all": "All tools"
+    "title": "Tools and templates for every group",
+    "text": "Calculate encounters, roll dice, find NPC names or fill in a character sheet as PDF: our free tools and templates help you today, no account needed.",
+    "tools": "Tools",
+    "templates": "Templates as PDF",
+    "allTools": "All tools",
+    "allTemplates": "All templates"
   }
 }

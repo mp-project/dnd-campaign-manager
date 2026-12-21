@@ -1,33 +1,38 @@
 <script setup lang="ts">
 /**
  * The overview of the tools or the templates (`/werkzeuge`, `/vorlagen`): a navy head and one card
- * per page on parchment. Like the pages it asks the API nothing and is prerendered.
+ * per page on parchment, below them the pages of the other area. Like the pages it asks the API nothing and is prerendered.
  */
+import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import PublicHeader from "@/components/layout/PublicHeader.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { useAppI18n } from "@/core/i18n";
-import { useHomePath } from "@/core/i18n/localizedRoutes";
+import { useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 import { absoluteUrl } from "@/core/seo/site";
 
 import { type GuideArea, type GuideLink, HUBS, useGuideLinks } from "../guidePages";
+import GuideLinkCard from "./GuideLinkCard.vue";
 
 const props = defineProps<{
   area: GuideArea;
   /** Key prefix of the overview's texts. */
   texts: "guides.hub" | "guides.templatesHub";
   cards: readonly GuideLink[];
+  /** The pages of the other area. */
+  other: readonly GuideLink[];
 }>();
 
 const { t } = useAppI18n();
 const homePath = useHomePath();
+const otherHub = useLocalizedPage(HUBS[props.area === "tools" ? "templates" : "tools"].route);
 const { language } = useGuideLinks();
 const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((page) => page.name === name)!, language.value));
 
 // i18n-dynamic: guides.hub.*, guides.templatesHub.*
-const text = (rest: "meta.title" | "meta.description" | "eyebrow" | "title" | "lead" | "open") => t(`${props.texts}.${rest}`);
+const text = (rest: "meta.title" | "meta.description" | "eyebrow" | "title" | "lead" | "open" | "other.title" | "other.text" | "other.all") => t(`${props.texts}.${rest}`);
 
 usePageMeta({
   title: () => text("meta.title"),
@@ -111,39 +116,77 @@ usePageMeta({
         class="parchment on-parchment relative text-ink"
         :aria-label="text('title')"
       >
-        <ul class="mx-auto grid max-w-300 gap-5 px-4 pt-12 pb-40 sm:grid-cols-2 md:px-10 md:pt-16 md:pb-56 lg:grid-cols-3">
-          <li
-            v-for="card in cards"
-            :key="card.id"
-          >
-            <RouterLink
-              :data-track="`${area}.hub.card`"
-              :data-track-detail="card.id"
-              :to="card.to"
-              class="hub-card card flex h-full flex-col gap-3 px-5 py-5"
+        <div class="mx-auto max-w-300 px-4 pt-12 pb-40 md:px-10 md:pt-16 md:pb-56">
+          <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <li
+              v-for="card in cards"
+              :key="card.id"
             >
-              <span class="flex size-12 items-center justify-center rounded-full border border-gold bg-parchment text-brand shadow-soft">
-                <Icon
-                  :name="card.icon"
-                  :size="24"
+              <RouterLink
+                :data-track="`${area}.hub.card`"
+                :data-track-detail="card.id"
+                :to="card.to"
+                class="hub-card card flex h-full flex-col gap-3 px-5 py-5"
+              >
+                <span class="flex size-12 items-center justify-center rounded-full border border-gold bg-parchment text-brand shadow-soft">
+                  <Icon
+                    :name="card.icon"
+                    :size="24"
+                  />
+                </span>
+                <h2 class="font-heading text-[1.25rem] font-bold text-heading">
+                  {{ card.name }}
+                </h2>
+                <p class="flex-1 text-ink-2">
+                  {{ card.card }}
+                </p>
+                <span class="inline-flex items-center gap-1 font-semibold text-brand">
+                  {{ text("open") }}
+                  <Icon
+                    name="aktion-weiter"
+                    :size="16"
+                  />
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
+
+          <nav
+            class="mt-14"
+            aria-labelledby="hub-other"
+          >
+            <h2
+              id="hub-other"
+              class="section-title"
+            >
+              {{ text("other.title") }}
+            </h2>
+            <p class="mt-2 max-w-170 text-ink-2">
+              {{ text("other.text") }}
+            </p>
+            <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <li
+                v-for="link in other"
+                :key="link.id"
+              >
+                <GuideLinkCard
+                  :data-track="`${area}.hub.other`"
+                  :data-track-detail="link.id"
+                  :link="link"
                 />
-              </span>
-              <h2 class="font-heading text-[1.25rem] font-bold text-heading">
-                {{ card.name }}
-              </h2>
-              <p class="flex-1 text-ink-2">
-                {{ card.card }}
-              </p>
-              <span class="inline-flex items-center gap-1 font-semibold text-brand">
-                {{ text("open") }}
-                <Icon
-                  name="aktion-weiter"
-                  :size="16"
-                />
-              </span>
-            </RouterLink>
-          </li>
-        </ul>
+              </li>
+            </ul>
+            <BaseButton
+              :data-track="`${area}.hub.otherAll`"
+              :to="otherHub"
+              variant="secondary"
+              icon-right="aktion-weiter"
+              class="mt-6"
+            >
+              {{ text("other.all") }}
+            </BaseButton>
+          </nav>
+        </div>
       </section>
     </main>
 

@@ -8,7 +8,12 @@
     "eyebrow": "Free · no sign-up",
     "title": "Tools for DMs and players",
     "lead": "Small helpers for prep and for the table – free, no sign-up, for the 2014 and 2024 rules. Whatever you work out here, Questaria can keep for your whole campaign.",
-    "open": "Open"
+    "open": "Open",
+    "other": {
+      "title": "Templates as PDF",
+      "text": "Sheets to fill in on screen or print, from the character sheet to the DM screen.",
+      "all": "All templates"
+    }
   },
   "page": {
     "howItWorks": "How it works",
@@ -266,7 +271,12 @@
     "eyebrow": "Free · no sign-up",
     "title": "Templates for your D&D group",
     "lead": "Eight sheets for prep and play, as PDFs to fill in on screen or print. Each comes with a short guide.",
-    "open": "Open template"
+    "open": "Open template",
+    "other": {
+      "title": "Matching tools",
+      "text": "Small calculators and helpers that save you work while filling them in.",
+      "all": "All tools"
+    }
   },
   "templatePage": {
     "download": "Download PDF",

@@ -31,7 +31,7 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
 
 ## Sheet `…/:character`
 
-`CharacterBanner` is its head, and `compact` that of the pages at the game table: navy with the glow and line drawing of the first class (`classLook.ts`, by the class code in `progress.classes`, tokens `--color-class-*`; a copy `wizard-2` keeps its source's, other classes the mountains), portrait, names, level seal with the experience ring (`CharacterProgress`), actions.
+`CharacterBanner` is its head, and `compact` that of the pages at the game table: navy with the glow and layered drawing (`LayeredDrawing`) of the first class (`classLook.ts`, by the class code in `progress.classes`, tokens `--color-class-*`; a copy `wizard-2` keeps its source's, other classes the mountains), portrait, names, level seal with the experience ring (`CharacterProgress`), actions.
 
 The look, kept for new parts: `SheetHeading` (icon, title, gold line), `card`s with a picture or icon tile per entry, `ValueEmblem` (a shape per combat value), `UseCrystal` for what is used up, `LifeBar` (feels changes from anywhere: shake, lost part, rising number, glow). **Things move only when something changes, never at rest**, except the ward of temporary hit points, whose light keeps drifting.
 

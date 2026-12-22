@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * End of the navigation: a vignette (line drawing, decorative) fitting the open page, a golden rule
+ * End of the navigation: a vignette (drawing with gold accents, decorative) fitting the open page, a golden rule
  * and its quote as real text (`navVignettes.ts`: chosen at random whenever the page's navigation
  * entry changes). A new one comes in with one of three transitions (crossfade, the lines drawing
  * themselves, a drift sideways), not the same twice in a row. It waits until the navigation has
@@ -10,6 +10,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 
+import LayeredDrawing from "@/components/base/LayeredDrawing.vue";
 import { useAppI18n } from "@/core/i18n";
 import { gsap, motionDuration, motionEase } from "@/core/motion/gsap";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
@@ -84,7 +85,7 @@ function leave(element: HTMLElement, style: TransitionStyle): gsap.core.Timeline
   else {
     const { strokes, dashed, fills, rule, quote } = parts(element);
     timeline.to([...fills, ...dashed, ...quote, ...rule], { opacity: 0 }, 0);
-    if (strokes.length) timeline.to(strokes, { opacity: 0, stagger: 0.02 }, 0);
+    if (strokes.length) timeline.to(strokes, { opacity: 0, stagger: { amount: 0.12 } }, 0);
   }
   return timeline;
 }
@@ -103,7 +104,7 @@ function enter(element: HTMLElement, style: TransitionStyle): gsap.core.Timeline
       .fromTo(
         strokes,
         { strokeDasharray: 1, strokeDashoffset: 1 },
-        { strokeDashoffset: 0, duration: motionDuration("slow") * 1.6, stagger: 0.08, ease: motionEase("in-out") },
+        { strokeDashoffset: 0, duration: motionDuration("slow") * 1.6, stagger: { amount: 0.5 }, ease: motionEase("in-out") },
         0,
       )
       .fromTo(rule, { scaleX: 0 }, { scaleX: 1 }, 0.15)
@@ -161,39 +162,7 @@ onBeforeUnmount(() => {
       stroke-linecap="round"
       stroke-linejoin="round"
     >
-      <path
-        v-for="(d, index) in shown.vignette.drawing.fills ?? []"
-        :key="`fill-${index}`"
-        class="v-fill"
-        :d="d"
-        fill="currentColor"
-        fill-opacity=".14"
-        stroke="none"
-      />
-      <path
-        v-for="(d, index) in shown.vignette.drawing.lines"
-        :key="`line-${index}`"
-        class="v-stroke"
-        :d="d"
-        pathLength="1"
-        stroke-width="1.6"
-      />
-      <path
-        v-for="(d, index) in shown.vignette.drawing.details ?? []"
-        :key="`detail-${index}`"
-        class="v-stroke"
-        :d="d"
-        pathLength="1"
-        stroke-width="1.2"
-      />
-      <path
-        v-for="(d, index) in shown.vignette.drawing.dashed ?? []"
-        :key="`dashed-${index}`"
-        class="v-dashed"
-        :d="d"
-        stroke-width="1.2"
-        stroke-dasharray="3 4"
-      />
+      <LayeredDrawing :drawing="shown.vignette.drawing" />
     </svg>
     <span
       class="v-rule my-3 h-px w-12 bg-gold-light"

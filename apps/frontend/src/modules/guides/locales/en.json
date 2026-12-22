@@ -24,7 +24,8 @@
       "2024": "2024"
     },
     "relatedTemplates": "Matching templates",
-    "relatedArticles": "Matching guides"
+    "relatedArticles": "Matching guides",
+    "feature": "This feature in Questaria: {name}"
   },
   "tools": {
     "encounter": {

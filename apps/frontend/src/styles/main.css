@@ -46,6 +46,8 @@
   --color-gold-soft: #cdb791; /* inner line of the double frame */
   --color-earth: #6b4e2a; /* domain icons for locations */
   --color-backdrop: #efe6d6; /* background behind the parchment frame */
+  --color-candle-950: #2b0b02; /* candlelit heads of public pages */
+  --color-dawn: #f8dfcc; /* morning-light heads of public pages */
   --color-online: #7db36a; /* online dot on navy */
   --color-alert: #d4413b; /* notification dot */
   --color-mist: #5b7a90; /* mountain motif on navy */

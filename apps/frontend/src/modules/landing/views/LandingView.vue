@@ -22,7 +22,7 @@ import { meQuery } from "@/core/auth/session";
 import { demoScreenUrl, demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
-import { localizedPath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import { localizedPath, localizedRouteName, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { siteUrl } from "@/core/seo/site";
 import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
@@ -30,7 +30,7 @@ import { useSeasonalArt } from "@/core/seasonal/art";
 import { useSeason } from "@/core/seasonal/season";
 import { vReveal } from "@/core/motion/reveal";
 import GuideLinkCard from "@/modules/guides/components/GuideLinkCard.vue";
-import { useGuideLinks } from "@/modules/guides/guidePages";
+import { FEATURE_ROUTES, type FeatureId, useGuideLinks } from "@/modules/guides/guidePages";
 
 import FeatureRow, { type FeatureRowData } from "../components/FeatureRow.vue";
 import MoreSlider, { type MoreItem } from "../components/MoreSlider.vue";
@@ -58,6 +58,7 @@ import LandscapeEdge from "../components/LandscapeEdge.vue";
 import LazyShowcase from "../components/LazyShowcase.vue";
 import ScreenFrame from "../components/ScreenFrame.vue";
 import { type Screen, SCREENS } from "../screens";
+import { SHOWCASES } from "../showcases";
 import { startPageStructuredData } from "../structuredData";
 
 const { t } = useAppI18n();
@@ -86,16 +87,6 @@ type Feature = FeatureRowData & {
   showcase?: "storylineTour" | "characterSheet";
 };
 
-/**
- * The heavy showcases load only near the screen (own chunks, `LazyShowcase`); `height` is their
- * rendered height (measured at 375 and 1280 px), so the skeleton before them holds the same room.
- */
-const SHOWCASES = {
-  storylineTour: { load: () => import("../components/StorylineTour.vue"), height: { base: "37.5rem", md: "44.5rem" } },
-  characterSheet: { load: () => import("../components/CharacterSheetShowcase.vue"), height: { base: "37.5rem", md: "46.5rem" } },
-} as const;
-const INVENTORY = { load: () => import("../components/InventoryShowcase.vue"), height: { base: "38rem", md: "48.75rem" } };
-const MARKETPLACE = { load: () => import("../components/MarketplaceFan.vue"), height: { base: "24rem", md: "24rem" } };
 
 /**
  * Who it is for, each card with a figure leaning on it: the game master tossing dice over the left
@@ -209,6 +200,18 @@ const inventory: FeatureRowData = {
 };
 
 const route = useRoute();
+/** The rows that have a feature page of their own lead there. */
+const FEATURE_PAGE_OF: Partial<Record<string, FeatureId>> = {
+  campaigns: "maps",
+  storylines: "storylines",
+  characters: "characterSheet",
+  sessions: "sessions",
+};
+function withPage(feature: Feature): Feature {
+  const page = FEATURE_PAGE_OF[feature.id];
+  if (!page) return feature;
+  return { ...feature, more: { name: localizedRouteName(FEATURE_ROUTES[page], route.meta.locale ?? "de") } };
+}
 const toolsHub = useLocalizedPage("guides");
 const templatesHub = useLocalizedPage("guides-templates");
 const articlesHub = useLocalizedPage("guides-articles");
@@ -414,7 +417,7 @@ const reputationPoints: MessageKey[] = [
         <FeatureRow
           v-for="feature in features"
           :key="feature.id"
-          :feature="feature"
+          :feature="withPage(feature)"
         >
           <LazyShowcase
             v-if="feature.showcase"
@@ -495,8 +498,8 @@ const reputationPoints: MessageKey[] = [
       >
         <FeatureRow :feature="inventory">
           <LazyShowcase
-            :load="INVENTORY.load"
-            :height="INVENTORY.height"
+            :load="SHOWCASES.inventory.load"
+            :height="SHOWCASES.inventory.height"
           />
           <template #decor>
             <img
@@ -566,8 +569,8 @@ const reputationPoints: MessageKey[] = [
             </BaseButton>
           </div>
           <LazyShowcase
-            :load="MARKETPLACE.load"
-            :height="MARKETPLACE.height"
+            :load="SHOWCASES.marketplace.load"
+            :height="SHOWCASES.marketplace.height"
           />
         </div>
       </section>

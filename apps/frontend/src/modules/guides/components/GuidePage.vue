@@ -1,27 +1,27 @@
 <script setup lang="ts">
 /**
- * The frame of every tool, template and guide page: navy head with breadcrumb (start page › overview ›
- * page), title, subline and the answer first; then on parchment the page's own content (default
- * slot), the questions (all in the page, also as `FAQPage` JSON-LD), the way into Questaria, the
- * related pages and, for pages with SRD values, the licence note. Sets the page's head.
+ * The frame of every tool, template and guide page: the head of its area (`HEADS`) with breadcrumb
+ * (start page › overview › page), title, subline and the answer first; then on parchment the
+ * page's own content (default slot), the questions (all in the page, also as `FAQPage` JSON-LD),
+ * the way into Questaria (with the feature page that fits, `FEATURE_OF`), the related pages and,
+ * for pages with SRD values, the licence note. Sets the page's head.
  */
 import { DEFAULT_LOCALE, type Locale } from "@dnd/i18n";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import Icon from "@/components/base/Icon.vue";
 import PublicHeader from "@/components/layout/PublicHeader.vue";
+import PublicPageHead from "@/components/layout/PublicPageHead.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
-import { demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
-import { useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import type { MessageKey } from "@/core/i18n/keys";
+import { localizedRouteName, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { usePageMeta } from "@/core/seo/pageMeta";
 import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 import { absoluteUrl } from "@/core/seo/site";
 
-import { type GuideArea, type GuideContent, type GuideLinks, HUBS } from "../guidePages";
-import GuideLinkCard from "./GuideLinkCard.vue";
+import { FEATURE_OF, FEATURE_ROUTES, type GuideArea, type GuideContent, type GuideLinks, HEADS, HUBS } from "../guidePages";
+import GuideClosing from "./GuideClosing.vue";
 
 const props = defineProps<{
   area: GuideArea;
@@ -45,9 +45,19 @@ const { t, locale } = useAppI18n();
 const route = useRoute();
 const homePath = useHomePath();
 const hub = useLocalizedPage(HUBS[props.area].route);
-const waitlist = useLocalizedPage("auth-waitlist");
-const demo = demoUrl();
 const language = computed<Locale>(() => (route.meta.locale as Locale | undefined) ?? DEFAULT_LOCALE);
+const crumbs = computed(() => [
+  { label: t("common.publicNav.home"), to: homePath.value, track: `${props.area}.breadcrumb.home` },
+  { label: t(HUBS[props.area].label), to: hub.value, track: `${props.area}.breadcrumb.hub` },
+  { label: props.content.crumb ?? props.content.name },
+]);
+const feature = computed(() => {
+  const id = (FEATURE_OF[props.area] as Partial<Record<string, keyof typeof FEATURE_ROUTES>>)[props.id];
+  if (!id) return undefined;
+  // i18n-dynamic: landing.featurePages.*
+  const name = t(`landing.featurePages.${id}.name` as MessageKey);
+  return { to: { name: localizedRouteName(FEATURE_ROUTES[id], language.value) }, label: t("guides.page.feature", { name }) };
+});
 const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((page) => page.name === name)!, language.value));
 
 usePageMeta({
@@ -90,66 +100,17 @@ usePageMeta({
     <PublicHeader />
 
     <main class="flex-1">
-      <section
-        class="guide-head relative z-10 overflow-x-clip"
-        aria-labelledby="guide-title"
-      >
-        <div class="guide-glow pointer-events-none absolute inset-0" />
-        <div class="relative mx-auto max-w-400 px-4 pt-10 pb-14 md:px-10 md:pt-14 md:pb-20">
-          <nav :aria-label="t('common.shell.breadcrumb')">
-            <ol class="flex flex-wrap items-center gap-1 text-[0.875rem] text-parchment/70">
-              <li>
-                <RouterLink
-                  :data-track="`${area}.breadcrumb.home`"
-                  :to="homePath"
-                  class="inline-flex min-h-11 items-center hover:underline"
-                >
-                  {{ t("common.publicNav.home") }}
-                </RouterLink>
-              </li>
-              <li class="flex items-center gap-1">
-                <Icon
-                  name="ui-chevron-right"
-                  :size="16"
-                  aria-hidden="true"
-                />
-                <RouterLink
-                  :data-track="`${area}.breadcrumb.hub`"
-                  :to="hub"
-                  class="inline-flex min-h-11 items-center hover:underline"
-                >
-                  {{ t(HUBS[area].label) }}
-                </RouterLink>
-              </li>
-              <li
-                class="flex items-center gap-1"
-                aria-current="page"
-              >
-                <Icon
-                  name="ui-chevron-right"
-                  :size="16"
-                  aria-hidden="true"
-                />
-                {{ content.crumb ?? content.name }}
-              </li>
-            </ol>
-          </nav>
-          <div class="mt-4 max-w-170">
-            <p class="eyebrow text-gold-light">
-              {{ content.subline }}
-            </p>
-            <h1
-              id="guide-title"
-              class="mt-3 font-display text-[2.125rem] leading-tight font-bold text-parchment md:text-[3rem]"
-            >
-              {{ content.name }}
-            </h1>
-            <p class="mt-5 text-[1.125rem] text-parchment/85">
-              {{ content.lead }}
-            </p>
-          </div>
-        </div>
-      </section>
+      <PublicPageHead
+        :variant="HEADS[area].variant"
+        :image="HEADS[area].image"
+        :art="HEADS[area].art"
+        :indoor="HEADS[area].indoor"
+        :crumbs="crumbs"
+        :eyebrow="content.subline"
+        :title="content.name"
+        :lead="content.lead"
+        title-id="guide-title"
+      />
 
       <section
         class="parchment on-parchment relative text-ink"
@@ -158,82 +119,16 @@ usePageMeta({
         <div class="mx-auto flex max-w-240 flex-col gap-8 px-4 pt-12 pb-40 md:px-10 md:pt-16 md:pb-56">
           <slot />
 
-          <article
-            id="faq"
-            class="card scroll-mt-24 px-5 py-5 md:px-7 md:py-6"
-          >
-            <h2 class="section-title">
-              {{ t("guides.page.faq") }}
-            </h2>
-            <dl class="mt-2 flex flex-col divide-y divide-line">
-              <div
-                v-for="item in content.faq"
-                :key="item.question"
-                class="py-4"
-              >
-                <dt class="font-heading text-[1.0625rem] text-heading">
-                  {{ item.question }}
-                </dt>
-                <dd class="mt-1.5 text-ink-2">
-                  {{ item.answer }}
-                </dd>
-              </div>
-            </dl>
-          </article>
-
-          <article class="bridge card px-5 py-5 md:px-7 md:py-6">
-            <h2 class="section-title">
-              {{ t("guides.page.bridgeTitle") }}
-            </h2>
-            <p class="mt-3 text-ink-2">
-              {{ content.bridge }}
-            </p>
-            <div class="mt-5 flex flex-wrap gap-2">
-              <BaseButton
-                v-if="demo"
-                :data-track="`${area}.bridge.demo`"
-                :data-track-detail="id"
-                as="a"
-                :href="demo"
-                target="_blank"
-                rel="noopener"
-                variant="primary"
-                icon="aktion-ansehen"
-              >
-                {{ t("guides.page.demo") }}
-              </BaseButton>
-              <BaseButton
-                :data-track="`${area}.bridge.waitlist`"
-                :data-track-detail="id"
-                :to="waitlist"
-                :variant="demo ? 'secondary' : 'primary'"
-              >
-                {{ t("guides.page.waitlist") }}
-              </BaseButton>
-            </div>
-          </article>
-
-          <nav
-            v-for="list in related"
-            :key="list.title"
-            :aria-label="list.title"
-          >
-            <h2 class="section-title">
-              {{ list.title }}
-            </h2>
-            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
-              <li
-                v-for="other in list.links"
-                :key="other.id"
-              >
-                <GuideLinkCard
-                  :data-track="`${area}.related`"
-                  :data-track-detail="other.id"
-                  :link="other"
-                />
-              </li>
-            </ul>
-          </nav>
+          <GuideClosing
+            :id="id"
+            :area="area"
+            :faq="content.faq"
+            :faq-title="t('guides.page.faq')"
+            :bridge-title="t('guides.page.bridgeTitle')"
+            :bridge="content.bridge"
+            :related="related"
+            :feature="feature"
+          />
 
           <aside
             v-if="srd"
@@ -256,14 +151,3 @@ usePageMeta({
     <SiteFooter />
   </div>
 </template>
-
-<style scoped>
-.guide-glow {
-  background:
-    radial-gradient(ellipse at 85% 30%, color-mix(in srgb, var(--color-gold) 18%, transparent), transparent 55%),
-    radial-gradient(ellipse at 10% 100%, color-mix(in srgb, var(--color-brand) 16%, transparent), transparent 50%);
-}
-.guide-head {
-  box-shadow: 0 22px 36px -18px color-mix(in srgb, var(--color-navy-950) 55%, transparent);
-}
-</style>

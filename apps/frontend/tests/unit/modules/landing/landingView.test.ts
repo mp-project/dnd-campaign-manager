@@ -75,10 +75,12 @@ describe("landing page", () => {
     expect(hrefs(wrapper)).toEqual(expect.arrayContaining(["/warteliste", "/datenschutz", "/impressum", "/faq", "/roadmap", "/kontakt"]));
     // Sign-in is not offered while access goes through pre-registration.
     expect(hrefs(wrapper)).not.toContain("/login");
-    // The header leads to the tools, FAQ, roadmap and contact (none of them the page shown), with the
-    // pre-registration as a button on the right; the footer to the tools, privacy and imprint.
+    // The header leads to the features, tools, FAQ, roadmap and contact (none of them the page shown),
+    // with the pre-registration as a button on the right; the footer to the features, tools,
+    // templates, guides, privacy and imprint.
     const header = wrapper.find("header");
     expect(header.find("nav").findAll("a").map((link) => [link.text(), link.attributes("href"), link.attributes("aria-current")])).toEqual([
+      ["Funktionen", "/funktionen", undefined],
       ["Werkzeuge", "/werkzeuge", undefined],
       ["FAQ", "/faq", undefined],
       ["Roadmap", "/roadmap", undefined],
@@ -87,7 +89,7 @@ describe("landing page", () => {
     const register = header.findAll("a.btn").find((link) => link.attributes("href") === "/warteliste");
     expect(register?.text()).toBe("Vorab registrieren");
     expect(register?.classes()).toContain("btn-primary");
-    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/werkzeuge", "/vorlagen", "/anleitungen", "/datenschutz", "/impressum"]);
+    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/funktionen", "/werkzeuge", "/vorlagen", "/anleitungen", "/datenschutz", "/impressum"]);
     expect(hrefs(wrapper)).not.toContain("/dashboard");
     // Visitors without a session cost the API nothing.
     expect(fetchSpy).not.toHaveBeenCalled();

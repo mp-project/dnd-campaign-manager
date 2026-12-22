@@ -384,6 +384,7 @@
   },
   "publicNav": {
     "label": "Hauptnavigation",
+    "features": "Funktionen",
     "tools": "Werkzeuge",
     "templates": "Vorlagen",
     "faq": "FAQ",

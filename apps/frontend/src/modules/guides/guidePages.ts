@@ -3,11 +3,15 @@ import { computed } from "vue";
 import { type RouteLocationRaw, useRoute } from "vue-router";
 
 import type { IconName } from "@/components/base/iconNames";
+import type { HeadPicture } from "@/components/layout/PublicPageHead.vue";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { localizedRouteName } from "@/core/i18n/localizedRoutes";
 
 import { type ArticleId, articleKey, ARTICLES } from "./articles/catalog";
+import articlesHead from "./assets/heads/articles.webp";
+import templatesHead from "./assets/heads/templates.webp";
+import toolsHead from "./assets/heads/tools.webp";
 import { TEMPLATES, type TemplateId, templateKey } from "./templates/catalog";
 import { type ToolId, toolKey, TOOLS } from "./tools/catalog";
 
@@ -19,6 +23,37 @@ export const HUBS = {
   templates: { route: "guides-templates", label: "guides.templatesBreadcrumb" },
   articles: { route: "guides-articles", label: "guides.articlesBreadcrumb" },
 } as const;
+
+/** The head of every page of an area: a single tool, template or guide takes its overview's. */
+export const HEADS: Readonly<Record<GuideArea, HeadPicture>> = {
+  tools: { variant: "candle", image: toolsHead, indoor: true },
+  templates: { variant: "parchment", image: templatesHead },
+  articles: { variant: "morning", image: articlesHead, art: "headArticles" },
+};
+
+/**
+ * The feature pages of the `landing` module, by the id their texts sit under
+ * (`landing.featurePages.<id>`); a tool, template or guide names the one its way into Questaria
+ * leads to.
+ */
+export const FEATURE_ROUTES = {
+  storylines: "landing-feature-storylines",
+  maps: "landing-feature-maps",
+  characterSheet: "landing-feature-character-sheet",
+  sessions: "landing-feature-sessions",
+} as const;
+export type FeatureId = keyof typeof FEATURE_ROUTES;
+
+/** The feature page each tool, template and guide leads to, where one fits. */
+export const FEATURE_OF: {
+  tools: Partial<Record<ToolId, FeatureId>>;
+  templates: Partial<Record<TemplateId, FeatureId>>;
+  articles: Partial<Record<ArticleId, FeatureId>>;
+} = {
+  tools: { xp: "characterSheet", pointBuy: "characterSheet", dice: "characterSheet" },
+  templates: { characterSheet: "characterSheet", sessionZero: "sessions", sessionNotes: "sessions", campaign: "maps", backstory: "characterSheet" },
+  articles: { campaign: "storylines", sessionZero: "sessions", firstSession: "sessions", closing: "sessions", threads: "storylines", schedule: "sessions" },
+};
 
 export type GuideLink = { id: string; name: string; card: string; icon: IconName; route: string; to: RouteLocationRaw };
 export type GuideLinks = { title: string; links: readonly GuideLink[] };

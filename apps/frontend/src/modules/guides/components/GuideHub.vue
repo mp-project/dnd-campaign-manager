@@ -1,11 +1,14 @@
 <script setup lang="ts">
 /**
- * The overview of the tools, templates or guides (`/werkzeuge`, `/vorlagen`, `/anleitungen`): a navy
- * head and one card per page on parchment, below them pages of the other areas. Like the pages it asks the API nothing and is prerendered.
+ * The overview of the tools, templates or guides (`/werkzeuge`, `/vorlagen`, `/anleitungen`): the
+ * area's head (`HEADS`) and one card per page on parchment, below them pages of the other areas. Like the pages it asks the API nothing and is prerendered.
  */
+import { computed } from "vue";
+
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import PublicHeader from "@/components/layout/PublicHeader.vue";
+import PublicPageHead from "@/components/layout/PublicPageHead.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { useAppI18n } from "@/core/i18n";
 import { localizedRouteName, useHomePath } from "@/core/i18n/localizedRoutes";
@@ -13,7 +16,7 @@ import { usePageMeta } from "@/core/seo/pageMeta";
 import { pageAddress, PUBLIC_PAGES } from "@/core/seo/publicPages";
 import { absoluteUrl } from "@/core/seo/site";
 
-import { type GuideArea, type GuideLink, HUBS, useGuideLinks } from "../guidePages";
+import { type GuideArea, type GuideLink, HEADS, HUBS, useGuideLinks } from "../guidePages";
 import GuideLinkCard from "./GuideLinkCard.vue";
 
 const props = defineProps<{
@@ -32,6 +35,10 @@ const homePath = useHomePath();
 const { language } = useGuideLinks();
 const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((page) => page.name === name)!, language.value));
 
+const crumbs = computed(() => [
+  { label: t("common.publicNav.home"), to: homePath.value, track: `${props.area}.breadcrumb.home` },
+  { label: t(HUBS[props.area].label) },
+]);
 const hubOf = (area: GuideArea) => ({ name: localizedRouteName(HUBS[area].route, language.value) });
 
 // i18n-dynamic: guides.hub.*, guides.templatesHub.*, guides.articlesHub.*
@@ -70,52 +77,17 @@ usePageMeta({
     <PublicHeader />
 
     <main class="flex-1">
-      <section
-        class="hub-head relative z-10 overflow-x-clip"
-        aria-labelledby="hub-title"
-      >
-        <div class="hub-glow pointer-events-none absolute inset-0" />
-        <div class="relative mx-auto max-w-400 px-4 pt-10 pb-16 md:px-10 md:pt-16 md:pb-24">
-          <nav :aria-label="t('common.shell.breadcrumb')">
-            <ol class="flex flex-wrap items-center gap-1 text-[0.875rem] text-parchment/70">
-              <li>
-                <RouterLink
-                  :data-track="`${area}.breadcrumb.home`"
-                  :to="homePath"
-                  class="inline-flex min-h-11 items-center hover:underline"
-                >
-                  {{ t("common.publicNav.home") }}
-                </RouterLink>
-              </li>
-              <li
-                class="flex items-center gap-1"
-                aria-current="page"
-              >
-                <Icon
-                  name="ui-chevron-right"
-                  :size="16"
-                  aria-hidden="true"
-                />
-                {{ t(HUBS[area].label) }}
-              </li>
-            </ol>
-          </nav>
-          <div class="mt-4 max-w-170">
-            <p class="eyebrow text-gold-light">
-              {{ text("eyebrow") }}
-            </p>
-            <h1
-              id="hub-title"
-              class="mt-3 font-display text-[2.125rem] leading-tight font-bold text-parchment md:text-[3rem]"
-            >
-              {{ text("title") }}
-            </h1>
-            <p class="mt-5 text-[1.125rem] text-parchment/85">
-              {{ text("lead") }}
-            </p>
-          </div>
-        </div>
-      </section>
+      <PublicPageHead
+        :variant="HEADS[area].variant"
+        :image="HEADS[area].image"
+        :art="HEADS[area].art"
+        :indoor="HEADS[area].indoor"
+        :crumbs="crumbs"
+        :eyebrow="text('eyebrow')"
+        :title="text('title')"
+        :lead="text('lead')"
+        title-id="hub-title"
+      />
 
       <section
         class="parchment on-parchment relative text-ink"
@@ -211,14 +183,6 @@ usePageMeta({
 </template>
 
 <style scoped>
-.hub-glow {
-  background:
-    radial-gradient(ellipse at 85% 30%, color-mix(in srgb, var(--color-gold) 18%, transparent), transparent 55%),
-    radial-gradient(ellipse at 10% 100%, color-mix(in srgb, var(--color-brand) 16%, transparent), transparent 50%);
-}
-.hub-head {
-  box-shadow: 0 22px 36px -18px color-mix(in srgb, var(--color-navy-950) 55%, transparent);
-}
 .hub-card {
   transition:
     border-color var(--motion-duration-fast) var(--motion-ease-standard),

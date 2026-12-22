@@ -24,7 +24,8 @@
       "2024": "2024"
     },
     "relatedTemplates": "Passende Vorlagen",
-    "relatedArticles": "Passende Anleitungen"
+    "relatedArticles": "Passende Anleitungen",
+    "feature": "Diese Funktion in Questaria: {name}"
   },
   "tools": {
     "encounter": {

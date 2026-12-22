@@ -181,7 +181,7 @@ describe("FAQ page", () => {
     // The header marks the FAQ as the page shown; the footer keeps to the tools, privacy and imprint.
     const current = wrapper.find("header nav").findAll("a").filter((link) => link.attributes("aria-current") === "page");
     expect(current.map((link) => link.text())).toEqual(["FAQ"]);
-    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/werkzeuge", "/vorlagen", "/anleitungen", "/datenschutz", "/impressum"]);
+    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/funktionen", "/werkzeuge", "/vorlagen", "/anleitungen", "/datenschutz", "/impressum"]);
     wrapper.unmount();
   });
 
@@ -213,6 +213,7 @@ describe("FAQ page", () => {
     // Then the public navigation, the FAQ marked as the page shown.
     const pages = [...menu.querySelectorAll(".public-nav-link")];
     expect(pages.map((link) => [link.textContent?.trim(), link.getAttribute("aria-current")])).toEqual([
+      ["Funktionen", null],
       ["Werkzeuge", null],
       ["FAQ", "page"],
       ["Roadmap", null],

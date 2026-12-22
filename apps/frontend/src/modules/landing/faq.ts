@@ -14,6 +14,10 @@ export const FAQ_PAGES = {
   guideThreads: "guides-article-threads",
   guideSchedule: "guides-article-schedule",
   guides: "guides-articles",
+  featureStorylines: "landing-feature-storylines",
+  featureMaps: "landing-feature-maps",
+  featureCharacterSheet: "landing-feature-character-sheet",
+  featureSessions: "landing-feature-sessions",
 } as const;
 
 /** Where an answer leads on: another page of the site or, for the demo, its own address. */
@@ -52,29 +56,29 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
     question("languages"),
   ]),
   group("campaign", "nav-kampagne", [
-    question("world"),
+    question("world", ["featureMaps"]),
     question("invite"),
     question("roles"),
     question("visibility"),
     question("homebrew"),
   ]),
   group("table", "orig-wuerfel", [
-    question("creation", ["register"]),
-    question("characters"),
-    question("sessions"),
+    question("creation", ["featureCharacterSheet", "register"]),
+    question("characters", ["featureCharacterSheet"]),
+    question("sessions", ["featureSessions"]),
     question("mobile"),
     question("history"),
-    question("media"),
+    question("media", ["featureMaps"]),
   ]),
   group("gameMaster", "ui-compass", [
     question("start", ["guideFirstSession", "guides"]),
-    question("planCampaign", ["guideCampaign"]),
+    question("planCampaign", ["guideCampaign", "featureStorylines"]),
     question("sessionZero", ["guideSessionZero"]),
     question("npcs", ["guideNpcs"]),
     question("encounters", ["guideEncounters"]),
     question("closing", ["guideClosing"]),
-    question("threads", ["guideThreads"]),
-    question("schedule", ["guideSchedule"]),
+    question("threads", ["guideThreads", "featureStorylines"]),
+    question("schedule", ["guideSchedule", "featureSessions"]),
   ]),
   group("account", "ui-shield", [question("signIn", ["register"]), question("devices"), question("privacy", ["privacy"]), question("motion")]),
 ];

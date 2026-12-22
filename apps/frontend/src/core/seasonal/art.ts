@@ -11,7 +11,11 @@ export type SeasonalArt =
   | "coast"
   | "castleRuin"
   | "signpost"
-  | "footerRuins";
+  | "footerRuins"
+  | "headFeatures"
+  | "headStorylines"
+  | "headMaps"
+  | "headArticles";
 
 /** Each season's version of a picture; a picture it leaves out stays as it is. */
 const SEASON_ART: Record<Season, Partial<Record<SeasonalArt, string>>> = { winter: WINTER_ART };

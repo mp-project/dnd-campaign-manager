@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The current letters at the top right of the work surface, a layer of their own above it (placed
- * absolutely, they move no content). They stay until a letter is archived or deleted; unread ones
+ * absolutely, they move no content), in front of the seasonal garland below the top bar. They stay until a letter is archived or deleted; unread ones
  * come first with their seal. Desktop: up to five side by side, the rest behind "+N" in the inbox;
  * mobile: the newest one with the number of letters. Also holds the letter dialog; on the inbox
  * page a letter opens there instead.
@@ -119,7 +119,7 @@ function label(letter: Letter): string {
   <div
     v-if="shown.length"
     ref="stack"
-    class="pointer-events-none absolute top-0.5 right-6 z-25 hidden flex-row-reverse items-center gap-1.5 md:flex"
+    class="pointer-events-none absolute top-0.5 right-6 z-27 hidden flex-row-reverse items-center gap-1.5 md:flex"
     :aria-label="t('notifications.stack.label')"
     role="group"
   >
@@ -169,7 +169,7 @@ function label(letter: Letter): string {
     ref="single"
     :class="!flow && 'letter-in'"
     :to="{ name: 'inbox' }"
-    class="pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
+    class="pointer-events-auto absolute top-0.5 right-4 z-27 md:hidden"
     :aria-label="t('notifications.stack.mobile', loaded.length, { count: loaded.length })"
   >
     <LetterIcon
@@ -183,7 +183,7 @@ function label(letter: Letter): string {
     ref="single"
     :class="!flow && 'letter-in'"
     type="button"
-    class="pointer-events-auto absolute top-0.5 right-4 z-25 md:hidden"
+    class="pointer-events-auto absolute top-0.5 right-4 z-27 md:hidden"
     :aria-label="label(newest)"
     @click="open(newest)"
   >

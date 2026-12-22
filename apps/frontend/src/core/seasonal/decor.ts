@@ -12,7 +12,6 @@ export type DecorSpot = "hero" | "heroLight" | "brand" | "topbar" | "siteHeader"
 type Decor = { component: Component; props?: Record<string, unknown> };
 
 const snowfall = defineAsyncComponent(() => import("./winter/FallingSnow.vue"));
-const lights = defineAsyncComponent(() => import("./winter/LightGarland.vue"));
 const lanterns = defineAsyncComponent(() => import("./winter/LanternGarland.vue"));
 const holly = defineAsyncComponent(() => import("./winter/HollySprig.vue"));
 
@@ -22,7 +21,7 @@ export const SEASON_DECOR: Record<Season, Partial<Record<DecorSpot, Decor>>> = {
     hero: { component: snowfall, props: { flakes: 9 } },
     heroLight: { component: snowfall, props: { flakes: 7, tone: "frost" } },
     dashboard: { component: snowfall, props: { flakes: 3, tone: "frost" } },
-    topbar: { component: lights },
+    topbar: { component: lanterns },
     siteHeader: { component: lanterns },
     brand: { component: holly },
   },

@@ -30,7 +30,7 @@
     "storyline": "Act board of the storyline “The Mist Pact”: scenes as cards, connected by decisions and routes",
     "map": "World map of Elaria with markers for regions and places and the location hierarchy next to it",
     "quest": "Quest “The seal of the north gate” with rewards: experience points, gold, an item and reputation changes",
-    "character": "Character sheet of Arvel Merad with armor class, hit points, spell slots and abilities",
+    "character": "Character sheet of Arvel Merad with hit points, armor class, spell slots and inventory",
     "sessions": "Planned sessions with date, place, content and the players' replies",
     "marketplace": "Marketplace with the official rules content of the SRD 5.2 as a complete bundle and as bundles per area",
     "marketplaceBundle": "Dialog “SRD 5.2 – complete bundle” with its areas: classes and subclasses, species, backgrounds and feats, spells, monsters, items and equipment",
@@ -156,8 +156,8 @@
   "characterSheet": {
     "slots": "Spell slots",
     "slotLevel": "Level {n}",
-    "check": "Strength check",
-    "roll": "Roll a Strength check",
+    "check": "Initiative",
+    "roll": "Roll initiative",
     "rollPrompt": "Tap to roll",
     "rolling": "The d20 is rolling …",
     "rollResult": "{roll} + {modifier} = {total}",
@@ -171,47 +171,47 @@
     }
   },
   "inventory": {
-    "title": "Inventory",
-    "owner": "Arvel Merad · Paladin 7 / Cleric 2",
-    "add": "Add item",
-    "sortLabel": "Sort by",
-    "sort": {
-      "name": "Name",
-      "category": "Category",
-      "quantity": "Quantity"
+    "title": "Items",
+    "owner": "Arvel Merad · Wizard 4",
+    "add": "Take loot",
+    "equip": "Equip",
+    "unequip": "Unequip",
+    "equipItem": "Equip {item}",
+    "unequipItem": "Unequip {item}",
+    "groups": {
+      "equipped": "Equipped",
+      "carried": "In the pack"
     },
-    "use": "Use",
-    "useItem": "Use {item}",
-    "worn": "Worn",
+    "magical": "Magical",
+    "weight": "{weight} kg",
     "healing": "+{n} HP",
+    "purse": "Purse",
     "load": "Carrying load",
-    "loadValue": "{load} / {capacity} kg",
+    "loadValue": "{load} kg of {capacity} kg",
     "events": {
-      "loot": "Loot taken: {item}",
-      "sorted": "Sorted by {by}",
+      "loot": "Loot taken: {item} and {gold} gp",
       "potion": "Potion drunk: +{n} HP",
-      "used": "{item} used – {n} left",
+      "equipped": "{item} equipped",
+      "unequipped": "{item} unequipped",
       "give": "{item} given to Liora",
-      "bought": "Bought: {item}"
+      "bought": "{item} bought for {gold} gp"
     },
     "items": {
-      "longsword": "Longsword",
-      "javelin": "Javelin",
+      "quarterstaff": "Quarterstaff",
+      "crystal": "Arcane focus: crystal",
+      "robe": "Robe",
+      "dagger": "Dagger",
+      "book": "Book",
       "potion": "Potion of Healing",
-      "rations": "Rations",
-      "torch": "Torch",
-      "rope": "Rope (15 m)",
-      "pack": "Traveler's pack",
       "seal": "Bronze seal",
-      "spellbook": "Spellbook"
+      "rations": "Rations"
     },
     "categories": {
       "weapon": "Weapon",
+      "gear": "Adventuring gear",
       "consumable": "Consumable",
-      "provisions": "Provisions",
-      "adventuring": "Adventuring gear",
-      "container": "Container",
-      "quest": "Quest item"
+      "magic": "Magic item",
+      "treasure": "Treasure"
     }
   },
   "more": {

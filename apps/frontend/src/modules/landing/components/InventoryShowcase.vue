@@ -1,83 +1,114 @@
 <script setup lang="ts">
 /**
- * The inventory feature as a living list of Arvel Merad's items: it plays a small loop in which
- * loot is taken in, the list sorts itself by category and by quantity, a healing potion is drunk,
- * the spellbook goes to another character and a new potion is bought. Rows move to their new
- * place (GSAP Flip), new ones slide in and gone ones out, pressed buttons spring, quantities jump
- * and the carrying load follows. The visitor can sort and use items; the loop then stops and
+ * The inventory feature as Arvel Merad's items in the sheet's look: what is equipped and what is
+ * in the pack, the purse and the carrying load. It plays a small loop in which loot is taken in, a
+ * healing potion is drunk, the dagger is equipped and put away again, the loot goes to another
+ * character and a new potion is bought; weight, coins and load follow. Rows glide between the
+ * groups (GSAP Flip), new ones slide in and gone ones out, pressed buttons spring, quantities and
+ * coins jump. The visitor can equip and put away items and take the loot; the loop then stops and
  * leaves the list to them. With reduced motion nothing moves and the loop doesn't play by itself.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
+import Badge from "@/components/base/Badge.vue";
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
-import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import type { MessageKey } from "@/core/i18n/keys";
 import { Flip, gsap, motionEase, ScrollTrigger } from "@/core/motion/gsap";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
 import { useGsap } from "@/core/motion/useGsap";
+import { useRuleLabels } from "@/core/rules/ruleLabels";
+import { CURRENCIES } from "@/core/rules/vocabulary";
 
-import bronzeSeal from "../assets/items/bronzenes-siegel.webp";
-import potion from "../assets/items/heiltrank.webp";
-import longsword from "../assets/items/langschwert.webp";
-import travelPack from "../assets/items/reisebeutel.webp";
-import spellbook from "../assets/items/zauberbuch.webp";
+import book from "../assets/items/book.webp";
+import crystal from "../assets/items/crystal.webp";
+import dagger from "../assets/items/dagger.webp";
+import potion from "../assets/items/potion.webp";
+import quarterstaff from "../assets/items/quarterstaff.webp";
+import rations from "../assets/items/rations.webp";
+import robe from "../assets/items/robe.webp";
+import seal from "../assets/items/seal.webp";
 
 const { t } = useAppI18n();
 const { number } = useFormat();
+const rules = useRuleLabels();
 
-type Category = "weapon" | "consumable" | "provisions" | "adventuring" | "container" | "quest";
-type ItemId = "longsword" | "javelin" | "potion" | "rations" | "torch" | "rope" | "pack" | "seal" | "spellbook";
+type Category = "weapon" | "gear" | "consumable" | "magic" | "treasure";
+type ItemId = "quarterstaff" | "crystal" | "robe" | "potion" | "dagger" | "book" | "rations" | "seal";
 type Item = {
   id: ItemId;
   category: Category;
   /** Weight of one piece in kg (5E 2024, metric edition). */
   weight: number;
-  image?: string;
-  icon?: IconName;
-  worn?: boolean;
-  usable?: boolean;
+  image: string;
 };
-type Row = Item & { qty: number };
-type SortKey = "name" | "category" | "quantity";
+type Held = { qty: number; equipped: boolean };
+type Coin = (typeof CURRENCIES)[number];
 
-const ITEMS: Record<ItemId, Item> = {
-  longsword: { id: "longsword", category: "weapon", weight: 1.5, image: longsword, worn: true },
-  javelin: { id: "javelin", category: "weapon", weight: 1, icon: "ui-crosshair", worn: true },
-  potion: { id: "potion", category: "consumable", weight: 0.25, image: potion, usable: true },
-  rations: { id: "rations", category: "provisions", weight: 1, icon: "orig-gegenstand-truhe", usable: true },
-  torch: { id: "torch", category: "adventuring", weight: 0.5, icon: "ui-sparkle", usable: true },
-  rope: { id: "rope", category: "adventuring", weight: 2.5, icon: "ui-link" },
-  pack: { id: "pack", category: "container", weight: 2.5, image: travelPack, worn: true },
-  seal: { id: "seal", category: "quest", weight: 0, image: bronzeSeal },
-  spellbook: { id: "spellbook", category: "adventuring", weight: 1.5, image: spellbook },
-};
-
-/** As in the clickdummy's inventory of Arvel Merad. */
-const START: Array<[ItemId, number]> = [
-  ["longsword", 1],
-  ["javelin", 3],
-  ["potion", 2],
-  ["rations", 5],
-  ["torch", 6],
-  ["rope", 1],
-  ["pack", 1],
-  ["seal", 1],
+/** In the sheet's order. */
+const ITEMS: readonly Item[] = [
+  { id: "quarterstaff", category: "weapon", weight: 2, image: quarterstaff },
+  { id: "crystal", category: "gear", weight: 0.5, image: crystal },
+  { id: "robe", category: "gear", weight: 2, image: robe },
+  { id: "dagger", category: "weapon", weight: 0.5, image: dagger },
+  { id: "book", category: "gear", weight: 2.5, image: book },
+  { id: "potion", category: "magic", weight: 0.25, image: potion },
+  { id: "seal", category: "treasure", weight: 0.25, image: seal },
+  { id: "rations", category: "consumable", weight: 1, image: rations },
 ];
-/** Strength 14 × 7.5 kg. */
-const CAPACITY = 105;
-const HEALING = 9;
+
+/** As on Arvel Merad's sheet in the example campaign, before the loot. */
+const START: Partial<Record<ItemId, Held>> = {
+  quarterstaff: { qty: 1, equipped: true },
+  crystal: { qty: 1, equipped: true },
+  robe: { qty: 1, equipped: true },
+  dagger: { qty: 1, equipped: false },
+  book: { qty: 1, equipped: false },
+  potion: { qty: 2, equipped: false },
+  rations: { qty: 5, equipped: false },
+};
+const COIN_COLOURS: Record<Coin, string> = {
+  CP: "var(--color-coin-copper)",
+  SP: "var(--color-coin-silver)",
+  EP: "var(--color-coin-electrum)",
+  GP: "var(--color-coin-gold)",
+  PP: "var(--color-coin-platinum)",
+};
+/** Strength 8 × 7.5 kg. */
+const CAPACITY = 60;
+const HEALING = 7;
+/** What the loot brings and a potion costs, so the loop ends where it began. */
+const GOLD = 50;
 const EVENT_MS = 2800;
 
-const rows = ref<Row[]>(START.map(([id, qty]) => ({ ...ITEMS[id], qty })));
-const sort = ref<SortKey>("name");
+const held = ref<Partial<Record<ItemId, Held>>>(structuredClone(START));
+const coins = ref<Record<Coin, number>>({ CP: 0, SP: 12, EP: 0, GP: 73, PP: 0 });
+
+type Entry = { kind: "group"; id: "equipped" | "carried" } | { kind: "item"; id: ItemId; item: Item; held: Held };
+/** Both groups in one list, so a row can glide from one to the other. */
+const entries = computed<Entry[]>(() => {
+  const rows = ITEMS.flatMap((item) => {
+    const entry = held.value[item.id];
+    return entry ? [{ kind: "item" as const, id: item.id, item, held: entry }] : [];
+  });
+  return [
+    { kind: "group", id: "equipped" },
+    ...rows.filter((row) => row.held.equipped),
+    { kind: "group", id: "carried" },
+    ...rows.filter((row) => !row.held.equipped),
+  ];
+});
+
+const load = computed(() => ITEMS.reduce((sum, item) => sum + item.weight * (held.value[item.id]?.qty ?? 0), 0));
+const kg = (value: number) => number(value, { maximumFractionDigits: 2 });
+
 /** The row that just changed, lit for a moment. */
 const lit = ref<ItemId | null>(null);
-const event = ref<{ key: number; icon: IconName; label: string; tone: "add" | "use" | "sort" | "give" } | null>(null);
-const delta = ref<{ key: number; id: ItemId; text: string } | null>(null);
+const event = ref<{ key: number; icon: IconName; label: string; tone: "add" | "use" | "equip" | "give" } | null>(null);
+const delta = ref<{ key: number; id: ItemId | "gold"; text: string } | null>(null);
 let eventKey = 0;
 /** Light and rising number end after a moment (also under reduced motion). */
 const FLASH_MS = 1600;
@@ -87,6 +118,12 @@ let flashCall: gsap.core.Tween | undefined;
 const PRESS_MS = 700;
 const pressed = ref<ItemId | "add" | null>(null);
 let pressCall: gsap.core.Tween | undefined;
+
+const stage = ref<HTMLElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+const list = ref<HTMLElement | null>(null);
+const loadBar = ref<HTMLElement | null>(null);
+const reduceMotion = useReducedMotion();
 
 function press(id: ItemId | "add") {
   pressed.value = id;
@@ -110,27 +147,9 @@ function flash() {
 
 const itemName = (id: ItemId) => t(`landing.inventory.items.${id}` as MessageKey);
 const categoryName = (category: Category) => t(`landing.inventory.categories.${category}` as MessageKey);
-// i18n-dynamic: landing.inventory.items.*, landing.inventory.categories.*
+// i18n-dynamic: landing.inventory.items.*, landing.inventory.categories.*, landing.inventory.groups.*
 
-const sorted = computed(() => {
-  const byName = (a: Row, b: Row) => itemName(a.id).localeCompare(itemName(b.id));
-  return [...rows.value].sort((a, b) => {
-    if (sort.value === "category") return categoryName(a.category).localeCompare(categoryName(b.category)) || byName(a, b);
-    if (sort.value === "quantity") return b.qty - a.qty || byName(a, b);
-    return byName(a, b);
-  });
-});
-
-const load = computed(() => rows.value.reduce((sum, row) => sum + row.weight * row.qty, 0));
-const kg = (value: number) => number(value, { maximumFractionDigits: 1 });
-
-const sortOptions = computed(() => [
-  { value: "name" as const, label: t("landing.inventory.sort.name") },
-  { value: "category" as const, label: t("landing.inventory.sort.category") },
-  { value: "quantity" as const, label: t("landing.inventory.sort.quantity") },
-]);
-
-function announce(icon: IconName, label: string, tone: "add" | "use" | "sort" | "give", id: ItemId | null = null) {
+function announce(icon: IconName, label: string, tone: "add" | "use" | "equip" | "give", id: ItemId | null = null) {
   eventKey += 1;
   event.value = { key: eventKey, icon, label, tone };
   lit.value = id;
@@ -138,70 +157,69 @@ function announce(icon: IconName, label: string, tone: "add" | "use" | "sort" | 
   flash();
 }
 
+/** A number that changed jumps. */
+function jump(selector: string) {
+  const target = panel.value?.querySelector(selector);
+  if (target && !reduceMotion.value) gsap.fromTo(target, { scale: 1.6 }, { scale: 1, duration: 0.6, ease: motionEase("spring") });
+}
+
 function changeQty(id: ItemId, by: number) {
-  const row = rows.value.find((entry) => entry.id === id);
-  if (!row) return;
-  row.qty = Math.max(0, row.qty + by);
-  // The quantity jumps when it changes.
-  const qty = panel.value?.querySelector(`[data-qty="${id}"]`);
-  if (qty && !reduceMotion.value) gsap.fromTo(qty, { scale: 1.6 }, { scale: 1, duration: 0.6, ease: motionEase("spring") });
+  const entry = held.value[id];
+  if (!entry) return;
+  entry.qty = Math.max(0, entry.qty + by);
+  jump(`[data-qty="${id}"]`);
 }
 
-function addSpellbook() {
-  if (rows.value.some((row) => row.id === "spellbook")) return;
+function changeGold(by: number) {
+  coins.value.GP += by;
+  delta.value = { key: eventKey, id: "gold", text: by > 0 ? `+${number(by)}` : `−${number(-by)}` };
+  jump("[data-coin=GP]");
+}
+
+function takeLoot() {
+  if (held.value.seal) return;
   press("add");
-  rows.value = [...rows.value, { ...ITEMS.spellbook, qty: 1 }];
-  announce("aktion-hinzufuegen", t("landing.inventory.events.loot", { item: itemName("spellbook") }), "add", "spellbook");
+  held.value = { ...held.value, seal: { qty: 1, equipped: false } };
+  announce("aktion-hinzufuegen", t("landing.inventory.events.loot", { item: itemName("seal"), gold: GOLD }), "add", "seal");
+  changeGold(GOLD);
 }
 
-function giveSpellbook() {
-  rows.value = rows.value.filter((row) => row.id !== "spellbook");
-  announce("ui-users", t("landing.inventory.events.give", { item: itemName("spellbook") }), "give");
+function giveLoot() {
+  if (!held.value.seal) return;
+  const rest = { ...held.value };
+  delete rest.seal;
+  held.value = rest;
+  announce("ui-users", t("landing.inventory.events.give", { item: itemName("seal") }), "give");
 }
 
-function sortBy(key: SortKey) {
-  sort.value = key;
-  const label = sortOptions.value.find((option) => option.value === key)?.label ?? "";
-  announce("ui-sort", t("landing.inventory.events.sorted", { by: label }), "sort");
-}
-
-function use(id: ItemId) {
-  const row = rows.value.find((entry) => entry.id === id);
-  if (!row || row.qty === 0) return;
+function toggle(id: ItemId) {
+  const entry = held.value[id];
+  if (!entry) return;
   press(id);
-  changeQty(id, -1);
-  if (id === "potion") {
-    announce("ui-heart", t("landing.inventory.events.potion", { n: HEALING }), "use", id);
-    delta.value = { key: eventKey, id, text: t("landing.inventory.healing", { n: HEALING }) };
-  } else {
-    announce("ui-check", t("landing.inventory.events.used", { item: itemName(id), n: row.qty }), "use", id);
-    delta.value = { key: eventKey, id, text: "−1" };
-  }
+  entry.equipped = !entry.equipped;
+  const key = entry.equipped ? "landing.inventory.events.equipped" : "landing.inventory.events.unequipped";
+  announce(entry.equipped ? "ui-shield" : "ui-check", t(key, { item: itemName(id) }), "equip", id);
+}
+
+function drinkPotion() {
+  if (!held.value.potion?.qty) return;
+  changeQty("potion", -1);
+  announce("ui-heart", t("landing.inventory.events.potion", { n: HEALING }), "use", "potion");
+  delta.value = { key: eventKey, id: "potion", text: t("landing.inventory.healing", { n: HEALING }) };
 }
 
 function buyPotion() {
-  changeQty("potion", 1);
-  sort.value = "name";
-  announce("orig-warenkorb", t("landing.inventory.events.bought", { item: itemName("potion") }), "add", "potion");
-  delta.value = { key: eventKey, id: "potion", text: "+1" };
+  const entry = held.value.potion;
+  if (entry) changeQty("potion", 1);
+  else held.value = { ...held.value, potion: { qty: 1, equipped: false } };
+  announce("orig-warenkorb", t("landing.inventory.events.bought", { item: itemName("potion"), gold: GOLD }), "add", "potion");
+  changeGold(-GOLD);
 }
 
 // ---- The loop, while in view; it stops for good once the visitor takes over ------------------
 
-const STORY: Array<() => void> = [
-  addSpellbook,
-  () => sortBy("category"),
-  () => use("potion"),
-  () => sortBy("quantity"),
-  giveSpellbook,
-  buyPotion,
-];
+const STORY: Array<() => void> = [takeLoot, drinkPotion, () => toggle("dagger"), giveLoot, () => toggle("dagger"), buyPotion];
 
-const stage = ref<HTMLElement | null>(null);
-const panel = ref<HTMLElement | null>(null);
-const list = ref<HTMLElement | null>(null);
-const loadBar = ref<HTMLElement | null>(null);
-const reduceMotion = useReducedMotion();
 let step = 0;
 let stopped = false;
 let next: gsap.core.Tween | undefined;
@@ -222,19 +240,14 @@ function takeOver() {
   next = undefined;
 }
 
-function chooseSort(key: SortKey) {
+function toggleByHand(id: ItemId) {
   takeOver();
-  sortBy(key);
+  toggle(id);
 }
 
-function useByHand(id: ItemId) {
+function lootByHand() {
   takeOver();
-  use(id);
-}
-
-function addByHand() {
-  takeOver();
-  addSpellbook();
+  takeLoot();
 }
 
 // ---- Motion -----------------------------------------------------------------------------------
@@ -248,10 +261,10 @@ function paintLoad(immediate: boolean) {
 }
 watch(load, () => paintLoad(false));
 
-/** When the order changes, every row glides from its old place to its new one (Flip). */
-const order = () => sorted.value.map((row) => row.id).join();
+/** When a row changes its group, every row glides from its old place to its new one (Flip). */
+const order = () => entries.value.map((entry) => entry.id).join();
 let before: Flip.FlipState | undefined;
-const rowsIn = () => gsap.utils.toArray<HTMLElement>(list.value?.querySelectorAll(".row:not(.row-leaving)") ?? []);
+const rowsIn = () => gsap.utils.toArray<HTMLElement>(list.value?.querySelectorAll(".entry:not(.row-leaving)") ?? []);
 watch(order, () => (before = reduceMotion.value ? undefined : Flip.getState(rowsIn())), { flush: "pre" });
 watch(
   order,
@@ -288,11 +301,11 @@ watch(lit, async (id) => {
   if (!row) return;
   gsap
     .timeline()
-    .fromTo(row, { scale: 1 }, { scale: 1.04, duration: 0.25, ease: motionEase("out") })
+    .fromTo(row, { scale: 1 }, { scale: 1.03, duration: 0.25, ease: motionEase("out") })
     .to(row, { scale: 1, duration: 0.5, ease: motionEase("spring") });
 });
 
-/** What a use or a purchase changed rises beside the quantity and fades away upwards. */
+/** What a change brought rises beside its number and fades away upwards. */
 function deltaEnter(el: Element, done: () => void) {
   if (reduceMotion.value) return done();
   gsap.fromTo(el, { autoAlpha: 0, y: 14, scale: 0.7 }, { autoAlpha: 1, y: 0, scale: 1.15, duration: 0.5, ease: motionEase("spring"), onComplete: done });
@@ -331,8 +344,6 @@ onBeforeUnmount(() => {
   flashCall?.kill();
   pressCall?.kill();
 });
-
-const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbook"));
 </script>
 
 <template>
@@ -369,17 +380,17 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
       class="panel"
       :aria-label="t('landing.inventory.title')"
     >
-      <header class="flex items-center gap-2 border-b border-gold/60 pb-2 md:gap-3 md:pb-3">
+      <header class="flex items-center gap-2 md:gap-3">
         <Icon
           name="orig-truhe"
-          :size="32"
-          class="chest shrink-0 text-gold"
+          :size="24"
+          class="shrink-0 text-gold"
         />
         <div class="min-w-0 flex-1">
-          <p class="font-heading text-[1.125rem] font-bold text-heading md:text-[1.25rem]">
+          <p class="font-heading text-[1.125rem] leading-tight font-bold text-brand md:text-[1.25rem]">
             {{ t("landing.inventory.title") }}
           </p>
-          <p class="truncate text-[0.8125rem] text-ink-2 md:text-[0.875rem]">
+          <p class="truncate text-[0.8125rem] text-ink-2">
             {{ t("landing.inventory.owner") }}
           </p>
         </div>
@@ -388,130 +399,174 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
           size="sm"
           variant="secondary"
           icon="aktion-hinzufuegen"
-          :disabled="hasSpellbook && pressed !== 'add'"
+          :disabled="!!held.seal && pressed !== 'add'"
           class="pressable add"
           :class="{ 'is-pressed': pressed === 'add' }"
           data-press="add"
           :aria-label="t('landing.inventory.add')"
-          @click="addByHand"
+          @click="lootByHand"
         >
           {{ t("landing.inventory.add") }}
         </BaseButton>
       </header>
 
-      <SegmentedControl
-        data-track="landing.inventory.sort"
-        :model-value="sort"
-        :options="sortOptions"
-        :label="t('landing.inventory.sortLabel')"
-        class="sort mt-3"
-        @update:model-value="chooseSort($event as SortKey)"
-      />
-
       <div ref="list">
         <TransitionGroup
           tag="ul"
           :css="false"
-          class="relative mt-2 flex flex-col gap-1 md:mt-3 md:gap-1.5"
+          class="relative mt-2 flex flex-col gap-1.5 md:mt-3"
           @enter="rowEnter"
           @leave="rowLeave"
         >
-          <li
-            v-for="row in sorted"
-            :key="row.id"
-            class="row"
-            :data-row="row.id"
-            :class="{ 'row-lit': lit === row.id, 'row-empty': row.qty === 0 }"
+          <template
+            v-for="entry in entries"
+            :key="entry.id"
           >
-            <span class="thumb">
+            <li
+              v-if="entry.kind === 'group'"
+              class="entry group-label"
+              :data-row="entry.id"
+            >
+              {{ t(`landing.inventory.groups.${entry.id}`) }}
+            </li>
+            <li
+              v-else
+              class="entry row"
+              :data-row="entry.id"
+              :class="{ 'row-lit': lit === entry.id, 'row-equipped': entry.held.equipped }"
+            >
               <img
-                v-if="row.image"
-                :src="row.image"
+                :src="entry.item.image"
                 alt=""
-                width="40"
-                height="40"
-                class="size-full object-contain"
+                width="48"
+                height="48"
+                class="thumb"
               >
+              <span class="min-w-0 flex-1">
+                <span class="flex items-baseline gap-x-2 leading-tight">
+                  <span class="truncate font-heading text-[0.875rem] font-bold text-heading md:text-[1rem]">{{ itemName(entry.id) }}</span>
+                  <span
+                    v-if="entry.held.qty > 1 || entry.id === 'potion'"
+                    class="qty"
+                  >×
+                    <span
+                      :data-qty="entry.id"
+                      class="inline-block"
+                    >{{ entry.held.qty }}</span>
+                    <Transition
+                      :css="false"
+                      @enter="deltaEnter"
+                      @leave="deltaLeave"
+                    >
+                      <span
+                        v-if="delta && delta.id === entry.id"
+                        :key="delta.key"
+                        class="delta text-ok"
+                        aria-hidden="true"
+                      >{{ delta.text }}</span>
+                    </Transition>
+                  </span>
+                </span>
+                <span class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.75rem] leading-tight text-ink-2 md:text-[0.8125rem]">
+                  {{ categoryName(entry.item.category) }}
+                  <span class="tabular-nums">{{ t("landing.inventory.weight", { weight: kg(entry.item.weight * entry.held.qty) }) }}</span>
+                  <Badge
+                    v-if="entry.item.category === 'magic'"
+                    tone="gold"
+                    class="magic"
+                  >
+                    {{ t("landing.inventory.magical") }}
+                  </Badge>
+                </span>
+              </span>
+              <BaseButton
+                data-track="landing.inventory.equip"
+                :data-track-detail="entry.id"
+                size="xs"
+                variant="secondary"
+                class="pressable toggle"
+                :class="{ 'is-pressed': pressed === entry.id }"
+                :data-press="entry.id"
+                :aria-label="t(entry.held.equipped ? 'landing.inventory.unequipItem' : 'landing.inventory.equipItem', { item: itemName(entry.id) })"
+                @click="toggleByHand(entry.id)"
+              >
+                {{ t(entry.held.equipped ? "landing.inventory.unequip" : "landing.inventory.equip") }}
+              </BaseButton>
               <Icon
-                v-else-if="row.icon"
-                :name="row.icon"
-                :size="24"
-                class="text-gold"
+                name="aktion-mehr"
+                :size="16"
+                class="more text-ink-2"
+                aria-hidden="true"
               />
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-heading text-[0.875rem] leading-tight font-bold text-heading md:text-[1rem]">
-                {{ itemName(row.id) }}
-              </span>
-              <span class="flex flex-wrap items-center gap-x-2 text-[0.75rem] leading-tight text-ink-2 md:text-[0.8125rem]">
-                {{ categoryName(row.category) }}
-                <span
-                  v-if="row.worn"
-                  class="worn"
-                >{{ t("landing.inventory.worn") }}</span>
-              </span>
-            </span>
-            <span class="qty">
-              <span class="text-ink-3">×</span>
-              <span
-                :data-qty="row.id"
-                class="inline-block"
-              >{{ row.qty }}</span>
+            </li>
+          </template>
+        </TransitionGroup>
+      </div>
+
+      <!-- Purse and carrying load follow what happens -->
+      <div class="mt-3 grid gap-2 md:mt-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] md:gap-3">
+        <div class="sunk">
+          <p class="sunk-title">
+            <Icon
+              name="ui-credit-card"
+              :size="16"
+              class="text-gold"
+            />
+            {{ t("landing.inventory.purse") }}
+          </p>
+          <dl class="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
+            <div
+              v-for="code in CURRENCIES"
+              :key="code"
+              class="relative flex items-center gap-1.5"
+            >
+              <dt
+                class="coin"
+                :style="{ '--coin': COIN_COLOURS[code] }"
+              >
+                {{ rules.currency(code) }}
+              </dt>
+              <dd
+                :data-coin="code"
+                class="font-semibold tabular-nums text-heading"
+              >
+                {{ number(coins[code]) }}
+              </dd>
               <Transition
+                v-if="code === 'GP'"
                 :css="false"
                 @enter="deltaEnter"
                 @leave="deltaLeave"
               >
                 <span
-                  v-if="delta && delta.id === row.id"
+                  v-if="delta && delta.id === 'gold'"
                   :key="delta.key"
                   class="delta"
                   :class="delta.text.startsWith('−') ? 'text-danger' : 'text-ok'"
                   aria-hidden="true"
                 >{{ delta.text }}</span>
               </Transition>
-            </span>
-            <span class="action">
-              <BaseButton
-                v-if="row.usable"
-                data-track="landing.inventory.use"
-                :data-track-detail="row.id"
-                size="xs"
-                variant="secondary"
-                :disabled="row.qty === 0 && pressed !== row.id"
-                class="pressable"
-                :class="{ 'is-pressed': pressed === row.id }"
-                :data-press="row.id"
-                :aria-label="t('landing.inventory.useItem', { item: itemName(row.id) })"
-                @click="useByHand(row.id)"
-              >
-                {{ t("landing.inventory.use") }}
-              </BaseButton>
-            </span>
-          </li>
-        </TransitionGroup>
-      </div>
-
-      <!-- Carrying load follows the quantities -->
-      <div class="mt-2 border-t border-gold/60 pt-2 md:mt-4 md:pt-3">
-        <p class="flex items-center justify-between text-[0.875rem] text-ink-2">
-          <span class="inline-flex items-center gap-1.5">
+            </div>
+          </dl>
+        </div>
+        <div class="sunk">
+          <p class="sunk-title">
             <Icon
               name="ui-scale"
               :size="16"
-              class="text-brand"
+              class="text-gold"
             />
             {{ t("landing.inventory.load") }}
-          </span>
-          <span class="font-heading font-bold text-heading">
+          </p>
+          <div class="bar mt-2.5">
+            <span
+              ref="loadBar"
+              class="bar-fill"
+            />
+          </div>
+          <p class="mt-1.5 text-[0.875rem] tabular-nums text-heading">
             {{ t("landing.inventory.loadValue", { load: kg(load), capacity: kg(CAPACITY) }) }}
-          </span>
-        </p>
-        <div class="bar mt-2">
-          <span
-            ref="loadBar"
-            class="bar-fill"
-          />
+          </p>
         </div>
       </div>
     </section>
@@ -552,7 +607,7 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
-.event-sort {
+.event-equip {
   border-color: var(--color-gold);
   background: var(--color-navy-950);
   color: var(--color-gold-light);
@@ -574,12 +629,12 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
   transform: translateY(-6px);
 }
 
-/* ---- The panel ---- */
+/* ---- The panel, in the sheet's look ---- */
 .panel {
   padding: 16px;
   border: 1px solid var(--color-gold);
   border-radius: var(--radius-card);
-  background: var(--color-parchment-card);
+  background: var(--color-parchment);
   box-shadow: var(--shadow-popover);
 }
 @media (min-width: 48rem) {
@@ -587,10 +642,18 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
     padding: 20px 22px;
   }
 }
-/* The sort control fills the panel on phones, three equal buttons. */
-.sort :deep(button) {
-  padding-inline: 8px;
-  font-size: 0.9375rem;
+
+.group-label {
+  margin-top: 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--color-line);
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+.group-label:first-child {
+  margin-top: 0;
 }
 
 .row {
@@ -599,10 +662,13 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
   align-items: center;
   gap: 10px;
   min-height: 56px;
-  padding: 6px 10px;
+  padding: 5px 10px 5px 6px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
-  background: var(--color-parchment);
+  background: var(--color-parchment-card);
+}
+.row-equipped {
+  border-color: var(--color-gold);
 }
 .row-lit {
   animation: lit 1.6s ease;
@@ -616,45 +682,29 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
       0 0 18px color-mix(in srgb, var(--color-gold-light) 60%, transparent);
   }
 }
-.row-empty .thumb,
-.row-empty .qty {
-  opacity: 0.45;
-}
 .thumb {
-  display: flex;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-}
-.worn {
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--color-tag-gold);
-  color: var(--color-tag-gold-ink);
-  font-size: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  object-fit: cover;
 }
 .qty {
   position: relative;
-  min-width: 2.5rem;
-  font-family: var(--font-heading);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--color-heading);
-  text-align: right;
-}
-.action {
-  display: flex;
-  width: 6.5rem;
   flex-shrink: 0;
-  justify-content: flex-end;
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+  white-space: nowrap;
 }
-@media (max-width: 47.99rem) {
-  .action {
-    width: auto;
-    min-width: 0;
-  }
+.magic {
+  font-size: 0.6875rem;
+}
+.toggle {
+  min-width: 5.25rem;
+}
+.more {
+  flex-shrink: 0;
 }
 /* Pressed buttons turn red for a moment; GSAP lets them give and spring back. */
 .pressable {
@@ -669,73 +719,94 @@ const hasSpellbook = computed(() => rows.value.some((row) => row.id === "spellbo
   color: var(--color-parchment-card);
 }
 
-/* What a use or a purchase changed, rising beside the quantity. */
+/* What a change brought, rising beside its number. */
 .delta {
   position: absolute;
-  top: 50%;
-  right: calc(100% + 8px);
-  margin-top: -0.8em;
+  bottom: 100%;
+  left: 100%;
+  margin-left: 4px;
   padding: 0 8px;
   border-radius: 999px;
   background: var(--color-parchment-card);
   box-shadow: var(--shadow-soft);
   white-space: nowrap;
   font-family: var(--font-heading);
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   pointer-events: none;
 }
 
+.sunk {
+  padding: 10px 14px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-parchment-card) 50%, var(--color-parchment));
+}
+.sunk-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+.coin {
+  display: flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid color-mix(in srgb, var(--coin) 65%, var(--color-navy-950));
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--coin) 55%, var(--color-parchment-card)), var(--coin) 65%);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--color-navy-950);
+}
+
 .bar {
   position: relative;
-  height: 8px;
+  height: 10px;
   overflow: hidden;
+  border: 1px solid var(--color-gold);
   border-radius: 999px;
-  background: var(--color-neutral-soft);
+  background: var(--color-parchment-card);
 }
 /* Scaled by GSAP to the share of the capacity. */
 .bar-fill {
   position: absolute;
   inset: 0;
-  background: var(--color-brand);
+  background: var(--color-gold);
   transform-origin: 0 50%;
   transform: scaleX(0);
 }
 
 /*
  * Phones: everything tighter, so the whole list fits on one screen and every change stays in
- * sight; the add button keeps only its icon.
+ * sight; the add button keeps only its icon, the menu sign goes.
  */
 @media (max-width: 47.99rem) {
   .panel {
     padding: 10px 12px 12px;
   }
-  .chest {
-    width: 26px;
-    height: 26px;
-  }
   .add :deep(span) {
     display: none;
   }
-  .sort {
-    margin-top: 8px;
-  }
-  .sort :deep(button) {
-    min-height: 36px;
-    font-size: 0.875rem;
-  }
   .row {
     gap: 8px;
-    min-height: 44px;
-    padding: 3px 8px;
+    min-height: 46px;
+    padding: 3px 8px 3px 4px;
   }
   .thumb {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
   }
-  .qty {
-    min-width: 2rem;
-    font-size: 0.9375rem;
+  .toggle {
+    min-width: 4.5rem;
+  }
+  .more {
+    display: none;
   }
   .event-row {
     min-height: 32px;

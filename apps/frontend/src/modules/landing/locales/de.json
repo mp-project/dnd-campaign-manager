@@ -30,7 +30,7 @@
     "storyline": "Akt-Board der Storyline „Der Nebelpakt“: Szenen als Karten, verbunden durch Entscheidungen und Routen",
     "map": "Weltkarte von Elaria mit Markern für Regionen und Orte und der Ortshierarchie daneben",
     "quest": "Quest „Das Siegel des Nordtors“ mit Belohnungen: Erfahrungspunkte, Gold, Gegenstand und Ruf-Änderungen",
-    "character": "Charakterbogen von Arvel Merad mit Rüstungsklasse, Trefferpunkten, Zauberplätzen und Attributen",
+    "character": "Charakterbogen von Arvel Merad mit Trefferpunkten, Rüstungsklasse, Zauberplätzen und Inventar",
     "sessions": "Geplante Sessions mit Termin, Ort, Inhalten und den Zu- und Absagen der Spieler",
     "marketplace": "Marktplatz mit offiziellen Regelinhalten aus dem SRD 5.2 als Gesamtpaket und Paketen je Bereich",
     "marketplaceBundle": "Dialog „SRD 5.2 – Gesamtpaket“ mit seinen Bereichen: Klassen und Unterklassen, Spezies, Hintergründe und Talente, Zauber, Monster, Gegenstände und Ausrüstung",
@@ -156,8 +156,8 @@
   "characterSheet": {
     "slots": "Zauberplätze",
     "slotLevel": "Grad {n}",
-    "check": "Stärke-Probe",
-    "roll": "Stärke-Probe würfeln",
+    "check": "Initiative",
+    "roll": "Initiative würfeln",
     "rollPrompt": "Antippen und würfeln",
     "rolling": "Der W20 rollt …",
     "rollResult": "{roll} + {modifier} = {total}",
@@ -171,47 +171,47 @@
     }
   },
   "inventory": {
-    "title": "Inventar",
-    "owner": "Arvel Merad · Paladin 7 / Kleriker 2",
-    "add": "Gegenstand hinzufügen",
-    "sortLabel": "Sortieren nach",
-    "sort": {
-      "name": "Name",
-      "category": "Kategorie",
-      "quantity": "Anzahl"
+    "title": "Gegenstände",
+    "owner": "Arvel Merad · Magier 4",
+    "add": "Beute aufnehmen",
+    "equip": "Anlegen",
+    "unequip": "Ablegen",
+    "equipItem": "{item} anlegen",
+    "unequipItem": "{item} ablegen",
+    "groups": {
+      "equipped": "Ausgerüstet",
+      "carried": "Im Gepäck"
     },
-    "use": "Benutzen",
-    "useItem": "{item} benutzen",
-    "worn": "Getragen",
+    "magical": "Magisch",
+    "weight": "{weight} kg",
     "healing": "+{n} TP",
+    "purse": "Geldbeutel",
     "load": "Traglast",
-    "loadValue": "{load} / {capacity} kg",
+    "loadValue": "{load} kg von {capacity} kg",
     "events": {
-      "loot": "Beute aufgenommen: {item}",
-      "sorted": "Sortiert nach {by}",
+      "loot": "Beute aufgenommen: {item} und {gold} GM",
       "potion": "Heiltrank getrunken: +{n} TP",
-      "used": "{item} benutzt – noch {n}",
+      "equipped": "{item} angelegt",
+      "unequipped": "{item} abgelegt",
       "give": "{item} an Liora gegeben",
-      "bought": "Gekauft: {item}"
+      "bought": "{item} für {gold} GM gekauft"
     },
     "items": {
-      "longsword": "Langschwert",
-      "javelin": "Wurfspeer",
+      "quarterstaff": "Kampfstab",
+      "crystal": "Arkaner Fokus: Kristall",
+      "robe": "Robe",
+      "dagger": "Dolch",
+      "book": "Buch",
       "potion": "Heiltrank",
-      "rations": "Rationen",
-      "torch": "Fackel",
-      "rope": "Seil (15 m)",
-      "pack": "Reisebeutel",
       "seal": "Bronzenes Siegel",
-      "spellbook": "Zauberbuch"
+      "rations": "Rationen"
     },
     "categories": {
       "weapon": "Waffe",
-      "consumable": "Verbrauch",
-      "provisions": "Proviant",
-      "adventuring": "Abenteuer",
-      "container": "Behälter",
-      "quest": "Questgegenstand"
+      "gear": "Abenteuerausrüstung",
+      "consumable": "Verbrauchsgut",
+      "magic": "Magischer Gegenstand",
+      "treasure": "Schatz"
     }
   },
   "more": {

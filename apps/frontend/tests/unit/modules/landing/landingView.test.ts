@@ -145,13 +145,13 @@ describe("landing page", () => {
     wrapper.unmount();
   });
 
-  it("lets the visitor roll the character's Strength check", async () => {
+  it("lets the visitor roll the character's initiative", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0.5);
     const { wrapper } = await open();
     const article = wrapper.find("article[aria-labelledby=landing-feature-characters]");
     expect(article.text()).toContain("Rüstungsklasse");
     expect(article.text()).toContain("Trefferpunkte");
-    const die = article.find("button[aria-label='Stärke-Probe würfeln']");
+    const die = article.find("button[aria-label='Initiative würfeln']");
     expect(die.text()).toContain("Antippen und würfeln");
     await die.trigger("click");
     // The roll is a GSAP timeline on GSAP's own clock, which fake timers don't drive.
@@ -159,18 +159,21 @@ describe("landing page", () => {
     wrapper.unmount();
   });
 
-  it("lets the visitor sort the inventory and use an item, the carrying load following", async () => {
+  it("lets the visitor equip an item and take loot, purse and carrying load following", async () => {
     const { wrapper } = await open();
     const article = wrapper.find("article[aria-labelledby=landing-feature-inventory]");
     expect(article.find("h3").text()).toBe("Inventar verwalten");
-    const names = () => article.findAll("li .font-heading.font-bold").map((name) => name.text());
-    expect(names()[0]).toBe("Bronzenes Siegel");
-    expect(article.text()).toContain("18 / 105 kg");
-    await article.findAll("[role=radio]")[2]!.trigger("click");
-    expect(names().slice(0, 2)).toEqual(["Fackel", "Rationen"]);
-    await article.find("button[aria-label='Heiltrank benutzen']").trigger("click");
-    expect(article.text()).toContain("17,8 / 105 kg");
-    expect(article.text()).toContain("Heiltrank getrunken: +9 TP");
+    const panel = article.find("section[aria-label='Gegenstände']");
+    const groups = () => panel.findAll("li").map((entry) => entry.find(".font-heading").exists() ? entry.find(".font-heading").text() : entry.text());
+    expect(groups()).toEqual(["Ausgerüstet", "Kampfstab", "Arkaner Fokus: Kristall", "Robe", "Im Gepäck", "Dolch", "Buch", "Heiltrank", "Rationen"]);
+    expect(article.text()).toContain("13 kg von 60 kg");
+    await article.find("button[aria-label='Dolch anlegen']").trigger("click");
+    expect(groups().slice(0, 5)).toEqual(["Ausgerüstet", "Kampfstab", "Arkaner Fokus: Kristall", "Dolch", "Robe"]);
+    expect(article.text()).toContain("Dolch angelegt");
+    await article.find("button[aria-label='Beute aufnehmen']").trigger("click");
+    expect(article.text()).toContain("Beute aufgenommen: Bronzenes Siegel und 50 GM");
+    expect(article.find("[data-coin=GP]").text()).toBe("123");
+    expect(article.text()).toContain("13,25 kg von 60 kg");
     wrapper.unmount();
   });
 

@@ -27,8 +27,8 @@ const href = demoScreenUrl(props.screen.demoPath);
     <img
       :src="screen.src"
       :alt="t(screen.alt)"
-      :width="SCREEN_WIDTH"
-      :height="SCREEN_HEIGHT"
+      :width="screen.width ?? SCREEN_WIDTH"
+      :height="screen.height ?? SCREEN_HEIGHT"
       loading="lazy"
       decoding="async"
       class="block h-auto w-full"

@@ -5,7 +5,7 @@
  */
 export const SHOWCASES = {
   storylineTour: { load: () => import("./components/StorylineTour.vue"), height: { base: "37.5rem", md: "44.5rem" } },
-  characterSheet: { load: () => import("./components/CharacterSheetShowcase.vue"), height: { base: "37.5rem", md: "46.5rem" } },
-  inventory: { load: () => import("./components/InventoryShowcase.vue"), height: { base: "38rem", md: "48.75rem" } },
+  characterSheet: { load: () => import("./components/CharacterSheetShowcase.vue"), height: { base: "47.75rem", md: "55.25rem" } },
+  inventory: { load: () => import("./components/InventoryShowcase.vue"), height: { base: "47.25rem", md: "47rem" } },
   marketplace: { load: () => import("./components/MarketplaceFan.vue"), height: { base: "24rem", md: "24rem" } },
 } as const;

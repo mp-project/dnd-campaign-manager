@@ -1,6 +1,7 @@
 import type { Locale } from "@dnd/i18n";
 
 import type { IconName } from "@/components/base/iconNames";
+import { FIGURES, type LeaningFigure } from "@/components/layout/figures";
 import type { HeadPicture } from "@/components/layout/PublicPageHead.vue";
 import backpack from "@/components/layout/assets/props/backpack.webp";
 import compass from "@/components/layout/assets/props/compass.webp";
@@ -13,8 +14,6 @@ import seal from "@/components/layout/assets/props/seal.webp";
 import shield from "@/components/layout/assets/props/shield.webp";
 import spyglass from "@/components/layout/assets/props/spyglass.webp";
 import tankard from "@/components/layout/assets/props/tankard.webp";
-import bard from "@/components/layout/assets/figures/bard.webp";
-import cartographer from "@/components/layout/assets/figures/cartographer.webp";
 import type { MessageKey } from "@/core/i18n/keys";
 import { FEATURE_ROUTES, type FeatureId } from "@/modules/guides/guidePages";
 import type { ArticleId } from "@/modules/guides/articles/catalog";
@@ -76,7 +75,7 @@ export type FeaturePage = {
   /** How many questions the page answers (`faq.q<n>`, `faq.a<n>`). */
   questions: number;
   /** Who leans on the players' card, or what lies beside it. */
-  companion: { kind: "figure" | "prop"; src: string };
+  companion: { kind: "figure"; figure: LeaningFigure } | { kind: "prop"; src: string };
   related: { articles: readonly ArticleId[]; templates: readonly TemplateId[]; tools: readonly ToolId[] };
 };
 
@@ -131,7 +130,7 @@ export const FEATURE_PAGES: readonly FeaturePage[] = [
       },
     ],
     questions: 4,
-    companion: { kind: "figure", src: cartographer },
+    companion: { kind: "figure", figure: FIGURES.cartographer },
     related: { articles: ["campaign", "firstSession"], templates: ["campaign"], tools: [] },
   },
   {
@@ -180,7 +179,7 @@ export const FEATURE_PAGES: readonly FeaturePage[] = [
       },
     ],
     questions: 4,
-    companion: { kind: "figure", src: bard },
+    companion: { kind: "figure", figure: FIGURES.bard },
     related: { articles: ["schedule", "closing", "sessionZero"], templates: ["sessionNotes", "sessionZero"], tools: [] },
   },
 ];

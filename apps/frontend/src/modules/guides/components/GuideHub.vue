@@ -73,7 +73,7 @@ usePageMeta({
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-navy-950 text-parchment">
+  <div class="flex min-h-dvh flex-col overflow-x-clip bg-navy-950 text-parchment">
     <PublicHeader />
 
     <main class="flex-1">

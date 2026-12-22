@@ -123,7 +123,7 @@ usePageMeta({
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-navy-950 text-parchment">
+  <div class="flex min-h-dvh flex-col overflow-x-clip bg-navy-950 text-parchment">
     <PublicHeader />
 
     <main class="flex-1">
@@ -214,13 +214,23 @@ usePageMeta({
             class="players-card card relative px-6 pt-8 pb-7 text-ink shadow-soft md:px-10"
           >
             <img
+              v-if="page.companion.kind === 'figure'"
+              :src="page.companion.figure.src"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              class="players-figure pointer-events-none absolute max-w-none"
+              :style="{ '--lean': page.companion.figure.lean }"
+            >
+            <img
+              v-else
               :src="page.companion.src"
               alt=""
               aria-hidden="true"
               loading="lazy"
               decoding="async"
-              class="pointer-events-none absolute max-w-none"
-              :class="page.companion.kind === 'figure' ? 'players-figure' : 'players-prop'"
+              class="players-prop pointer-events-none absolute max-w-none"
             >
             <span class="flex size-14 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
               <Icon
@@ -277,10 +287,12 @@ usePageMeta({
 .players-card {
   container-type: inline-size;
 }
+/* The card's top edge runs along the figure's cut, so the forearms rest on it and the hands hang over. */
 .players-figure {
-  right: -2%;
-  top: -24cqw;
-  width: 40%;
+  --figure-width: 40cqw;
+  right: 4%;
+  top: calc(var(--figure-width) * var(--lean) * -1);
+  width: var(--figure-width);
   height: auto;
 }
 .players-prop {
@@ -293,8 +305,7 @@ usePageMeta({
 }
 @media (min-width: 768px) {
   .players-figure {
-    width: 34%;
-    top: -20cqw;
+    --figure-width: 34cqw;
   }
 }
 

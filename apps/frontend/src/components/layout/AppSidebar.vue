@@ -87,7 +87,7 @@ watch(
         v-else
         :compact="headerHeight < 70"
         seasonal
-        class="mt-2"
+        class="mt-3"
         data-fold="fade"
       />
       <img

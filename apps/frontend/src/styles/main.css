@@ -161,7 +161,8 @@
 /* ---------- Base ---------- */
 @layer base {
   /* The root size carries the account's text size (`setFontScale`) and, in the signed-in app
-     (`data-app`, set by the router), a step up where the window has the room. The step fades out the larger
+     (`data-app`, set by the router), a step up where the window has the room (from 1600 px and
+     1920 px; laptops like a 13″ MacBook Air report about 1470 px for a small screen and stay at 100 %). The step fades out the larger
      the account's own size is and is gone at its maximum of 125 % (`rootScale` in `fontScale.ts`). */
   html {
     -webkit-text-size-adjust: 100%;
@@ -176,12 +177,12 @@
       --sidebar-width: 17.25rem;
     }
   }
-  @media (min-width: 80rem) {
+  @media (min-width: 100rem) {
     html[data-app] {
       --room-step: 0.0625;
     }
   }
-  @media (min-width: 90rem) {
+  @media (min-width: 120rem) {
     html[data-app] {
       --room-step: 0.125;
     }

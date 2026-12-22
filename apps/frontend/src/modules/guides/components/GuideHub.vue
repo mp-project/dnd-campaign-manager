@@ -28,6 +28,8 @@ const props = defineProps<{
   others: readonly { area: GuideArea; links: readonly GuideLink[] }[];
   /** The cards are best read in their order and show it. */
   numbered?: boolean;
+  /** Address of the link preview's picture, else the site's own. */
+  preview?: string;
 }>();
 
 const { t } = useAppI18n();
@@ -49,6 +51,7 @@ const areaText = (area: GuideArea, rest: "title" | "text" | "all") => t(`guides.
 usePageMeta({
   title: () => text("meta.title"),
   description: () => text("meta.description"),
+  image: () => props.preview,
   structuredData: () => [
     {
       "@context": "https://schema.org",
@@ -106,9 +109,19 @@ usePageMeta({
                 :data-track="`${area}.hub.card`"
                 :data-track-detail="card.id"
                 :to="card.to"
-                class="hub-card card flex h-full flex-col gap-3 px-5 py-5"
+                class="hub-card card flex h-full flex-col gap-3 overflow-hidden px-5 py-5"
               >
-                <span class="flex size-12 items-center justify-center rounded-full border border-gold bg-parchment text-brand shadow-soft">
+                <img
+                  v-if="card.picture"
+                  :src="card.picture"
+                  alt=""
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                  class="-mx-5 -mt-5 mb-[-2.25rem] aspect-video w-[calc(100%+2.5rem)] max-w-none border-b border-gold object-cover"
+                >
+                <span class="relative flex size-12 items-center justify-center rounded-full border border-gold bg-parchment text-brand shadow-soft">
                   <span
                     v-if="numbered"
                     class="font-heading text-[1.25rem] font-bold"

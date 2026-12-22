@@ -35,6 +35,8 @@ const props = defineProps<{
   related: readonly GuideLinks[];
   /** Name of the link preview's picture in `/downloads`, else the site's own. */
   image?: string;
+  /** Address of the link preview's picture where it isn't in `/downloads`. */
+  preview?: string;
   /** JSON-LD of the page beyond its questions and breadcrumb. */
   structuredData?: readonly object[];
   /** The page's sections as chapters of the phone menu. */
@@ -66,7 +68,7 @@ const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((p
 usePageMeta({
   title: () => props.content.meta.title,
   description: () => props.content.meta.description,
-  image: () => (props.image ? `/downloads/${props.image}-og.jpg` : undefined),
+  image: () => props.preview ?? (props.image ? `/downloads/${props.image}-og.jpg` : undefined),
   structuredData: () => {
     const url = addressOf(props.page);
     return [

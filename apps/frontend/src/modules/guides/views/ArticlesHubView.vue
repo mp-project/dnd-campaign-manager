@@ -2,6 +2,7 @@
 /** The overview of the guides for game masters (`/anleitungen`, `/en/guides`). */
 import { computed } from "vue";
 
+import { articlePreview } from "../articles/articles";
 import GuideHub from "../components/GuideHub.vue";
 import { useGuideLinks } from "../guidePages";
 
@@ -20,5 +21,6 @@ const others = computed(() => [
     :cards="cards"
     :others="others"
     numbered
+    :preview="articlePreview('anleitungen-titel')"
   />
 </template>

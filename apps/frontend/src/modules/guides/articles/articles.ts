@@ -9,6 +9,7 @@ import type { ArticleId } from "./catalog";
  */
 const files = import.meta.glob<string>("./*/*.md", { query: "?raw", import: "default" });
 const pictures = import.meta.glob<string>("./pictures/*.webp", { query: "?url", import: "default", eager: true });
+const previews = import.meta.glob<string>("./pictures/og/*.jpg", { query: "?url", import: "default", eager: true });
 const loaded = new Map<string, ArticleText>();
 
 const pathOf = (id: ArticleId, locale: Locale) => `./${locale}/${id}.md`;
@@ -24,3 +25,6 @@ export const loadedArticle = (id: ArticleId, locale: Locale): ArticleText => loa
 
 /** Address of a guide's picture, if the file is there. */
 export const articlePicture = (name: string): string | undefined => pictures[`./pictures/${name}.webp`];
+
+/** Address of the link preview (1200 × 630) cut from a guide's title picture, if the file is there. */
+export const articlePreview = (name: string): string | undefined => previews[`./pictures/og/${name}.jpg`];

@@ -13,7 +13,7 @@ import { useFormat } from "@/core/i18n/format";
 import { absoluteUrl } from "@/core/seo/site";
 
 import type { Block } from "../articles/articleText";
-import { articlePicture, loadedArticle } from "../articles/articles";
+import { articlePicture, articlePreview, loadedArticle } from "../articles/articles";
 import { ARTICLE_RELATED, type ArticleId, articleKey, articleOf } from "../articles/catalog";
 import ArticleBookmark from "../components/ArticleBookmark.vue";
 import ArticleInline from "../components/ArticleInline.vue";
@@ -74,6 +74,7 @@ const related = computed<GuideLinks[]>(() => {
     :structured-data="structuredData"
     :srd="entry.srd"
     :chapters="chapters"
+    :preview="articlePreview(entry.picture)"
   >
     <ArticleBookmark
       :sections="headings"

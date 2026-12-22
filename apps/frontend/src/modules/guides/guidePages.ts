@@ -8,6 +8,7 @@ import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { localizedRouteName } from "@/core/i18n/localizedRoutes";
 
+import { articlePicture } from "./articles/articles";
 import { type ArticleId, articleKey, ARTICLES } from "./articles/catalog";
 import articlesHead from "./assets/heads/articles.webp";
 import templatesHead from "./assets/heads/templates.webp";
@@ -57,7 +58,8 @@ export const FEATURE_OF: {
   articles: { campaign: "storylines", encounters: "encounters", sessionZero: "sessions", firstSession: "sessions", closing: "sessions", threads: "storylines", schedule: "sessions" },
 };
 
-export type GuideLink = { id: string; name: string; card: string; icon: IconName; route: string; to: RouteLocationRaw };
+/** A page to go to; `picture` is the address of its title picture, where it has one. */
+export type GuideLink = { id: string; name: string; card: string; icon: IconName; route: string; to: RouteLocationRaw; picture?: string };
 export type GuideLinks = { title: string; links: readonly GuideLink[] };
 
 /** The texts of the frame every tool, template and guide page shares. */
@@ -108,8 +110,9 @@ export function useGuideLinks() {
       }),
     articleLinks: (ids: readonly ArticleId[] = ARTICLES.map((article) => article.id)): GuideLink[] =>
       ids.map((id) => {
-        const { icon, route: name } = ARTICLES.find((article) => article.id === id)!;
-        return { id, icon, route: name, name: t(articleKey(id, "name")), card: t(articleKey(id, "card")), to: to(name) };
+        const { icon, route: name, picture } = ARTICLES.find((article) => article.id === id)!;
+        const shown = articlePicture(picture);
+        return { id, icon, route: name, name: t(articleKey(id, "name")), card: t(articleKey(id, "card")), to: to(name), ...(shown ? { picture: shown } : {}) };
       }),
   };
 }

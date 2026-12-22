@@ -5,7 +5,8 @@
  * right. What doesn't fit goes on overleaf: turned with the corners, Page Up/Down, the arrow keys or
  * the mouse wheel; focus moves to its page. A new chapter or scene turns a leaf too, and so does a
  * player's character, opened with its bookmark at the top: it lies over both pages (slot `character`), the chapter
- * stays below where it was.
+ * stays below where it was. Bound like a real book: leather cover, the stack of pages on both sides as
+ * thick as what was read and what is left of the chapter, pages curving into the fold, running heads.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 
@@ -31,6 +32,8 @@ const props = defineProps<{
   characters: TableCharacters;
   /** The visit being played; another one starts on its first page. */
   visitId: string | null;
+  /** Running heads: the left page names the book (the session), the right one what is open. */
+  heads: { verso: string; recto: string };
 }>();
 defineSlots<{ default(): unknown; character(props: { double: boolean }): unknown }>();
 
@@ -129,6 +132,12 @@ onBeforeUnmount(() => {
 });
 
 const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index) => spread.value * perSpread.value + index + 1));
+const runningHeads = computed(() => (perSpread.value === 2 ? [props.heads.verso, props.heads.recto] : [props.heads.recto]));
+/** How much of the chapter lies on either side, as a share of the thickest stack. */
+const stacks = computed(() => {
+  const read = spreads.value > 1 ? spread.value / (spreads.value - 1) : 0.5;
+  return { left: 0.3 + 0.7 * read, right: 0.3 + 0.7 * (1 - read) };
+});
 </script>
 
 <template>
@@ -143,11 +152,17 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
       <div class="relative h-full max-h-[64rem] w-full">
         <BookRibbon :chapters="chapters" />
         <div
-          class="cover absolute -inset-x-2.5 -inset-y-2 rounded-card"
+          class="cover absolute -inset-x-4 -inset-y-3"
           aria-hidden="true"
         />
         <div
-          class="edges absolute -inset-x-1 inset-y-0.5"
+          class="stack stack-left absolute"
+          :style="{ '--fill': stacks.left }"
+          aria-hidden="true"
+        />
+        <div
+          class="stack stack-right absolute"
+          :style="{ '--fill': stacks.right }"
           aria-hidden="true"
         />
         <div
@@ -167,9 +182,20 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
               :style="{ left: `calc(${((number - 1) % perSpread) * (100 / perSpread)}% + 0.75rem)`, width: `calc(${100 / perSpread}% - 1.5rem)` }"
               aria-hidden="true"
             />
+            <p
+              v-show="!openCharacter"
+              class="running-heads pointer-events-none absolute inset-x-0 top-4 flex"
+              aria-hidden="true"
+            >
+              <span
+                v-for="(head, index) in runningHeads"
+                :key="index"
+                class="min-w-0 flex-1 truncate px-14 text-center"
+              >{{ head }}</span>
+            </p>
             <div
               ref="viewport"
-              class="absolute inset-x-0 top-9 bottom-15 overflow-clip"
+              class="absolute inset-x-0 top-11 bottom-15 overflow-clip"
               :class="openCharacter && 'invisible'"
             >
               <div
@@ -214,6 +240,7 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
                 <span
                   v-for="number in numbers"
                   :key="number"
+                  class="folio"
                   :class="number > pages && 'invisible'"
                 >{{ number }}</span>
               </p>
@@ -253,37 +280,125 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
     repeating-linear-gradient(92deg, color-mix(in srgb, var(--color-earth) 12%, transparent) 0 2px, transparent 2px 9px),
     var(--color-navy-950);
 }
+/* Leather over boards: grain, a light from above, a tooled gold line, the boards' thickness and its shadow on the table. */
 .cover {
-  border: 1px solid var(--color-gold);
-  background: linear-gradient(90deg, var(--color-primary), var(--color-primary-pressed) 49%, var(--color-navy-950) 50%, var(--color-primary-pressed) 51%, var(--color-primary));
-  box-shadow: 0 18px 50px color-mix(in srgb, var(--color-navy-950) 80%, transparent);
+  border-radius: 0.875rem;
+  background:
+    var(--leather-grain),
+    radial-gradient(ellipse 70% 60% at 50% 0, color-mix(in srgb, var(--color-primary-hover) 70%, transparent), transparent),
+    linear-gradient(
+      90deg,
+      var(--color-primary-pressed),
+      var(--color-primary) 4%,
+      var(--color-primary) 46%,
+      var(--color-navy-950) 50%,
+      var(--color-primary) 54%,
+      var(--color-primary) 96%,
+      var(--color-primary-pressed)
+    );
+  outline: 1px solid color-mix(in srgb, var(--color-gold) 70%, transparent);
+  outline-offset: -0.375rem;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-gold-light) 35%, transparent),
+    0 0.1875rem 0 var(--color-primary-pressed),
+    0 0.3125rem 0 var(--color-navy-950),
+    0 0.5rem 0.75rem color-mix(in srgb, var(--color-navy-950) 60%, transparent),
+    0 1.75rem 3.5rem color-mix(in srgb, var(--color-navy-950) 80%, transparent);
 }
-.edges {
-  background: repeating-linear-gradient(90deg, var(--color-sepia) 0 1px, var(--color-parchment-sunk) 1px 3px);
+/* The pages below the open ones, as many as were read (left) and are left (right). */
+.stack {
+  --stack: 0.75rem;
+  top: 0.25rem;
+  bottom: -0.1875rem;
+  width: var(--stack);
+  border-radius: 0.25rem;
+  background:
+    linear-gradient(180deg, transparent 80%, color-mix(in srgb, var(--color-earth) 25%, transparent)),
+    repeating-linear-gradient(90deg, var(--color-sepia) 0 1px, var(--color-parchment-sunk) 1px 2.5px);
+  transition: transform 0.8s ease-in-out;
 }
+.stack-left {
+  left: calc(-1 * var(--stack) + 0.125rem);
+  transform: scaleX(var(--fill));
+  transform-origin: right center;
+}
+.stack-right {
+  right: calc(-1 * var(--stack) + 0.125rem);
+  transform: scaleX(var(--fill));
+  transform-origin: left center;
+}
+:root[data-reduced-motion] .stack {
+  transition: none;
+}
+.paper {
+  border-radius: 0.25rem;
+  background-image: var(--paper-fibre), radial-gradient(ellipse at 30% 20%, var(--parchment-glow), transparent 60%), var(--parchment-noise);
+}
+/* Where the pages dip into the fold, the cover shows above and below. */
+.paper.is-double {
+  mask:
+    radial-gradient(ellipse 2.5% 0.3rem at 50% 0, transparent 97%, black) top / 100% 51% no-repeat,
+    radial-gradient(ellipse 2.5% 0.3rem at 50% 100%, transparent 97%, black) bottom / 100% 50% no-repeat;
+}
+/* Corner ornaments: the double frame, shown only at the corners. */
 .page-frame {
-  border: 1px solid var(--color-gold-soft);
-  outline: 1px solid color-mix(in srgb, var(--color-gold-soft) 45%, transparent);
+  --arm: 2rem;
+  border: 1px solid var(--color-gold);
+  outline: 1px solid color-mix(in srgb, var(--color-gold-soft) 80%, transparent);
   outline-offset: -4px;
+  mask: conic-gradient(at var(--arm) var(--arm), transparent 75%, black 0) 0 0 / calc(100% - var(--arm)) calc(100% - var(--arm));
 }
+.running-heads {
+  color: var(--color-ink-3);
+  font-size: 0.75rem;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+.folio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.folio::before,
+.folio::after {
+  width: 1.25rem;
+  height: 1px;
+  background: var(--color-gold-soft);
+  content: "";
+}
+/* Light from above, edges a little darker with age, the pages curving down to the stack and up out of the fold. */
 .paper::before {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   content: "";
+  box-shadow:
+    inset 0 0 2.5rem color-mix(in srgb, var(--color-earth) 14%, transparent),
+    inset 0 0 0.375rem color-mix(in srgb, var(--color-earth) 18%, transparent);
 }
 .is-double::before {
-  background: linear-gradient(
-    90deg,
-    transparent 43%,
-    color-mix(in srgb, var(--color-earth) 12%, transparent) 47%,
-    color-mix(in srgb, var(--color-earth) 48%, transparent) 50%,
-    color-mix(in srgb, var(--color-earth) 12%, transparent) 53%,
-    transparent 57%
-  );
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-parchment-card) 40%, transparent), transparent 20%, transparent 85%, color-mix(in srgb, var(--color-earth) 6%, transparent)),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-earth) 16%, transparent),
+      transparent 2.5%,
+      transparent 36%,
+      color-mix(in srgb, var(--color-parchment-card) 55%, transparent) 43%,
+      color-mix(in srgb, var(--color-earth) 12%, transparent) 47.5%,
+      color-mix(in srgb, var(--color-earth) 50%, transparent) 50%,
+      color-mix(in srgb, var(--color-earth) 12%, transparent) 52.5%,
+      color-mix(in srgb, var(--color-parchment-card) 55%, transparent) 57%,
+      transparent 64%,
+      transparent 97.5%,
+      color-mix(in srgb, var(--color-earth) 16%, transparent)
+    );
 }
 .is-single::before {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--color-earth) 40%, transparent), transparent 5%);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-parchment-card) 40%, transparent), transparent 20%, transparent 85%, color-mix(in srgb, var(--color-earth) 6%, transparent)),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-earth) 40%, transparent), transparent 5%, transparent 97%, color-mix(in srgb, var(--color-earth) 14%, transparent));
 }
 .flow {
   column-fill: auto;
@@ -313,5 +428,39 @@ const numbers = computed(() => Array.from({ length: perSpread.value }, (_, index
 }
 .flow :deep(.read-aloud) {
   box-decoration-break: clone;
+}
+/* Printed, not filled in: boxes become ink lines on the paper, buttons framed in gold, read-aloud text keeps its tint. */
+.flow :deep(:is(.card, .card-sunk, .bg-parchment-card, .bg-parchment-sunk)) {
+  background: transparent;
+}
+.flow :deep(:is(.card, .card-sunk, .border-line)) {
+  border-color: color-mix(in srgb, var(--color-sepia) 75%, transparent);
+}
+.flow :deep(.btn-secondary) {
+  background: transparent;
+}
+.flow :deep(.btn-secondary:hover) {
+  background: color-mix(in srgb, var(--color-parchment-sunk) 70%, transparent);
+}
+/* A section opens below a short ornamental rule, as in a printed module. */
+.flow :deep(section > h2:first-child) {
+  padding-top: 0.875rem;
+  background:
+    linear-gradient(var(--color-gold-soft), var(--color-gold-soft)) 0 0.125rem / 2.5rem 1px no-repeat,
+    radial-gradient(circle, var(--color-gold) 0.125rem, transparent 0.1563rem) 2.625rem -0.0625rem / 0.375rem 0.375rem no-repeat,
+    linear-gradient(var(--color-gold-soft), var(--color-gold-soft)) 3.25rem 0.125rem / 1rem 1px no-repeat;
+}
+.flow :deep(.read-aloud > h2:first-child) {
+  background: none;
+  padding-top: 0;
+}
+/* The scene's text opens with a drop cap. */
+.flow :deep([data-book-initial] > p:first-child::first-letter) {
+  float: left;
+  margin: 0.25rem 0.5rem 0 0;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: 3.4em;
+  line-height: 0.8;
 }
 </style>

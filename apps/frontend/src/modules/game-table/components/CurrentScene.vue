@@ -311,6 +311,7 @@ const tick = (key: string, value: boolean) =>
         <SafeHtml
           v-if="shown.descriptionHtml"
           :html="shown.descriptionHtml"
+          data-book-initial
         />
       </div>
       <div

@@ -33,7 +33,7 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
 
 `CharacterBanner` is its head, and `compact` that of the pages at the game table: navy with the glow and layered drawing (`LayeredDrawing`) of the first class (`classLook.ts`, by the class code in `progress.classes`, tokens `--color-class-*`; a copy `wizard-2` keeps its source's, other classes the mountains), portrait, names, level seal with the experience ring (`CharacterProgress`), actions.
 
-The look, kept for new parts: `SheetHeading` (icon, title, gold line), `card`s with a picture or icon tile per entry, `ValueEmblem` (a shape per combat value), `UseCrystal` for what is used up, `LifeBar` (feels changes from anywhere: shake, lost part, rising number, glow). **Things move only when something changes, never at rest**, except the ward of temporary hit points, whose light keeps drifting.
+The look, kept for new parts: `SheetHeading` (icon, title, gold line), `card`s with a picture or icon tile per entry, `ValueEmblem` (armor class on a shield, the other combat values on navy fields with their gold sign), `UseCrystal` for what is used up, `LifeBar` (rail between gold end ornaments, temporary hit points joined at a slant; feels changes from anywhere: shake, lost part, rising number, glow). **Things move only when something changes, never at rest**, except the ward of temporary hit points, whose light keeps drifting.
 
 Two halves, beside each other where there is room (container query), else one below the other. Both also make up the character at the game table (`CharacterSpread`: left and right page), so a change to them shows in both places.
 

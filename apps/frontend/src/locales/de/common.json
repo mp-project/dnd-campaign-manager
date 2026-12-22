@@ -370,6 +370,7 @@
   "hp": {
     "label": "Trefferpunkte {hp} von {max}",
     "labelWithTemp": "Trefferpunkte {hp} von {max}, {temp} temporär",
+    "short": "{hp} / {max} TP",
     "temp": "{temp} temporäre TP"
   },
   "seo": {

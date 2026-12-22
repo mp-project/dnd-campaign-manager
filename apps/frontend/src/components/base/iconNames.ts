@@ -106,6 +106,7 @@ export const ICON_NAMES = [
   "ui-alert",
   "ui-info",
   "ui-heart",
+  "ui-heart-line",
   "ui-moon",
   "ui-campfire",
   "ui-shield",

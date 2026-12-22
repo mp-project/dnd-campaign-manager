@@ -23,8 +23,8 @@ const SHAPES: Record<string, EmblemShape> = {
   armorClass: "shield",
   maxHitPoints: "heart",
   initiative: "bolt",
-  speed: "arrow",
-  proficiencyBonus: "seal",
+  speed: "steps",
+  proficiencyBonus: "cap",
   passivePerception: "eye",
 };
 // i18n-dynamic: characters.sheet.values.*
@@ -39,29 +39,30 @@ const labelOf = (key: string) => t(`characters.sheet.values.${key}` as never);
     <li
       v-for="entry in plainValues(sheet)"
       :key="entry.key"
-      class="flex min-w-0 flex-col items-center gap-1 text-center"
+      class="flex min-w-0 flex-col items-stretch gap-1 text-center"
     >
       <EditableValue
         v-if="entry.value"
+        block
         :editable="editable"
         :label="t('characters.sheet.editValue', { value: labelOf(entry.key) })"
         @edit="edit($event, labelOf(entry.key), entry.value!, (value) => editing.override(entry.key, value), ranges[entry.key]!)"
       >
         <ValueEmblem
-          :shape="SHAPES[entry.key] ?? 'seal'"
+          :shape="SHAPES[entry.key] ?? 'eye'"
           :value="shown(entry.key, entry.value.value)"
         />
       </EditableValue>
       <ValueEmblem
         v-else
-        :shape="SHAPES[entry.key] ?? 'seal'"
+        :shape="SHAPES[entry.key] ?? 'eye'"
         value="–"
         class="opacity-60"
       />
       <span class="text-[0.75rem] leading-tight text-ink-2 hyphens-auto @sm:text-[0.8125rem]">{{ labelOf(entry.key) }}</span>
       <span
         v-if="entry.value?.overridden"
-        class="meta inline-flex items-center gap-1"
+        class="meta inline-flex items-center justify-center gap-1"
       >
         <Icon
           name="aktion-bearbeiten"

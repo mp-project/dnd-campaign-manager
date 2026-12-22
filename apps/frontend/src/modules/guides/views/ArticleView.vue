@@ -7,6 +7,7 @@
 import { computed } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
+import type { MenuChapter } from "@/components/layout/PublicMenu.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { absoluteUrl } from "@/core/seo/site";
@@ -14,6 +15,7 @@ import { absoluteUrl } from "@/core/seo/site";
 import type { Block } from "../articles/articleText";
 import { articlePicture, loadedArticle } from "../articles/articles";
 import { ARTICLE_RELATED, type ArticleId, articleKey, articleOf } from "../articles/catalog";
+import ArticleBookmark from "../components/ArticleBookmark.vue";
 import ArticleInline from "../components/ArticleInline.vue";
 import GuidePage from "../components/GuidePage.vue";
 import { type GuideContent, type GuideLinks, useGuideLinks } from "../guidePages";
@@ -28,6 +30,7 @@ const entry = computed(() => articleOf(props.article));
 const text = computed(() => loadedArticle(props.article, language.value));
 const picture = computed(() => articlePicture(entry.value.picture));
 const headings = computed(() => text.value.blocks.filter((block): block is Extract<Block, { kind: "heading" }> => block.kind === "heading"));
+const chapters = computed<MenuChapter[]>(() => headings.value.map((heading) => ({ section: heading.id, icon: "ui-scroll", label: { text: heading.text } })));
 const blocks = computed(() => text.value.blocks.filter((block) => block.kind !== "figure" || articlePicture(block.name)));
 
 const content = computed<GuideContent>(() => {
@@ -70,7 +73,12 @@ const related = computed<GuideLinks[]>(() => {
     :related="related"
     :structured-data="structuredData"
     :srd="entry.srd"
+    :chapters="chapters"
   >
+    <ArticleBookmark
+      :sections="headings"
+      :article="article"
+    />
     <img
       v-if="picture"
       :src="picture"
@@ -90,7 +98,7 @@ const related = computed<GuideLinks[]>(() => {
         <span><strong class="font-semibold text-heading">{{ t("guides.articlePage.audience") }}</strong> <ArticleInline :text="text.audience" /></span>
       </p>
       <nav
-        class="mt-5 border-t border-line pt-4"
+        class="mt-5 border-t border-line pt-4 lg:hidden"
         aria-labelledby="article-contents"
       >
         <h2

@@ -1189,7 +1189,11 @@
     "audience": "Für wen ist das?",
     "contents": "Inhalt",
     "related": "Weitere Anleitungen",
-    "updated": "Zuletzt aktualisiert am {date}"
+    "updated": "Zuletzt aktualisiert am {date}",
+    "bookmark": {
+      "open": "Inhalt einblenden",
+      "close": "Inhalt ausblenden"
+    }
   },
   "articles": {
     "campaign": {

@@ -24,8 +24,11 @@ import { usePublicNavigation } from "@/core/navigation/publicNavigation";
 
 import PublicNavLink from "./PublicNavLink.vue";
 
-/** A section of the page (`section`: the id its `aria-labelledby` names) as a chapter of the menu. */
-export type MenuChapter = { section: string; icon: IconName; label: MessageKey; hint: MessageKey };
+/**
+ * A section of the page as a chapter of the menu: `section` is the id its `aria-labelledby` names or, for a heading
+ * inside a text, the heading's own id. `label` is a message or, for texts that aren't messages, the text itself.
+ */
+export type MenuChapter = { section: string; icon: IconName; label: MessageKey | { text: string }; hint?: MessageKey };
 
 const props = withDefaults(defineProps<{ chapters?: readonly MenuChapter[] }>(), { chapters: () => [] });
 
@@ -88,7 +91,7 @@ const reduceMotion = useReducedMotion();
 
 function goTo(section: string): void {
   close(false);
-  const target = document.querySelector(`[aria-labelledby="${section}"]`);
+  const target = document.querySelector(`[aria-labelledby="${section}"]`) ?? document.getElementById(section);
   if (!(target instanceof HTMLElement)) return;
   const header = trigger.value?.closest("header")?.offsetHeight ?? 0;
   window.scrollTo({ top: layoutTop(target) - header, behavior: reduceMotion.value ? "auto" : "smooth" });
@@ -203,8 +206,11 @@ const after = computed(() => chapters.value.length);
                     </span>
                     <span class="min-w-0 flex-1">
                       <span class="chapter-number eyebrow">{{ t("common.publicNav.menu.chapter", { number: chapter.numeral }) }}</span>
-                      <span class="block font-heading text-[1.125rem] leading-snug text-heading">{{ t(chapter.label) }}</span>
-                      <span class="block text-[0.875rem] leading-snug text-ink-3">{{ t(chapter.hint) }}</span>
+                      <span class="block font-heading text-[1.125rem] leading-snug text-heading">{{ typeof chapter.label === "string" ? t(chapter.label) : chapter.label.text }}</span>
+                      <span
+                        v-if="chapter.hint"
+                        class="block text-[0.875rem] leading-snug text-ink-3"
+                      >{{ t(chapter.hint) }}</span>
                     </span>
                     <Icon
                       name="ui-chevron-right"

@@ -11,6 +11,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import PublicHeader from "@/components/layout/PublicHeader.vue";
+import type { MenuChapter } from "@/components/layout/PublicMenu.vue";
 import PublicPageHead from "@/components/layout/PublicPageHead.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { useAppI18n } from "@/core/i18n";
@@ -36,6 +37,8 @@ const props = defineProps<{
   image?: string;
   /** JSON-LD of the page beyond its questions and breadcrumb. */
   structuredData?: readonly object[];
+  /** The page's sections as chapters of the phone menu. */
+  chapters?: readonly MenuChapter[];
   /** The page shows values of the SRD and names its licence. */
   srd?: boolean;
 }>();
@@ -97,7 +100,7 @@ usePageMeta({
 
 <template>
   <div class="flex min-h-dvh flex-col overflow-x-clip bg-navy-950 text-parchment">
-    <PublicHeader />
+    <PublicHeader :chapters="chapters" />
 
     <main class="flex-1">
       <PublicPageHead

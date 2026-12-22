@@ -1189,7 +1189,11 @@
     "audience": "Who is this for?",
     "contents": "Contents",
     "related": "More guides",
-    "updated": "Last updated on {date}"
+    "updated": "Last updated on {date}",
+    "bookmark": {
+      "open": "Show contents",
+      "close": "Hide contents"
+    }
   },
   "articles": {
     "campaign": {

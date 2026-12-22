@@ -12,9 +12,9 @@ import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 
-import { type Screen, SCREEN_HEIGHT, SCREEN_WIDTH, SCREENS } from "../screens";
+import { type Screen, SCREEN_HEIGHT, SCREEN_WIDTH, SCREENS, screenSource } from "../screens";
 
-const { t } = useAppI18n();
+const { t, locale } = useAppI18n();
 const spread = ref(false);
 
 /** In reading order (spread out); `slot` is the place in the fan. */
@@ -23,6 +23,7 @@ const cards: Array<{ id: string; screen: Screen; label: MessageKey; slot: "left"
   { id: "bundle", screen: SCREENS.marketplaceBundle, label: "landing.marketplace.fan.bundle", slot: "left" },
   { id: "community", screen: SCREENS.marketplaceCommunity, label: "landing.marketplace.fan.community", slot: "right" },
 ];
+const sources = computed(() => cards.map((card) => screenSource(card.screen, locale.value)));
 
 const hint = computed(() => t(spread.value ? "landing.marketplace.fan.gather" : "landing.marketplace.fan.spread"));
 
@@ -51,7 +52,7 @@ function toggle() {
         :style="{ '--index': index }"
       >
         <img
-          :src="card.screen.src"
+          :src="sources[index]"
           :alt="t(card.screen.alt)"
           :width="SCREEN_WIDTH"
           :height="SCREEN_HEIGHT"

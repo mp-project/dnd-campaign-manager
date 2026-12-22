@@ -85,6 +85,7 @@ export const UpdateItemInstanceSchema = z
     baseItemAssetId: I.baseItemAssetId.optional(),
     condition: I.condition.optional(),
     currentCharges: I.currentCharges.optional(),
+    quickAccess: I.quickAccess.optional(),
     notes: I.notes.optional(),
   })
   .extend(expectedVersionDto.shape)

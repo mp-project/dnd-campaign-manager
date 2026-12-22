@@ -16,4 +16,4 @@ export {
   toolCategoryProperty,
 } from "#src/modules/items/service/ItemsService";
 export { withBaseItem } from "#src/modules/items/domain/BaseItem";
-export { effectiveKnowledge } from "#src/modules/items/service/ItemInstancesService";
+export { ATTUNEMENT_LIMIT, effectiveKnowledge } from "#src/modules/items/service/ItemInstancesService";

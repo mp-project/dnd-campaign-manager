@@ -9,6 +9,7 @@ import CloseButton from "@/components/base/CloseButton.vue";
 import { useAppI18n } from "@/core/i18n";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useFlow } from "@/core/motion/effects";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 import { useShellStore } from "@/core/ui/shell";
 
 import NavFooter from "./NavFooter.vue";
@@ -74,13 +75,16 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
       @dragstart.prevent
     >
       <div class="flex h-16 shrink-0 items-center gap-2 border-b border-navy-line px-4 text-parchment">
-        <img
-          :src="brandLogo"
-          :alt="t('common.app.name')"
-          width="2227"
-          height="682"
-          class="h-9 w-auto"
-        >
+        <span class="relative">
+          <img
+            :src="brandLogo"
+            :alt="t('common.app.name')"
+            width="2227"
+            height="682"
+            class="block h-9 w-auto"
+          >
+          <SeasonalDecor spot="brand" />
+        </span>
         <CloseButton
           class="ml-auto text-parchment"
           :label="t('common.shell.closeMenu')"

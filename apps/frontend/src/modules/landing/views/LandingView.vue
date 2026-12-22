@@ -6,7 +6,7 @@
  * cost a failed refresh. Who already has a profile loaded in this tab gets the way into the app
  * instead of the sign-in.
  */
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@dnd/i18n";
+import { SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -29,7 +29,8 @@ import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 import { useSeasonalArt } from "@/core/seasonal/art";
 import { useSeason } from "@/core/seasonal/season";
 import { vReveal } from "@/core/motion/reveal";
-import { TOOLS, toolKey } from "@/modules/guides/tools/catalog";
+import GuideLinkCard from "@/modules/guides/components/GuideLinkCard.vue";
+import { FEATURE_ROUTES, type FeatureId, useGuideLinks } from "@/modules/guides/guidePages";
 
 import FeatureRow, { type FeatureRowData } from "../components/FeatureRow.vue";
 import MoreSlider, { type MoreItem } from "../components/MoreSlider.vue";
@@ -57,6 +58,7 @@ import LandscapeEdge from "../components/LandscapeEdge.vue";
 import LazyShowcase from "../components/LazyShowcase.vue";
 import ScreenFrame from "../components/ScreenFrame.vue";
 import { type Screen, SCREENS } from "../screens";
+import { SHOWCASES } from "../showcases";
 import { startPageStructuredData } from "../structuredData";
 
 const { t } = useAppI18n();
@@ -85,16 +87,6 @@ type Feature = FeatureRowData & {
   showcase?: "storylineTour" | "characterSheet";
 };
 
-/**
- * The heavy showcases load only near the screen (own chunks, `LazyShowcase`); `height` is their
- * rendered height (measured at 375 and 1280 px), so the skeleton before them holds the same room.
- */
-const SHOWCASES = {
-  storylineTour: { load: () => import("../components/StorylineTour.vue"), height: { base: "37.5rem", md: "44.5rem" } },
-  characterSheet: { load: () => import("../components/CharacterSheetShowcase.vue"), height: { base: "37.5rem", md: "46.5rem" } },
-} as const;
-const INVENTORY = { load: () => import("../components/InventoryShowcase.vue"), height: { base: "38rem", md: "48.75rem" } };
-const MARKETPLACE = { load: () => import("../components/MarketplaceFan.vue"), height: { base: "24rem", md: "24rem" } };
 
 /**
  * Who it is for, each card with a figure leaning on it: the game master tossing dice over the left
@@ -208,8 +200,23 @@ const inventory: FeatureRowData = {
 };
 
 const route = useRoute();
+/** The rows that have a feature page of their own lead there. */
+const FEATURE_PAGE_OF: Partial<Record<string, FeatureId>> = {
+  campaigns: "maps",
+  storylines: "storylines",
+  characters: "characterSheet",
+  sessions: "sessions",
+};
+function withPage(feature: Feature): Feature {
+  const page = FEATURE_PAGE_OF[feature.id];
+  if (!page) return feature;
+  return { ...feature, more: { name: localizedRouteName(FEATURE_ROUTES[page], route.meta.locale ?? "de") } };
+}
 const toolsHub = useLocalizedPage("guides");
-const tools = computed(() => TOOLS.map((tool) => ({ ...tool, to: { name: localizedRouteName(tool.route, route.meta.locale ?? DEFAULT_LOCALE) } })));
+const marketplacePage = useLocalizedPage(FEATURE_ROUTES.marketplace);
+const templatesHub = useLocalizedPage("guides-templates");
+const articlesHub = useLocalizedPage("guides-articles");
+const { toolLinks, templateLinks, articleLinks } = useGuideLinks();
 usePageMeta({
   title: () => t("landing.meta.title"),
   description: () => t("landing.meta.description"),
@@ -411,7 +418,7 @@ const reputationPoints: MessageKey[] = [
         <FeatureRow
           v-for="feature in features"
           :key="feature.id"
-          :feature="feature"
+          :feature="withPage(feature)"
         >
           <LazyShowcase
             v-if="feature.showcase"
@@ -492,8 +499,8 @@ const reputationPoints: MessageKey[] = [
       >
         <FeatureRow :feature="inventory">
           <LazyShowcase
-            :load="INVENTORY.load"
-            :height="INVENTORY.height"
+            :load="SHOWCASES.inventory.load"
+            :height="SHOWCASES.inventory.height"
           />
           <template #decor>
             <img
@@ -548,23 +555,32 @@ const reputationPoints: MessageKey[] = [
             <p class="mt-4 text-[1.0625rem] text-parchment/85">
               {{ t("landing.marketplace.text") }}
             </p>
-            <BaseButton
-              v-if="marketplaceDemo"
-              data-track="landing.marketplace.demo"
-              as="a"
-              :href="marketplaceDemo"
-              target="_blank"
-              rel="noopener"
-              variant="outline-gold"
-              icon="nav-marketplace"
-              class="mt-6"
-            >
-              {{ t("landing.marketplace.demo") }}
-            </BaseButton>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <BaseButton
+                data-track="landing.marketplace.more"
+                :to="marketplacePage"
+                variant="outline-gold"
+                icon-right="aktion-weiter"
+              >
+                {{ t("landing.featurePages.more") }}
+              </BaseButton>
+              <BaseButton
+                v-if="marketplaceDemo"
+                data-track="landing.marketplace.demo"
+                as="a"
+                :href="marketplaceDemo"
+                target="_blank"
+                rel="noopener"
+                variant="outline-gold"
+                icon="nav-marketplace"
+              >
+                {{ t("landing.marketplace.demo") }}
+              </BaseButton>
+            </div>
           </div>
           <LazyShowcase
-            :load="MARKETPLACE.load"
-            :height="MARKETPLACE.height"
+            :load="SHOWCASES.marketplace.load"
+            :height="SHOWCASES.marketplace.height"
           />
         </div>
       </section>
@@ -636,7 +652,7 @@ const reputationPoints: MessageKey[] = [
         </div>
       </section>
 
-      <!-- Free tools: the way to the public tool pages -->
+      <!-- Free tools, templates and guides: the way to their public pages -->
       <section
         class="parchment on-parchment relative text-ink"
         aria-labelledby="landing-tools"
@@ -657,25 +673,19 @@ const reputationPoints: MessageKey[] = [
           <p class="mt-4 max-w-170 text-[1.0625rem] text-ink-2">
             {{ t("landing.tools.text") }}
           </p>
-          <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <h3 class="section-title mt-8">
+            {{ t("landing.tools.tools") }}
+          </h3>
+          <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <li
-              v-for="tool in tools"
-              :key="tool.id"
+              v-for="link in toolLinks()"
+              :key="link.id"
             >
-              <RouterLink
+              <GuideLinkCard
                 data-track="landing.tools.card"
-                :data-track-detail="tool.id"
-                :to="tool.to"
-                class="tool-card card flex h-full items-center gap-3 px-4 py-3"
-              >
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
-                  <Icon
-                    :name="tool.icon"
-                    :size="20"
-                  />
-                </span>
-                <span class="font-heading text-[1rem] leading-snug text-heading">{{ t(toolKey(tool.id, "name")) }}</span>
-              </RouterLink>
+                :data-track-detail="link.id"
+                :link="link"
+              />
             </li>
           </ul>
           <BaseButton
@@ -683,9 +693,57 @@ const reputationPoints: MessageKey[] = [
             :to="toolsHub"
             variant="secondary"
             icon-right="aktion-weiter"
-            class="mt-6"
+            class="mt-5"
           >
-            {{ t("landing.tools.all") }}
+            {{ t("landing.tools.allTools") }}
+          </BaseButton>
+          <h3 class="section-title mt-8">
+            {{ t("landing.tools.templates") }}
+          </h3>
+          <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li
+              v-for="link in templateLinks()"
+              :key="link.id"
+            >
+              <GuideLinkCard
+                data-track="landing.templates.card"
+                :data-track-detail="link.id"
+                :link="link"
+              />
+            </li>
+          </ul>
+          <BaseButton
+            data-track="landing.templates.all"
+            :to="templatesHub"
+            variant="secondary"
+            icon-right="aktion-weiter"
+            class="mt-5"
+          >
+            {{ t("landing.tools.allTemplates") }}
+          </BaseButton>
+          <h3 class="section-title mt-8">
+            {{ t("landing.tools.articles") }}
+          </h3>
+          <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li
+              v-for="link in articleLinks()"
+              :key="link.id"
+            >
+              <GuideLinkCard
+                data-track="landing.articles.card"
+                :data-track-detail="link.id"
+                :link="link"
+              />
+            </li>
+          </ul>
+          <BaseButton
+            data-track="landing.articles.all"
+            :to="articlesHub"
+            variant="secondary"
+            icon-right="aktion-weiter"
+            class="mt-5"
+          >
+            {{ t("landing.tools.allArticles") }}
           </BaseButton>
         </div>
       </section>
@@ -826,13 +884,5 @@ const reputationPoints: MessageKey[] = [
 
 .marketplace-glow {
   background: radial-gradient(ellipse at 70% 50%, color-mix(in srgb, var(--color-gold) 22%, transparent), transparent 60%);
-}
-
-.tool-card {
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-.tool-card:hover,
-.tool-card:focus-visible {
-  border-color: var(--color-gold);
 }
 </style>

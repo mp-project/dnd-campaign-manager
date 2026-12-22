@@ -169,7 +169,8 @@
     "license": "Lizenz",
     "translations": "Texte in anderen Sprachen",
     "crop": "Bildausschnitt",
-    "texts": "Texte"
+    "texts": "Texte",
+    "quickAccess": "Griffbereit"
   },
   "section": "Verlauf",
   "intro": "Jede Änderung bleibt erhalten. Rückgängig machen und Wiederherstellen legen einen neuen Eintrag an.",

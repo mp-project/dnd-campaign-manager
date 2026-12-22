@@ -41,6 +41,7 @@ npm run load:rest -- -e VUS=200 -e DURATION=2m            # k6 REST load (pages 
 npm run i18n:check --workspace @dnd/frontend   # same keys/placeholders everywhere, used keys exist, glossary complete, every message compiles
 npm run i18n:types --workspace @dnd/frontend   # regenerate message key types after changing German messages
 npm run og:images --workspace @dnd/frontend    # photograph public/og preview pictures from /_vorschaubild/<start|seite> (dev server running)
+npm run templates:pdf --workspace @dnd/frontend   # public template PDFs for the dev server (the build makes its own)
 # backend workspace (--workspace @dnd/backend): media:worker, media:cleanup, realtime, realtime:dev, db:migrate:prod (also at root)
 ```
 
@@ -52,7 +53,7 @@ npm run test:unit --workspace @dnd/backend -- -t "registers module dependencies"
 npm run test:integration --workspace @dnd/backend -- tests/integration/campaigns.http.test.ts
 ```
 
-CI (`.github/workflows/ci.yml`): pull requests run only the side they touch (`changes` job, path filter). Backend (`apps/backend/**`, `packages/contracts/src/realtime.ts` and `shortId.ts`, `deploy/files/clamav/**`) runs two jobs side by side: `backend-static` (lint → typecheck → unused code (tsr) and dependencies (knip) → unit → build, no services) and `backend-integration` (two shards, `jest --shard`, each with its own services and parallel workers; Postgres without fsync; the test setup migrates). `frontend` (`apps/frontend/**`, `packages/**`, root `scripts/`, `tests/`, `infra/**`, `playwright.config.ts`, the backend's error code files): lint → typecheck incl. packages → `i18n:check` → knip (frontend, packages, root) → contracts + frontend unit → `build:bundle` (the build without `vue-tsc`) with prerender → Playwright smoke tests against that build. Every job sets up through `.github/actions/setup-workspace` (node_modules cached by lockfile, `npm ci` only on a miss); the Playwright browser and the backend's incremental tsc state (`node_modules/.cache/tsc`) are cached too; jobs time out after 30 min. `api-types` (either side) fails if generated types changed. Root config (`package.json`, lockfile, `tsconfig.json`, `eslint.config.js`, `knip.json`, the workflow, `.github/actions/`), pushes to `main`/`develop` and manual runs run everything. The `ci` job is the single branch-protection check (skipped jobs pass); add new paths to the filter when the layout changes, and every file a side's checks read outside its workspace to that side's filter (`apps/backend/tests/unit/ciFilters.test.ts` lists them).
+CI (`.github/workflows/ci.yml`): pull requests run only the side they touch (`changes` job, path filter). Backend (`apps/backend/**`, `packages/contracts/src/realtime.ts` and `shortId.ts`, `deploy/files/clamav/**`) runs two jobs side by side: `backend-static` (lint → typecheck → unused code (tsr) and dependencies (knip) → unit → build, no services) and `backend-integration` (two shards, `jest --shard`, each with its own services and parallel workers; Postgres without fsync; the test setup migrates). Frontend (`apps/frontend/**`, `packages/**`, root `scripts/`, `tests/`, `infra/**`, `playwright.config.ts`, the backend's error code files) also runs two jobs side by side: `frontend-static` (lint → typecheck incl. packages → `i18n:check` → knip (frontend, packages, root) → contracts + frontend unit) and `frontend-e2e` (`build:bundle`, the build without `vue-tsc`, with prerender → Playwright smoke tests against that build; apt installs Chromium's system libraries only when Chromium doesn't start without them, since its mirror sometimes hangs). Every job sets up through `.github/actions/setup-workspace` (node_modules cached by lockfile, `npm ci` only on a miss); the Playwright browser and the backend's incremental tsc state (`node_modules/.cache/tsc`) are cached too; jobs time out after 30 min. `api-types` (either side) fails if generated types changed. Root config (`package.json`, lockfile, `tsconfig.json`, `eslint.config.js`, `knip.json`, the workflow, `.github/actions/`), pushes to `main`/`develop` and manual runs run everything. The `ci` job is the single branch-protection check (skipped jobs pass); add new paths to the filter when the layout changes, and every file a side's checks read outside its workspace to that side's filter (`apps/backend/tests/unit/ciFilters.test.ts` lists them).
 
 Database (details in `apps/backend/CLAUDE.md`):
 
@@ -144,7 +145,7 @@ Kernel and platform:
 - `contact` (B): public contact form with proof of work.
 - `seasonal-themes` (B): seasonal decoration of the whole site (admin switch, public `GET /seasonal-theme`), account setting `seasonalDecor`.
 - `feedback` (B, F): reports to the team from the top bar (bug, feedback, help) with screenshot and log; worked on in the admin website.
-- `landing`, `legal`, `guides`: public pages, frontend only (`apps/frontend/CLAUDE.md`); `guides` holds the free tools (`/werkzeuge`, `/en/tools`).
+- `landing`, `legal`, `guides`: public pages, frontend only (`apps/frontend/CLAUDE.md`); `guides` holds the free tools (`/werkzeuge`, `/en/tools`) and the PDF templates (`/vorlagen`, `/en/templates`).
 
 Campaigns:
 

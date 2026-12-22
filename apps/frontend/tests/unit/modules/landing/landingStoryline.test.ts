@@ -44,8 +44,9 @@ describe("landing page storyline board", () => {
     expect(steps().map((step) => step.text())).toContain("5Der Nebel bleibt");
     expect(steps()[0]!.attributes("aria-current")).toBe("step");
     expect(article.text()).toContain("Szene 1 von 5 · Geheimer Zugang");
-    // The stage leads nowhere itself; the demo link sits below it.
-    expect(article.find("a").attributes("href")).toBe(
+    // The stage leads nowhere itself; the demo link sits below it, after the way to the feature page.
+    expect(article.find("a").attributes("href")).toBe("/funktionen/storylines");
+    expect(article.findAll("a")[1]!.attributes("href")).toBe(
       "https://demo.example.com/#/kampagne/abenteuer/storylines/schatten-elaria/akt",
     );
     wrapper.unmount();

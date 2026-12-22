@@ -129,7 +129,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
     campaigns.access,
     sheets,
     new CharacterChoicesService(rules),
-    new CharacterStateService(stateRepository, settings, container.ports.eventBus),
+    new CharacterStateService(stateRepository, settings, container.ports.eventBus, rules.spells.service),
     new CharacterInventoryService(rules.items, settings, repository, stateRepository, rules.classes.service),
     new CharacterProgressService(settings),
   );
@@ -195,7 +195,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
       ),
       previewCharacterController: new PreviewCharacterController(new PreviewCharacterUseCase(service, assetsService)),
       changeCharacterStateController: new ChangeCharacterStateController(
-        new ChangeCharacterStateUseCase(service, assetsService, rules.spells.service, container.ports.realtime),
+        new ChangeCharacterStateUseCase(service, assetsService, container.ports.realtime),
       ),
       groupRestController: new GroupRestController(new GroupRestUseCase(service, assetsService, container.ports.realtime)),
       awardExperienceController: new AwardExperienceController(new AwardExperienceUseCase(history, service)),

@@ -28,14 +28,14 @@
   "screens": {
     "open": "Open in the demo",
     "storyline": "Act board of the storyline “The Mist Pact”: scenes as cards, connected by decisions and routes",
-    "map": "World map of Elaria with markers for regions and places and the location hierarchy next to it",
-    "quest": "Quest “The seal of the north gate” with rewards: experience points, gold, an item and reputation changes",
-    "character": "Character sheet of Arvel Merad with armor class, hit points, spell slots and abilities",
-    "sessions": "Planned sessions with date, place, content and the players' replies",
-    "marketplace": "Marketplace with the official rules content of the SRD 5.2 as a complete bundle and as bundles per area",
-    "marketplaceBundle": "Dialog “SRD 5.2 – complete bundle” with its areas: classes and subclasses, species, backgrounds and feats, spells, monsters, items and equipment",
-    "marketplaceCommunity": "Marketplace section “Campaigns & community” with campaigns, monsters, places and people by other game masters and the reviewed seal",
-    "reputation": "Reputation overview with the standing of factions, people and regions and the history of the North Gate Watch with changes from story, quest, encounter and a manual correction"
+    "map": "The atlas of Elaria with maps and markers",
+    "quest": "The quest “Mist over Greyhaven” with quest giver, goals and reward",
+    "character": "Character sheet of Arvel Merad with hit points, armor class, spell slots and inventory",
+    "sessions": "An invited session with the group's replies",
+    "marketplace": "The marketplace with the shelf of official content and the campaign “Zwielicht der Herzen”",
+    "marketplaceBundle": "The package page of “Grauhafen – Stadt am Nordtor” with places, people, description and versions",
+    "marketplaceCommunity": "The section “Campaigns & community” with reviewed packages by other game masters",
+    "reputation": "The reputation overview with the latest changes and the standing with the North Gate Watch, the Harbour Guild and the Mist Pact"
   },
   "audience": {
     "title": "Who is Questaria for?",
@@ -98,7 +98,8 @@
       "point1": "Items from the compendium or as your own entries",
       "point2": "Sort and filter by name, category and quantity",
       "point3": "Use, equip and pass items on to the party"
-    }
+    },
+    "more": "Learn more"
   },
   "storylineTour": {
     "routesLabel": "Choose a route",
@@ -155,8 +156,8 @@
   "characterSheet": {
     "slots": "Spell slots",
     "slotLevel": "Level {n}",
-    "check": "Strength check",
-    "roll": "Roll a Strength check",
+    "check": "Initiative",
+    "roll": "Roll initiative",
     "rollPrompt": "Tap to roll",
     "rolling": "The d20 is rolling …",
     "rollResult": "{roll} + {modifier} = {total}",
@@ -170,47 +171,47 @@
     }
   },
   "inventory": {
-    "title": "Inventory",
-    "owner": "Arvel Merad · Paladin 7 / Cleric 2",
-    "add": "Add item",
-    "sortLabel": "Sort by",
-    "sort": {
-      "name": "Name",
-      "category": "Category",
-      "quantity": "Quantity"
+    "title": "Items",
+    "owner": "Arvel Merad · Wizard 4",
+    "add": "Take loot",
+    "equip": "Equip",
+    "unequip": "Unequip",
+    "equipItem": "Equip {item}",
+    "unequipItem": "Unequip {item}",
+    "groups": {
+      "equipped": "Equipped",
+      "carried": "In the pack"
     },
-    "use": "Use",
-    "useItem": "Use {item}",
-    "worn": "Worn",
+    "magical": "Magical",
+    "weight": "{weight} kg",
     "healing": "+{n} HP",
+    "purse": "Purse",
     "load": "Carrying load",
-    "loadValue": "{load} / {capacity} kg",
+    "loadValue": "{load} kg of {capacity} kg",
     "events": {
-      "loot": "Loot taken: {item}",
-      "sorted": "Sorted by {by}",
+      "loot": "Loot taken: {item} and {gold} gp",
       "potion": "Potion drunk: +{n} HP",
-      "used": "{item} used – {n} left",
+      "equipped": "{item} equipped",
+      "unequipped": "{item} unequipped",
       "give": "{item} given to Liora",
-      "bought": "Bought: {item}"
+      "bought": "{item} bought for {gold} gp"
     },
     "items": {
-      "longsword": "Longsword",
-      "javelin": "Javelin",
+      "quarterstaff": "Quarterstaff",
+      "crystal": "Arcane focus: crystal",
+      "robe": "Robe",
+      "dagger": "Dagger",
+      "book": "Book",
       "potion": "Potion of Healing",
-      "rations": "Rations",
-      "torch": "Torch",
-      "rope": "Rope (15 m)",
-      "pack": "Traveler's pack",
       "seal": "Bronze seal",
-      "spellbook": "Spellbook"
+      "rations": "Rations"
     },
     "categories": {
       "weapon": "Weapon",
+      "gear": "Adventuring gear",
       "consumable": "Consumable",
-      "provisions": "Provisions",
-      "adventuring": "Adventuring gear",
-      "container": "Container",
-      "quest": "Quest item"
+      "magic": "Magic item",
+      "treasure": "Treasure"
     }
   },
   "more": {
@@ -272,7 +273,7 @@
     "fan": {
       "label": "Views of the marketplace",
       "official": "Official content",
-      "bundle": "Complete bundle",
+      "bundle": "A package up close",
       "community": "Community content",
       "spread": "Tap to spread out",
       "gather": "Tap to gather"
@@ -313,6 +314,10 @@
       "table": {
         "title": "Characters and game night",
         "hint": "Character creation, sessions and history"
+      },
+      "gameMaster": {
+        "title": "Becoming a DM",
+        "hint": "Planning a campaign, session zero and the first session"
       },
       "account": {
         "title": "Account and security",
@@ -399,12 +404,58 @@
       "motion": {
         "question": "Can I turn off animations?",
         "answer": "Yes. Switch on “Reduce motion” in your profile. If your device already has that setting turned on, Questaria follows it anyway."
+      },
+      "start": {
+        "question": "How do I become a DM in D&D?",
+        "answer": "Start small: for the first evening, an opening scene, two or three NPCs, one fight and an ending with an open question are enough. You don't have to know every rule, only how a check and an attack work. Our free guides take you step by step to your first evening of play."
+      },
+      "planCampaign": {
+        "question": "How do I plan a D&D campaign?",
+        "answer": "Begin with a premise that makes people want to play, a villain with a plan, one place and an opening scene. As a beginner, prepare only the next two or three sessions in detail; with more experience you can plan further ahead. The guide shows this in seven steps with one running example."
+      },
+      "sessionZero": {
+        "question": "What is a session zero?",
+        "answer": "A session zero is a meeting before the first evening of play. The group settles the tone of the campaign, personal limits, table rules, scheduling and the characters. Allow one to two hours for it."
+      },
+      "npcs": {
+        "question": "How do I write good NPCs?",
+        "answer": "Give every important NPC a want, a secret and a recognizable way of speaking. The want decides how they act, the secret makes them interesting, and the voice is how your players know them again. For minor characters, a name and one quirk are enough."
+      },
+      "encounters": {
+        "question": "How do I balance a D&D encounter?",
+        "answer": "Add up the XP of all enemies and compare the total with your party's values, by the 2014 or 2024 rules. To begin with, aim for about as many enemies as characters. Also decide beforehand what would make the fight easier or harder, such as reinforcements or retreat."
+      },
+      "closing": {
+        "question": "How do I end a D&D session?",
+        "answer": "Stop with an image and an open question while everybody wants to know what happens next. Then come a short round at the table, the XP or level-up, and your notes. A recap with atmosphere the next day keeps people looking forward to more."
+      },
+      "threads": {
+        "question": "How do I plan side quests for D&D?",
+        "answer": "A good side quest is about a person, fits into one or two evenings and leaves something in the world changed. Connect it with the main plot through people and places, and keep only two to four plot threads open at a time."
+      },
+      "schedule": {
+        "question": "How does a D&D group find regular dates?",
+        "answer": "A fixed rhythm lasts best, such as every other Thursday. Also agree on how late people can cancel and how many of you it takes to play anyway. A short invitation a few days ahead gets everybody looking forward to it."
       }
     },
     "links": {
       "demo": "Try the demo",
       "register": "Pre-register",
-      "privacy": "Read the privacy policy"
+      "privacy": "Read the privacy policy",
+      "guideCampaign": "Guide: Plan a campaign",
+      "guideSessionZero": "Guide: Session zero",
+      "guideFirstSession": "Guide: Run your first session",
+      "guideNpcs": "Guide: Write great NPCs",
+      "guides": "All guides",
+      "guideEncounters": "Guide: Balance encounters",
+      "guideClosing": "Guide: End a session",
+      "guideThreads": "Guide: Plot threads and side quests",
+      "guideSchedule": "Guide: Scheduling and your group",
+      "featureStorylines": "Feature: Storylines",
+      "featureMaps": "Feature: Maps and places",
+      "featureEncounters": "Feature: Encounters",
+      "featureCharacterSheet": "Feature: Character sheet",
+      "featureSessions": "Feature: Sessions"
     },
     "contact": {
       "title": "Your question isn't here?",
@@ -604,8 +655,365 @@
   },
   "tools": {
     "eyebrow": "Free · no sign-up",
-    "title": "Tools for every table",
-    "text": "Build encounters, look up XP, spend point buy, roll dice, find NPC names – our free tools help today, no account needed.",
-    "all": "All tools"
+    "title": "Tools, templates and guides for every group",
+    "text": "Calculate encounters, fill in a character sheet as PDF or read how to plan a campaign: it all helps you today, free and with no account.",
+    "tools": "Tools",
+    "templates": "Templates as PDF",
+    "allTools": "All tools",
+    "allTemplates": "All templates",
+    "articles": "Guides for Dungeon Masters",
+    "allArticles": "All guides"
+  },
+  "featurePages": {
+    "crumb": "Features",
+    "more": "Learn more",
+    "playersTitle": "What your players see",
+    "faq": "Questions",
+    "bridgeTitle": "See it yourself",
+    "demo": "Open the demo",
+    "waitlist": "Pre-register",
+    "readOn": "Read on",
+    "articles": "Guides",
+    "templates": "Templates",
+    "tools": "Tools",
+    "toPage": "Go to {name}",
+    "hub": {
+      "meta": {
+        "title": "Features of Questaria, the D&D campaign manager",
+        "description": "Storylines, maps, encounters, the marketplace, character sheets and sessions for D&D 5E: see how Questaria helps you prepare, run and play your campaign."
+      },
+      "eyebrow": "Campaign manager for D&D 5E",
+      "title": "What Questaria does for your table",
+      "lead": "From the first place on the map to the notes after game night, everything in Questaria sits side by side. What you create in one place you can pick up anywhere: the captain from the scene has a page of his own, his gate lies on the map, and the group sees both only once you show them.",
+      "prepare": "Prepare",
+      "play": "Play",
+      "alsoTitle": "Also in Questaria",
+      "alsoHint": "These areas will get pages of their own soon. Until then, the demo shows what they look like.",
+      "also": {
+        "reputation": "Reputation and factions",
+        "board": "Game board for the group",
+        "compendium": "Compendium for the 2014 and 2024 rules",
+        "sounds": "Music and sounds",
+        "notes": "Notes"
+      },
+      "bridge": "The demo shows an example campaign with every area, no account and no sign-in needed."
+    },
+    "storylines": {
+      "meta": {
+        "title": "Plan D&D storylines: acts, scenes, endings",
+        "description": "Plan your D&D adventure on a board: scenes in acts, choices with consequences, conditions, side plots and several endings."
+      },
+      "name": "Storylines",
+      "card": "Plan acts, scenes and choices on a board and see where every path leads.",
+      "eyebrow": "Plan adventures",
+      "title": "Storylines that respond to your players",
+      "lead": "Will they bribe the guard, or look for the tunnel under the quay wall? In Questaria you lay out both paths, connect them on a board and see at a glance where they meet again.",
+      "sections": {
+        "board": {
+          "title": "The whole story on one board",
+          "text": "Each act is an area of its own, each scene a card with picture, place and exits. You move scenes with the mouse and draw paths from one to the next. Coloured routes show which thread leads where. When it gets too much, you hide everything but one act.",
+          "alt": "The board of the storyline “The Mist Pact” with acts, scenes and coloured paths",
+          "point1": "Told in a line or branching with several endings",
+          "point2": "Side plots next to the main plot",
+          "point3": "An ending can lead straight into the next storyline"
+        },
+        "choices": {
+          "title": "Choices with consequences",
+          "text": "A scene can end in several ways, and every outcome has its own consequences: a quest begins, the gate guard's regard drops, the group receives a seal. Paths can depend on conditions. The gate guard then only talks to people Captain Rovan trusts.",
+          "alt": "A scene with read-aloud text, steps and its outcomes",
+          "point1": "Conditions on scenes, quests, reputation and your own flags",
+          "point2": "Variants of a scene, such as by day and after the alarm",
+          "point3": "Consequences show up at the game table as a suggestion, you decide"
+        },
+        "table": {
+          "title": "At hand on game night",
+          "text": "While the session runs, the current scene lies before you like an open book: read-aloud text, steps, people and places to unfold. You choose how the scene ended, and Questaria shows you which paths are open now. If the group goes its own way, you switch to free play and come back later.",
+          "alt": "The game table with the current scene as an open book",
+          "point1": "Read-aloud text and steps with estimated duration",
+          "point2": "Music for the scene, played on your device",
+          "point3": "The last step can be taken back"
+        }
+      },
+      "players": "Only the game master and editors see storylines. Your group sees on the game board what you show them: the scene's picture, the text you read aloud, a person or a find.",
+      "faq": {
+        "q1": "Do I have to plan my whole adventure?",
+        "a1": "No. You can start with an opening scene and two possible paths and keep building after every game night. Experienced game masters also lay out whole campaigns with several storylines that flow into each other.",
+        "q2": "What happens when the group does something completely different?",
+        "a2": "Then you play on freely. Questaria remembers where the storyline stands, and you step back in at the right place.",
+        "q3": "Can I enter adventures I bought?",
+        "a3": "For your own table you can rebuild an adventure with your own notes. In the marketplace you may only publish content you hold the rights to.",
+        "q4": "Can I plan together with others?",
+        "a4": "Yes. Invite co-authors as editors. When two people change the same thing, Questaria points it out before anything is overwritten."
+      },
+      "bridge": "See “The Mist Pact” in the demo, no account and no sign-in needed."
+    },
+    "maps": {
+      "meta": {
+        "title": "Manage D&D maps and places: atlas and markers",
+        "description": "Upload your own D&D maps, place locations and markers on them and reveal them bit by bit. From the world map down to a single room."
+      },
+      "name": "Maps and places",
+      "card": "Upload your maps, place locations and markers on them and travel from the world down to the tavern's cellar.",
+      "eyebrow": "Build your world",
+      "title": "Maps your group zooms into",
+      "lead": "The world map leads to the region, the region to the harbour town, the town to the tavern with the locked cellar door. In Questaria every place has its own map and its own story.",
+      "sections": {
+        "atlas": {
+          "title": "An atlas of your maps",
+          "text": "Upload a picture as a map, for example from your mapping software or photographed from paper, and drag the places where they belong. A click on a place opens the map below it. That way you leaf from Elaria down to the back room at the table.",
+          "alt": "The atlas of the Northmarch with its places",
+          "point1": "From world and region through town and building down to the room",
+          "point2": "A map of its own for every place",
+          "point3": "A planning board where you arrange places freely"
+        },
+        "markers": {
+          "title": "Markers for everything that matters",
+          "text": "Numbered markers show where something waits: the merchant, the secret passage, the ambush. Each can lead to a person, a quest or other content and carry a note just for you. For every marker you decide whether the group sees it.",
+          "alt": "The map of the vault with numbered markers",
+          "point1": "Move with the mouse, saved at once",
+          "point2": "Links to people, quests, encounters and more",
+          "point3": "Visible to everyone or only to the game master"
+        },
+        "places": {
+          "title": "Places with paths and secrets",
+          "text": "Every place has its description, condition and access. Paths connect places and tell how long the journey takes, how you travel and how dangerous it is. Secrets sit with the place and stay hidden until you reveal them.",
+          "alt": "The view of the North Gate with access, encounter and scenes",
+          "point1": "Travel time, means of travel and danger for each path",
+          "point2": "Reveal secrets with one click",
+          "point3": "People, quests and scenes at this place at a glance"
+        }
+      },
+      "players": "Your group only sees the places you have revealed, and only their maps. When they discover something new, you reveal it and it appears in their view, on phones too.",
+      "faq": {
+        "q1": "Can I draw maps in Questaria?",
+        "a1": "No, you bring maps as pictures. Questaria turns them into an atlas with places, markers and reveals.",
+        "q2": "Can I show only part of the world?",
+        "a2": "Yes. You reveal every place on its own, to everyone or to chosen players.",
+        "q3": "Are there battle maps too?",
+        "a3": "Yes, in Questaria they belong to the encounter. You upload the picture and lay a grid of the right size over it. A shared battlefield with tokens that everyone sees live is on the roadmap.",
+        "q4": "Do I need maps at all?",
+        "a4": "No. Places work without a picture too. On the planning board you arrange them freely."
+      },
+      "bridge": "See the atlas of the example world in the demo, no account and no sign-in needed."
+    },
+    "encounters": {
+      "meta": {
+        "title": "Plan D&D encounters: difficulty, battle map, rewards",
+        "description": "Plan D&D encounters with opponents from your compendium, see their difficulty under the 2014 or 2024 rules, lay a grid over your battle map and book experience and reputation after the fight."
+      },
+      "name": "Encounters",
+      "card": "Pick opponents, see the difficulty, lay a grid over your battle map and book experience and reputation after the fight.",
+      "eyebrow": "Prepare encounters",
+      "title": "Encounters that fit your group",
+      "lead": "Four bandits at the north gate: too easy? A stone guardian in the vault: too much? Questaria does the maths while you plan, keeps the battle map ready and never forgets a reward after the fight.",
+      "sections": {
+        "plan": {
+          "title": "Pick opponents, see the difficulty",
+          "text": "You pick monsters from your campaign's compendium and enter how many there are. Questaria adds up their experience points and shows on a scale how hard the encounter will be for your group, under the 2014 or 2024 rules. Change anything and the scale works it out again at once.",
+          "alt": "The encounter “The Guardian in the Vault” with high difficulty for four characters of level 4",
+          "point1": "Group size and level from the campaign settings, changeable per encounter",
+          "point2": "Combat, puzzle, social encounter, exploration or special event",
+          "point3": "A sequence of phases and checks with DC and skill"
+        },
+        "battlemap": {
+          "title": "The battle map with a grid",
+          "text": "Upload the picture of your battle map and lay a grid over it: fine, medium, coarse or free, shifted until it matches the squares of the picture. One square always stands for five feet, so movement and ranges add up. Once you begin, the map with its grid is ready in the encounter's view.",
+          "alt": "The battle map of the north gate with its grid in the encounter's view",
+          "point1": "Colour and opacity of the grid to suit the picture",
+          "point2": "Distances in feet or metres, as your campaign is set up",
+          "point3": "A place's page shows which encounters wait there"
+        },
+        "result": {
+          "title": "After the fight: experience and reputation",
+          "text": "When the encounter ends, you enter the outcome with one click. On a victory or defeat Questaria books the reputation you set for it with factions, people and places and offers to share the experience among the characters. Made a mistake? Take the outcome back and the booking goes with it.",
+          "alt": "A finished encounter: reputation booked with three accounts and 550 XP to share out",
+          "point1": "Coins and items as numbers or dice such as 2d6 × 10",
+          "point2": "Experience from the monsters or a value of your own",
+          "point3": "Outcomes victory, defeat, escape or something else"
+        }
+      },
+      "players": "Your players see an encounter only once you share it, and then only what they may know: name, kind, state, description and the grid of the battle map. They still notice what the group wins, because the experience lands on their sheets.",
+      "faq": {
+        "q1": "Which rules does Questaria use for the difficulty?",
+        "a1": "Those of your campaign: for 2014 the thresholds per character and the extra for several opponents, for 2024 the XP budget per character. If you read the situation at the table differently, set the difficulty yourself.",
+        "q2": "Can I use my own monsters?",
+        "a2": "Yes. Everything in your campaign's compendium is available, official monsters as well as your own or those from the marketplace.",
+        "q3": "Do my players see the opponents?",
+        "a3": "No. Opponents, difficulty, checks, rewards and your notes stay with you, even when you share the encounter.",
+        "q4": "Can I reuse encounters?",
+        "a4": "Yes. Duplicate an encounter with one click, keep it in your library or share it with other game masters through the marketplace."
+      },
+      "bridge": "In the demo you plan the encounters of an example campaign, with battle map and rewards."
+    },
+    "marketplace": {
+      "meta": {
+        "title": "D&D marketplace and library: share and adopt content",
+        "description": "Adopt reviewed adventures, places, monsters and rules for D&D 5E into your campaign, keep your own content in your library and publish it for other game masters."
+      },
+      "name": "Marketplace and library",
+      "card": "Adopt reviewed content by others, keep your own in your library and share it with other game masters.",
+      "eyebrow": "Share content",
+      "title": "What others prepared, for your table",
+      "lead": "A harbour town with its inn and its watch, a pack of ash wolves, a whole campaign: the marketplace holds what other game masters and the Questaria team have built. One click and it is in your campaign, ready to change until it fits your group.",
+      "sections": {
+        "discover": {
+          "title": "Discover and adopt",
+          "text": "Official content and community packages stand side by side in the marketplace, with pictures, a description and a preview of every entry. You choose the campaign a package goes into and see before adopting what is new and what is already there. What you adopt is your copy: change it freely, and new versions of the package are offered to you, never simply applied.",
+          "point1": "Filter by kind, language, edition and origin",
+          "point2": "Adopt whole campaigns as a new campaign",
+          "point3": "Every community package is reviewed before it is published",
+          "slides": {
+            "start": {
+              "caption": "The marketplace: Questaria's official content on top, the community's packages below.",
+              "alt": "The marketplace with the shelf of official content and its areas"
+            },
+            "community": {
+              "caption": "Campaigns and content by other game masters, each card with picture, size and version.",
+              "alt": "The section “Campaigns & community” with reviewed packages by other game masters"
+            },
+            "package": {
+              "caption": "A package opened: a tile per kind of content, below it the description and the essentials at a glance.",
+              "alt": "The campaign package “Der Wachturm von Rabenhöhe” with places, people, quests, monsters and encounters"
+            },
+            "gallery": {
+              "caption": "A tile opens the pictures of its content, the package's details stay below.",
+              "alt": "The package's places as a row of pictures, showing the “Höhle am Westpfad”"
+            },
+            "adopt": {
+              "caption": "Adopting: you choose the campaign, Questaria checks what is new and what is already there.",
+              "alt": "The package “Grauhafen – Stadt am Nordtor” being adopted into the campaign “Die Schatten von Elaria”"
+            }
+          }
+        },
+        "library": {
+          "title": "Your library",
+          "text": "What you need in more than one campaign goes into your library: places, people, monsters, items, spells and more. Only you see it. From there you copy content into any of your campaigns, and when you change it in the library, the campaigns take the new version if you want them to.",
+          "alt": "The places of the library, from the world of Elaria down to the north gate",
+          "point1": "Save content from a campaign with one click",
+          "point2": "Bundles of several entries or whole campaigns",
+          "point3": "Your own rules content with the rulesets it fits"
+        },
+        "publish": {
+          "title": "Publish and keep improving",
+          "text": "Built something other groups will enjoy? In three steps you choose the content, write the description and licence and send the package for review. Once approved, it appears in the marketplace. Improve it later and you publish a new version with a change note; everyone who adopted it gets it offered.",
+          "alt": "The first step of publishing a package: single entries or a whole campaign",
+          "point1": "Cover and order of pictures for the package's page",
+          "point2": "A letter tells you when the review is done",
+          "point3": "See how often your package has been adopted"
+        }
+      },
+      "players": "The marketplace is a tool for game masters. Your players only notice that the world grows richer: like everything else, they see adopted places, people and monsters once you share them, and adopted rules are in their compendium once you release them.",
+      "faq": {
+        "q1": "Who reviews the packages?",
+        "a1": "The Questaria team looks at every new version of a community package before it appears in the marketplace. If a version is turned down, a letter tells you why.",
+        "q2": "What happens to my changes when a package gets a new version?",
+        "a2": "Nothing, unless you agree. Questaria offers you the new version and shows which entries changed. For each entry you decide whether to skip it, overwrite it or add it as a copy.",
+        "q3": "Under which licence is the content?",
+        "a3": "Every package names the licences of what it holds. Official rules content comes from the SRD and is under CC BY 4.0. For your own content you choose the licence when you publish.",
+        "q4": "How many packages can I publish?",
+        "a4": "That depends on your plan. Your library shows how many packages you have published and how much storage the library takes up."
+      },
+      "bridge": "In the demo you browse the marketplace and see how a package gets into a campaign."
+    },
+    "characterSheet": {
+      "meta": {
+        "title": "Digital D&D 5E character sheet that does the maths",
+        "description": "The digital D&D character sheet for 5E: stats, spells, inventory and carrying capacity calculated, hit points changed with a tap, for the 2014 and 2024 rules."
+      },
+      "name": "Character sheet",
+      "card": "A sheet that does the maths, with inventory, spells and rests, on computer and phone.",
+      "eyebrow": "Play characters",
+      "title": "The character sheet that does the maths for you",
+      "lead": "New armour on, and the armour class is right. Long rest, and hit points and spell slots are back. You play your character, Questaria takes care of the numbers.",
+      "sections": {
+        "combat": {
+          "title": "Everything for the fight in view",
+          "text": "Hit points, armour class, attacks and spell slots always stand together in view. You enter damage with two taps, temporary hit points go first. You tap spent spell slots and abilities. Made a mistake? Undo it.",
+          "alt": "The character sheet with hit points, armour class and attacks",
+          "point1": "Attacks with ready bonus and damage",
+          "point2": "Conditions, exhaustion, concentration and death saves",
+          "point3": "Short and long rests, for the whole group too"
+        },
+        "inventory": {
+          "title": "Inventory with weight and coins",
+          "text": "What is at hand, what you wear and what lies in the backpack each has its place. Questaria adds up the weight and compares it with your carrying capacity. Find something unknown, and you already carry it while the game master reveals later what it does.",
+          "alt": "The inventory with weight, carrying capacity and coins",
+          "point1": "Weight in kilograms or pounds, as your table likes",
+          "point2": "Equip, attune, use and hand on items",
+          "point3": "Coins in every currency"
+        },
+        "creation": {
+          "title": "A new character in a few steps",
+          "text": "For a new character, Questaria guides you through species, class, background and ability scores. Whatever you don't know yet, you choose later. In a hurry? Then Questaria rolls you a random level 1 character. And if you have already filled in our free PDF sheet, you take it over directly.",
+          "alt": "Character creation with picture cards of the species",
+          "point1": "2014 or 2024 rules, depending on the campaign",
+          "point2": "The game master's own classes, species and spells to choose from",
+          "point3": "Level up with experience points or milestones"
+        }
+      },
+      "players": "The sheet is yours: you open it on your phone, tablet or computer. On the game board, hit points and armour class sit as a bar along the bottom edge. The group sees a short view of your character; the whole sheet is seen only by you, the game master and their editors.",
+      "faq": {
+        "q1": "Does the character sheet work for the 2014 and 2024 rules?",
+        "a1": "Yes. The game master sets the rules for the campaign, and sheet, choices and terms follow them.",
+        "q2": "Can I change calculated values?",
+        "a2": "Yes. If your table has a house rule, you enter your own value. It is marked as such, and you can return to the calculation at any time.",
+        "q3": "Can I roll dice with the sheet?",
+        "a3": "Questaria can roll hit dice on a rest and hit points on levelling up for you. For attacks and checks the sheet shows the ready bonus; you roll at the table or with our dice tool.",
+        "q4": "Is the sheet available as a PDF too?",
+        "a4": "Yes, as a free template to fill in on your computer or to print.",
+        "q5": "Who may edit my character?",
+        "a5": "You, the game master and their editors. In the campaign's settings the game master decides whether players keep their play state and inventory themselves."
+      },
+      "bridge": "See Arvel Merad's sheet in the demo, no account and no sign-in needed."
+    },
+    "sessions": {
+      "meta": {
+        "title": "Plan D&D sessions: dates, replies, notes",
+        "description": "Plan D&D sessions with invitation, replies and reminders, prepare the evening and record notes, experience and chronicle afterwards."
+      },
+      "name": "Sessions",
+      "card": "Set the date, collect replies, run the evening and record what happened.",
+      "eyebrow": "Organise game nights",
+      "title": "From the date to the story afterwards",
+      "lead": "Who is coming on Thursday? Where did we leave off? And who actually pocketed the seal? Questaria keeps together what otherwise disappears in chats and scraps of paper around a game night.",
+      "sections": {
+        "invite": {
+          "title": "Invite and collect replies",
+          "text": "You set date and place, write an invitation that makes people look forward to the evening, and send it. Everyone invited gets a letter in Questaria and, depending on their settings, an email or push message. With one click they answer “I'm in”, “Maybe” or “Can't make it”.",
+          "alt": "An invited session with the group's replies",
+          "point1": "The day before, Questaria reminds everyone who said yes",
+          "point2": "Whoever hasn't replied yet is reminded before the deadline",
+          "point3": "Calendar file for your own calendar"
+        },
+        "prepare": {
+          "title": "Prepared for the evening",
+          "text": "Decide which scene opens the evening and gather the people, places and encounters you need. When you start the session, you switch to the game table: scene, group, notes and music on one page, plus a clock with pause.",
+          "alt": "A session's preparation with opening scene and prepared content",
+          "point1": "Plan and preparation just for you",
+          "point2": "Everything prepared opens with one click at the game table",
+          "point3": "Show the group pictures and finds through the game board"
+        },
+        "chronicle": {
+          "title": "Record what happened",
+          "text": "While you play, the chronicle keeps track: finished quests, played scenes, new discoveries. When closing the session, you enter who was there, award experience and write your recap. If you like, you take the chronicle's entries as the frame of your notes.",
+          "alt": "The chronicle with the entries of one session",
+          "point1": "Recap and notes, shared with the group if you like",
+          "point2": "Mark open threads and resolve them later",
+          "point3": "Experience or milestones at once for everyone who was there"
+        }
+      },
+      "players": "Your fellow players see the next date with place and invitation, reply with a tap and read up on what happened last time. When the evening begins, a button takes them straight to the game board.",
+      "faq": {
+        "q1": "Does Questaria find a date that suits everyone?",
+        "a1": "You suggest a date and see who can come. A poll over several dates doesn't exist yet. If you move the evening, everyone can reply again.",
+        "q2": "Do my fellow players need an account?",
+        "a2": "Yes, so Questaria knows who is coming and who plays which character. You invite them into your campaign by email.",
+        "q3": "Does this work for online groups too?",
+        "a3": "Yes. As the place you enter the link to your video call. Sound and picture go through the program you already know.",
+        "q4": "Do players see my preparation?",
+        "a4": "No. Plan, preparation and opening scene are seen only by the game master and editors. You share the notes if you want to."
+      },
+      "bridge": "In the demo you see planned and played evenings of an example campaign."
+    }
   }
 }

@@ -39,6 +39,8 @@ export const ChangeInventoryItemSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("USE_CHARGES"), amount: z.number().int().min(1).max(CHARGES_MAX).default(1), expectedVersion }),
   z.strictObject({ action: z.literal("SET_CHARGES"), current: z.number().int().min(0).max(CHARGES_MAX), expectedVersion }),
   z.strictObject({ action: z.literal("RENAME"), customName: z.string().trim().min(1).max(200).nullable(), expectedVersion }),
+  /** Where the character has it at hand ("belt"); null: back into the pack. */
+  z.strictObject({ action: z.literal("QUICK_ACCESS"), place: z.string().trim().min(1).max(60).nullable(), expectedVersion }),
   /** What a magic weapon or armor is made of ("Weapon +1" as a longsword); null: open again. */
   z.strictObject({ action: z.literal("BASE"), baseItemAssetId: uuidDto.nullable(), expectedVersion }),
   z.strictObject({

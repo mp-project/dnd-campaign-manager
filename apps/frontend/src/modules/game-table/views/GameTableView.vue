@@ -82,6 +82,16 @@ const showPeeksIn = useContentPeekPlace();
 watch(beside, (element) => showPeeksIn(element, () => !element?.closest("[inert]")), { flush: "post" });
 
 const chapter = computed(() => chapters.components[chapters.current.value]);
+// i18n-dynamic: game-table.chapters.*
+const heads = computed(() => {
+  const running = table.value?.session;
+  const sceneName = table.value?.visits.find((visit) => visit.id === table.value?.scene?.visitId)?.sectionName;
+  const current = chapters.current.value;
+  return {
+    verso: running ? t("game-table.head.session", { number: running.number, name: running.name }) : "",
+    recto: current === "scene" ? (sceneName ?? t("game-table.free.title")) : t(`game-table.chapters.${current}`),
+  };
+});
 const picking = ref(false);
 /** The place dialog, with the place when it was chosen already. */
 const entering = ref<{ placeAssetId: string | null } | null>(null);
@@ -139,6 +149,7 @@ async function pick(sectionId: string): Promise<void> {
       :chapters="chapters"
       :references="references"
       :visit-id="table.scene?.visitId ?? null"
+      :heads="heads"
     >
       <component
         :is="chapter"
@@ -183,6 +194,7 @@ async function pick(sectionId: string): Promise<void> {
       :chapters="chapters"
       :references="references"
       :visit-id="table.scene?.visitId ?? null"
+      :heads="heads"
     >
       <component
         :is="chapter"

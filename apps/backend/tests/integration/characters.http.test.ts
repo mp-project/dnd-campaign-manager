@@ -1023,6 +1023,11 @@ describe("characters", () => {
         expect((await create({ name: "Kael", classes: [priest({ spells: [bless] })] })).json().error.details.issues[0]).toMatchObject({
           code: "SPELLS_NOT_KEPT",
         });
+        const carried = (spellAssetId: string) => ({ name: "Kael", classes: [priest({})], carriedOver: { preparedSpells: [{ classKey: "main", spellAssetId }] } });
+        expect((await create(carried(offList))).json().error.details).toMatchObject({ reason: "notOnList" });
+        expect(((await createOk(carried(bless))) as unknown as { state: { preparedSpells: unknown[] } }).state.preparedSpells).toEqual([
+          { classKey: "main", spellAssetId: bless },
+        ]);
         const character = await createOk({ name: "Kael", classes: [priest({})] });
         await changeOk(character.id, { action: "PREPARE_SPELL", classKey: "main", spellAssetId: bless, prepared: true });
         expect(

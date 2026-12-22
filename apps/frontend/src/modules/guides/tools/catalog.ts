@@ -1,6 +1,8 @@
 import type { IconName } from "@/components/base/iconNames";
 import type { MessageKey } from "@/core/i18n/keys";
 
+import type { TemplateId } from "../templates/catalog";
+
 /** The public tools, in the order the overview and the related links show them. */
 export const TOOLS = [
   { id: "encounter", route: "guides-encounter", icon: "nav-encounter" },
@@ -19,6 +21,15 @@ export const RELATED: Record<ToolId, readonly ToolId[]> = {
   pointBuy: ["dice", "names"],
   dice: ["pointBuy", "names"],
   names: ["dice", "encounter"],
+};
+
+/** The templates a tool page links to. */
+export const RELATED_TEMPLATES: Record<ToolId, readonly TemplateId[]> = {
+  encounter: ["encounter", "dmScreen"],
+  xp: ["sessionNotes", "characterSheet"],
+  pointBuy: ["characterSheet", "backstory"],
+  dice: ["dmScreen", "characterSheet"],
+  names: ["npc", "campaign"],
 };
 
 // i18n-dynamic: guides.tools.*

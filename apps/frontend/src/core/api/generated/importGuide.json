@@ -18734,6 +18734,13 @@
                     "FEET",
                     "METRES"
                   ]
+                },
+                "weight": {
+                  "type": "string",
+                  "enum": [
+                    "POUNDS",
+                    "KILOGRAMS"
+                  ]
                 }
               },
               "additionalProperties": false
@@ -18857,7 +18864,8 @@
               "manageInventory": true
             },
             "units": {
-              "distance": "METRES"
+              "distance": "METRES",
+              "weight": "KILOGRAMS"
             },
             "contentFilter": {
               "language": "de"
@@ -29991,6 +29999,19 @@
             "attuned": {
               "type": "boolean"
             },
+            "quickAccess": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where its holder has it at hand, e.g. the belt"
+            },
             "notes": {
               "type": [
                 "string",
@@ -30035,6 +30056,7 @@
             "ownerType": "ACTOR",
             "ownerAssetId": "charakter-mira",
             "condition": "PRISTINE",
+            "quickAccess": "Gürtel",
             "notes": null
           },
           {
@@ -32537,7 +32559,8 @@
               "manageInventory": true
             },
             "units": {
-              "distance": "METRES"
+              "distance": "METRES",
+              "weight": "KILOGRAMS"
             },
             "contentFilter": {
               "language": "de"
@@ -33229,6 +33252,7 @@
             "ownerType": "ACTOR",
             "ownerAssetId": "charakter-mira",
             "condition": "PRISTINE",
+            "quickAccess": "Gürtel",
             "notes": null
           },
           {

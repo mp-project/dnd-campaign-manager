@@ -384,7 +384,9 @@
   },
   "publicNav": {
     "label": "Hauptnavigation",
+    "features": "Funktionen",
     "tools": "Werkzeuge",
+    "templates": "Vorlagen",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Kontakt",
@@ -398,7 +400,8 @@
       "close": "Menü schließen",
       "contents": "Inhalt",
       "chapter": "Kapitel {number}"
-    }
+    },
+    "guides": "Anleitungen"
   },
   "signIn": {
     "loading": "Anmeldung wird geladen …",

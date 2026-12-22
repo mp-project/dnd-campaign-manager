@@ -31,7 +31,7 @@ Queries sit below `campaignKey(…, "characters")`, reloaded by realtime `charac
 
 ## Sheet `…/:character`
 
-`CharacterBanner` is its head, and `compact` that of the pages at the game table: navy with the glow and line drawing of the first class (`classLook.ts`, by the class code in `progress.classes`, tokens `--color-class-*`; a copy `wizard-2` keeps its source's, other classes the mountains), portrait, names, level seal with the experience ring (`CharacterProgress`), actions.
+`CharacterBanner` is its head, and `compact` that of the pages at the game table: navy with the glow and layered drawing (`LayeredDrawing`) of the first class (`classLook.ts`, by the class code in `progress.classes`, tokens `--color-class-*`; a copy `wizard-2` keeps its source's, other classes the mountains), portrait, names, level seal with the experience ring (`CharacterProgress`), actions.
 
 The look, kept for new parts: `SheetHeading` (icon, title, gold line), `card`s with a picture or icon tile per entry, `ValueEmblem` (a shape per combat value), `UseCrystal` for what is used up, `LifeBar` (feels changes from anywhere: shake, lost part, rising number, glow). **Things move only when something changes, never at rest**, except the ward of temporary hit points, whose light keeps drifting.
 
@@ -60,6 +60,9 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 - `WizardCharacter` grows beside the step, behind a button in the foot where there is no room. On phones the wizard counts as an open editor (`shell.editorOpened`): the campaign's bars give way.
 - Draft in `localStorage` per account and campaign (`characterDraft.ts`, raise `VERSION` when its shape changes): offered when the wizard opens again, taken up at once on a reload, dropped once created. Only if the browser refuses to keep it does leaving ask.
 - "Zufallscharakter" (in the head until something is chosen; `RandomCharacterDialog`, `random/generator.ts`): species and class optional, always level 1; fills the whole wizard and opens the summary, nothing is stored before "Charakter erstellen". Every choice is answered from the preview's `choices`, so own content works too; the generator only weighs (class abilities first, suiting species and backgrounds more often, trained equipment, a damaging spell). Names are lists of our own per species code (`random/names.ts`), never taken from books.
+- "Aus PDF-Charakterbogen" (in the head, on phones in the first step, until something is chosen) fills the wizard with our filled PDF sheet and opens the summary: `characterTemplate.ts` reads it (`WrittenCharacter`, pure), `characterTemplateImport.ts` matches names with the compendium (only one fitting entry counts; feminine forms, word order, plurals, bundles) and answers choices the sheet decides (variant, subclass, skills, languages).
+  - The scores end at the written ones: what the build adds is taken off the base. A different hit point maximum becomes an override, everything else is computed.
+  - The rest waits as `CarriedSheet` (`carriedSheet.ts`, in the draft): description, items, coins, experience, hit points, prepared spells go as `carriedOver` with the create request; what is open or lost shows in `WizardCarried`, lost lines go below the backstory. Players without the right to run the inventory or live state get those as lines.
 - Equipment (`WizardEquipment`, rules in `startingEquipment.ts`): options of the starting class and of the background as `RadioCard`s, alternatives as a select, picks through `ContentReferenceInput` or the background's offered items; another class or background starts it anew.
 
 ### Stored character: `CharacterBuildEditor`
@@ -87,8 +90,8 @@ Right, `CharacterTabPanel` behind the tabs of `sheetTabs`, each with its own URL
 
 - `SheetInventory`; `inventoryEditing.ts` `useCharacterInventory`: answers replace the cached sheet, `canChange` mirrors the API with `manageInventory`.
 - The purse: value editor with the amounts now, sent as deltas through the live state.
-- Carried weight against the capacity.
-- Items with quantity, weight, charges, badges (unidentified, magical, attuned), apart by worn ("Ausgerüstet") and in the pack, a button to put them on or off, and a menu: attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
+- Carried weight against the capacity, in the campaign's unit (`useWeight`).
+- Items with quantity, weight, charges, badges (unidentified, magical, attuned), apart by at hand ("Griffbereit", with the place as badge; a worn item stays with the worn ones), worn ("Ausgerüstet") and in the pack, a button to put them on or off, and a menu: keep at hand/put away, attune, use/set charges, quantity, rename, give via the value editor, identify for GM/editors, remove with confirmation.
 - "Gegenstand hinzufügen" picks an item of the compendium (`ContentReferenceInput`); a magic weapon or armor with an open base (`choosesBase`) also asks for its base (`BaseItemInput` of `items`), which may stay open ("Grundlage offen") and is chosen or changed from the menu.
 
 ## Progress

@@ -107,6 +107,8 @@ export const ITEM_KNOWLEDGE_LEVELS = ["UNKNOWN", "SEEN", "IDENTIFIED"] as const;
 /** Upper bounds; the DTOs use the same values. */
 export const ITEM_TEXT_MAX_LENGTH = 50_000;
 export const ITEM_NAME_MAX_LENGTH = 200;
+/** Where an item at hand is worn or carried ("belt"). */
+export const ITEM_PLACE_MAX_LENGTH = 60;
 export const ITEM_CODE_MAX_LENGTH = 100;
 export const ITEM_MAX_QUANTITY = 1_000_000;
 export const ITEM_MAX_CHARGES = 1_000;
@@ -364,6 +366,8 @@ export const itemInstances = pgTable(
     currentCharges: integer("current_charges"),
     equipped: boolean("equipped").notNull().default(false),
     attuned: boolean("attuned").notNull().default(false),
+    /** Where an actor has it at hand ("belt"); null: somewhere in the pack. */
+    quickAccess: varchar("quick_access", { length: ITEM_PLACE_MAX_LENGTH }),
     /** Only for those who may change the instance. */
     notes: text("notes"),
   },
@@ -392,7 +396,7 @@ export const itemInstances = pgTable(
     check(
       "item_instances_owner_check",
       sql`(${table.ownerType} = 'UNASSIGNED') = (${table.ownerAssetId} is null)
-        and (${table.ownerType} = 'ACTOR' or (not ${table.equipped} and not ${table.attuned}))`,
+        and (${table.ownerType} = 'ACTOR' or (not ${table.equipped} and not ${table.attuned} and ${table.quickAccess} is null))`,
     ),
     check(
       "item_instances_charges_check",
@@ -401,6 +405,7 @@ export const itemInstances = pgTable(
     check(
       "item_instances_text_check",
       sql`(${table.customName} is null or char_length(${table.customName}) >= 1)
+        and (${table.quickAccess} is null or char_length(${table.quickAccess}) >= 1)
         and (${table.notes} is null or char_length(${table.notes}) between 1 and ${max(ITEM_TEXT_MAX_LENGTH)})`,
     ),
   ],

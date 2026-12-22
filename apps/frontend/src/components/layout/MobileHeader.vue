@@ -54,7 +54,7 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
         </button>
         <RouterLink
           :to="home"
-          class="flex items-center gap-2"
+          class="relative flex items-center gap-2"
           :aria-label="t('common.shell.toHome')"
         >
           <img
@@ -64,6 +64,7 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
             height="682"
             class="h-8 w-auto"
           >
+          <SeasonalDecor spot="brand" />
         </RouterLink>
         <div class="ml-auto flex items-center gap-1">
           <ConnectionStatus compact />

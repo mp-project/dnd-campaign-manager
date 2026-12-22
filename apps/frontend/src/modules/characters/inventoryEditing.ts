@@ -54,5 +54,5 @@ export function useCharacterInventory(campaignId: Ref<string | null>, character:
   return { add, change, busy, canChange, canIdentify };
 }
 
-/** The pieces' weight of one row, in pounds (null: the item names none). */
+/** The pieces' weight of one row, in pounds as stored (null: the item names none). */
 export const rowWeight = (entry: InventoryEntry) => (entry.weight === null ? null : Math.round(entry.weight * entry.quantity * 100) / 100);

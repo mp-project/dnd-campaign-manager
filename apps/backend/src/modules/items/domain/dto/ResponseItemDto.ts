@@ -393,6 +393,7 @@ const ResponseItemInstancePlayerSchema = z.strictObject({
   ownerAssetId: I.ownerAssetId,
   equipped: I.equipped,
   attuned: I.attuned,
+  quickAccess: I.quickAccess,
   currentCharges: I.currentCharges,
   appearance: ResponseItemAppearanceSchema,
   item: ResponseItemPlayerSchema.nullable(),
@@ -647,6 +648,7 @@ export function toItemInstanceFullResponse(
     currentCharges: row.currentCharges,
     equipped: row.equipped,
     attuned: row.attuned,
+    quickAccess: row.quickAccess,
     notes: row.notes,
     notesHtml: markdown(row.notes),
     item: {
@@ -697,6 +699,7 @@ export function toItemInstancePlayerResponse(
     ownerAssetId: input.ownerVisible ? row.ownerAssetId : null,
     equipped: row.equipped,
     attuned: row.attuned,
+    quickAccess: row.quickAccess,
     currentCharges: identified ? row.currentCharges : null,
     appearance: appearanceOf(withBaseItem(found.item, input.base?.item ?? null)),
     item: identified ? input.definition : null,

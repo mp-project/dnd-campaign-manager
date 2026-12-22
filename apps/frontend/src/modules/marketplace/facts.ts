@@ -2,6 +2,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { useDistance } from "@/modules/campaign-settings/distance";
+import { useWeight } from "@/modules/campaign-settings/weight";
 import { useSpellFormat } from "@/modules/spells/format";
 
 import type { PackageEntry } from "./api";
@@ -23,6 +24,7 @@ export function usePackageFacts() {
   const format = useFormat();
   const rules = useRuleLabels();
   const distance = useDistance();
+  const weight = useWeight();
   const spell = useSpellFormat();
 
   const str = (facts: Facts, key: string) => (typeof facts[key] === "string" && facts[key] ? (facts[key] as string) : null);
@@ -89,7 +91,7 @@ export function usePackageFacts() {
         add("charges", num(facts, "chargesMaximum")?.toString());
         add("effects", num(facts, "effects") ? format.number(num(facts, "effects") ?? 0) : null);
         add("cost", cost !== null ? `${format.number(cost)} ${str(facts, "costCurrency") ? rules.currency(str(facts, "costCurrency") ?? "") : ""}`.trim() : null);
-        add("weight", num(facts, "weight") !== null ? t("items.dialog.weightValue", { weight: format.number(num(facts, "weight") ?? 0) }) : null);
+        add("weight", num(facts, "weight") !== null ? weight.format(num(facts, "weight") ?? 0) : null);
         break;
       }
       case "monsters": {

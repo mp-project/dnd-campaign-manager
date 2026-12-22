@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /**
  * The character feature as the sheet with its most important values beside it: the screenshot of
- * Arvel Merad's sheet stays large, and armor class, hit points, spell slots and a Strength check sit
- * around it, tied to their place by golden lines (on phones two above and two below it, the lines
- * measured from the rendered layout). Nothing moves
- * around; the values change: the sheet plays a small adventure in which Arvel takes hits and casts
- * spells until a long rest, shown over the sheet, fills hit points and spell slots again. The
- * Strength check is a d20 the visitor can roll. The values pop in the first time the sheet is in
- * view; changes move with GSAP (bars, the jumping number, rising deltas, the spinning die). With
- * reduced motion the adventure doesn't play by itself and the die shows its result at once.
+ * Arvel Merad's sheet (wizard 4 of the example campaign, in the page's language) stands upright in
+ * the middle, and armor class, hit points, initiative and spell slots sit beside it, tied to their
+ * place by golden lines (on phones two above and two below it, the lines measured from the
+ * rendered layout). Nothing moves around; the values change: the sheet plays a small adventure in
+ * which Arvel takes hits and casts spells until a long rest, shown over the sheet, fills hit points
+ * and spell slots again. Initiative is a d20 the visitor can roll. The values pop in the first time
+ * the sheet is in view; changes move with GSAP (bars, the jumping number, rising deltas, the
+ * spinning die). With reduced motion the adventure doesn't play by itself and the die shows its
+ * result at once.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
@@ -25,10 +26,12 @@ import ScreenFrame from "./ScreenFrame.vue";
 const { t } = useAppI18n();
 const { term } = useGlossary();
 
-const MAX_HP = 74;
-const SLOT_MAX = [4, 3, 2];
-const HIT = 12;
-const STRENGTH_MODIFIER = 2;
+
+const ARMOR_CLASS = 12;
+const MAX_HP = 26;
+const SLOT_MAX = [4, 3];
+const HIT = 6;
+const INITIATIVE_BONUS = 2;
 /** How long each event stays on screen; the long rest gets more time. */
 const EVENT_MS = 2600;
 const REST_MS = 4800;
@@ -41,7 +44,7 @@ type Sheet = { hp: number; temp: number; slots: number[] };
 type Event = { kind: EventKind; hpDelta: string | null; slotDelta: string | null; label: string };
 
 /** As on the screenshot. */
-const sheet = ref<Sheet>({ hp: 58, temp: 5, slots: [3, 2, 1] });
+const sheet = ref<Sheet>({ hp: 17, temp: 4, slots: [3, 2] });
 const event = ref<Event | null>(null);
 const step = ref(0);
 const resting = computed(() => event.value?.kind === "rest");
@@ -73,7 +76,7 @@ function apply(kind: EventKind) {
   };
 }
 
-// ---- Strength check ---------------------------------------------------------------------------
+// ---- Initiative -------------------------------------------------------------------------------
 
 const roll = ref<number | null>(null);
 const rolling = ref(false);
@@ -122,9 +125,9 @@ function rollCheck() {
 
 const rollText = computed(() => {
   if (roll.value === null) return t("landing.characterSheet.rollPrompt");
-  const total = roll.value + STRENGTH_MODIFIER;
+  const total = roll.value + INITIATIVE_BONUS;
   if (roll.value === 20) return t("landing.characterSheet.critical", { total });
-  return t("landing.characterSheet.rollResult", { roll: roll.value, modifier: STRENGTH_MODIFIER, total });
+  return t("landing.characterSheet.rollResult", { roll: roll.value, modifier: INITIATIVE_BONUS, total });
 });
 
 // ---- Values that change -----------------------------------------------------------------------
@@ -248,16 +251,19 @@ onMounted(() => {
 onBeforeUnmount(() => resize?.disconnect());
 
 /**
- * Where each value sits around the sheet (`x`/`y`, top left corner), the place on the sheet it
- * belongs to (`ax`/`ay`) and where its line ends (`ex`/`ey`), all in percent of the sheet's width
- * and height.
+ * Where each value sits beside the sheet (`x`/`y`, top left corner), the place on the sheet it
+ * belongs to (`ax`/`ay`, measured on the screenshot) and where its line ends (`ex`/`ey`), all in
+ * percent of the sheet's width and height. Armor class stands left of it, the rest to the right,
+ * over the inventory, so no card hides what its line points at.
  */
 const pieces = {
-  ac: { x: -11, y: 22, ax: 24.6, ay: 41, ex: 2.6, ey: 35 },
-  hp: { x: 50, y: -10, ax: 42.3, ay: 37, ex: 56, ey: 4 },
-  slots: { x: 80, y: 42, ax: 56, ay: 53, ex: 82, ey: 54 },
-  dice: { x: 16, y: 88, ax: 38, ay: 69, ex: 26, ey: 92 },
+  ac: { x: -31, y: 19, ax: 9, ay: 25.8, ex: -11, ey: 27 },
+  hp: { x: 70, y: -4, ax: 21.4, ay: 6.9, ex: 70, ey: 4 },
+  dice: { x: 72, y: 24, ax: 33.8, ay: 25.8, ex: 72, ey: 29 },
+  slots: { x: 70, y: 74, ax: 30, ay: 86.9, ex: 70, ey: 81 },
 } as const;
+/** Height of the screenshot per width (1671 / 1500). */
+const SHEET_RATIO = 1.114;
 
 type PieceId = keyof typeof pieces;
 type Line = { id: PieceId; x1: number; y1: number; x2: number; y2: number };
@@ -368,16 +374,16 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
 
         <svg
           class="links"
-          viewBox="0 0 160 100"
+          :viewBox="`0 0 100 ${100 * SHEET_RATIO}`"
           aria-hidden="true"
         >
           <line
             v-for="(piece, id) in pieces"
             :key="id"
-            :x1="piece.ax * 1.6"
-            :y1="piece.ay"
-            :x2="piece.ex * 1.6"
-            :y2="piece.ey"
+            :x1="piece.ax"
+            :y1="piece.ay * SHEET_RATIO"
+            :x2="piece.ex"
+            :y2="piece.ey * SHEET_RATIO"
             class="link"
           />
         </svg>
@@ -437,7 +443,7 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
                   class="shield-line"
                 />
               </svg>
-              <span class="shield-value">18</span>
+              <span class="shield-value">{{ ARMOR_CLASS }}</span>
             </span>
             <span class="piece-label mt-1 text-center">{{ term("armorClass") }}</span>
           </div>
@@ -550,7 +556,7 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
           </div>
         </li>
 
-        <!-- Strength check: a d20 to roll -->
+        <!-- Initiative: a d20 to roll -->
         <li
           class="piece piece-dice"
           :data-piece="'dice'"
@@ -608,13 +614,25 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
 }
 @media (min-width: 48rem) {
   .stage {
-    padding: 64px 9% 72px;
+    padding: 64px 0 72px;
   }
 }
 
 .sheet {
+  --sheet-ratio: 1.114;
   position: relative;
   container-type: inline-size;
+}
+@media (min-width: 48rem) {
+  .sheet {
+    max-width: 28rem;
+    margin-inline: auto;
+  }
+}
+@media (min-width: 64rem) {
+  .sheet {
+    max-width: 42rem;
+  }
 }
 .screen {
   position: relative;
@@ -632,8 +650,8 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
   .event-row {
     position: absolute;
     top: 14px;
-    left: 9%;
-    justify-content: flex-start;
+    right: 0;
+    left: 0;
     margin: 0;
   }
 }
@@ -683,7 +701,7 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
   z-index: 2;
   display: flex;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1500 / 1671;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-card);
@@ -754,7 +772,7 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
     left: 0;
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 1500 / 1671;
     overflow: visible;
     pointer-events: none;
   }
@@ -767,12 +785,12 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
 }
 .link {
   stroke: var(--color-gold);
-  stroke-width: 0.3;
+  stroke-width: 0.2;
 }
 
 /*
- * ---- Pieces: on phones armor class and hit points above the sheet, the check and the spell slots
- * below it (each below or above its place on the sheet, so the lines don't cross); around it from md on
+ * ---- Pieces: on phones armor class and hit points above the sheet, the spell slots and initiative
+ * below it (each on the side of its place on the sheet, so the lines don't cross); beside it from md on
  */
 .pieces {
   display: contents;
@@ -800,17 +818,17 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
     grid-area: 1 / 2;
   }
   .piece-dice {
-    grid-area: 3 / 1;
+    grid-area: 3 / 2;
   }
   .piece-slots {
-    grid-area: 3 / 2;
+    grid-area: 3 / 1;
   }
 }
 @media (min-width: 48rem) {
   .piece {
     position: absolute;
     left: calc(var(--x) * 1%);
-    top: calc(var(--y) * 0.625cqw);
+    top: calc(var(--y) * var(--sheet-ratio) * 1cqw);
   }
 }
 
@@ -981,7 +999,7 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
 }
 @media (min-width: 48rem) {
   .dice-card {
-    width: 17rem;
+    width: 14rem;
   }
 }
 @media (max-width: 47.99rem) {

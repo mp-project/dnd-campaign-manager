@@ -13,6 +13,15 @@ describe("classLookOf", () => {
     expect(lookOf("barbarian")).not.toBe(lookOf("wizard"));
     expect(lookOf("blood-hunter")).toBe(lookOf());
   });
+
+  it("draws every class with valid paths", () => {
+    for (const code of ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard", "other"]) {
+      const { drawing } = lookOf(code);
+
+      expect(drawing.length, code).toBeGreaterThan(0);
+      expect(drawing.map((path) => path.d).join(""), code).not.toMatch(/NaN|undefined|Infinity/);
+    }
+  });
 });
 
 describe("LifeBar", () => {

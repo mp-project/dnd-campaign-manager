@@ -3,7 +3,9 @@ import { computed, ref } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
 import { ICON_NAMES } from "@/components/base/iconNames";
+import LayeredDrawing from "@/components/base/LayeredDrawing.vue";
 import TextInput from "@/components/base/TextInput.vue";
+import { vignetteDrawing } from "@/components/layout/navVignetteArt";
 
 import ShowcaseComponent from "./ShowcaseComponent.vue";
 import ShowcaseSection from "./ShowcaseSection.vue";
@@ -60,6 +62,45 @@ const groups = computed(() =>
         />
       </ShowcaseVariant>
     </ShowcaseComponent>
+    <ShowcaseComponent
+      name="LayeredDrawing"
+      description="Gezeichnete Bilder aus Tonflächen und Linien in einem eigenen <svg> (stroke=currentColor); Farben über --art-ink, --art-ground, --art-accent"
+    >
+      <ShowcaseVariant label="Auf Navy (Farben der Navigation)">
+        <div class="rounded-card bg-navy-950 p-3">
+          <svg
+            class="text-mist"
+            width="200"
+            height="66"
+            viewBox="0 0 240 80"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <LayeredDrawing :drawing="vignetteDrawing('castle')" />
+          </svg>
+        </div>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Auf Pergament (eigene Farben)">
+        <div class="drawing-on-parchment rounded-card border border-line p-3">
+          <svg
+            class="text-ink"
+            width="200"
+            height="66"
+            viewBox="0 0 240 80"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <LayeredDrawing :drawing="vignetteDrawing('forest')" />
+          </svg>
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
     <TextInput
       v-model="filter"
       icon="aktion-suchen"
@@ -88,3 +129,11 @@ const groups = computed(() =>
     </ShowcaseVariant>
   </ShowcaseSection>
 </template>
+
+<style scoped>
+.drawing-on-parchment {
+  --art-ink: var(--color-ink);
+  --art-ground: var(--color-parchment);
+  --art-accent: var(--color-gold);
+}
+</style>

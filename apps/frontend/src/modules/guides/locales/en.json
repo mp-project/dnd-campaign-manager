@@ -22,7 +22,10 @@
     "editions": {
       "2014": "2014",
       "2024": "2024"
-    }
+    },
+    "relatedTemplates": "Matching templates",
+    "relatedArticles": "Matching guides",
+    "feature": "This feature in Questaria: {name}"
   },
   "tools": {
     "encounter": {
@@ -254,6 +257,976 @@
         "a2": "Before the session, jot down five names per species and three tavern names – the players always ask."
       },
       "bridge": "In Questaria you save any named NPC as an entry with one click – with place, faction and notes – and find them again when the party asks about the innkeeper three weeks later."
+    }
+  },
+  "templatesBreadcrumb": "Templates",
+  "templatesHub": {
+    "meta": {
+      "title": "Free D&D Templates (PDF) – Character Sheet, Session Zero, NPC",
+      "description": "Free D&D 5E templates to fill in or print: character sheet, session zero, session notes, NPC sheet, campaign planner, encounter planner and DM screen."
+    },
+    "eyebrow": "Free · no sign-up",
+    "title": "Templates for your D&D group",
+    "lead": "Eight sheets for prep and play, as PDFs to fill in on screen or print. Each comes with a short guide.",
+    "open": "Open template"
+  },
+  "templatePage": {
+    "download": "Download PDF",
+    "hint": "Free, no sign-up. Fill in the PDF on screen or print it.",
+    "edition": "Rules",
+    "preview": "Preview of the first page: {name}",
+    "content": "What's on the sheet",
+    "example": "Filled-in example",
+    "steps": "How to fill it in",
+    "print": "How to print the screen",
+    "tools": "Matching tools",
+    "related": "More templates",
+    "footer": "Free template by Questaria",
+    "page": "Page {page} of {pages}",
+    "portrait": "Portrait",
+    "cantrips": "Cantrips",
+    "spellLevel": "Level {level}",
+    "deathSaves": "Death saving throws",
+    "hitPoints": "Hit points",
+    "successes": "Successes",
+    "failures": "Failures",
+    "loadHint": "Total weight adds up equipment, quick access and inventory. You choose the unit.",
+    "choosePicture": "Choose picture",
+    "pictureHint": "You can only choose a picture in Adobe Reader. You can also print the frame empty and draw or glue in the portrait."
+  },
+  "templates": {
+    "characterSheet": {
+      "name": "Character Sheet",
+      "card": "Your whole character on four pages. The PDF works out modifiers and bonuses.",
+      "meta": {
+        "title": "D&D 5E Character Sheet PDF – Free and Form-Fillable",
+        "description": "Free D&D 5E character sheet as a form-fillable PDF that calculates modifiers, saving throws and skills. Fill it in or print it, for the 2014 and 2024 rules."
+      },
+      "subline": "Form-fillable and self-calculating, for the 2014 and 2024 rules",
+      "lead": "Page one holds everything you need at the table. Page two is for your character and what they wear, page three for inventory and quick access, page four for spells. The PDF works out modifiers and bonuses if your PDF reader supports it.",
+      "sheet": {
+        "basics": {
+          "title": "Character",
+          "fields": {
+            "name": "Name",
+            "player": "Played by",
+            "class": "Class",
+            "subclass": "Subclass",
+            "level": "Level",
+            "experience": "XP",
+            "species": "Race / species",
+            "background": "Background",
+            "alignment": "Alignment"
+          }
+        },
+        "abilities": {
+          "title": "Abilities",
+          "fields": {
+            "score": "Score",
+            "modifier": "Modifier"
+          }
+        },
+        "skills": {
+          "title": "Skills",
+          "fields": {
+            "proficient": "Proficient",
+            "expertise": "Expertise",
+            "extra": "Extra",
+            "bonus": "Bonus"
+          }
+        },
+        "combat": {
+          "title": "Combat",
+          "fields": {
+            "armorClass": "Armor Class",
+            "initiative": "Initiative",
+            "initiativeExtra": "Extra for initiative",
+            "speed": "Speed",
+            "proficiencyBonus": "Proficiency bonus",
+            "inspiration": "Inspiration",
+            "passivePerception": "Passive Perception",
+            "passivePerceptionExtra": "Extra for passive Perception",
+            "hitPointsMax": "Maximum HP",
+            "hitPointsCurrent": "Current HP",
+            "hitPointsTemporary": "Temporary HP",
+            "hitDice": "Hit Dice",
+            "hitDiceSpent": "Spent",
+            "deathSaveSuccesses": "Death save successes",
+            "deathSaveFailures": "Death save failures"
+          }
+        },
+        "attacks": {
+          "title": "Attacks",
+          "fields": {
+            "name": "Weapon or spell",
+            "bonus": "Bonus",
+            "damage": "Damage and type"
+          }
+        },
+        "features": {
+          "title": "Features and feats",
+          "fields": {
+            "text": "From class, species and feats"
+          }
+        },
+        "proficiencies": {
+          "title": "Proficiencies",
+          "fields": {
+            "armorWeapons": "Armor and weapons",
+            "tools": "Tools"
+          }
+        },
+        "personality": {
+          "title": "Personality",
+          "fields": {
+            "traits": "Traits",
+            "ideals": "Ideals",
+            "bonds": "Bonds",
+            "flaws": "Flaws"
+          }
+        },
+        "appearance": {
+          "title": "Appearance",
+          "fields": {
+            "age": "Age",
+            "height": "Height",
+            "weight": "Weight",
+            "looks": "What people notice first",
+            "portrait": "Portrait"
+          }
+        },
+        "coins": {
+          "title": "Coins",
+          "fields": {
+            "copper": "Copper",
+            "silver": "Silver",
+            "electrum": "Electrum",
+            "gold": "Gold",
+            "platinum": "Platinum"
+          }
+        },
+        "equipment": {
+          "title": "Equipment",
+          "fields": {
+            "name": "Item",
+            "count": "Count",
+            "attuned": "Attuned",
+            "weight": "Weight each"
+          }
+        },
+        "backstory": {
+          "title": "Backstory",
+          "fields": {
+            "text": "Where you come from and what you want"
+          }
+        },
+        "spellcasting": {
+          "title": "Spellcasting",
+          "fields": {
+            "ability": "Ability",
+            "saveDc": "Spell save DC",
+            "saveDcExtra": "Extra for spell save DC",
+            "attackBonus": "Spell attack",
+            "attackBonusExtra": "Extra for spell attack"
+          }
+        },
+        "spells": {
+          "title": "Spells by level",
+          "fields": {
+            "total": "Spell slots",
+            "used": "Used",
+            "prepared": "Prepared",
+            "name": "Name"
+          }
+        },
+        "saves": {
+          "title": "Saving throws",
+          "fields": {
+            "proficient": "Proficient",
+            "extra": "Extra",
+            "bonus": "Bonus"
+          }
+        },
+        "languages": {
+          "title": "Languages",
+          "fields": {
+            "text": "Languages you speak"
+          }
+        },
+        "quickAccess": {
+          "title": "Quick access",
+          "fields": {
+            "name": "Item",
+            "place": "Where? (e.g. belt)",
+            "count": "Count",
+            "note": "Effect",
+            "weight": "Weight each"
+          }
+        },
+        "inventory": {
+          "title": "Inventory",
+          "fields": {
+            "name": "Item",
+            "count": "Count",
+            "weight": "Weight each"
+          }
+        },
+        "load": {
+          "title": "Weight",
+          "fields": {
+            "total": "Total weight",
+            "equipment": "Equipment weight",
+            "unit": "Unit"
+          }
+        }
+      },
+      "example": {
+        "intro": "A starting point: a level 1 rogue under the 2024 rules.",
+        "l1": "Character",
+        "l2": "Dexterity",
+        "l3": "Armor Class",
+        "l4": "Hit points",
+        "l5": "Attack",
+        "l6": "Passive Perception",
+        "t1": "Tamsin, halfling, level 1 rogue, Criminal background",
+        "t2": "Score 17, modifier +3, proficient saving throw: +5",
+        "t3": "14: leather armor 11 plus Dexterity 3",
+        "t4": "10: 8 from the class plus Constitution 2",
+        "t5": "Shortsword, +5 to hit, 1d6+3 piercing damage",
+        "t6": "13: 10 plus Wisdom 1 plus proficiency 2"
+      },
+      "steps": {
+        "s1": "Start with class, species and background. Almost everything else follows from them.",
+        "s2": "Enter your level and ability scores. The PDF works out proficiency bonus, modifiers, initiative and passive Perception.",
+        "s3": "Tick what you are proficient in. That adds your proficiency bonus, twice with expertise. Bonuses from items or feats go into “Extra”.",
+        "s4": "Fill in Armor Class, hit points and attacks. Those are the three you need in your first fight.",
+        "s5": "Track current hit points and spent spell slots in pencil. Anything you want to grab quickly in a fight, such as a healing potion on your belt, goes into quick access on page three."
+      },
+      "faq": {
+        "q1": "Does the sheet work for 2014 and 2024?",
+        "a1": "Yes. Both versions use the same numbers. Only some terms differ, such as race (2014) and species (2024).",
+        "q2": "Is this the official character sheet?",
+        "a2": "No. It is Questaria's own sheet with its own layout. You can use it in any group that plays D&D 5E.",
+        "q3": "Does the PDF calculate anything?",
+        "a3": "Yes: modifiers, proficiency bonus, saving throws, skills, initiative, passive Perception, spell save DC, spell attack and total weight. You enter Armor Class, hit points and attacks yourself. It works in PDF readers that run scripts, such as Chrome, Firefox or Adobe Reader on a computer. In others, such as Preview on a Mac and many phone apps, you fill in those fields by hand. You can pick a portrait in Adobe Reader; anywhere else the frame is there to draw in or glue on. You choose the unit for weights: pounds or kilograms. Convert weights you already entered when you switch.",
+        "q4": "How do I save the sheet I filled in?",
+        "a4": "Open it in a PDF reader or your browser, fill it in and choose Save or Download. If you use “Print to PDF”, the fields usually can't be edited afterwards.",
+        "q5": "Which pages do I need?",
+        "a5": "Always the first, as it holds everything for checks and combat. The second is for looks, story and worn gear, the third for your inventory. You need the fourth only for characters who cast spells.",
+        "q6": "Can I bring the filled-in sheet into Questaria?",
+        "a6": "Yes. Save the filled-in PDF, start a new character in your campaign and choose “From PDF character sheet”. Questaria looks up species, class, background, spells and items by name in the compendium. Anything without a clear match is shown before you create the character, and you choose it yourself. Handwritten or scanned sheets can't be read."
+      },
+      "bridge": "In Questaria the character sheet does the maths: modifiers, Armor Class, hit points and attacks follow from class, species and gear. A step-by-step assistant guides you through creation."
+    },
+    "sessionZero": {
+      "name": "Session Zero Template",
+      "card": "Settle tone, limits, house rules and scheduling before you start.",
+      "meta": {
+        "title": "Session Zero Checklist & Template PDF for D&D",
+        "description": "Session zero template for D&D: tone, limits, house rules, scheduling and characters on one sheet. Free form-fillable PDF with an example."
+      },
+      "subline": "A checklist for the talk before your first session",
+      "lead": "In session zero, the group agrees on what it wants to play and what it doesn't. This sheet guides you through the talk in five sections, and you end up with your agreements in writing.",
+      "sheet": {
+        "campaign": {
+          "title": "Campaign",
+          "fields": {
+            "name": "Name",
+            "gameMaster": "Dungeon Master",
+            "players": "Players and characters",
+            "rules": "Rules (2014 / 2024)",
+            "startLevel": "Starting level",
+            "premise": "Premise: what is going on, and what makes them curious?"
+          }
+        },
+        "tone": {
+          "title": "Tone and focus",
+          "fields": {
+            "mood": "Mood, from serious to silly",
+            "combat": "Combat (1–5)",
+            "exploration": "Exploration (1–5)",
+            "roleplay": "Roleplay (1–5)",
+            "deadliness": "How deadly may it get?"
+          }
+        },
+        "limits": {
+          "title": "Limits",
+          "fields": {
+            "never": "Never comes up",
+            "fade": "Only hinted at",
+            "ask": "Ask first",
+            "pause": "How we pause a scene"
+          }
+        },
+        "organisation": {
+          "title": "Scheduling",
+          "fields": {
+            "rhythm": "How often",
+            "duration": "Start and length",
+            "place": "Place or platform",
+            "minimum": "How many players do we need?",
+            "cancelling": "Cancelling: by when and where?"
+          }
+        },
+        "rules": {
+          "title": "Rules and characters",
+          "fields": {
+            "abilityScores": "Ability scores",
+            "advancement": "XP or milestones",
+            "houseRules": "House rules",
+            "sources": "Allowed sources",
+            "connections": "How do the characters know each other?",
+            "open": "Still open"
+          }
+        }
+      },
+      "example": {
+        "intro": "This is how the sheet might look for a campaign in the port town of Greyhaven:",
+        "l1": "Premise",
+        "l2": "Rules and start",
+        "l3": "Tone",
+        "l4": "Never comes up",
+        "l5": "Only hinted at",
+        "l6": "Schedule",
+        "t1": "For three weeks, mist has covered Greyhaven, and ships are vanishing. You are stranded in the port town.",
+        "t2": "2024, level 1, milestone advancement",
+        "t3": "Dark with humor. Combat 3, exploration 4, roleplay 4",
+        "t4": "Violence against children",
+        "t5": "Torture",
+        "t6": "Every other Thursday, 7 to 10:30 pm, with at least three players. Cancel by Wednesday evening."
+      },
+      "steps": {
+        "s1": "Fill in the campaign and premise beforehand, so the group has something concrete to react to.",
+        "s2": "Have everyone rate the tone on their own, then compare. Talk about the widest gaps.",
+        "s3": "Offer to take limits in private, too. Nobody has to explain them.",
+        "s4": "Decide how many players you need to play. It saves a discussion every time someone cancels.",
+        "s5": "Send the finished sheet to everyone and look at it again after three or four sessions."
+      },
+      "faq": {
+        "q1": "How long does a session zero take?",
+        "a1": "Plan one to two hours for the talk. If you build characters together, it takes a whole evening.",
+        "q2": "Do we need this among friends?",
+        "a2": "Yes, in a shorter form. Friends also differ on how serious or deadly a campaign should be.",
+        "q3": "What are lines and veils?",
+        "a3": "Lines are topics that never appear in the game. Veils may appear but are only hinted at. The sheet calls them “Never comes up” and “Only hinted at”.",
+        "q4": "Can we do it mid-campaign?",
+        "a4": "Yes. Good moments are the end of a story arc or when someone new joins."
+      },
+      "bridge": "In your campaign's settings you write down the table rules, and every player can look them up at any time."
+    },
+    "sessionNotes": {
+      "name": "Session Notes Template",
+      "card": "What happened, what is open, who has the loot?",
+      "meta": {
+        "title": "D&D Session Notes Template – Free PDF",
+        "description": "Template for D&D session notes: events, NPCs, loose threads, XP and loot on one page. Free form-fillable PDF with an example."
+      },
+      "subline": "A one-page recap for every D&D session",
+      "lead": "Good notes answer three questions: what happened, what is still open, and what comes next? The sheet covers them on one page you can fill in within ten minutes.",
+      "sheet": {
+        "session": {
+          "title": "Session",
+          "fields": {
+            "number": "Number",
+            "date": "Date",
+            "worldDate": "In-game date",
+            "present": "Present"
+          }
+        },
+        "story": {
+          "title": "What happened",
+          "fields": {
+            "summary": "The essentials in three sentences",
+            "events": "Events",
+            "decisions": "Decisions with consequences",
+            "threads": "Loose threads"
+          }
+        },
+        "people": {
+          "title": "NPCs met",
+          "fields": {
+            "name": "Name",
+            "opinion": "What they think of the party now"
+          }
+        },
+        "rewards": {
+          "title": "Rewards",
+          "fields": {
+            "experience": "XP or milestone",
+            "loot": "Loot and who carries it"
+          }
+        },
+        "next": {
+          "title": "What comes next",
+          "fields": {
+            "lastMoment": "Last moment",
+            "prepare": "Prepare for next session"
+          }
+        }
+      },
+      "example": {
+        "intro": "Session 4 of a campaign in Greyhaven:",
+        "l1": "The essentials",
+        "l2": "Loose threads",
+        "l3": "Rewards",
+        "l4": "Last moment",
+        "t1": "The party searched the harbor warehouse and found crates bearing an unknown seal. Harbormaster Jorna Tarhand lied about the cargo. One smuggler got away.",
+        "t2": "Whose seal is it? Whom does the smuggler warn?",
+        "t3": "75 XP each",
+        "t4": "A ship's bell rings in the mist, although no ship lies in the harbor."
+      },
+      "steps": {
+        "s1": "At the table, jot down keywords only: names, decisions, loot.",
+        "s2": "Fill in the sheet the same evening or the next day, while you still remember.",
+        "s3": "Write down the last moment as precisely as you can. The next session starts there.",
+        "s4": "Cross out threads that are resolved and carry the open ones over to the next sheet."
+      },
+      "faq": {
+        "q1": "Who takes the notes?",
+        "a1": "Either the DM or the players in turn. When a player writes, you also learn what the group took away from the session.",
+        "q2": "How detailed should they be?",
+        "a2": "One page is enough. You will need decisions, names and open questions again, but not every round of combat.",
+        "q3": "Should the players read them?",
+        "a3": "The summary, yes. Keep background and your own preparation to yourself, ideally on a separate page."
+      },
+      "bridge": "When you close a session in Questaria, you record the notes and XP in one place. The chronicle collects what has happened in the campaign."
+    },
+    "npc": {
+      "name": "NPC Template",
+      "card": "Want, secret and voice on one page.",
+      "meta": {
+        "title": "NPC Template for D&D 5E – Free PDF Sheet",
+        "description": "NPC template for D&D: role, want, secret, voice and connections on one sheet. Free form-fillable PDF with an example."
+      },
+      "subline": "A sheet for non-player characters in D&D",
+      "lead": "A memorable NPC mainly needs three things: something they want, a secret and a recognizable way of speaking. The sheet puts those at its center and leaves room for the rest.",
+      "sheet": {
+        "person": {
+          "title": "Person",
+          "fields": {
+            "name": "Name",
+            "epithet": "Epithet",
+            "role": "Role",
+            "species": "Race / species",
+            "place": "Place",
+            "attitude": "Attitude towards the party",
+            "portrait": "Portrait"
+          }
+        },
+        "core": {
+          "title": "Core",
+          "fields": {
+            "wants": "Wants …",
+            "hides": "Hides …"
+          }
+        },
+        "portrayal": {
+          "title": "Portrayal",
+          "fields": {
+            "appearance": "Appearance in two details",
+            "voice": "Voice and mannerism",
+            "line": "A typical line"
+          }
+        },
+        "connections": {
+          "title": "Connections",
+          "fields": {
+            "name": "Person or faction",
+            "relationship": "Relationship"
+          }
+        },
+        "play": {
+          "title": "In play",
+          "fields": {
+            "offers": "What the party can get",
+            "otherwise": "What happens if the party does nothing",
+            "notes": "Notes"
+          }
+        }
+      },
+      "example": {
+        "intro": "The harbormaster of Greyhaven:",
+        "l1": "Name",
+        "l2": "Wants",
+        "l3": "Hides",
+        "l4": "Appearance",
+        "l5": "Voice",
+        "l6": "Typical line",
+        "l7": "Otherwise",
+        "t1": "Jorna Tarhand, “the hand on the rope”, dwarf",
+        "t2": "her missing brother back",
+        "t3": "that she lets smugglers pass in exchange for news of him",
+        "t4": "Tar stains on her hands, a pipe without tobacco",
+        "t5": "Speaks quietly and answers questions with questions",
+        "t6": "“And who wants to know?”",
+        "t7": "If the party does nothing, she lets the next ship through as well."
+      },
+      "steps": {
+        "s1": "Start with the want. It decides how the character reacts to the party.",
+        "s2": "Pick a secret the party can uncover and that changes something once they do.",
+        "s3": "Stick to two visible details. Nobody at the table remembers more.",
+        "s4": "Say the typical line out loud once. If you can find the voice again, that is enough.",
+        "s5": "Connect the character to at least one other person or faction."
+      },
+      "faq": {
+        "q1": "Does every NPC need a sheet?",
+        "a1": "No. For minor characters, a name, a role and one quirk are enough. Fill in the sheet once the party comes back to them.",
+        "q2": "Does an NPC need stats?",
+        "a2": "Only if a fight is likely. In that case a fitting stat block from the rules usually does the job.",
+        "q3": "How many NPCs should I prepare?",
+        "a3": "Two or three detailed ones per place are plenty. For spontaneous encounters, keep a list of names, for example from the name generator.",
+        "q4": "Can I bring the filled-in template into Questaria?",
+        "a4": "Yes. Save the filled-in PDF, open “People” in your campaign and choose “From PDF template …” in the “Bring in” menu. Questaria fills in a new person with it, and you check it before saving. Handwritten or scanned sheets can't be read."
+      },
+      "bridge": "In Questaria every person is linked to places, factions and other people. The secret stays hidden until you reveal it to the players."
+    },
+    "campaign": {
+      "name": "Campaign Planner",
+      "card": "From the premise to the opening scene.",
+      "meta": {
+        "title": "D&D Campaign Planner – Free PDF Template",
+        "description": "Campaign planning template for D&D: premise, villain, factions, places, acts and opening scene. Free form-fillable PDF with an example."
+      },
+      "subline": "A template for building a D&D campaign",
+      "lead": "To start, you need a premise, a villain with a plan, a place and an opening scene. The template fits that on two pages and sketches the rest only as far as you will soon need it.",
+      "sheet": {
+        "premise": {
+          "title": "Premise",
+          "fields": {
+            "name": "Campaign name",
+            "tone": "Tone",
+            "text": "Premise: what is going on, and what makes them curious?"
+          }
+        },
+        "villain": {
+          "title": "Villain",
+          "fields": {
+            "name": "Who?",
+            "goal": "Goal",
+            "means": "Means",
+            "weakness": "Weakness"
+          }
+        },
+        "plan": {
+          "title": "What happens if nobody steps in",
+          "fields": {
+            "step1": "First",
+            "step2": "Then",
+            "step3": "After that",
+            "step4": "In the end"
+          }
+        },
+        "opening": {
+          "title": "Opening scene",
+          "fields": {
+            "place": "Place",
+            "event": "What happens?",
+            "choice": "The party's first decision"
+          }
+        },
+        "factions": {
+          "title": "Three factions",
+          "fields": {
+            "name": "Name",
+            "wants": "Wants",
+            "has": "Has",
+            "fears": "Fears"
+          }
+        },
+        "places": {
+          "title": "Five places",
+          "fields": {
+            "name": "Name",
+            "reason": "Why the party goes there"
+          }
+        },
+        "people": {
+          "title": "Five NPCs",
+          "fields": {
+            "name": "Name",
+            "role": "Role in the story"
+          }
+        },
+        "acts": {
+          "title": "Three acts",
+          "fields": {
+            "question": "Question the act answers",
+            "turn": "Turning point"
+          }
+        },
+        "hooks": {
+          "title": "Hooks",
+          "fields": {
+            "quests": "Starting quests",
+            "characters": "Ties to the characters"
+          }
+        }
+      },
+      "example": {
+        "intro": "The core of the campaign “The Mist Pact”:",
+        "l1": "Premise",
+        "l2": "Villain",
+        "l3": "If nobody steps in",
+        "l4": "Opening scene",
+        "t1": "For three weeks, mist has covered Greyhaven, and ships are vanishing. You are stranded in the port town.",
+        "t2": "Veyra breaks ancient seals to make the mist over the town permanent.",
+        "t3": "Ships vanish, the harbor closes, the town starves, the last seal breaks.",
+        "t4": "An empty ship drifts into the harbor. Do the characters go aboard or fetch the watch?"
+      },
+      "steps": {
+        "s1": "Write the premise so it could serve as an invitation to your players.",
+        "s2": "Give the villain a plan that moves on without the party, so the world reacts instead of waiting.",
+        "s3": "End the opening scene with a decision.",
+        "s4": "Only work out the first act. For the others, one question each to be answered is enough.",
+        "s5": "After session zero, add the ties to the characters."
+      },
+      "faq": {
+        "q1": "How far ahead should I plan?",
+        "a1": "Two or three sessions in detail, everything else as a sketch. The party's decisions will change the rest anyway.",
+        "q2": "How long is a campaign?",
+        "a2": "Anything from a few evenings to several years. For your first, six to ten sessions with a clear ending are a good goal.",
+        "q3": "My own world or a published adventure?",
+        "a3": "A published adventure saves preparation, your own world gives you more freedom. The template helps with both: you also understand a published adventure better once you have summed it up on two pages."
+      },
+      "bridge": "In Questaria the sketch becomes a campaign with places, factions, people and quests that refer to each other. You arrange acts and scenes as a storyline."
+    },
+    "encounter": {
+      "name": "Encounter Planner",
+      "card": "Foes, terrain, goals and rewards for a fight.",
+      "meta": {
+        "title": "D&D 5E Encounter Planner – Free PDF Template",
+        "description": "Plan encounters for D&D 5E: goals, foes, terrain, tactics and rewards on two pages. Free form-fillable PDF with an initiative tracker and an example."
+      },
+      "subline": "A template for fights and other encounters",
+      "lead": "An encounter gets exciting when both sides want something and the place matters. The planner asks about that before it gets to the foes, and has room for initiative and hit points.",
+      "sheet": {
+        "encounter": {
+          "title": "Encounter",
+          "fields": {
+            "name": "Name",
+            "place": "Place",
+            "trigger": "Trigger",
+            "partyWants": "What does the party want?",
+            "foesWant": "What do the foes want?"
+          }
+        },
+        "foes": {
+          "title": "Foes",
+          "fields": {
+            "name": "Name",
+            "count": "Count",
+            "rating": "CR",
+            "armorClass": "AC",
+            "hitPoints": "HP",
+            "experience": "XP"
+          }
+        },
+        "rating": {
+          "title": "Difficulty",
+          "fields": {
+            "party": "Party (size, level)",
+            "experience": "Total XP",
+            "difficulty": "Result"
+          }
+        },
+        "terrain": {
+          "title": "Terrain",
+          "fields": {
+            "cover": "Cover",
+            "danger": "Danger",
+            "usable": "Something to use"
+          }
+        },
+        "course": {
+          "title": "Course",
+          "fields": {
+            "tactics": "Tactics in the first two rounds",
+            "retreat": "When do they flee or negotiate?",
+            "twist": "Twist"
+          }
+        },
+        "aftermath": {
+          "title": "Aftermath",
+          "fields": {
+            "reward": "Reward",
+            "victory": "After a victory",
+            "defeat": "After a defeat",
+            "escape": "After an escape"
+          }
+        },
+        "initiative": {
+          "title": "Initiative",
+          "fields": {
+            "value": "Roll",
+            "name": "Name",
+            "hitPoints": "HP",
+            "conditions": "Conditions and notes"
+          }
+        }
+      },
+      "example": {
+        "intro": "“Ambush at the North Gate” in Greyhaven:",
+        "l1": "Party",
+        "l2": "Foes",
+        "l3": "Difficulty",
+        "l4": "What the foes want",
+        "l5": "Terrain",
+        "l6": "Retreat",
+        "t1": "Four level 3 characters",
+        "t2": "Four bandits (CR 1/8) and two thugs (CR 1/2)",
+        "t3": "300 XP, or 75 each: medium under the 2014 rules, low under the 2024 rules",
+        "t4": "The wagon, not a massacre",
+        "t5": "An overturned cart for cover, slippery cobbles, the chain of the portcullis",
+        "t6": "Once the thugs are down, the bandits run."
+      },
+      "steps": {
+        "s1": "First decide what both sides want. “Defeat everyone” is just one of many options.",
+        "s2": "Pick the foes and check the difficulty with the encounter calculator.",
+        "s3": "Give the place three things: cover, a danger and something to use.",
+        "s4": "Note when the foes give up. It shortens fights that are already decided.",
+        "s5": "Write down what a defeat leads to. It doesn't have to be the end of the party."
+      },
+      "faq": {
+        "q1": "How many foes work well?",
+        "a1": "About as many as there are characters. A single foe gets too few turns, and a crowd makes rounds drag.",
+        "q2": "How do I calculate the difficulty?",
+        "a2": "From the foes' XP and the party's level. The encounter calculator does it for the 2014 and 2024 rules.",
+        "q3": "Can I use it without combat?",
+        "a3": "Yes. For negotiations, puzzles or chases, leave the table of foes empty. Goals, place, twist and consequences work the same way."
+      },
+      "bridge": "In Questaria the difficulty is calculated from your foes and your party. The reward, the place and the people involved are attached right there."
+    },
+    "backstory": {
+      "name": "Character Backstory: 15 Questions",
+      "card": "15 questions that turn into a backstory.",
+      "meta": {
+        "title": "D&D Character Backstory Template – 15 Questions (PDF)",
+        "description": "15 questions for your D&D character's backstory: origin, goal, weakness and connections. Free form-fillable PDF with an example."
+      },
+      "subline": "A questionnaire for your D&D character's past",
+      "lead": "A good backstory explains why your character sets out and gives the DM something to build on. Answer the 15 questions in a sentence or two each and you have both.",
+      "sheet": {
+        "character": {
+          "title": "Character",
+          "fields": {
+            "name": "Name",
+            "player": "Played by",
+            "species": "Race / species",
+            "class": "Class",
+            "background": "Background",
+            "portrait": "Portrait"
+          }
+        },
+        "origin": {
+          "title": "Origin",
+          "fields": {
+            "home": "1. Where did you grow up?",
+            "family": "2. Who raised you?",
+            "work": "3. What did you do before you became an adventurer?",
+            "training": "4. Where did you learn your skills?"
+          }
+        },
+        "departure": {
+          "title": "Setting out",
+          "fields": {
+            "reason": "5. What tore you from your old life?",
+            "goal": "6. What do you want to achieve?",
+            "leftBehind": "7. What did you leave behind?"
+          }
+        },
+        "personality": {
+          "title": "Personality",
+          "fields": {
+            "belief": "8. What do you believe in?",
+            "fear": "9. What do you fear?",
+            "weakness": "10. Which weakness gets you into trouble?",
+            "mark": "11. What makes you instantly recognizable?"
+          }
+        },
+        "connections": {
+          "title": "Connections",
+          "fields": {
+            "trusted": "12. Whom do you trust?",
+            "enemy": "13. Who holds a grudge against you?",
+            "party": "14. How do you know someone in the party?",
+            "secret": "15. Which secret may the DM use?"
+          }
+        }
+      },
+      "example": {
+        "intro": "Some answers from Tamsin, a halfling rogue from Greyhaven:",
+        "l1": "Grew up",
+        "l2": "Before",
+        "l3": "Setting out",
+        "l4": "Goal",
+        "l5": "Weakness",
+        "l6": "Secret",
+        "t1": "In the alleys by Greyhaven's harbor",
+        "t2": "Mended nets and learned to pick locks on the side",
+        "t3": "Her foster father sailed out on one of the missing ships",
+        "t4": "Find out what happened to him",
+        "t5": "Can't leave a locked door alone",
+        "t6": "She loaded the ship herself and knows the cargo list was false."
+      },
+      "steps": {
+        "s1": "Keep answers short. The gaps fill in as you play.",
+        "s2": "Read the campaign's premise first and tie at least one answer to it.",
+        "s3": "Pick a goal the party can pursue with you.",
+        "s4": "Work out question 14 with another player.",
+        "s5": "Give the sheet to the DM before the first session."
+      },
+      "faq": {
+        "q1": "How long should a backstory be?",
+        "a1": "Half a page to a page. Your DM may enjoy reading more, but can rarely use it at the table.",
+        "q2": "Does it have to be tragic?",
+        "a2": "No. Curiosity, debt or a promise are equally good reasons to set out. Living relatives even give the DM more to work with.",
+        "q3": "Is this the same as a background in the rules?",
+        "a3": "Not quite. A background in the rules, such as Acolyte or Criminal, gives you proficiencies and equipment. The questions tell the story behind it."
+      },
+      "bridge": "In Questaria the backstory sits right next to the character sheet, along with ideals, bonds and flaws. Your DM can read it and add private notes you don't see."
+    },
+    "dmScreen": {
+      "name": "DM Screen",
+      "card": "Conditions, DCs, cover and rests at a glance, for 2014 and 2024.",
+      "meta": {
+        "title": "Printable DM Screen for D&D 5E (2014 & 2024) – Free PDF",
+        "description": "Printable DM screen for D&D 5E: conditions, difficulty classes, cover, actions and rests for the 2014 and 2024 rules. Free PDF, no sign-up."
+      },
+      "subline": "A printable reference for the 2014 and 2024 rules",
+      "lead": "This reference collects what gets looked up most at the table: conditions, difficulty classes, cover, actions, concentration and rests. Pick your group's rules and print it.",
+      "sheet": {
+        "checks": {
+          "title": "Checks"
+        },
+        "fight": {
+          "title": "In combat"
+        },
+        "danger": {
+          "title": "Danger"
+        },
+        "conditions1": {
+          "title": "Conditions"
+        },
+        "conditions2": {
+          "title": "Conditions"
+        },
+        "conditions3": {
+          "title": "Conditions"
+        },
+        "rests": {
+          "title": "Rests and damage"
+        },
+        "houseRules": {
+          "title": "Your house rules",
+          "fields": {
+            "text": "Room for agreements and notes"
+          }
+        }
+      },
+      "steps": {
+        "s1": "Print the PDF in landscape format, ideally on heavy paper. It is laid out for A4; for Letter, choose “Fit to page”.",
+        "s2": "Tape the pages side by side or slide them into a screen with clear pockets.",
+        "s3": "Write your house rules into the free field on the last page."
+      },
+      "faq": {
+        "q1": "Which version do I need?",
+        "a1": "The one your rulebooks use. If they say 2024 or SRD 5.2, take 2024, otherwise 2014.",
+        "q2": "Is this the official DM screen?",
+        "a2": "No. It is our own reference based on the openly licensed SRD, in our own words.",
+        "q3": "May I share it?",
+        "a3": "Yes, free of charge and unchanged, as long as the SRD notice stays in place.",
+        "q4": "Do I need a screen at all?",
+        "a4": "No. Many DMs roll in the open and keep the reference flat beside them."
+      },
+      "bridge": "In Questaria you look up rules and conditions right inside the campaign, in your group's version and together with your table rules.",
+      "compare": {
+        "title": "2014 vs. 2024: What changed?",
+        "rule": "Rule",
+        "n1": "Surprise",
+        "a1": "No movement or action on the first turn",
+        "b1": "Disadvantage on initiative",
+        "n2": "Hiding",
+        "a2": "Stealth against the searchers' Perception",
+        "b2": "Stealth against DC 15",
+        "n3": "Inspiration",
+        "a3": "Advantage on one d20 roll",
+        "b3": "Reroll a die you just rolled",
+        "n4": "Hit Dice after a long rest",
+        "a4": "Up to half come back",
+        "b4": "All come back"
+      }
+    }
+  },
+  "areas": {
+    "tools": {
+      "title": "Matching tools",
+      "text": "Small calculators and helpers that save you work on your prep.",
+      "all": "All tools"
+    },
+    "templates": {
+      "title": "Templates as PDF",
+      "text": "Sheets to fill in on screen or print, from the character sheet to the DM screen.",
+      "all": "All templates"
+    },
+    "articles": {
+      "title": "Guides for Dungeon Masters",
+      "text": "From the first idea for a campaign to the first evening of play, with one running example.",
+      "all": "All guides"
+    }
+  },
+  "articlesBreadcrumb": "Guides",
+  "articlesHub": {
+    "meta": {
+      "title": "Guides for Dungeon Masters – Learn to Run D&D",
+      "description": "Guides for D&D Dungeon Masters: plan a campaign and side quests, run your first session, balance encounters, find dates. With examples and free templates."
+    },
+    "eyebrow": "Free · no sign-up",
+    "title": "Guides for Dungeon Masters",
+    "lead": "You want to run a D&D game and wonder where to start? These guides are written mainly for beginners and take you from the first idea through the first evening of play to a campaign that holds together. If you have run campaigns before, you will find ideas on planning further ahead and steering your party. All examples come from the same small campaign, “The Mist Pact” in the port town of Greyhaven.",
+    "open": "Read"
+  },
+  "articlePage": {
+    "audience": "Who is this for?",
+    "contents": "Contents",
+    "related": "More guides",
+    "updated": "Last updated on {date}",
+    "bookmark": {
+      "open": "Show contents",
+      "close": "Hide contents"
+    }
+  },
+  "articles": {
+    "campaign": {
+      "name": "Plan a campaign",
+      "card": "An invitation that makes people want to play, plus villain, place and first scene."
+    },
+    "sessionZero": {
+      "name": "Session zero",
+      "card": "What to talk about before the adventure begins."
+    },
+    "firstSession": {
+      "name": "Run your first session",
+      "card": "Prep, running order and help for the moment you get stuck."
+    },
+    "npcs": {
+      "name": "Write great NPCs",
+      "card": "Characters your players still remember three weeks later."
+    },
+    "encounters": {
+      "name": "Balance encounters",
+      "card": "Fights that are exciting and still fair, by the 2014 and 2024 rules."
+    },
+    "closing": {
+      "name": "End a session",
+      "card": "Closing image, XP and a recap people enjoy reading."
+    },
+    "threads": {
+      "name": "Plot threads and side quests",
+      "card": "How single evenings turn into one connected story."
+    },
+    "schedule": {
+      "name": "Scheduling and your group",
+      "card": "So your campaign doesn't fail because of the calendar."
     }
   }
 }

@@ -384,7 +384,9 @@
   },
   "publicNav": {
     "label": "Main navigation",
+    "features": "Features",
     "tools": "Tools",
+    "templates": "Templates",
     "faq": "FAQ",
     "roadmap": "Roadmap",
     "contact": "Contact",
@@ -398,7 +400,8 @@
       "close": "Close menu",
       "contents": "Contents",
       "chapter": "Chapter {number}"
-    }
+    },
+    "guides": "Guides"
   },
   "signIn": {
     "loading": "Loading sign-in …",

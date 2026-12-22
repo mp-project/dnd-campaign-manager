@@ -255,5 +255,28 @@
       "tooLong": "Höchstens {max} Zeichen."
     }
   },
-  "hasStatBlock": "Hat einen Statblock"
+  "hasStatBlock": "Hat einen Statblock",
+  "template": {
+    "menu": "Aus PDF-Steckbrief …",
+    "filled": "Aus deinem PDF übernommen. Prüfe die Angaben und speichere die Person. Das Porträt kannst du danach hinzufügen.",
+    "open": {
+      "place": "Den Ort „{text}“ gibt es in der Kampagne nicht eindeutig. Wähle ihn unter „Haltung & Verbleib“.",
+      "attitude": "Haltung laut PDF: „{text}“. Wähle die passende unter „Haltung & Verbleib“."
+    },
+    "headings": {
+      "wants": "Will:",
+      "offers": "Was die Gruppe bekommt:",
+      "otherwise": "Was passiert, wenn die Gruppe nichts tut:",
+      "connections": "Verbindungen:",
+      "notes": "Notizen:"
+    },
+    "errors": {
+      "unreadable": "Diese Datei lässt sich nicht als PDF lesen.",
+      "noFields": "Dieses PDF hat keine ausfüllbaren Felder. Speichere den ausgefüllten Steckbrief, statt ihn als PDF zu drucken oder zu scannen.",
+      "foreign": "Das ist keine Vorlage von Questaria. Übernehmen lässt sich nur unser NPC-Steckbrief.",
+      "newer": "Dieser Steckbrief ist neuer als die geöffnete Seite. Lade die Seite neu.",
+      "empty": "In diesem PDF ist nichts ausgefüllt.",
+      "other": "Das ist die Vorlage „{template}“. Hier lässt sich nur der NPC-Steckbrief übernehmen."
+    }
+  }
 }

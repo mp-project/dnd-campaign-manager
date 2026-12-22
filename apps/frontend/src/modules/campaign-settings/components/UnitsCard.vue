@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The units the campaign shows distances in (game master). Saves at once like the player rights
+ * The units the campaign shows distances and weights in (game master). Saves at once like the player rights
  * and tells at the choice how it went; a choice that didn't go through keeps its position and
  * brings a save button that sends it again.
  */
@@ -46,16 +46,20 @@ const reload = async () => {
 
 const editing = useVersionedForm<Units>({
   stored: () => (settings.data.value ? { ...settings.data.value.units } : null),
-  blank: () => ({ distance: "FEET" }),
+  blank: () => ({ distance: "FEET", weight: "POUNDS" }),
   key: () => campaignId.value,
-  instant: { keys: ["distance"], send: (_key, value) => store({ distance: value as Units["distance"] }), reload },
+  instant: { keys: ["distance", "weight"], send: (key, value) => store({ [key]: value }), reload },
 });
 const { form, saved, failure, busy, conflict } = editing;
 const leaveGuard = useLeaveGuard(() => editing.unsaved.value);
 
-const options = computed(() => [
+const distances = computed(() => [
   { value: "FEET" as const, label: t("campaign-settings.units.FEET") },
   { value: "METRES" as const, label: t("campaign-settings.units.METRES") },
+]);
+const weights = computed(() => [
+  { value: "POUNDS" as const, label: t("campaign-settings.units.POUNDS") },
+  { value: "KILOGRAMS" as const, label: t("campaign-settings.units.KILOGRAMS") },
 ]);
 
 /** Sends again what didn't go through at once (the button shows only then). */
@@ -63,7 +67,11 @@ async function save(): Promise<void> {
   await editing.submit(
     () => {
       const stored = settings.data.value?.units;
-      return stored && form.distance !== stored.distance ? store({ distance: form.distance }) : Promise.resolve();
+      if (!stored) return Promise.resolve();
+      return store({
+        ...(form.distance !== stored.distance ? { distance: form.distance } : {}),
+        ...(form.weight !== stored.weight ? { weight: form.weight } : {}),
+      });
     },
     { reload },
   );
@@ -89,8 +97,21 @@ async function save(): Promise<void> {
       >
         <SegmentedControl
           v-model="form.distance"
-          :options="options"
+          :options="distances"
           :label="t('campaign-settings.units.distance')"
+          :disabled="readOnly"
+          class="max-w-sm"
+        />
+      </FormField>
+      <FormField
+        :label="t('campaign-settings.units.weight')"
+        name="weight"
+        class="mt-4"
+      >
+        <SegmentedControl
+          v-model="form.weight"
+          :options="weights"
+          :label="t('campaign-settings.units.weight')"
           :disabled="readOnly"
           class="max-w-sm"
         />

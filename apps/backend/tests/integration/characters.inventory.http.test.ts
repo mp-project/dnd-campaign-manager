@@ -49,7 +49,7 @@ const CLOAK = {
   effects: [{ key: "guard", activation: "EQUIPPED", payload: { type: "MODIFIER", stat: "ac", amount: { type: "CONST", value: 1 } } }],
 };
 
-type Entry = { choosesBase: boolean; baseItem: { name: string } | null; category: string; id: string; version: number; identified: boolean; itemAssetId: string | null; name: string | null; quantity: number; equipped: boolean };
+type Entry = { choosesBase: boolean; baseItem: { name: string } | null; category: string; id: string; version: number; identified: boolean; itemAssetId: string | null; name: string | null; quantity: number; equipped: boolean; attuned: boolean; quickAccess: string | null };
 
 type Character = {
   id: string;
@@ -339,6 +339,28 @@ describe("characters: inventory", () => {
     expect(removed.inventory).toEqual([]);
   });
 
+  it("keeps an item at hand at a named place until it is put away or given on", async () => {
+    const arrows = await createItem(ARROWS);
+    let hero = await addOk(await createCharacter(), arrows.assetId, PLAYER, { quantity: 20 });
+    const friend = await createCharacter({ name: "Friend" }, OTHER_PLAYER);
+    const place = async (value: string | null) => {
+      const entry = entryOf(hero, "Arrows");
+      hero = await changeOk(hero, entry, { action: "QUICK_ACCESS", place: value, expectedVersion: entry.version });
+      return entryOf(hero, "Arrows").quickAccess;
+    };
+
+    expect(entryOf(hero, "Arrows").quickAccess).toBeNull();
+    expect(await place(" Belt ")).toBe("Belt");
+    expect(await place(null)).toBeNull();
+    expect(await place("Quiver")).toBe("Quiver");
+    status(await change(hero, entryOf(hero, "Arrows"), { action: "QUICK_ACCESS", place: "", expectedVersion: entryOf(hero, "Arrows").version }), 400);
+
+    const entry = entryOf(hero, "Arrows");
+    hero = await changeOk(hero, entry, { action: "GIVE", characterId: friend.id, quantity: 5, expectedVersion: entry.version });
+    expect(entryOf(hero, "Arrows").quickAccess).toBe("Quiver");
+    expect(entryOf(await read(friend, OTHER_PLAYER), "Arrows").quickAccess).toBeNull();
+  });
+
   it("keeps coins in the purse, never below zero", async () => {
     const hero = await createCharacter();
     const coins = (changes: Record<string, number>) =>
@@ -424,5 +446,52 @@ describe("characters: inventory", () => {
       ["Lute", 1],
     ]);
     expect(hero.state.coins.GP).toBe(4);
+  });
+
+  it("takes over what a character had before, with the rights its player has", async () => {
+    const [mail, arrows, lute] = await Promise.all([createItem(CHAIN_MAIL), createItem(ARROWS), createItem(LUTE)]);
+    const cloak = await createItem({ ...CLOAK, attunementMode: "REQUIRED" });
+    const secret = await createItem({ ...LONGSWORD, name: "Hidden Blade" }, false);
+    const carriedOver = {
+      items: [
+        { itemAssetId: mail.assetId, equipped: true, attuned: true },
+        { itemAssetId: arrows.assetId, quantity: 20, quickAccess: "Quiver" },
+        { itemAssetId: lute.assetId, quantity: 2 },
+        { itemAssetId: cloak.assetId, equipped: true, attuned: true },
+      ],
+      coins: { GP: 15, SP: 0 },
+      experience: 900,
+      hitPoints: 7,
+      temporaryHitPoints: 3,
+    };
+    const overrides = { maxHitPoints: 12 };
+    const hero = (await createCharacter({ carriedOver, overrides })) as Character & {
+      experience: number;
+      state: { hitPoints: { current: number; max: number; temp: number } };
+    };
+
+    expect(hero.inventory.map((entry) => [entry.name, entry.quantity, entry.equipped, entry.attuned, entry.quickAccess]).sort()).toEqual([
+      ["Arrows", 20, false, false, "Quiver"],
+      ["Chain Mail", 1, true, false, null],
+      ["Cloak of Protection", 1, true, true, null],
+      ["Lute", 1, false, false, null],
+      ["Lute", 1, false, false, null],
+    ]);
+    expect(hero.computed.sheet.armorClass.value).toBe(17);
+    expect(hero.state).toMatchObject({ coins: { GP: 15 }, hitPoints: { current: 7, max: 12, temp: 3 } });
+    expect(hero.experience).toBe(900);
+
+    const post = (items: unknown[]) =>
+      session.injectAs(PLAYER, { method: "POST", url, payload: { name: "Test Hero", abilities: ABILITIES, carriedOver: { items } } });
+    status(await post([{ itemAssetId: secret.assetId }]), 404);
+    status(await post([{ itemAssetId: lute.assetId, quantity: 5000 }]), 409);
+
+    const rights = await session.injectAs(GM, {
+      method: "PATCH",
+      url: `/api/v1/campaigns/${ID.campaign}/settings/player-rights`,
+      payload: { manageInventory: false, expectedVersion: 0 },
+    });
+    status(rights, 200);
+    status(await post([{ itemAssetId: lute.assetId }]), 403);
   });
 });

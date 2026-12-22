@@ -173,3 +173,6 @@ tests/load/.seed.json
 
 # Files of the local storage driver (STORAGE_DRIVER=local), never content of the repository
 apps/backend/var/
+
+# Template PDFs made for the dev server (npm run templates:pdf)
+apps/frontend/public/downloads/

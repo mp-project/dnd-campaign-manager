@@ -66,14 +66,15 @@ describe("FAQ page", () => {
       "Questaria kennenlernen",
       "Kampagne, Welt und Gruppe",
       "Charaktere und Spielrunde",
+      "Spielleiter werden",
       "Konto und Sicherheit",
     ]);
-    expect(questions(wrapper)).toHaveLength(20);
+    expect(questions(wrapper)).toHaveLength(28);
     // Prerendering and search engines need the answers in the HTML, also while closed.
-    expect(wrapper.findAll("[role=region]")).toHaveLength(20);
+    expect(wrapper.findAll("[role=region]")).toHaveLength(28);
     expect(wrapper.text()).toContain("Questaria ist eine Kampagnenverwaltung für D&D 5E (Dungeons & Dragons, 5. Edition).");
     expect(openAnswers(wrapper)).toEqual([]);
-    expect(wrapper.find("[aria-live=polite]").text()).toBe("20 Fragen");
+    expect(wrapper.find("[aria-live=polite]").text()).toBe("28 Fragen");
     // Like the start page it costs the API nothing.
     expect(fetchSpy).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -93,7 +94,7 @@ describe("FAQ page", () => {
 
     const all = wrapper.findAll("button").find((entry) => entry.text() === "Alle aufklappen")!;
     await all.trigger("click");
-    expect(openAnswers(wrapper)).toHaveLength(20);
+    expect(openAnswers(wrapper)).toHaveLength(28);
     expect(all.text()).toBe("Alle zuklappen");
     await all.trigger("click");
     expect(openAnswers(wrapper)).toEqual([]);
@@ -129,7 +130,7 @@ describe("FAQ page", () => {
     expect(visible(wrapper)).toEqual([]);
     expect(wrapper.text()).toContain("Zu „Drachenhort“ haben wir keine Frage gefunden.");
     await wrapper.findAll("button").find((entry) => entry.text() === "Suche zurücksetzen")!.trigger("click");
-    expect(visible(wrapper)).toHaveLength(20);
+    expect(visible(wrapper)).toHaveLength(28);
     expect(openAnswers(wrapper)).toEqual([]);
     wrapper.unmount();
   });
@@ -143,7 +144,7 @@ describe("FAQ page", () => {
 
     const [faq, breadcrumbs] = structuredData();
     expect(faq).toMatchObject({ "@context": "https://schema.org", "@type": "FAQPage", inLanguage: "en", url: "https://questaria.example/en/faq" });
-    expect(faq.mainEntity).toHaveLength(20);
+    expect(faq.mainEntity).toHaveLength(28);
     expect(faq.mainEntity[0]).toEqual({
       "@type": "Question",
       name: "What is Questaria?",
@@ -167,16 +168,20 @@ describe("FAQ page", () => {
     vi.stubEnv("VITE_DEMO_URL", "https://demo.example.com/");
     const { wrapper } = await open();
     const hrefs = wrapper.findAll("a").map((link) => link.attributes("href"));
-    expect(hrefs).toEqual(expect.arrayContaining(["/", "#faq-topic-basics", "#faq-topic-account", "/datenschutz", "/impressum", "/kontakt"]));
+    expect(hrefs).toEqual(expect.arrayContaining(["/", "/faq#faq-topic-basics", "/faq#faq-topic-account", "/datenschutz", "/impressum", "/kontakt"]));
     const demo = wrapper.find("#faq-demo-answer");
     expect(demo.findAll("a").map((link) => [link.text(), link.attributes("href")])).toEqual([
       ["Demo ansehen", "https://demo.example.com/"],
       ["Vorab registrieren", "/warteliste"],
     ]);
+    expect(wrapper.find("#faq-start-answer").findAll("a").map((link) => [link.text(), link.attributes("href")])).toEqual([
+      ["Anleitung: Die erste Session leiten", "/anleitungen/erste-session-leiten"],
+      ["Alle Anleitungen", "/anleitungen"],
+    ]);
     // The header marks the FAQ as the page shown; the footer keeps to the tools, privacy and imprint.
     const current = wrapper.find("header nav").findAll("a").filter((link) => link.attributes("aria-current") === "page");
     expect(current.map((link) => link.text())).toEqual(["FAQ"]);
-    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/werkzeuge", "/datenschutz", "/impressum"]);
+    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/funktionen", "/werkzeuge", "/vorlagen", "/anleitungen", "/datenschutz", "/impressum"]);
     wrapper.unmount();
   });
 
@@ -195,17 +200,20 @@ describe("FAQ page", () => {
       "Questaria kennenlernen",
       "Kampagne, Welt und Gruppe",
       "Charaktere und Spielrunde",
+      "Spielleiter werden",
       "Konto und Sicherheit",
     ]);
     expect([...menu.querySelectorAll(".chapter-link")].map((link) => link.getAttribute("href"))).toEqual([
       "#faq-topic-basics",
       "#faq-topic-campaign",
       "#faq-topic-table",
+      "#faq-topic-gameMaster",
       "#faq-topic-account",
     ]);
     // Then the public navigation, the FAQ marked as the page shown.
     const pages = [...menu.querySelectorAll(".public-nav-link")];
     expect(pages.map((link) => [link.textContent?.trim(), link.getAttribute("aria-current")])).toEqual([
+      ["Funktionen", null],
       ["Werkzeuge", null],
       ["FAQ", "page"],
       ["Roadmap", null],
@@ -223,7 +231,7 @@ describe("FAQ search", () => {
   });
 
   it("finds questions that contain every word, and all of them without a query", () => {
-    expect(matchingQuestions(FAQ_GROUPS, "", text).size).toBe(20);
+    expect(matchingQuestions(FAQ_GROUPS, "", text).size).toBe(28);
     expect([...matchingQuestions(FAQ_GROUPS, "  was QUESTARIA ", text)]).toEqual(["what"]);
     expect(matchingQuestions(FAQ_GROUPS, "was drache", text).size).toBe(0);
   });

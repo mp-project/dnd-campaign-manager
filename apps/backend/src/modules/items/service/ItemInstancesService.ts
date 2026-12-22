@@ -36,7 +36,7 @@ import {
 import type { ItemsService } from "#src/modules/items/service/ItemsService";
 
 /** How many items one actor can be attuned to at a time. */
-const ATTUNEMENT_LIMIT = 3;
+export const ATTUNEMENT_LIMIT = 3;
 
 /** Asset types an owner type accepts; `OTHER` takes any campaign asset but items. */
 const OWNER_ASSET_TYPES: Record<Exclude<ItemInstanceRow["ownerType"], "UNASSIGNED">, readonly AssetType[] | null> = {
@@ -161,12 +161,13 @@ export class ItemInstancesService {
 
   /**
    * A new instance of an item the campaign may use: global and active for its ruleset, or its own
-   * and not archived. Charges start full unless given.
+   * and not archived. Charges start full unless given; `placement` says how its holder has it.
    */
   async create(
     scope: ActionScope,
     params: { campaignId: string },
     command: CreateItemInstanceDto,
+    placement: Pick<ItemInstanceRow, "equipped" | "attuned" | "quickAccess"> = { equipped: false, attuned: false, quickAccess: null },
   ): Promise<ItemInstanceRow> {
     const db = scope.tx;
     const rulesetId = await this.campaignAccess.findRulesetId(params.campaignId, db);
@@ -199,8 +200,7 @@ export class ItemInstancesService {
       condition: command.state.condition,
       currentCharges:
         command.state.currentCharges !== undefined ? command.state.currentCharges : definition.item.chargesMaximum,
-      equipped: false,
-      attuned: false,
+      ...placement,
       notes: command.state.notes,
     };
 
@@ -260,7 +260,7 @@ export class ItemInstancesService {
   /**
    * Gives pieces to another owner. The whole stack moves unless `quantity` is smaller: then a new
    * instance with that many pieces (and the same state and knowledge) goes to the new owner. What
-   * moves is neither equipped nor attuned any more.
+   * moves is neither equipped nor attuned nor at hand any more.
    */
   async transfer(
     scope: ActionScope,
@@ -290,6 +290,7 @@ export class ItemInstancesService {
         ...owner,
         equipped: false,
         attuned: false,
+        quickAccess: null,
       }));
 
       return { source: moved, transferred: moved };
@@ -409,6 +410,7 @@ export class ItemInstancesService {
         current.currentCharges === null || item.chargesMaximum === null ? null : Math.min(current.currentCharges, item.chargesMaximum),
       equipped: false,
       attuned: false,
+      quickAccess: null,
       notes: current.notes,
     };
 
@@ -770,6 +772,7 @@ const MERGE_STATE_FIELDS = [
   "currentCharges",
   "equipped",
   "attuned",
+  "quickAccess",
   "customName",
   "notes",
 ] as const satisfies readonly (keyof ItemInstanceRow)[];

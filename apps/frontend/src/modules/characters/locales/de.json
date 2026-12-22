@@ -437,7 +437,6 @@
     "carrying": "Traglast",
     "carryingOf": "{weight} von {capacity}",
     "overloaded": "Mehr als die Traglast (Stärke × 15).",
-    "pounds": "{weight} Pfd.",
     "worn": "Ausgerüstet",
     "pack": "Im Gepäck",
     "items": "Gegenstände",
@@ -481,7 +480,15 @@
     "baseHint": "Angriff, Schaden und Rüstungsklasse richten sich danach.",
     "baseOpen": "Grundlage offen",
     "chooseBase": "Grundlage wählen",
-    "baseTitle": "Grundlage für „{name}“"
+    "baseTitle": "Grundlage für „{name}“",
+    "quick": "Griffbereit",
+    "keepAtHand": "Griffbereit halten",
+    "changePlace": "Platz ändern",
+    "putAway": "Ins Gepäck legen",
+    "place": "Wo?",
+    "placeDefault": "Gürtel",
+    "placeHint": "Zum Beispiel Gürtel, Köcher oder Stiefel.",
+    "placeTooLong": "Höchstens {max} Zeichen."
   },
   "attacks": {
     "title": "Angriffe",
@@ -620,5 +627,35 @@
     "label": "Eigener Charakter",
     "armorClass": "Rüstungsklasse {value}",
     "sheet": "Charakterbogen"
+  },
+  "template": {
+    "button": "Aus PDF-Charakterbogen",
+    "filled": "Aus deinem PDF übernommen. Prüfe die Angaben, bevor du den Charakter erstellst. Angriffe, Merkmale und Boni ergeben sich aus deinen Wahlen, das Porträt fügst du danach hinzu.",
+    "items": "Ein Gegenstand aus dem PDF | {count} Gegenstände aus dem PDF",
+    "experience": "{count} EP",
+    "hitPoints": "{current} von {max} TP",
+    "increases": "Die Attributswerte sind die aus dem PDF. Erhöhungen, die du jetzt noch wählst, kommen dazu. Sind sie im PDF schon enthalten, senke die Werte im Schritt „Attribute“ entsprechend.",
+    "equipmentHint": "Ein Gegenstand kommt schon aus dem PDF. Die Startausrüstung käme zusätzlich dazu. | {count} Gegenstände kommen schon aus dem PDF. Die Startausrüstung käme zusätzlich dazu.",
+    "atHand": "Griffbereit",
+    "openTitle": "Das ließ sich nicht eindeutig zuordnen:",
+    "open": {
+      "species": "{species} laut PDF: „{text}“. Triff die Wahl im ersten Schritt.",
+      "class": "Klasse laut PDF: „{text}“. Wähle Klasse und Stufe im Schritt „Klasse“.",
+      "subclass": "Unterklasse laut PDF: „{text}“. Wähle sie im Schritt „Klasse“.",
+      "background": "Hintergrund laut PDF: „{text}“. Wähle ihn im Schritt „Hintergrund“.",
+      "alignment": "Gesinnung laut PDF: „{text}“. Wähle sie nach dem Erstellen unter „Beschreibung“.",
+      "skills": "Übung laut PDF, aber nicht durch deine Wahlen: {text}.",
+      "languages": "Sprache laut PDF, aber nicht durch deine Wahlen: {text}."
+    },
+    "lost": "Dafür gibt es keinen eindeutigen oder passenden Eintrag im Kompendium. Die Liste kommt ans Ende der Hintergrundgeschichte, damit nichts verloren geht:",
+    "lostHeading": "Aus dem PDF nicht zugeordnet",
+    "errors": {
+      "unreadable": "Diese Datei lässt sich nicht als PDF lesen.",
+      "noFields": "Dieses PDF hat keine ausfüllbaren Felder. Speichere den ausgefüllten Bogen, statt ihn als PDF zu drucken oder zu scannen.",
+      "foreign": "Das ist keine Vorlage von Questaria. Übernehmen lässt sich nur unser Charakterbogen.",
+      "newer": "Dieser Bogen ist neuer als die geöffnete Seite. Lade die Seite neu.",
+      "empty": "In diesem PDF ist nichts ausgefüllt.",
+      "other": "Das ist die Vorlage „{template}“. Hier lässt sich nur der Charakterbogen übernehmen."
+    }
   }
 }

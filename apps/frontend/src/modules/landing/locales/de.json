@@ -28,14 +28,14 @@
   "screens": {
     "open": "In der Demo öffnen",
     "storyline": "Akt-Board der Storyline „Der Nebelpakt“: Szenen als Karten, verbunden durch Entscheidungen und Routen",
-    "map": "Weltkarte von Elaria mit Markern für Regionen und Orte und der Ortshierarchie daneben",
-    "quest": "Quest „Das Siegel des Nordtors“ mit Belohnungen: Erfahrungspunkte, Gold, Gegenstand und Ruf-Änderungen",
-    "character": "Charakterbogen von Arvel Merad mit Rüstungsklasse, Trefferpunkten, Zauberplätzen und Attributen",
-    "sessions": "Geplante Sessions mit Termin, Ort, Inhalten und den Zu- und Absagen der Spieler",
-    "marketplace": "Marktplatz mit offiziellen Regelinhalten aus dem SRD 5.2 als Gesamtpaket und Paketen je Bereich",
-    "marketplaceBundle": "Dialog „SRD 5.2 – Gesamtpaket“ mit seinen Bereichen: Klassen und Unterklassen, Spezies, Hintergründe und Talente, Zauber, Monster, Gegenstände und Ausrüstung",
-    "marketplaceCommunity": "Marktplatz-Bereich „Kampagnen & Community“ mit Kampagnen, Monstern, Orten und Personen anderer Spielleitungen und dem Geprüft-Siegel",
-    "reputation": "Ruf-Übersicht mit Haltungen von Fraktionen, Personen und Regionen und dem Verlauf der Nordtorwache mit Änderungen aus Story, Quest, Encounter und manueller Korrektur"
+    "map": "Der Atlas von Elaria mit Karten und Markierungen",
+    "quest": "Die Quest „Nebel über Grauhafen“ mit Questgeber, Zielen und Belohnung",
+    "character": "Charakterbogen von Arvel Merad mit Trefferpunkten, Rüstungsklasse, Zauberplätzen und Inventar",
+    "sessions": "Eine eingeladene Session mit den Antworten der Gruppe",
+    "marketplace": "Der Marktplatz mit dem Regal der offiziellen Inhalte und der Kampagne „Zwielicht der Herzen“",
+    "marketplaceBundle": "Die Paketseite von „Grauhafen – Stadt am Nordtor“ mit Orten, Personen, Beschreibung und Versionen",
+    "marketplaceCommunity": "Der Bereich „Kampagnen & Community“ mit geprüften Paketen anderer Spielleitungen",
+    "reputation": "Die Ruf-Übersicht mit den neuesten Änderungen und dem Stand bei Nordtorwache, Hafengilde und Nebelpakt"
   },
   "audience": {
     "title": "Für wen ist Questaria?",
@@ -98,7 +98,8 @@
       "point1": "Gegenstände aus dem Kompendium oder als eigene Einträge",
       "point2": "Sortieren und filtern nach Name, Kategorie und Anzahl",
       "point3": "Benutzen, ausrüsten und an die Gruppe weitergeben"
-    }
+    },
+    "more": "Mehr erfahren"
   },
   "storylineTour": {
     "routesLabel": "Route wählen",
@@ -155,8 +156,8 @@
   "characterSheet": {
     "slots": "Zauberplätze",
     "slotLevel": "Grad {n}",
-    "check": "Stärke-Probe",
-    "roll": "Stärke-Probe würfeln",
+    "check": "Initiative",
+    "roll": "Initiative würfeln",
     "rollPrompt": "Antippen und würfeln",
     "rolling": "Der W20 rollt …",
     "rollResult": "{roll} + {modifier} = {total}",
@@ -170,47 +171,47 @@
     }
   },
   "inventory": {
-    "title": "Inventar",
-    "owner": "Arvel Merad · Paladin 7 / Kleriker 2",
-    "add": "Gegenstand hinzufügen",
-    "sortLabel": "Sortieren nach",
-    "sort": {
-      "name": "Name",
-      "category": "Kategorie",
-      "quantity": "Anzahl"
+    "title": "Gegenstände",
+    "owner": "Arvel Merad · Magier 4",
+    "add": "Beute aufnehmen",
+    "equip": "Anlegen",
+    "unequip": "Ablegen",
+    "equipItem": "{item} anlegen",
+    "unequipItem": "{item} ablegen",
+    "groups": {
+      "equipped": "Ausgerüstet",
+      "carried": "Im Gepäck"
     },
-    "use": "Benutzen",
-    "useItem": "{item} benutzen",
-    "worn": "Getragen",
+    "magical": "Magisch",
+    "weight": "{weight} kg",
     "healing": "+{n} TP",
+    "purse": "Geldbeutel",
     "load": "Traglast",
-    "loadValue": "{load} / {capacity} kg",
+    "loadValue": "{load} kg von {capacity} kg",
     "events": {
-      "loot": "Beute aufgenommen: {item}",
-      "sorted": "Sortiert nach {by}",
+      "loot": "Beute aufgenommen: {item} und {gold} GM",
       "potion": "Heiltrank getrunken: +{n} TP",
-      "used": "{item} benutzt – noch {n}",
+      "equipped": "{item} angelegt",
+      "unequipped": "{item} abgelegt",
       "give": "{item} an Liora gegeben",
-      "bought": "Gekauft: {item}"
+      "bought": "{item} für {gold} GM gekauft"
     },
     "items": {
-      "longsword": "Langschwert",
-      "javelin": "Wurfspeer",
+      "quarterstaff": "Kampfstab",
+      "crystal": "Arkaner Fokus: Kristall",
+      "robe": "Robe",
+      "dagger": "Dolch",
+      "book": "Buch",
       "potion": "Heiltrank",
-      "rations": "Rationen",
-      "torch": "Fackel",
-      "rope": "Seil (15 m)",
-      "pack": "Reisebeutel",
       "seal": "Bronzenes Siegel",
-      "spellbook": "Zauberbuch"
+      "rations": "Rationen"
     },
     "categories": {
       "weapon": "Waffe",
-      "consumable": "Verbrauch",
-      "provisions": "Proviant",
-      "adventuring": "Abenteuer",
-      "container": "Behälter",
-      "quest": "Questgegenstand"
+      "gear": "Abenteuerausrüstung",
+      "consumable": "Verbrauchsgut",
+      "magic": "Magischer Gegenstand",
+      "treasure": "Schatz"
     }
   },
   "more": {
@@ -272,7 +273,7 @@
     "fan": {
       "label": "Ansichten des Marktplatzes",
       "official": "Offizielle Inhalte",
-      "bundle": "Gesamtpaket",
+      "bundle": "Ein Paket im Detail",
       "community": "Community-Inhalte",
       "spread": "Antippen zum Auffächern",
       "gather": "Antippen zum Zusammenlegen"
@@ -313,6 +314,10 @@
       "table": {
         "title": "Charaktere und Spielrunde",
         "hint": "Charaktererstellung, Sessions und Verlauf"
+      },
+      "gameMaster": {
+        "title": "Spielleiter werden",
+        "hint": "Kampagne planen, Session Zero und die erste Session"
       },
       "account": {
         "title": "Konto und Sicherheit",
@@ -399,12 +404,58 @@
       "motion": {
         "question": "Kann ich Animationen abschalten?",
         "answer": "Ja. Stell in deinem Profil „Bewegung reduzieren“ ein. Hat dein Gerät die Einstellung bereits aktiviert, hält sich Questaria ohnehin daran."
+      },
+      "start": {
+        "question": "Wie werde ich Spielleiter in D&D?",
+        "answer": "Fang klein an: Für den ersten Abend reichen eine Startszene, zwei oder drei NPCs, ein Kampf und ein Ende mit einer offenen Frage. Du musst nicht alle Regeln kennen, es genügt, wenn du weißt, wie eine Probe und ein Angriff funktionieren. Unsere kostenlosen Anleitungen führen dich Schritt für Schritt bis zum ersten Spielabend."
+      },
+      "planCampaign": {
+        "question": "Wie plane ich eine D&D-Kampagne?",
+        "answer": "Beginne mit einer Prämisse, die Lust aufs Spielen macht, einem Gegenspieler mit einem Plan, einem Ort und einer ersten Szene. Als Einsteiger arbeitest du nur die nächsten zwei bis drei Sessions aus, mit mehr Erfahrung planst du weiter voraus. Die Anleitung zeigt das in sieben Schritten an einem durchgehenden Beispiel."
+      },
+      "sessionZero": {
+        "question": "Was ist eine Session Zero?",
+        "answer": "Eine Session Zero ist ein Treffen vor dem ersten Spielabend. Die Runde klärt dabei den Ton der Kampagne, persönliche Grenzen, Regeln am Tisch, Termine und die Charaktere. Plant dafür ein bis zwei Stunden ein."
+      },
+      "npcs": {
+        "question": "Wie schreibe ich gute NPCs?",
+        "answer": "Gib jedem wichtigen NPC einen Wunsch, ein Geheimnis und eine erkennbare Art zu sprechen. Der Wunsch bestimmt, wie die Figur handelt, das Geheimnis macht sie interessant, und an der Stimme erkennen deine Spieler sie wieder. Für Randfiguren genügen ein Name und eine Eigenart."
+      },
+      "encounters": {
+        "question": "Wie balanciere ich einen D&D-Encounter?",
+        "answer": "Zähl die XP aller Gegner zusammen und vergleiche sie mit den Werten deiner Gruppe, je nach Regelwerk von 2014 oder 2024. Für den Anfang passen etwa so viele Gegner wie Charaktere. Überleg dir außerdem vorher, was den Kampf leichter oder schwerer macht, zum Beispiel Verstärkung oder Flucht."
+      },
+      "closing": {
+        "question": "Wie beende ich eine D&D-Session?",
+        "answer": "Hör mit einem Bild und einer offenen Frage auf, solange alle wissen wollen, wie es weitergeht. Danach folgen eine kurze Runde am Tisch, die XP oder der Stufenaufstieg und deine Notizen. Eine stimmungsvolle Zusammenfassung am nächsten Tag hält die Vorfreude wach."
+      },
+      "threads": {
+        "question": "Wie plane ich Nebenquests für D&D?",
+        "answer": "Eine gute Nebenquest dreht sich um einen Menschen, passt in ein bis zwei Abende und verändert danach etwas in der Welt. Verknüpfe sie über Personen und Orte mit der Haupthandlung und halte nur zwei bis vier Handlungsfäden gleichzeitig offen."
+      },
+      "schedule": {
+        "question": "Wie findet eine D&D-Gruppe regelmäßig Termine?",
+        "answer": "Am besten hält ein fester Rhythmus, etwa jeder zweite Donnerstag. Legt dazu fest, bis wann man absagt und ab wie vielen Leuten ihr trotzdem spielt. Eine kurze Einladung ein paar Tage vorher weckt die Vorfreude."
       }
     },
     "links": {
       "demo": "Demo ansehen",
       "register": "Vorab registrieren",
-      "privacy": "Zur Datenschutzerklärung"
+      "privacy": "Zur Datenschutzerklärung",
+      "guideCampaign": "Anleitung: Kampagne planen",
+      "guideSessionZero": "Anleitung: Session Zero",
+      "guideFirstSession": "Anleitung: Die erste Session leiten",
+      "guideNpcs": "Anleitung: Gute NPCs schreiben",
+      "guides": "Alle Anleitungen",
+      "guideEncounters": "Anleitung: Encounter ausbalancieren",
+      "guideClosing": "Anleitung: Eine Session abschließen",
+      "guideThreads": "Anleitung: Handlungsfäden und Nebenquests",
+      "guideSchedule": "Anleitung: Termine und Gruppe",
+      "featureStorylines": "Funktion: Storylines",
+      "featureMaps": "Funktion: Karten und Orte",
+      "featureEncounters": "Funktion: Encounter",
+      "featureCharacterSheet": "Funktion: Charakterbogen",
+      "featureSessions": "Funktion: Sessions"
     },
     "contact": {
       "title": "Deine Frage ist nicht dabei?",
@@ -604,8 +655,365 @@
   },
   "tools": {
     "eyebrow": "Kostenlos · ohne Anmeldung",
-    "title": "Werkzeuge für jede Runde",
-    "text": "Encounter berechnen, XP nachschlagen, Attribute verteilen, würfeln, NPC-Namen finden – unsere kostenlosen Werkzeuge helfen schon heute, auch ohne Konto.",
-    "all": "Alle Werkzeuge"
+    "title": "Werkzeuge, Vorlagen und Anleitungen für jede Runde",
+    "text": "Encounter berechnen, einen Charakterbogen als PDF ausfüllen oder nachlesen, wie man eine Kampagne plant – das alles hilft schon heute, kostenlos und ohne Konto.",
+    "tools": "Werkzeuge",
+    "templates": "Vorlagen als PDF",
+    "allTools": "Alle Werkzeuge",
+    "allTemplates": "Alle Vorlagen",
+    "articles": "Anleitungen für Spielleiter",
+    "allArticles": "Alle Anleitungen"
+  },
+  "featurePages": {
+    "crumb": "Funktionen",
+    "more": "Mehr erfahren",
+    "playersTitle": "So sieht es für Spieler aus",
+    "faq": "Fragen",
+    "bridgeTitle": "Selbst ansehen",
+    "demo": "Demo ansehen",
+    "waitlist": "Vorab registrieren",
+    "readOn": "Weiterlesen",
+    "articles": "Anleitungen",
+    "templates": "Vorlagen",
+    "tools": "Werkzeuge",
+    "toPage": "Zur Seite {name}",
+    "hub": {
+      "meta": {
+        "title": "Funktionen der D&D-Kampagnenverwaltung Questaria",
+        "description": "Storylines, Karten, Encounter, Marktplatz, Charakterbögen und Sessions für D&D 5E: Sieh dir an, wie Questaria dich beim Vorbereiten, Leiten und Spielen deiner Kampagne unterstützt."
+      },
+      "eyebrow": "Kampagnenverwaltung für D&D 5E",
+      "title": "Was Questaria für deine Runde tut",
+      "lead": "Vom ersten Ort auf der Karte bis zum Protokoll nach dem Spielabend liegt in Questaria alles beieinander. Was du an einer Stelle anlegst, kannst du überall wieder aufgreifen: Der Hauptmann aus der Szene hat eine eigene Seite, sein Tor liegt auf der Karte, und die Gruppe sieht beides erst, wenn du es zeigst.",
+      "prepare": "Vorbereiten",
+      "play": "Spielen",
+      "alsoTitle": "Außerdem in Questaria",
+      "alsoHint": "Diese Bereiche bekommen bald eine eigene Seite. Bis dahin zeigt die Demo, wie sie aussehen.",
+      "also": {
+        "reputation": "Ruf und Fraktionen",
+        "board": "Spielbrett für die Gruppe",
+        "compendium": "Kompendium für die Regeln von 2014 und 2024",
+        "sounds": "Musik und Geräusche",
+        "notes": "Notizen"
+      },
+      "bridge": "Die Demo zeigt eine Beispielkampagne mit allen Bereichen, ohne Konto und ohne Anmeldung."
+    },
+    "storylines": {
+      "meta": {
+        "title": "Storylines für D&D planen: Akte, Szenen, Enden",
+        "description": "Plane dein D&D-Abenteuer auf einem Board: Szenen in Akten, Entscheidungen mit Folgen, Bedingungen, Nebenschauplätze und mehrere Enden."
+      },
+      "name": "Storylines",
+      "card": "Plane Akte, Szenen und Entscheidungen auf einem Board und sieh, wohin jeder Weg führt.",
+      "eyebrow": "Abenteuer planen",
+      "title": "Storylines, die auf deine Spieler reagieren",
+      "lead": "Bestechen sie die Wache, oder suchen sie den Tunnel unter der Kaimauer? In Questaria legst du beide Wege an, verbindest sie auf einem Board und siehst auf einen Blick, wo sie wieder zusammenlaufen.",
+      "sections": {
+        "board": {
+          "title": "Die ganze Geschichte auf einem Board",
+          "text": "Jeder Akt ist ein eigener Bereich, jede Szene eine Karte mit Bild, Ort und Ausgängen. Du verschiebst Szenen mit der Maus und ziehst Wege von einer zur nächsten. Farbige Routen zeigen, welcher Strang wohin führt. Wird es dir zu viel, blendest du alles bis auf einen Akt aus.",
+          "alt": "Das Board der Storyline „Der Nebelpakt“ mit Akten, Szenen und farbigen Wegen",
+          "point1": "Linear erzählt oder verzweigt mit mehreren Enden",
+          "point2": "Nebenschauplätze neben der Haupthandlung",
+          "point3": "Ein Ende kann direkt in die nächste Storyline führen"
+        },
+        "choices": {
+          "title": "Entscheidungen mit Folgen",
+          "text": "Eine Szene kann auf mehrere Arten ausgehen, und jeder Ausgang hat eigene Folgen: Eine Quest beginnt, der Ruf bei der Torwache sinkt, die Gruppe erhält ein Siegel. Wege lassen sich an Bedingungen knüpfen. Die Torwache spricht dann nur mit Leuten, die Hauptmann Rovan vertraut.",
+          "alt": "Eine Szene mit Vorlesetext, Schritten und ihren Ausgängen",
+          "point1": "Bedingungen nach Szenen, Quests, Ruf und eigenen Merkern",
+          "point2": "Varianten einer Szene, etwa bei Tag und nach dem Alarm",
+          "point3": "Folgen erscheinen am Spieltisch als Vorschlag, du entscheidest"
+        },
+        "table": {
+          "title": "Am Spielabend griffbereit",
+          "text": "Läuft die Session, liegt die aktuelle Szene wie ein aufgeschlagenes Buch vor dir: Vorlesetext, Ablauf, Personen und Orte zum Aufklappen. Du wählst, wie die Szene ausgegangen ist, und Questaria zeigt dir, welche Wege jetzt offen sind. Geht die Gruppe eigene Wege, wechselst du ins freie Spiel und kehrst später zurück.",
+          "alt": "Der Spieltisch mit der aktuellen Szene als aufgeschlagenes Buch",
+          "point1": "Vorlesetext und Schritte mit geschätzter Dauer",
+          "point2": "Musik zur Szene, abgespielt auf deinem Gerät",
+          "point3": "Der letzte Schritt lässt sich zurücknehmen"
+        }
+      },
+      "players": "Storylines sehen nur Spielleitung und Editoren. Deine Gruppe sieht auf dem Spielbrett, was du ihr zeigst: das Bild der Szene, den vorgelesenen Text, eine Person oder ein Fundstück.",
+      "faq": {
+        "q1": "Muss ich mein Abenteuer komplett durchplanen?",
+        "a1": "Nein. Du kannst mit einer Startszene und zwei möglichen Wegen anfangen und nach jedem Abend weiterbauen. Erfahrene Spielleitungen legen auch ganze Kampagnen mit mehreren Storylines an, die ineinander übergehen.",
+        "q2": "Was passiert, wenn die Gruppe etwas ganz anderes macht?",
+        "a2": "Dann spielst du frei weiter. Questaria merkt sich, wo die Storyline steht, und du steigst an der passenden Stelle wieder ein.",
+        "q3": "Kann ich gekaufte Abenteuer eintragen?",
+        "a3": "Für deine eigene Runde kannst du ein Abenteuer mit eigenen Notizen nachbauen. Im Marktplatz veröffentlichen darfst du nur Inhalte, an denen du die Rechte hast.",
+        "q4": "Kann ich mit anderen zusammen planen?",
+        "a4": "Ja. Lade Co-Autoren als Editoren ein. Ändern zwei Personen dasselbe, weist Questaria darauf hin, bevor etwas überschrieben wird."
+      },
+      "bridge": "Sieh dir „Der Nebelpakt“ in der Demo an, ohne Konto und ohne Anmeldung."
+    },
+    "maps": {
+      "meta": {
+        "title": "D&D-Karten und Orte verwalten: Atlas und Marker",
+        "description": "Lade eigene D&D-Karten hoch, setze Orte und Markierungen darauf und gib sie Stück für Stück frei. Von der Weltkarte bis zum einzelnen Raum."
+      },
+      "name": "Karten und Orte",
+      "card": "Lade deine Karten hoch, setze Orte und Markierungen darauf und reise von der Welt bis in den Keller des Wirtshauses.",
+      "eyebrow": "Welt bauen",
+      "title": "Karten, in die deine Gruppe hineinzoomt",
+      "lead": "Aus der Weltkarte wird die Region, aus der Region die Hafenstadt, aus der Stadt das Wirtshaus mit der verschlossenen Kellertür. In Questaria hat jeder Ort seine eigene Karte und seine eigene Geschichte.",
+      "sections": {
+        "atlas": {
+          "title": "Ein Atlas aus deinen Karten",
+          "text": "Lade ein Bild als Karte hoch, zum Beispiel aus deinem Kartenprogramm oder abfotografiert vom Papier, und zieh die Orte an ihre Stelle. Ein Klick auf einen Ort öffnet die Karte darunter. So blätterst du am Tisch von Elaria bis ins Hinterzimmer.",
+          "alt": "Der Atlas der Nordmark mit ihren Orten",
+          "point1": "Von Welt und Region über Stadt und Gebäude bis zum Raum",
+          "point2": "Eine eigene Karte für jeden Ort",
+          "point3": "Ein Planungsboard, auf dem du Orte frei anordnest"
+        },
+        "markers": {
+          "title": "Markierungen für alles, was zählt",
+          "text": "Nummerierte Markierungen zeigen, wo etwas wartet: die Händlerin, der Geheimgang, der Hinterhalt. Jede kann zu einer Person, einer Quest oder einem anderen Inhalt führen und eine Notiz nur für dich tragen. Du legst je Markierung fest, ob die Gruppe sie sieht.",
+          "alt": "Die Karte des Gewölbes mit nummerierten Markierungen",
+          "point1": "Mit der Maus verschieben, sofort gespeichert",
+          "point2": "Verweis auf Personen, Quests, Encounter und mehr",
+          "point3": "Sichtbar für alle oder nur für die Spielleitung"
+        },
+        "places": {
+          "title": "Orte mit Wegen und Geheimnissen",
+          "text": "Zu jedem Ort gehören Beschreibung, Zustand und Zugang. Wege verbinden Orte und sagen, wie lange die Reise dauert, womit man reist und wie gefährlich sie ist. Geheimnisse stehen beim Ort und bleiben verborgen, bis du sie aufdeckst.",
+          "alt": "Die Ansicht des Nordtors mit Zugang, Encounter und Szenen",
+          "point1": "Reisezeit, Reiseart und Gefahr je Weg",
+          "point2": "Geheimnisse mit einem Klick aufdecken",
+          "point3": "Personen, Quests und Szenen an diesem Ort auf einen Blick"
+        }
+      },
+      "players": "Deine Gruppe sieht nur die Orte, die du freigegeben hast, und nur die Karten dazu. Entdeckt sie etwas Neues, gibst du es frei, und es erscheint in ihrer Ansicht, auch am Handy.",
+      "faq": {
+        "q1": "Kann ich in Questaria Karten zeichnen?",
+        "a1": "Nein, Karten bringst du als Bild mit. Questaria macht daraus einen Atlas mit Orten, Markierungen und Freigaben.",
+        "q2": "Kann ich nur einen Teil der Welt zeigen?",
+        "a2": "Ja. Du gibst jeden Ort einzeln frei, für alle oder für bestimmte Spieler.",
+        "q3": "Gibt es auch Battlemaps?",
+        "a3": "Ja, sie gehören in Questaria zum Encounter. Du lädst das Bild hoch und legst ein Raster in passender Größe darüber. Ein gemeinsames Kampffeld mit Figuren, das alle live sehen, steht auf der Roadmap.",
+        "q4": "Brauche ich überhaupt Karten?",
+        "a4": "Nein. Orte funktionieren auch ohne Bild. Auf dem Planungsboard ordnest du sie frei an."
+      },
+      "bridge": "Sieh dir den Atlas der Beispielwelt in der Demo an, ohne Konto und ohne Anmeldung."
+    },
+    "encounters": {
+      "meta": {
+        "title": "D&D-Encounter planen: Schwierigkeit, Battlemap, Belohnung",
+        "description": "Plane D&D-Encounter mit Gegnern aus deinem Kompendium, sieh die Schwierigkeit nach den Regeln von 2014 oder 2024, leg eine Battlemap mit Raster an und buche nach dem Kampf Erfahrung und Ruf."
+      },
+      "name": "Encounter",
+      "card": "Gegner wählen, Schwierigkeit sehen, Battlemap mit Raster anlegen und nach dem Kampf Erfahrung und Ruf verbuchen.",
+      "eyebrow": "Begegnungen vorbereiten",
+      "title": "Encounter, die zu deiner Gruppe passen",
+      "lead": "Vier Banditen am Nordtor: zu leicht? Ein Steinwächter im Gewölbe: zu viel? Questaria rechnet mit, während du planst, legt die Battlemap bereit und vergisst nach dem Kampf keine Belohnung.",
+      "sections": {
+        "plan": {
+          "title": "Gegner wählen, Schwierigkeit sehen",
+          "text": "Du wählst die Monster aus dem Kompendium deiner Kampagne und trägst ein, wie viele es sind. Questaria zählt ihre Erfahrungspunkte zusammen und zeigt auf einer Skala, wie schwer der Encounter für deine Gruppe wird, nach den Regeln von 2014 oder 2024. Änderst du etwas, rechnet die Skala sofort neu.",
+          "alt": "Der Encounter „Der Wächter im Gewölbe“ mit hoher Schwierigkeit für vier Charaktere der Stufe 4",
+          "point1": "Gruppe und Stufe aus den Einstellungen der Kampagne, für einen Encounter änderbar",
+          "point2": "Kampf, Rätsel, soziale Begegnung, Erkundung oder besonderes Ereignis",
+          "point3": "Ablauf in Phasen und Proben mit SG und Fertigkeit"
+        },
+        "battlemap": {
+          "title": "Die Battlemap mit Raster",
+          "text": "Lade das Bild deiner Battlemap hoch und leg ein Raster darüber: fein, mittel, grob oder frei, verschoben, bis es auf die Felder des Bildes passt. Ein Feld steht immer für fünf Fuß, so stimmen Bewegung und Reichweiten. Wenn ihr loslegt, liegt die Karte mit Raster in der Ansicht des Encounters bereit.",
+          "alt": "Die Battlemap des Nordtors mit Raster in der Ansicht des Encounters",
+          "point1": "Farbe und Deckkraft des Rasters passend zum Bild",
+          "point2": "Längen in Fuß oder Metern, wie es eure Kampagne einstellt",
+          "point3": "Auf der Seite eines Ortes siehst du, welche Encounter dort warten"
+        },
+        "result": {
+          "title": "Nach dem Kampf: Erfahrung und Ruf",
+          "text": "Endet der Encounter, trägst du den Ausgang mit einem Klick ein. Bei Sieg oder Niederlage bucht Questaria den Ruf, den du dafür festgelegt hast, bei Fraktionen, Personen und Orten und bietet dir an, die Erfahrung auf die Charaktere zu verteilen. Hast du dich vertan, nimmst du den Ausgang zurück, und die Buchung verschwindet mit.",
+          "alt": "Ein abgeschlossener Encounter: Ruf bei drei Konten gebucht und 550 EP zum Verteilen",
+          "point1": "Münzen und Gegenstände als Zahl oder Würfel wie 2W6 × 10",
+          "point2": "Erfahrung aus den Monstern oder als eigener Wert",
+          "point3": "Ausgänge Sieg, Niederlage, Flucht oder anderer Ausgang"
+        }
+      },
+      "players": "Deine Spieler sehen einen Encounter erst, wenn du ihn teilst, und dann nur, was sie wissen dürfen: Name, Art, Stand, Beschreibung und das Raster der Battlemap. Was die Gruppe gewinnt, merken sie trotzdem, denn die Erfahrung landet auf ihren Bögen.",
+      "faq": {
+        "q1": "Nach welchen Regeln rechnet Questaria die Schwierigkeit?",
+        "a1": "Nach den Regeln deiner Kampagne: für 2014 mit den Schwellen je Charakter und dem Aufschlag für mehrere Gegner, für 2024 mit dem XP-Budget je Charakter. Schätzt du die Lage am Tisch anders ein, legst du die Schwierigkeit selbst fest.",
+        "q2": "Kann ich eigene Monster verwenden?",
+        "a2": "Ja. Alles aus dem Kompendium deiner Kampagne steht zur Wahl, offizielle Monster ebenso wie eigene oder solche aus dem Marktplatz.",
+        "q3": "Sehen meine Spieler die Gegner?",
+        "a3": "Nein. Gegner, Schwierigkeit, Proben, Belohnung und deine Notizen bleiben bei dir, auch wenn du den Encounter teilst.",
+        "q4": "Kann ich Encounter wiederverwenden?",
+        "a4": "Ja. Du duplizierst einen Encounter mit einem Klick, legst ihn in deiner Bibliothek ab oder teilst ihn über den Marktplatz mit anderen Spielleitungen."
+      },
+      "bridge": "In der Demo planst du die Encounter einer Beispielkampagne, mit Battlemap und Belohnung."
+    },
+    "marketplace": {
+      "meta": {
+        "title": "D&D-Marktplatz und Bibliothek: Inhalte teilen und übernehmen",
+        "description": "Übernimm geprüfte Abenteuer, Orte, Monster und Regeln für D&D 5E in deine Kampagne, sammle eigene Inhalte in deiner Bibliothek und veröffentliche sie für andere Spielleitungen."
+      },
+      "name": "Marktplatz und Bibliothek",
+      "card": "Geprüfte Inhalte anderer übernehmen, eigene in der Bibliothek sammeln und mit anderen Spielleitungen teilen.",
+      "eyebrow": "Inhalte teilen",
+      "title": "Was andere vorbereitet haben, für deine Runde",
+      "lead": "Eine Hafenstadt mit Wirtshaus und Wache, ein Rudel Aschenwölfe, eine ganze Kampagne: Im Marktplatz findest du, was andere Spielleitungen und das Questaria-Team gebaut haben. Mit einem Klick liegt es in deiner Kampagne, und du änderst es, wie es zu deiner Runde passt.",
+      "sections": {
+        "discover": {
+          "title": "Entdecken und übernehmen",
+          "text": "Offizielle Inhalte und Pakete der Community stehen im Marktplatz nebeneinander, mit Bildern, Beschreibung und einer Vorschau jedes Eintrags. Du wählst die Kampagne, in die ein Paket kommt, und siehst vor dem Übernehmen, was neu ist und was es dort schon gibt. Übernommenes ist deine Kopie: Du änderst sie frei, und neue Versionen des Pakets werden dir angeboten, nie einfach eingespielt.",
+          "point1": "Filter nach Art, Sprache, Edition und Herkunft",
+          "point2": "Ganze Kampagnen als neue Kampagne übernehmen",
+          "point3": "Jedes Community-Paket wird vor der Veröffentlichung geprüft",
+          "slides": {
+            "start": {
+              "caption": "Der Marktplatz: oben die offiziellen Inhalte von Questaria, darunter die Pakete der Community.",
+              "alt": "Der Marktplatz mit dem Regal der offiziellen Inhalte und ihren Bereichen"
+            },
+            "community": {
+              "caption": "Kampagnen und Inhalte anderer Spielleitungen, jede Karte mit Bild, Umfang und Version.",
+              "alt": "Der Bereich „Kampagnen & Community“ mit geprüften Paketen anderer Spielleitungen"
+            },
+            "package": {
+              "caption": "Ein Paket geöffnet: eine Kachel je Art von Inhalt, darunter Beschreibung und das Wichtigste auf einen Blick.",
+              "alt": "Das Kampagnenpaket „Der Wachturm von Rabenhöhe“ mit Orten, Personen, Quests, Monstern und Encountern"
+            },
+            "gallery": {
+              "caption": "Eine Kachel öffnet die Bilder ihrer Inhalte, die Angaben zum Paket bleiben darunter stehen.",
+              "alt": "Die Orte des Pakets als Bilderreihe, gerade die „Höhle am Westpfad“"
+            },
+            "adopt": {
+              "caption": "Übernehmen: Du wählst die Kampagne, Questaria prüft, was neu ist und was es dort schon gibt.",
+              "alt": "Das Paket „Grauhafen – Stadt am Nordtor“ wird in die Kampagne „Die Schatten von Elaria“ übernommen"
+            }
+          }
+        },
+        "library": {
+          "title": "Deine Bibliothek",
+          "text": "Was du in mehr als einer Kampagne brauchst, legst du in deiner Bibliothek ab: Orte, Personen, Monster, Gegenstände, Zauber und mehr. Nur du siehst sie. Von dort kopierst du Inhalte in jede deiner Kampagnen, und änderst du sie in der Bibliothek, übernehmen die Kampagnen die neue Fassung auf Wunsch.",
+          "alt": "Die Orte der Bibliothek, von der Welt Elaria bis zum Nordtor",
+          "point1": "Inhalte aus einer Kampagne mit einem Klick speichern",
+          "point2": "Bündel aus mehreren Inhalten oder ganzen Kampagnen",
+          "point3": "Eigene Regelinhalte mit den Regelwerken, zu denen sie passen"
+        },
+        "publish": {
+          "title": "Veröffentlichen und weiterpflegen",
+          "text": "Hast du etwas gebaut, das auch anderen Runden gefällt? In drei Schritten wählst du die Inhalte, schreibst Beschreibung und Lizenz und schickst das Paket zur Prüfung. Nach der Freigabe steht es im Marktplatz. Verbesserst du es später, veröffentlichst du eine neue Version mit Änderungsnotiz, und wer es übernommen hat, bekommt sie angeboten.",
+          "alt": "Der erste Schritt beim Veröffentlichen eines Pakets: einzelne Inhalte oder eine ganze Kampagne",
+          "point1": "Titelbild und Reihenfolge der Bilder für die Paketseite",
+          "point2": "Ein Brief sagt dir, wenn die Prüfung abgeschlossen ist",
+          "point3": "Du siehst, wie oft dein Paket übernommen wurde"
+        }
+      },
+      "players": "Der Marktplatz ist ein Werkzeug der Spielleitung. Deine Spieler merken davon nur, dass die Welt reicher wird: Übernommene Orte, Personen und Monster sehen sie wie alles andere erst, wenn du sie teilst, und übernommene Regeln stehen ihnen im Kompendium zur Verfügung, sobald du sie freigibst.",
+      "faq": {
+        "q1": "Wer prüft die Pakete?",
+        "a1": "Das Questaria-Team sieht sich jede neue Version eines Community-Pakets an, bevor sie im Marktplatz erscheint. Wird eine Version abgelehnt, bekommst du die Begründung per Brief.",
+        "q2": "Was passiert mit meinen Änderungen, wenn ein Paket eine neue Version bekommt?",
+        "a2": "Nichts, solange du nicht zustimmst. Questaria bietet dir die neue Version an und zeigt, welche Einträge sich geändert haben. Du entscheidest je Eintrag, ob du ihn überspringst, überschreibst oder als Kopie dazunimmst.",
+        "q3": "Unter welcher Lizenz stehen die Inhalte?",
+        "a3": "Jedes Paket nennt die Lizenzen dessen, was es enthält. Offizielle Regelinhalte stammen aus dem SRD und stehen unter CC BY 4.0. Für deine eigenen Inhalte wählst du die Lizenz beim Veröffentlichen selbst.",
+        "q4": "Wie viele Pakete kann ich veröffentlichen?",
+        "a4": "Das hängt von deinem Plan ab. In deiner Bibliothek siehst du, wie viele Pakete du schon veröffentlicht hast und wie viel Speicher die Bibliothek belegt."
+      },
+      "bridge": "In der Demo stöberst du im Marktplatz und siehst, wie ein Paket in eine Kampagne kommt."
+    },
+    "characterSheet": {
+      "meta": {
+        "title": "Digitaler D&D-Charakterbogen für 5E, der mitrechnet",
+        "description": "Der digitale D&D-Charakterbogen für 5E: Werte, Zauber, Inventar und Traglast berechnet, Trefferpunkte mit einem Tipp geändert, für die Regeln von 2014 und 2024."
+      },
+      "name": "Charakterbogen",
+      "card": "Ein Bogen, der mitrechnet, mit Inventar, Zaubern und Rasten, am Rechner und am Handy.",
+      "eyebrow": "Charaktere spielen",
+      "title": "Der Charakterbogen, der für dich rechnet",
+      "lead": "Neue Rüstung angelegt, und die Rüstungsklasse stimmt. Lange Rast, und Trefferpunkte und Zauberplätze sind wieder da. Du spielst deine Figur, Questaria kümmert sich um die Zahlen.",
+      "sections": {
+        "combat": {
+          "title": "Alles für den Kampf im Blick",
+          "text": "Trefferpunkte, Rüstungsklasse, Angriffe und Zauberplätze stehen immer sichtbar beieinander. Schaden trägst du mit zwei Tipps ein, temporäre Trefferpunkte gehen dabei zuerst verloren. Verbrauchte Zauberplätze und Fähigkeiten tippst du an. Hast du dich vertan, machst du es rückgängig.",
+          "alt": "Der Charakterbogen mit Trefferpunkten, Rüstungsklasse und Angriffen",
+          "point1": "Angriffe mit fertigem Bonus und Schaden",
+          "point2": "Zustände, Erschöpfung, Konzentration und Todesrettungswürfe",
+          "point3": "Kurze und lange Rast, auch für die ganze Gruppe"
+        },
+        "inventory": {
+          "title": "Inventar mit Gewicht und Geld",
+          "text": "Was griffbereit ist, was du trägst und was im Rucksack liegt, hat jeweils seinen Platz. Questaria zählt das Gewicht zusammen und vergleicht es mit deiner Traglast. Findet ihr etwas Unbekanntes, trägst du es schon bei dir, und die Spielleitung verrät später, was es kann.",
+          "alt": "Das Inventar mit Gewicht, Traglast und Münzen",
+          "point1": "Gewicht in Kilogramm oder Pfund, wie eure Runde es mag",
+          "point2": "Gegenstände anlegen, einstimmen, benutzen und weitergeben",
+          "point3": "Münzen in allen Währungen"
+        },
+        "creation": {
+          "title": "In wenigen Schritten zur neuen Figur",
+          "text": "Bei einem neuen Charakter führt dich Questaria durch Spezies, Klasse, Hintergrund und Attribute. Was du noch nicht weißt, wählst du später. Du hast es eilig? Dann würfelt dir Questaria einen Zufallscharakter der Stufe 1. Und wenn du unseren kostenlosen PDF-Bogen schon ausgefüllt hast, übernimmst du ihn direkt.",
+          "alt": "Die Charaktererstellung mit Bildkarten der Spezies",
+          "point1": "Regeln von 2014 oder 2024, je nach Kampagne",
+          "point2": "Eigene Klassen, Spezies und Zauber der Spielleitung wählbar",
+          "point3": "Stufenaufstieg mit Erfahrungspunkten oder Meilensteinen"
+        }
+      },
+      "players": "Der Bogen gehört dir: Du öffnest ihn am Handy, am Tablet oder am Rechner. Auf dem Spielbrett liegen Trefferpunkte und Rüstungsklasse als Leiste am unteren Rand. Die Gruppe sieht von deiner Figur eine kurze Ansicht, den ganzen Bogen sehen nur du, die Spielleitung und ihre Editoren.",
+      "faq": {
+        "q1": "Funktioniert der Charakterbogen für die Regeln von 2014 und 2024?",
+        "a1": "Ja. Das Regelwerk legt die Spielleitung für die Kampagne fest, und Bogen, Auswahl und Begriffe richten sich danach.",
+        "q2": "Kann ich berechnete Werte ändern?",
+        "a2": "Ja. Hat eure Runde eine Hausregel, trägst du einen eigenen Wert ein. Er ist als solcher erkennbar, und du kannst jederzeit zur Berechnung zurückkehren.",
+        "q3": "Kann ich mit dem Bogen würfeln?",
+        "a3": "Trefferwürfel bei einer Rast und Trefferpunkte beim Aufstieg kann Questaria für dich würfeln. Für Angriffe und Proben zeigt der Bogen den fertigen Bonus, gewürfelt wird am Tisch oder mit unserem Würfelwerkzeug.",
+        "q4": "Gibt es den Bogen auch als PDF?",
+        "a4": "Ja, als kostenlose Vorlage zum Ausfüllen am Rechner oder zum Ausdrucken.",
+        "q5": "Wer darf meinen Charakter bearbeiten?",
+        "a5": "Du, die Spielleitung und ihre Editoren. In den Einstellungen der Kampagne legt die Spielleitung fest, ob Spieler Spielstand und Inventar selbst führen."
+      },
+      "bridge": "Sieh dir den Bogen von Arvel Merad in der Demo an, ohne Konto und ohne Anmeldung."
+    },
+    "sessions": {
+      "meta": {
+        "title": "D&D-Sessions planen: Termine, Zusagen, Protokoll",
+        "description": "Plane D&D-Sessions mit Einladung, Zusagen und Erinnerung, bereite den Abend vor und halte danach Protokoll, Erfahrung und Chronik fest."
+      },
+      "name": "Sessions",
+      "card": "Termin festlegen, Zusagen sammeln, Abend leiten und festhalten, was passiert ist.",
+      "eyebrow": "Spielabende organisieren",
+      "title": "Vom Termin bis zur Geschichte danach",
+      "lead": "Wer kommt am Donnerstag? Wo waren wir stehen geblieben? Und wer hat eigentlich das Siegel eingesteckt? Questaria hält zusammen, was rund um einen Spielabend sonst in Chats und Notizzetteln verschwindet.",
+      "sections": {
+        "invite": {
+          "title": "Einladen und Zusagen sammeln",
+          "text": "Du legst Termin und Ort fest, schreibst eine Einladung, die Lust auf den Abend macht, und schickst sie ab. Alle Eingeladenen bekommen einen Brief in Questaria und je nach Einstellung eine E-Mail oder Push-Nachricht. Mit einem Klick antworten sie „Bin dabei“, „Vielleicht“ oder „Kann nicht“.",
+          "alt": "Eine eingeladene Session mit den Antworten der Gruppe",
+          "point1": "Am Tag vorher erinnert Questaria alle, die zugesagt haben",
+          "point2": "Wer noch nicht geantwortet hat, wird vor Ablauf der Frist erinnert",
+          "point3": "Kalenderdatei für den eigenen Kalender"
+        },
+        "prepare": {
+          "title": "Vorbereitet in den Abend",
+          "text": "Leg fest, mit welcher Szene es losgeht, und sammle Personen, Orte und Encounter, die du brauchst. Startest du die Session, wechselst du an den Spieltisch: Szene, Gruppe, Notizen und Musik auf einer Seite, dazu eine Uhr mit Pause.",
+          "alt": "Die Vorbereitung einer Session mit Startszene und vorbereiteten Inhalten",
+          "point1": "Ablauf und Vorbereitung nur für dich",
+          "point2": "Alles Vorbereitete am Spieltisch mit einem Klick offen",
+          "point3": "Über das Spielbrett zeigst du der Gruppe Bilder und Fundstücke"
+        },
+        "chronicle": {
+          "title": "Festhalten, was passiert ist",
+          "text": "Während ihr spielt, schreibt die Chronik mit: abgeschlossene Quests, gespielte Szenen, neue Entdeckungen. Beim Abschließen trägst du ein, wer dabei war, vergibst Erfahrung und schreibst deinen Rückblick. Die Einträge der Chronik übernimmst du auf Wunsch als Gerüst für dein Protokoll.",
+          "alt": "Die Chronik mit den Einträgen einer Session",
+          "point1": "Rückblick und Protokoll, auf Wunsch mit der Gruppe geteilt",
+          "point2": "Offene Fäden markieren und später auflösen",
+          "point3": "Erfahrung oder Meilensteine gleich für alle, die da waren"
+        }
+      },
+      "players": "Deine Mitspieler sehen den nächsten Termin mit Ort und Einladung, antworten mit einem Tipp und lesen nach, was beim letzten Mal geschah. Beginnt der Abend, führt ein Knopf sie direkt aufs Spielbrett.",
+      "faq": {
+        "q1": "Findet Questaria einen Termin, an dem alle können?",
+        "a1": "Du schlägst einen Termin vor und siehst, wer kann. Eine Umfrage über mehrere Termine gibt es noch nicht. Verschiebst du den Abend, können alle neu antworten.",
+        "q2": "Brauchen meine Mitspieler ein Konto?",
+        "a2": "Ja, damit Questaria weiß, wer zusagt und wer welchen Charakter spielt. Du lädst sie per E-Mail in deine Kampagne ein.",
+        "q3": "Eignet sich das auch für Online-Runden?",
+        "a3": "Ja. Als Ort trägst du dann den Link zu eurem Videoanruf ein. Ton und Bild übertragt ihr mit dem Programm, das ihr kennt.",
+        "q4": "Sehen Spieler meine Vorbereitung?",
+        "a4": "Nein. Ablauf, Vorbereitung und Startszene sehen nur Spielleitung und Editoren. Das Protokoll teilst du, wenn du möchtest."
+      },
+      "bridge": "In der Demo siehst du geplante und gespielte Abende einer Beispielkampagne."
+    }
   }
 }

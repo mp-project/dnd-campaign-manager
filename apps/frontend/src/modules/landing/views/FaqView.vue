@@ -18,7 +18,7 @@ import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
-import { localizedPath, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import { localizedPath, localizedRouteName, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { vReveal } from "@/core/motion/reveal";
 import { absoluteUrl } from "@/core/seo/site";
@@ -31,6 +31,7 @@ import scrollArt from "../assets/deco/scroll.webp";
 import tomeArt from "../assets/deco/tome.webp";
 import {
   FAQ_GROUPS,
+  FAQ_PAGES,
   type FaqLink,
   faqQuestionId,
   faqStructuredData,
@@ -92,13 +93,12 @@ function toggleAll(): void {
   opened.value = allOpen.value ? new Set() : new Set(matches.value);
 }
 
-const privacy = { name: "legal-privacy" } as const;
-const register = useLocalizedPage("auth-waitlist");
-const LINK_LABEL: Record<FaqLink, MessageKey> = {
-  demo: "landing.faq.links.demo",
-  register: "landing.faq.links.register",
-  privacy: "landing.faq.links.privacy",
-};
+// i18n-dynamic: landing.faq.links.*
+const labelOf = (link: FaqLink) => t(`landing.faq.links.${link}`);
+/** A page in the open page's language; the privacy policy exists in German only. */
+const pageOf = (link: Exclude<FaqLink, "demo">) => ({
+  name: link === "privacy" ? FAQ_PAGES[link] : localizedRouteName(FAQ_PAGES[link], route.meta.locale ?? "de"),
+});
 /** The links below an answer; the demo only when there is one. */
 function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
   return (links ?? []).filter((link) => link !== "demo" || demo);
@@ -188,10 +188,10 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
               v-for="group in FAQ_GROUPS"
               :key="group.id"
             >
-              <a
+              <RouterLink
                 data-track="faq.topicChip"
                 :data-track-detail="group.id"
-                :href="`#${faqTopicId(group.id)}`"
+                :to="{ hash: `#${faqTopicId(group.id)}` }"
                 class="topic-chip inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/50 px-4 text-[0.9375rem] text-parchment"
               >
                 <Icon
@@ -200,7 +200,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                   class="text-gold-light"
                 />
                 {{ t(group.title) }}
-              </a>
+              </RouterLink>
             </li>
           </ul>
         </div>
@@ -233,10 +233,10 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                   v-for="group in FAQ_GROUPS"
                   :key="group.id"
                 >
-                  <a
+                  <RouterLink
                     data-track="faq.topicNav"
                     :data-track-detail="group.id"
-                    :href="`#${faqTopicId(group.id)}`"
+                    :to="{ hash: `#${faqTopicId(group.id)}` }"
                     class="topic-link flex items-center gap-3 rounded-card px-3 py-2.5"
                   >
                     <span class="topic-seal flex size-9 shrink-0 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
@@ -249,7 +249,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                       <span class="block font-heading text-[1rem] leading-snug text-heading">{{ t(group.title) }}</span>
                       <span class="block text-[0.8125rem] text-ink-3">{{ t("landing.faq.questionCount", { count: group.questions.length }) }}</span>
                     </span>
-                  </a>
+                  </RouterLink>
                 </li>
               </ol>
               <img
@@ -401,18 +401,18 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
                               size="sm"
                               icon="aktion-ansehen"
                             >
-                              {{ t(LINK_LABEL[link]) }}
+                              {{ labelOf(link) }}
                             </BaseButton>
                             <BaseButton
                               v-else
                               :data-track="`faq.answer.${link}`"
                               :data-track-detail="item.id"
-                              :to="link === 'privacy' ? privacy : register"
+                              :to="pageOf(link)"
                               variant="secondary"
                               size="sm"
                               icon-right="aktion-weiter"
                             >
-                              {{ t(LINK_LABEL[link]) }}
+                              {{ labelOf(link) }}
                             </BaseButton>
                           </template>
                         </div>
@@ -499,7 +499,7 @@ function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
 .faq-topics {
   top: 6rem;
 }
-.faq-group,
+.faq-group h2,
 .faq-item {
   scroll-margin-top: 6rem;
 }

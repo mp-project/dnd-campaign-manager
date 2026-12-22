@@ -119,6 +119,8 @@ const CharacterInventoryEntrySchema = z.strictObject({
   condition: z.string(),
   equipped: z.boolean(),
   attuned: z.boolean(),
+  /** Where it is at hand ("belt"); null: in the pack. */
+  quickAccess: z.string().nullable(),
   attunementRequired: z.boolean(),
   magical: z.boolean(),
   currentCharges: z.number().int().nullable(),

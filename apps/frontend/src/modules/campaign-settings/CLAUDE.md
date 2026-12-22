@@ -17,6 +17,6 @@ The settings page of a campaign. Settings pages save choices at once (see Conven
 
 ## Shared from here
 
-- `useDistance()` (`modules/campaign-settings/distance.ts`) and `DistanceInput`: see Conventions → Distances.
+- `useDistance()` (`modules/campaign-settings/distance.ts`) and `DistanceInput`: see Conventions → Distances. `useWeight()` (`weight.ts`) and `WeightInput` do the same for weights (1 pound = 0.5 kg).
 - Language of content: `useContentLanguage` (`contentLanguage.ts`) is the language translated content shows in: the person's own choice (`@/core/content/languageChoice`, per campaign in this browser; the API client sends it as `x-content-language`), else the campaign's as the API answers it. Changing it reloads the campaign's queries. `ContentLanguageSwitch` (globe) stands beside the search of content lists (`ListToolbar`'s `beside-search`) and shows itself only with content in several languages.
 - Other modules read the settings through `settingsQuery` (e.g. the player rights in `characters`); the module names `reputation` as a campaign feature (`FrontendModule.features`). Realtime `campaign-settings` reloads the settings.

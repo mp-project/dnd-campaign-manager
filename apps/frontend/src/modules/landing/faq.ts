@@ -1,8 +1,28 @@
 import type { IconName } from "@/components/base/iconNames";
 import type { MessageKey } from "@/core/i18n/keys";
 
+/** The pages of the site answers lead on to, by their base route name. */
+export const FAQ_PAGES = {
+  register: "auth-waitlist",
+  privacy: "legal-privacy",
+  guideCampaign: "guides-article-campaign",
+  guideSessionZero: "guides-article-session-zero",
+  guideFirstSession: "guides-article-first-session",
+  guideNpcs: "guides-article-npcs",
+  guideEncounters: "guides-article-encounters",
+  guideClosing: "guides-article-closing",
+  guideThreads: "guides-article-threads",
+  guideSchedule: "guides-article-schedule",
+  guides: "guides-articles",
+  featureStorylines: "landing-feature-storylines",
+  featureMaps: "landing-feature-maps",
+  featureEncounters: "landing-feature-encounters",
+  featureCharacterSheet: "landing-feature-character-sheet",
+  featureSessions: "landing-feature-sessions",
+} as const;
+
 /** Where an answer leads on: another page of the site or, for the demo, its own address. */
-export type FaqLink = "demo" | "register" | "privacy";
+export type FaqLink = "demo" | keyof typeof FAQ_PAGES;
 
 type FaqQuestion = { id: string; question: MessageKey; answer: MessageKey; links?: readonly FaqLink[] };
 export type FaqGroup = { id: string; icon: IconName; title: MessageKey; hint: MessageKey; questions: readonly FaqQuestion[] };
@@ -37,19 +57,29 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
     question("languages"),
   ]),
   group("campaign", "nav-kampagne", [
-    question("world"),
+    question("world", ["featureMaps"]),
     question("invite"),
     question("roles"),
     question("visibility"),
     question("homebrew"),
   ]),
   group("table", "orig-wuerfel", [
-    question("creation", ["register"]),
-    question("characters"),
-    question("sessions"),
+    question("creation", ["featureCharacterSheet", "register"]),
+    question("characters", ["featureCharacterSheet"]),
+    question("sessions", ["featureSessions"]),
     question("mobile"),
     question("history"),
-    question("media"),
+    question("media", ["featureMaps"]),
+  ]),
+  group("gameMaster", "ui-compass", [
+    question("start", ["guideFirstSession", "guides"]),
+    question("planCampaign", ["guideCampaign", "featureStorylines"]),
+    question("sessionZero", ["guideSessionZero"]),
+    question("npcs", ["guideNpcs"]),
+    question("encounters", ["guideEncounters", "featureEncounters"]),
+    question("closing", ["guideClosing"]),
+    question("threads", ["guideThreads", "featureStorylines"]),
+    question("schedule", ["guideSchedule", "featureSessions"]),
   ]),
   group("account", "ui-shield", [question("signIn", ["register"]), question("devices"), question("privacy", ["privacy"]), question("motion")]),
 ];

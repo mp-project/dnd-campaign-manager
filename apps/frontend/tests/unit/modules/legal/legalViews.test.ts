@@ -65,12 +65,13 @@ describe("legal pages", () => {
     expect(footerLinks).toContain("/en/warteliste");
     expect(footerLinks).not.toContain("/login");
     const legal = footer.find("nav").findAll("a");
-    expect(legal.map((link) => link.attributes("href"))).toEqual(["/en/tools", "/datenschutz", "/impressum"]);
+    expect(legal.map((link) => link.attributes("href"))).toEqual(["/en/features", "/en/tools", "/en/templates", "/en/guides", "/datenschutz", "/impressum"]);
     // The page shown is marked (underlined) like in the header.
-    expect(legal.map((link) => link.attributes("aria-current"))).toEqual([undefined, "page", undefined]);
-    // The header leads to the tools, FAQ, roadmap and contact in the active language, but no longer to sign-in.
+    expect(legal.map((link) => link.attributes("aria-current"))).toEqual([undefined, undefined, undefined, undefined, "page", undefined]);
+    // The header leads to the features, tools, FAQ, roadmap and contact in the active language, but no longer to sign-in.
     const header = wrapper.find("header nav").findAll("a");
     expect(header.map((link) => [link.text(), link.attributes("href")])).toEqual([
+      ["Features", "/en/features"],
       ["Tools", "/en/tools"],
       ["FAQ", "/en/faq"],
       ["Roadmap", "/en/roadmap"],

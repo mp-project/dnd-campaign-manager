@@ -268,6 +268,7 @@ export function createTrackedItemInstance(
       currentCharges: field.value(),
       equipped: field.value(),
       attuned: field.value(),
+      quickAccess: field.value({ addedLater: true }),
       notes: field.value({ history: "low" }),
       // Set once when the instance is created; the definition never changes.
       campaignId: field.ignore(),
@@ -279,8 +280,8 @@ export function createTrackedItemInstance(
         throw new ValidationError("An owner type other than UNASSIGNED needs an owner, and only it");
       }
 
-      if (next.ownerType !== "ACTOR" && (next.equipped || next.attuned)) {
-        throw new ValidationError("Only actors equip items or attune to them");
+      if (next.ownerType !== "ACTOR" && (next.equipped || next.attuned || next.quickAccess !== null)) {
+        throw new ValidationError("Only actors equip items, attune to them or have them at hand");
       }
     },
     guard: async (next, current, db) => {

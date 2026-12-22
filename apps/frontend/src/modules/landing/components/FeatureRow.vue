@@ -5,10 +5,12 @@
  * band carries a drawn landscape on its upper edge. A `scene` (a watercolour) stands faintly at
  * the outer edge on the side of the text, fading towards the middle; the `decor` slot takes
  * props placed absolutely in the row. On first sight the row rises into view and its text follows
- * from its own side.
+ * from its own side. A row with `more` ends its points with a link to the feature's own page.
  */
 import { computed } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 
+import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import { useAppI18n } from "@/core/i18n";
@@ -35,9 +37,11 @@ export type FeatureRowData = {
   landscape?: Landscape;
   /** A watercolour at the outer edge of the given side, behind the text; `art` names its seasonal version. */
   scene?: { src: string; art: SeasonalArt; side: "left" | "right" };
+  /** The feature's own page. */
+  more?: RouteLocationRaw;
 };
 
-const props = defineProps<{ feature: FeatureRowData }>();
+const props = withDefaults(defineProps<{ feature: FeatureRowData; heading?: "h2" | "h3" }>(), { heading: "h3" });
 const dark = computed(() => props.feature.band === "navy");
 const art = useSeasonalArt();
 
@@ -99,13 +103,14 @@ const LAYOUT = {
                 :size="32"
               />
             </span>
-            <h3
+            <component
+              :is="heading"
               :id="`landing-feature-${feature.id}`"
               class="section-title text-[1.5rem]"
               :class="dark && 'text-parchment'"
             >
               {{ t(feature.title) }}
-            </h3>
+            </component>
           </div>
           <p
             class="mt-4 text-[1.0625rem]"
@@ -132,6 +137,18 @@ const LAYOUT = {
             <span>{{ t(point) }}</span>
           </li>
         </ul>
+        <BaseButton
+          v-if="feature.more"
+          data-track="landing.feature.more"
+          :data-track-detail="feature.id"
+          :to="feature.more"
+          :variant="dark ? 'outline-gold' : 'secondary'"
+          icon-right="aktion-weiter"
+          class="mt-5"
+          :class="feature.layout === 'wide' && 'md:col-start-2'"
+        >
+          {{ t("landing.features.more") }}
+        </BaseButton>
       </div>
       <slot />
       <slot name="decor" />

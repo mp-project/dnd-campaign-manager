@@ -1,7 +1,5 @@
 import type { QueryClient } from "@tanstack/vue-query";
 
-import { cachePolicy } from "@/core/api/cachePolicy";
-import { campaignKey } from "@/core/api/queryClient";
 import type { Ability } from "@/core/rules/vocabulary";
 import { type BackgroundListItem, listBackgroundCatalog } from "@/modules/backgrounds/api";
 import { type ClassListItem, listClassCatalog } from "@/modules/classes/api";
@@ -15,7 +13,7 @@ import { listSpellCatalog } from "@/modules/spells/api";
 import type { CharacterCasting, CharacterChoice } from "../api";
 import { allocate, answerChoice, blankBuild, type Build, newClass, STANDARD_ARRAY, withBackground, withClassSpells, withSpecies } from "../build";
 import { type BuildState, isOpen } from "../characterBuild";
-import { characterPreviewQuery, classSpellsQuery, startingBackgroundQuery, startingClassQuery } from "../queries";
+import { characterPreviewQuery, classSpellsQuery, startingBackgroundQuery, startingClassQuery, wholeCatalog } from "../queries";
 import { alternativeGroups, type StartingChoice } from "../startingEquipment";
 import { randomName } from "./names";
 import {
@@ -39,16 +37,12 @@ import {
 export type RandomWishes = { speciesAssetId: string | null; classAssetId: string | null };
 export type RandomCharacter = BuildState & { equipment: StartingChoice; name: string };
 
-const PAGE = 100;
-const MAX_PAGES = 5;
 /** Species compared by what they give the class; each costs a preview. */
 const SPECIES_COMPARED = 3;
 /** Answers may ask further questions (a subspecies, a feat); more rounds than this are a loop. */
 const MAX_ROUNDS = 8;
 /** Spells a spellbook starts with. */
 const SPELLBOOK_SPELLS = 6;
-
-type Page<T> = { data: T[]; pageInfo: { nextCursor: string | null } };
 
 /**
  * A character of level 1 at random that makes sense: the standard array on what the class needs,
@@ -62,23 +56,8 @@ export async function generateCharacter(
   wishes: RandomWishes,
   random: Random = Math.random,
 ): Promise<RandomCharacter | null> {
-  function all<T extends { selectable: boolean }>(module: string, load: (paging: { limit: number; cursor?: string }) => Promise<Page<T>>, ...key: unknown[]): Promise<T[]> {
-    return queryClient.fetchQuery<T[]>({
-      queryKey: campaignKey(campaignId, module, "all", ...key),
-      queryFn: async () => {
-        const rows: T[] = [];
-        let cursor: string | undefined;
-        for (let page = 0; page < MAX_PAGES; page += 1) {
-          const answer = await load({ limit: PAGE, ...(cursor ? { cursor } : {}) });
-          rows.push(...answer.data.filter((row) => row.selectable));
-          cursor = answer.pageInfo.nextCursor ?? undefined;
-          if (!cursor) break;
-        }
-        return rows;
-      },
-      ...cachePolicy("list"),
-    });
-  }
+  const all = <T extends { selectable: boolean }>(module: string, load: Parameters<typeof wholeCatalog<T>>[3], ...key: unknown[]) =>
+    wholeCatalog(queryClient, campaignId, module, load, ...key);
   const previewOf = (build: Build) => queryClient.fetchQuery(characterPreviewQuery(campaignId, build, null));
 
   const [species, classes, backgrounds] = await Promise.all([

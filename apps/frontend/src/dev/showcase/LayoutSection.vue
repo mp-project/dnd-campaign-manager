@@ -10,6 +10,12 @@ import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import { type FanItem, fanPages } from "@/components/layout/quarterFan";
 import QuarterFan from "@/components/layout/QuarterFan.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
+import PublicPageHead from "@/components/layout/PublicPageHead.vue";
+import TornEdge from "@/components/layout/TornEdge.vue";
+import charactersHead from "@/modules/landing/assets/heads/character-sheet.webp";
+import featuresHead from "@/modules/landing/assets/heads/features.webp";
+import mapsHead from "@/modules/landing/assets/heads/maps.webp";
+import storylinesHead from "@/modules/landing/assets/heads/storylines.webp";
 import LanguageSwitch from "@/components/layout/LanguageSwitch.vue";
 import PublicHeader from "@/components/layout/PublicHeader.vue";
 import PublicMenu from "@/components/layout/PublicMenu.vue";
@@ -25,6 +31,13 @@ import type { NavEntry, NavLink } from "@/core/navigation/navigation";
 import ShowcaseComponent from "./ShowcaseComponent.vue";
 import ShowcaseSection from "./ShowcaseSection.vue";
 import ShowcaseVariant from "./ShowcaseVariant.vue";
+
+const heads = [
+  { variant: "night", image: storylinesHead },
+  { variant: "candle", image: charactersHead },
+  { variant: "morning", image: featuresHead },
+  { variant: "parchment", image: mapsHead },
+] as const;
 
 const tab = ref("anmelden");
 const conflictChoice = ref("");
@@ -454,6 +467,54 @@ const demoPage = ref(0);
           :size="64"
           tone="parchment"
         />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="PublicPageHead"
+      description="Kopf öffentlicher Inhaltsseiten in vier Varianten: Nacht, Kerzenlicht, Morgenlicht, Pergament; Bild rechts, Text auf der ruhigen linken Seite, Risskanten zu Kopfleiste und Inhalt"
+    >
+      <ShowcaseVariant
+        v-for="head in heads"
+        :key="head.variant"
+        :label="head.variant"
+      >
+        <div class="w-full">
+          <PublicPageHead
+            :variant="head.variant"
+            :image="head.image"
+            :crumbs="[{ label: 'Startseite', to: '/' }, { label: 'Funktionen' }]"
+            eyebrow="Zeile darüber"
+            title="Überschrift der Seite"
+            lead="Einleitung in zwei, drei Sätzen, die sagt, worum es auf der Seite geht."
+            :title-id="`showcase-head-${head.variant}`"
+          />
+          <div class="parchment h-24" />
+        </div>
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="TornEdge"
+      description="Abgerissene Kante zwischen zwei Abschnitten öffentlicher Seiten: dunkelblau oder Pergament, nach unten hängend oder nach oben ragend, gespiegelt"
+    >
+      <ShowcaseVariant label="navy unten / Pergament oben">
+        <div class="w-full overflow-hidden">
+          <div class="relative h-20 bg-navy-950">
+            <TornEdge
+              tone="navy"
+              at="below"
+            />
+          </div>
+          <div class="h-28 bg-backdrop" />
+          <div class="parchment relative h-20">
+            <TornEdge
+              tone="parchment"
+              at="above"
+              flip
+            />
+          </div>
+        </div>
       </ShowcaseVariant>
     </ShowcaseComponent>
 

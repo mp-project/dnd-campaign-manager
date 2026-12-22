@@ -4,6 +4,7 @@ import { libraryHistory } from "@/core/campaign/library";
 
 import { frontendModules } from "@/app/modules";
 import type { FrontendModule, RouteGroup } from "@/core/modules";
+import { layoutTop } from "@/core/ui/layoutTop";
 import BareLayout from "@/layouts/BareLayout.vue";
 
 
@@ -83,6 +84,11 @@ function when(ready: () => boolean): Promise<void> {
   });
 }
 
+/** Where the window scrolls to for an anchor: its `scroll-margin-top` keeps it clear of the sticky header. */
+function anchorTop(element: HTMLElement): number {
+  return Math.max(0, layoutTop(element) - (Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0));
+}
+
 export const router = createRouter({
   // Library pages are campaign pages under `/k/bibliothek`, shown as `/bibliothek/<kind>`.
   history: libraryHistory(createWebHistory()),
@@ -103,8 +109,11 @@ export const router = createRouter({
     }
     if (to.hash) {
       // By id, not as a selector: a hash like "#1-intro" is no valid selector.
-      await when(() => document.getElementById(decodeURIComponent(to.hash.slice(1))) !== null);
-      return { el: to.hash };
+      const target = () => document.getElementById(decodeURIComponent(to.hash.slice(1)));
+      await when(() => target() !== null);
+      await document.fonts?.ready;
+      const element = target();
+      return element ? { top: anchorTop(element) } : false;
     }
     if (from === START_LOCATION || to.path !== from.path) return { top: 0 };
     return false;

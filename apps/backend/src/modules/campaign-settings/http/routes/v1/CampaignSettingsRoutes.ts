@@ -150,7 +150,7 @@ export function registerCampaignSettingsRoutes(app: FastifyInstance, controllers
         tags,
         operationId: "updateCampaignUnits",
         description:
-          "Changes the units distances are shown in (game master); content keeps feet. `expectedVersion` is the settings' version, 0 while nothing was stored.",
+          "Changes the units distances and weights are shown in (game master); content keeps feet. `expectedVersion` is the settings' version, 0 while nothing was stored.",
         security,
         params: RequestCampaignSettingsParamsSchema,
         body: UpdateUnitsSchema,

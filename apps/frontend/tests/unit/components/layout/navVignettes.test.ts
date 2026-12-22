@@ -9,6 +9,7 @@ import {
   VIGNETTES,
   type VignetteTheme,
 } from "@/components/layout/navVignettes";
+import { vignetteDrawing } from "@/components/layout/navVignetteArt";
 
 const THEMES: VignetteTheme[] = ["home", "world", "adventure", "compendium", "play", "manage"];
 
@@ -22,6 +23,21 @@ describe("navigation vignettes", () => {
   it("gives every vignette its own id and at least two quotes", () => {
     expect(new Set(VIGNETTES.map((vignette) => vignette.id)).size).toBe(VIGNETTES.length);
     for (const vignette of VIGNETTES) expect(vignette.quotes.length, vignette.id).toBeGreaterThanOrEqual(2);
+  });
+
+  it("gives every vignette a drawing of valid paths with lines that can draw themselves", () => {
+    for (const { id, drawing } of [...VIGNETTES, ...SEASON_VIGNETTES.winter]) {
+      expect(drawing.some((path) => path.kind === "stroke"), id).toBe(true);
+      for (const { d } of drawing) expect(d, id).toMatch(/^[Mm][-\d.,\sa-zA-Z]+$/);
+      expect(drawing.map((path) => path.d).join(""), id).not.toMatch(/NaN|undefined|Infinity/);
+    }
+  });
+
+  it("paints a shape's line after the shadow lying on it", () => {
+    const [shape, shadow, line] = vignetteDrawing("castle").slice(2);
+
+    expect([shape?.look, shadow?.look, line?.look]).toEqual(["tone-0", "tone-2", "line-L"]);
+    expect(line?.d).toBe(shape?.d);
   });
 
   it("prefers the vignettes naming the page and fills up with the part's", () => {

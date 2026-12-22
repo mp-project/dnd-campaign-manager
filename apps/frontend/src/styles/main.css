@@ -46,6 +46,8 @@
   --color-gold-soft: #cdb791; /* inner line of the double frame */
   --color-earth: #6b4e2a; /* domain icons for locations */
   --color-backdrop: #efe6d6; /* background behind the parchment frame */
+  --color-candle-950: #2b0b02; /* candlelit heads of public pages */
+  --color-dawn: #f8dfcc; /* morning-light heads of public pages */
   --color-online: #7db36a; /* online dot on navy */
   --color-alert: #d4413b; /* notification dot */
   --color-mist: #5b7a90; /* mountain motif on navy */
@@ -54,8 +56,7 @@
   --color-snow: #f4f8fb; /* seasonal decoration: snow on navy */
   --color-frost: #8fa9bd; /* seasonal decoration: snow on parchment */
   --color-holly: #4f7d4a; /* seasonal decoration: holly leaves */
-  --color-holly-berry: #c0303a; /* seasonal decoration: berries and red lights */
-  --color-lantern: #f2c66d; /* seasonal decoration: warm lights */
+  --color-holly-berry: #c0303a; /* seasonal decoration: holly berries */
 
   /* Avatar tones (initial circles) */
   --color-avatar-teal: #2f5a5c;
@@ -141,6 +142,10 @@
   /* Shape of the "link to another site" mark (a mask; its color comes from the text). */
   --external-link-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5'/%3E%3C/svg%3E");
   --parchment-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Fibres of book paper (the game table's book), laid along the lines. */
+  --paper-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .09 -.02'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Grain of a leather cover: dark pores and light creases. */
+  --leather-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='turbulence' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .02 0 0 0 0 .04 0 0 0 -.9 .55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
 
   /* Motion: one tempo for the same movement, read by CSS and scripts (`@/core/motion`). */
   --motion-duration-fast: 150ms;
@@ -156,7 +161,8 @@
 /* ---------- Base ---------- */
 @layer base {
   /* The root size carries the account's text size (`setFontScale`) and, in the signed-in app
-     (`data-app`, set by the router), a step up where the window has the room. The step fades out the larger
+     (`data-app`, set by the router), a step up where the window has the room (from 1600 px and
+     1920 px; laptops like a 13″ MacBook Air report about 1470 px for a small screen and stay at 100 %). The step fades out the larger
      the account's own size is and is gone at its maximum of 125 % (`rootScale` in `fontScale.ts`). */
   html {
     -webkit-text-size-adjust: 100%;
@@ -171,12 +177,12 @@
       --sidebar-width: 17.25rem;
     }
   }
-  @media (min-width: 80rem) {
+  @media (min-width: 100rem) {
     html[data-app] {
       --room-step: 0.0625;
     }
   }
-  @media (min-width: 90rem) {
+  @media (min-width: 120rem) {
     html[data-app] {
       --room-step: 0.125;
     }

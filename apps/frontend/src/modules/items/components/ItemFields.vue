@@ -21,6 +21,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useRuleLabels } from "@/core/rules/ruleLabels";
 import { ABILITIES, CURRENCIES, DAMAGE_TYPES, DIE_FACES } from "@/core/rules/vocabulary";
 import DistanceInput from "@/modules/campaign-settings/components/DistanceInput.vue";
+import WeightInput from "@/modules/campaign-settings/components/WeightInput.vue";
 import LibraryRulesetsField from "@/modules/campaigns/components/LibraryRulesetsField.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 
@@ -208,11 +209,9 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
           name="weight"
           :error="errors.weight"
         >
-          <TextInput
+          <WeightInput
             :id="f.id"
             v-model="form.weight"
-            inputmode="decimal"
-            :suffix="t('items.editor.weightUnit')"
             :invalid="f.invalid"
             :aria-describedby="f.describedby"
           />
@@ -619,11 +618,9 @@ function toggleProperty(property: ItemForm["weaponProperties"][number], on: bool
               name="capacityWeight"
               :error="errors.capacityWeight"
             >
-              <TextInput
+              <WeightInput
                 :id="f.id"
                 v-model="form.capacityWeight"
-                inputmode="decimal"
-                :suffix="t('items.editor.weightUnit')"
                 :invalid="f.invalid"
                 :aria-describedby="f.describedby"
               />

@@ -3,17 +3,18 @@ import { z } from "zod";
 import { warnFallback } from "#core/log/warnFallback";
 
 /**
- * Units the campaign shows distances in (decision of 06.12.): content always stores feet as the
- * rules print them; with `METRES` the app shows and takes metres (5 feet = 1.5 m) and converts
- * before saving. Chosen by the game master, read by every member.
+ * Units the campaign shows distances and weights in: content always stores feet and pounds as the
+ * rules print them; with `METRES` or `KILOGRAMS` the app shows and takes those (5 feet = 1.5 m,
+ * 1 pound = 0.5 kg) and converts before saving. Chosen by the game master, read by every member.
  */
 export const UnitsSchema = z.strictObject({
   distance: z.enum(["FEET", "METRES"]),
+  weight: z.enum(["POUNDS", "KILOGRAMS"]),
 });
 
 export type Units = z.infer<typeof UnitsSchema>;
 
-const DEFAULT_UNITS: Units = { distance: "FEET" };
+const DEFAULT_UNITS: Units = { distance: "FEET", weight: "POUNDS" };
 
 /** The stored units with defaults for what was never stored; a broken value falls back. */
 export function unitsOf(stored: unknown): Units {

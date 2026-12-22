@@ -37,3 +37,8 @@ Persons (`NPC`, "Personen"). Follows the list page, view, editor and story conte
   - a row to add one;
   - those of others listed (changed there).
 - `CreateNpcDialog`: the short editor other modules offer as "Neue Person anlegen" (the faction editor's members).
+
+## From the PDF sheet
+
+- "Übernehmen" › "Aus PDF-Steckbrief …" reads our filled NPC template in the browser (`readTemplate` of `modules/guides`: form fields only, no scans or foreign forms) and opens the editor of a new person with its values; nothing is saved before the user does.
+- `npcTemplate.ts` maps the fields: place and species by name when exactly one fits (else the species as text, the place named in the editor's note), the attitude by its name in either language, the typical line below the voice, what has no field into the game master's notes under headings. The portrait isn't taken over.

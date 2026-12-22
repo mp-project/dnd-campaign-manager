@@ -48,6 +48,7 @@ import { assetCoversQuery } from "@/modules/media/queries";
 
 import { archiveNpc, type NpcListItem, restoreNpc } from "../api";
 import NpcPortrait from "../components/NpcPortrait.vue";
+import { useNpcTemplateImport } from "../npcTemplateImport";
 import {
   compareNpcs,
   npcMatches,
@@ -306,7 +307,18 @@ function menu(npc: NpcListItem): DropdownItem[] {
     : [...head, ...edit];
 }
 
-const importMenu = useImportMenu("npcs");
+const template = useNpcTemplateImport();
+const templateFile = ref<HTMLInputElement | null>(null);
+const importMenu = useImportMenu("npcs", () =>
+  can("npcs.create") ? [{ label: t("npcs.template.menu"), icon: "ui-scroll", action: () => templateFile.value?.click(), track: "npcs.template.open" }] : [],
+);
+
+function onTemplateChosen(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (file) void template.open(file);
+}
 </script>
 
 <template>
@@ -320,6 +332,16 @@ const importMenu = useImportMenu("npcs");
     :create-to="{ name: 'campaign-npcs-new', params, query: route.query }"
   />
 
+  <input
+    v-if="!player"
+    ref="templateFile"
+    type="file"
+    accept=".pdf,application/pdf"
+    class="sr-only"
+    tabindex="-1"
+    aria-hidden="true"
+    @change="onTemplateChosen"
+  >
   <CampaignReadOnlyNote
     v-if="!player"
     class="mb-4"

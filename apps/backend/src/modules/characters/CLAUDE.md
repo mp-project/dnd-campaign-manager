@@ -97,6 +97,7 @@ Player characters: `PLAYER_CHARACTER`, kind `AUTHORED`, `src/modules/characters`
 - A new character takes `startingEquipment`, created in the create action (pieces of a non-stackable item one instance each), coins into the purse; wrong answers 409 with paths under `startingEquipment`:
   - `class`: option code, `alternatives` per group, `picks` per choice entry, checked by `domain/StartingEquipment.ts` against the starting class's options and the item filters
   - `background`: checked by the background's `equipmentChoice`
+- `carriedOver` on create: what a character played elsewhere already has (items with place, worn, attuned as far as allowed; coins, experience, hit points, prepared spells), all in the create action. Players need `manageInventory` for the items (only readable in `CATALOG`) and `changeHitPoints` for the live state; at most 200 rows (409 `tooManyPieces`). Not part of imports.
 - Changes of `itemInstance` rows send `characters` too.
 
 ## Progress

@@ -4,11 +4,12 @@ import { CHRONICLED_EVENTS, chronicledDomainEvent, chronicledEvent } from "#core
 import type { ChronicleFact } from "#core/chronicle/fact";
 import type { AppDatabase } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
-import { ConflictError, ForbiddenError } from "#core/error/http/index";
+import { ConflictError, ForbiddenError, NotFoundError } from "#core/error/http/index";
 import type { ContentAccess } from "#src/modules/assets/index";
 import type { CampaignSettingsModuleDependencies } from "#src/modules/campaign-settings/index";
 import {
   applyStateCommand,
+  type CommandSpell,
   dieFaces,
   type StateCommand,
   type StoredCharacterState,
@@ -23,6 +24,7 @@ import {
 import type { CharacterWithAsset } from "#src/modules/characters/domain/repository/CharactersRepository";
 import type { CharacterStateRepository, CharacterStateRow } from "#src/modules/characters/domain/repository/CharacterStateRepository";
 import type { ResolvedCharacter } from "#src/modules/characters/service/CharacterSheetService";
+import type { SpellsModuleDependencies } from "#src/modules/spells/index";
 
 /** Rolls one die of the given faces (1..faces). */
 type DieRoller = (faces: number) => number;
@@ -113,6 +115,7 @@ export class CharacterStateService {
     public readonly repository: CharacterStateRepository,
     private readonly settings: CampaignSettingsModuleDependencies["service"],
     private readonly events: Pick<EventBus, "record">,
+    private readonly spells: SpellsModuleDependencies["service"],
     private readonly roll: DieRoller = rollDie,
   ) {}
 
@@ -140,8 +143,46 @@ export class CharacterStateService {
     }
   }
 
+  /**
+   * The command as the rules take it. Spells it names are loaded here: their level, concentration
+   * and ritual tag. A spell a whole-list caster prepares anew must be one the campaign offers, on the
+   * class's list and not above what the class casts (409 `notOnList`).
+   */
+  async commandOf(
+    command: ChangeCharacterStateDto,
+    resolved: ResolvedCharacter,
+    access: ContentAccess,
+    db: AppDatabase,
+  ): Promise<StateCommand> {
+    if (command.action !== "PREPARE_SPELL" && command.action !== "CAST_SPELL") return this.toCommand(command);
+
+    const found = (await this.spells.findByAssetIds(db, [command.spellAssetId])).get(command.spellAssetId);
+    if (!found) throw new NotFoundError("Spell not found", { spellAssetId: command.spellAssetId });
+    const spell: CommandSpell = {
+      spellAssetId: found.asset.id,
+      level: found.spell.level,
+      concentration: found.spell.requiresConcentration,
+      ritual: found.spell.isRitual,
+    };
+
+    if (command.action === "CAST_SPELL") return { action: "CAST_SPELL", spell, slot: command.slot };
+
+    const casting = resolved.spellcasting.find((entry) => entry.classKey === command.classKey);
+    if (command.prepared && casting?.preparationMode === "PREPARED") {
+      const check = await this.spells.checkSpellAccess(
+        access,
+        found.spell.id,
+        { spellListAssetIds: casting.spellListAssetId ? [casting.spellListAssetId] : [], maximumSpellLevel: casting.maxSpellLevel },
+        db,
+      );
+      if (!check.allowed) throw new ConflictError("The class can't prepare this spell", { reason: "notOnList", reasons: check.reasons });
+    }
+
+    return { action: "PREPARE_SPELL", classKey: command.classKey, spell, prepared: command.prepared };
+  }
+
   /** The command as the rules take it: a short rest's hit dice rolled here unless the player rolled. */
-  toCommand(command: Exclude<ChangeCharacterStateDto, { action: "PREPARE_SPELL" | "CAST_SPELL" }>): StateCommand {
+  private toCommand(command: Exclude<ChangeCharacterStateDto, { action: "PREPARE_SPELL" | "CAST_SPELL" }>): StateCommand {
     if (command.action !== "SHORT_REST") return command;
 
     return {

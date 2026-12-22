@@ -18,6 +18,7 @@
 ## Instances
 
 - `item_instances`, routes `/campaigns/:campaignId/item-instances`, tracked (`itemInstance`), with stack, owner, equip/attune rules (actors only, max three attuned, single pieces).
+- `quickAccess`: where an actor has it at hand ("belt"), null in the pack; ends when it moves to another owner, like equipment and attunement.
 - Commands check the version strictly; `transfer`/`split`/`merge` can't be undone (reverse with the opposite command).
 - `baseItemAssetId`: the chosen base, mundane and allowed by the definition (409 `details.reason` `baseItem`), open (null) until chosen: no attack or armor class then. `resolve` calculates with it, a proficiency in the base counts; an item used as a base is held like one with instances.
 - A stack holds at most `ITEM_MAX_QUANTITY` pieces (409 `quantityLimit`).

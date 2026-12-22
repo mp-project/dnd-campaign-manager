@@ -22,7 +22,7 @@ import {
   type ContentWriter,
   slugify,
 } from "#src/modules/assets/index";
-import type { CreateCharacterDto } from "#src/modules/characters/domain/dto/CreateCharacterDto";
+import type { CarriedOverDto, CreateCharacterDto } from "#src/modules/characters/domain/dto/CreateCharacterDto";
 import {
   type CharacterNamedDto,
   type ResponseCharacterDto,
@@ -35,6 +35,7 @@ import {
   toComputedResponse,
 } from "#src/modules/characters/domain/dto/ResponseCharacterDto";
 import type { PreviewCharacterDto } from "#src/modules/characters/domain/dto/PreviewCharacterDto";
+import type { ChangeCharacterStateDto } from "#src/modules/characters/domain/dto/ChangeCharacterStateDto";
 import type { UpdateCharacterDto } from "#src/modules/characters/domain/dto/UpdateCharacterDto";
 import type {
   CharacterRow,
@@ -436,6 +437,7 @@ export class CharactersService {
       flaws: input.flaws ?? null,
       backstory: input.backstory ?? null,
       gmNotes: input.gmNotes ?? null,
+      experience: input.carriedOver?.experience ?? 0,
     });
     const found = await this.requireCharacter(scope.tx, { campaignId: params.campaignId, characterId: created.id });
 
@@ -453,7 +455,39 @@ export class CharactersService {
       });
     }
 
+    if (input.carriedOver) await this.carryOver(scope, found, sheet, input.carriedOver, params);
+
     return found;
+  }
+
+  /** What the new character had before: its items, then coins, hit points and prepared spells as changes of its live state. */
+  private async carryOver(
+    scope: ActionScope,
+    found: CharacterWithAsset,
+    sheet: ResolvedCharacter,
+    carried: CarriedOverDto,
+    params: { actorId: string; campaignId: string },
+  ): Promise<void> {
+    const access = await this.accessOf(params.campaignId, params.actorId, scope.tx, false);
+
+    if (carried.items.length) {
+      await this.inventory.assertMayChange(access, found, scope.tx);
+      await this.inventory.takeOver(scope, access, found, carried.items);
+    }
+
+    const commands: ChangeCharacterStateDto[] = [
+      ...(Object.values(carried.coins).some((amount) => amount > 0) ? [{ action: "COINS" as const, changes: carried.coins }] : []),
+      ...(carried.hitPoints === null ? [] : [{ action: "SET_HIT_POINTS" as const, current: carried.hitPoints }]),
+      ...(carried.temporaryHitPoints ? [{ action: "SET_TEMP_HIT_POINTS" as const, amount: carried.temporaryHitPoints }] : []),
+      ...carried.preparedSpells.map((spell) => ({ action: "PREPARE_SPELL" as const, ...spell, prepared: true })),
+    ];
+    if (!commands.length) return;
+
+    await this.states.assertMayChange(access, found, null, scope.tx);
+    const limits = stateLimitsOf(sheet);
+    for (const command of commands) {
+      await this.states.apply(scope.tx, found, limits, await this.states.commandOf(command, sheet, access, scope.tx), params.actorId);
+    }
   }
 
   /**

@@ -7,6 +7,7 @@
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
+import LayeredDrawing from "@/components/base/LayeredDrawing.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import type { AssetCover } from "@/modules/media/api";
 
@@ -42,29 +43,17 @@ const origin = computed(() => [props.character.named.species?.name, props.charac
     :style="{ '--glow': look.glow }"
   >
     <svg
-      class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-auto max-w-none opacity-25"
+      class="art pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-auto max-w-none opacity-25"
       :class="!compact && '@2xl:opacity-45'"
       viewBox="70 0 170 120"
       preserveAspectRatio="xMaxYMid meet"
       fill="none"
-      stroke="var(--color-gold-light)"
+      stroke="currentColor"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path
-        v-for="path in look.lines"
-        :key="path"
-        :d="path"
-        stroke-width="1.6"
-      />
-      <path
-        v-for="path in look.details"
-        :key="path"
-        :d="path"
-        stroke-width="0.8"
-        opacity="0.75"
-      />
+      <LayeredDrawing :drawing="look.drawing" />
     </svg>
     <div
       class="flex items-center gap-4"
@@ -153,6 +142,12 @@ const origin = computed(() => [props.character.named.species?.name, props.charac
     radial-gradient(120% 150% at 100% 0%, color-mix(in srgb, var(--glow) 62%, transparent), transparent 62%),
     radial-gradient(70% 120% at 0% 100%, color-mix(in srgb, var(--glow) 26%, transparent), transparent 70%);
   box-shadow: inset 0 0 0 4px var(--color-navy-950), inset 0 0 0 5px color-mix(in srgb, var(--color-gold) 55%, transparent), var(--shadow-soft);
+}
+.art {
+  --art-ink: var(--color-gold-light);
+  --art-ground: color-mix(in srgb, var(--glow) 40%, var(--color-navy-950));
+  --art-accent: color-mix(in srgb, var(--color-gold-light) 60%, var(--color-parchment));
+  color: var(--art-ink);
 }
 .portrait {
   box-shadow: 0 0 0 2px var(--color-gold-light), 0 0 0 5px var(--color-navy-950), 0 0 0 6px var(--color-gold), 0 0 1.75rem color-mix(in srgb, var(--glow) 75%, transparent);

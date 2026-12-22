@@ -437,7 +437,6 @@
     "carrying": "Carrying",
     "carryingOf": "{weight} of {capacity}",
     "overloaded": "More than the capacity (Strength × 15).",
-    "pounds": "{weight} lb.",
     "worn": "Equipped",
     "pack": "In the pack",
     "items": "Items",
@@ -481,7 +480,15 @@
     "baseHint": "Attack, damage and armor class follow from it.",
     "baseOpen": "Base open",
     "chooseBase": "Choose base",
-    "baseTitle": "Base for “{name}”"
+    "baseTitle": "Base for “{name}”",
+    "quick": "At hand",
+    "keepAtHand": "Keep at hand",
+    "changePlace": "Change place",
+    "putAway": "Put into the pack",
+    "place": "Where?",
+    "placeDefault": "Belt",
+    "placeHint": "For example belt, quiver or boot.",
+    "placeTooLong": "At most {max} characters."
   },
   "attacks": {
     "title": "Attacks",
@@ -620,5 +627,35 @@
     "label": "Own character",
     "armorClass": "Armor Class {value}",
     "sheet": "Character sheet"
+  },
+  "template": {
+    "button": "From PDF character sheet",
+    "filled": "Taken over from your PDF. Check the details before you create the character. Attacks, features and bonuses follow from your choices, and you can add the portrait afterwards.",
+    "items": "One item from the PDF | {count} items from the PDF",
+    "experience": "{count} XP",
+    "hitPoints": "{current} of {max} HP",
+    "increases": "The ability scores are the ones from the PDF. Increases you choose now are added on top. If the PDF already includes them, lower the scores in the “Abilities” step to match.",
+    "equipmentHint": "One item already comes from the PDF. Starting equipment would be added to it. | {count} items already come from the PDF. Starting equipment would be added to them.",
+    "atHand": "At hand",
+    "openTitle": "These couldn't be matched for sure:",
+    "open": {
+      "species": "{species} in the PDF: “{text}”. Choose it in the first step.",
+      "class": "Class in the PDF: “{text}”. Choose class and level in the “Class” step.",
+      "subclass": "Subclass in the PDF: “{text}”. Choose it in the “Class” step.",
+      "background": "Background in the PDF: “{text}”. Choose it in the “Background” step.",
+      "alignment": "Alignment in the PDF: “{text}”. Choose it under “Description” after creating.",
+      "skills": "Proficient in the PDF, but not through your choices: {text}.",
+      "languages": "Language in the PDF, but not through your choices: {text}."
+    },
+    "lost": "The compendium has no single or fitting entry for these. The list goes to the end of the backstory, so nothing gets lost:",
+    "lostHeading": "Not matched from the PDF",
+    "errors": {
+      "unreadable": "This file can't be read as a PDF.",
+      "noFields": "This PDF has no fillable fields. Save the filled-in sheet instead of printing it to PDF or scanning it.",
+      "foreign": "This isn't a Questaria template. Only our character sheet can be taken over.",
+      "newer": "This sheet is newer than the open page. Reload the page.",
+      "empty": "Nothing is filled in in this PDF.",
+      "other": "This is the template “{template}”. Only the character sheet can be taken over here."
+    }
   }
 }

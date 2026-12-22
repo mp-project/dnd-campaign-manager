@@ -40,6 +40,7 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   ".json": "application/json",
   ".webmanifest": "application/manifest+json",
+  ".pdf": "application/pdf",
   ".txt": "text/plain",
   ".xml": "application/xml",
 };

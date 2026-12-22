@@ -16,6 +16,7 @@ export const FAQ_PAGES = {
   guides: "guides-articles",
   featureStorylines: "landing-feature-storylines",
   featureMaps: "landing-feature-maps",
+  featureEncounters: "landing-feature-encounters",
   featureCharacterSheet: "landing-feature-character-sheet",
   featureSessions: "landing-feature-sessions",
 } as const;
@@ -75,7 +76,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
     question("planCampaign", ["guideCampaign", "featureStorylines"]),
     question("sessionZero", ["guideSessionZero"]),
     question("npcs", ["guideNpcs"]),
-    question("encounters", ["guideEncounters"]),
+    question("encounters", ["guideEncounters", "featureEncounters"]),
     question("closing", ["guideClosing"]),
     question("threads", ["guideThreads", "featureStorylines"]),
     question("schedule", ["guideSchedule", "featureSessions"]),

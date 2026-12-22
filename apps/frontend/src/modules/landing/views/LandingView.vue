@@ -213,6 +213,7 @@ function withPage(feature: Feature): Feature {
   return { ...feature, more: { name: localizedRouteName(FEATURE_ROUTES[page], route.meta.locale ?? "de") } };
 }
 const toolsHub = useLocalizedPage("guides");
+const marketplacePage = useLocalizedPage(FEATURE_ROUTES.marketplace);
 const templatesHub = useLocalizedPage("guides-templates");
 const articlesHub = useLocalizedPage("guides-articles");
 const { toolLinks, templateLinks, articleLinks } = useGuideLinks();
@@ -554,19 +555,28 @@ const reputationPoints: MessageKey[] = [
             <p class="mt-4 text-[1.0625rem] text-parchment/85">
               {{ t("landing.marketplace.text") }}
             </p>
-            <BaseButton
-              v-if="marketplaceDemo"
-              data-track="landing.marketplace.demo"
-              as="a"
-              :href="marketplaceDemo"
-              target="_blank"
-              rel="noopener"
-              variant="outline-gold"
-              icon="nav-marketplace"
-              class="mt-6"
-            >
-              {{ t("landing.marketplace.demo") }}
-            </BaseButton>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <BaseButton
+                data-track="landing.marketplace.more"
+                :to="marketplacePage"
+                variant="outline-gold"
+                icon-right="aktion-weiter"
+              >
+                {{ t("landing.featurePages.more") }}
+              </BaseButton>
+              <BaseButton
+                v-if="marketplaceDemo"
+                data-track="landing.marketplace.demo"
+                as="a"
+                :href="marketplaceDemo"
+                target="_blank"
+                rel="noopener"
+                variant="outline-gold"
+                icon="nav-marketplace"
+              >
+                {{ t("landing.marketplace.demo") }}
+              </BaseButton>
+            </div>
           </div>
           <LazyShowcase
             :load="SHOWCASES.marketplace.load"

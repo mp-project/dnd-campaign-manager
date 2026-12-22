@@ -4,6 +4,7 @@ import etchedHills from "./assets/etched-hills.webp";
 import footerRuins from "./assets/footer-ruins.webp";
 import forestEdge from "./assets/forest-edge.webp";
 import headArticles from "./assets/head-articles.webp";
+import headEncounters from "./assets/head-encounters.webp";
 import headFeatures from "./assets/head-features.webp";
 import headMaps from "./assets/head-maps.webp";
 import headStorylines from "./assets/head-storylines.webp";
@@ -30,6 +31,7 @@ export const WINTER_ART = {
   headFeatures,
   headStorylines,
   headMaps,
+  headEncounters,
   headArticles,
 };
 

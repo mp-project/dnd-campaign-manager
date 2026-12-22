@@ -11,7 +11,6 @@
  * spinning die). With reduced motion the adventure doesn't play by itself and the die shows its
  * result at once.
  */
-import type { Locale } from "@dnd/i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import Icon from "@/components/base/Icon.vue";
@@ -21,16 +20,12 @@ import { gsap, motionEase, ScrollTrigger } from "@/core/motion/gsap";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
 import { useGsap } from "@/core/motion/useGsap";
 
-import sheetEnglish from "../assets/screens/character-sheet-en.webp";
 import { SCREENS } from "../screens";
 import ScreenFrame from "./ScreenFrame.vue";
 
-const { t, locale } = useAppI18n();
+const { t } = useAppI18n();
 const { term } = useGlossary();
 
-/** The sheet in the page's language; the German one stands in for the rest. */
-const SHEETS: Partial<Record<Locale, string>> = { de: SCREENS.character.src, en: sheetEnglish };
-const screen = computed(() => ({ ...SCREENS.character, src: SHEETS[locale.value as Locale] ?? SCREENS.character.src }));
 
 const ARMOR_CLASS = 12;
 const MAX_HP = 26;
@@ -352,7 +347,7 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
         ref="screenEl"
         class="screen"
       >
-        <ScreenFrame :screen="screen" />
+        <ScreenFrame :screen="SCREENS.character" />
 
         <!-- The long rest, over the sheet -->
         <Transition name="rest">

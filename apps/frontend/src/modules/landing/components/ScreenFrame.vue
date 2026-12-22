@@ -1,17 +1,20 @@
 <script setup lang="ts">
 /**
- * A screenshot of the clickdummy in the golden frame of the work surface. With a demo the picture
+ * A screenshot of the app in the page's language in the golden frame of the work surface. With a demo the picture
  * leads to that screen of the demo in a new tab and says so when pointed at or focused. Loaded lazily.
  */
+import { computed } from "vue";
+
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
 
 import { demoScreenUrl } from "@/core/demo";
-import { SCREEN_HEIGHT, SCREEN_WIDTH, type Screen } from "../screens";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type Screen, screenSource } from "../screens";
 
 const props = defineProps<{ screen: Screen }>();
-const { t } = useAppI18n();
+const { t, locale } = useAppI18n();
 const href = demoScreenUrl(props.screen.demoPath);
+const source = computed(() => screenSource(props.screen, locale.value));
 </script>
 
 <template>
@@ -25,7 +28,7 @@ const href = demoScreenUrl(props.screen.demoPath);
     class="group relative block overflow-hidden rounded-card border border-gold bg-navy-950 shadow-soft"
   >
     <img
-      :src="screen.src"
+      :src="source"
       :alt="t(screen.alt)"
       :width="screen.width ?? SCREEN_WIDTH"
       :height="screen.height ?? SCREEN_HEIGHT"

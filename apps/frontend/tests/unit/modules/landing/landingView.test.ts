@@ -184,7 +184,7 @@ describe("landing page", () => {
     expect(fan.attributes("aria-label")).toBe("Ansichten des Marktplatzes");
     expect(fan.findAll(".label").map((label) => label.text())).toEqual([
       "Offizielle Inhalte",
-      "Gesamtpaket",
+      "Ein Paket im Detail",
       "Community-Inhalte",
     ]);
     const button = section.find("button[aria-expanded]");
@@ -330,7 +330,7 @@ describe("landing page", () => {
     wrapper.unmount();
   });
 
-  it("shows the clickdummy's screens below a hero of pure illustration", async () => {
+  it("shows the app's screens below a hero of pure illustration", async () => {
     vi.stubEnv("VITE_DEMO_URL", "");
     const { wrapper } = await open();
     const alts = wrapper.findAll("img[alt]").map((image) => image.attributes("alt")).filter(Boolean);
@@ -344,9 +344,9 @@ describe("landing page", () => {
     expect(alts).toEqual(
       expect.arrayContaining([
         expect.stringContaining("Charakterbogen von Arvel Merad"),
-        expect.stringContaining("Weltkarte von Elaria"),
+        expect.stringContaining("Atlas von Elaria"),
         expect.stringContaining("Marktplatz"),
-        expect.stringContaining("SRD 5.2 – Gesamtpaket"),
+        expect.stringContaining("Grauhafen – Stadt am Nordtor"),
         expect.stringContaining("Kampagnen & Community"),
       ]),
     );

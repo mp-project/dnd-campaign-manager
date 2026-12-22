@@ -39,6 +39,8 @@ describe("feature pages", () => {
     expect(addresses).toEqual([
       ["/funktionen/storylines", "/en/features/storylines"],
       ["/funktionen/karten", "/en/features/maps"],
+      ["/funktionen/encounter", "/en/features/encounters"],
+      ["/funktionen/marktplatz", "/en/features/marketplace"],
       ["/funktionen/charakterbogen", "/en/features/character-sheet"],
       ["/funktionen/sessions", "/en/features/sessions"],
     ]);
@@ -55,10 +57,12 @@ describe("feature pages", () => {
     expect(wrapper.findAll("[data-track='features.hub.card']").map((card) => card.attributes("href"))).toEqual([
       "/funktionen/storylines",
       "/funktionen/karten",
+      "/funktionen/encounter",
+      "/funktionen/marktplatz",
       "/funktionen/charakterbogen",
       "/funktionen/sessions",
     ]);
-    expect(wrapper.findAll("section[aria-labelledby=features-also] li")).toHaveLength(7);
+    expect(wrapper.findAll("section[aria-labelledby=features-also] li")).toHaveLength(5);
     expect(fetchSpy).not.toHaveBeenCalled();
     wrapper.unmount();
   });

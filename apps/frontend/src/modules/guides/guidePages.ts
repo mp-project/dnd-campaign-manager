@@ -39,6 +39,8 @@ export const HEADS: Readonly<Record<GuideArea, HeadPicture>> = {
 export const FEATURE_ROUTES = {
   storylines: "landing-feature-storylines",
   maps: "landing-feature-maps",
+  encounters: "landing-feature-encounters",
+  marketplace: "landing-feature-marketplace",
   characterSheet: "landing-feature-character-sheet",
   sessions: "landing-feature-sessions",
 } as const;
@@ -50,9 +52,9 @@ export const FEATURE_OF: {
   templates: Partial<Record<TemplateId, FeatureId>>;
   articles: Partial<Record<ArticleId, FeatureId>>;
 } = {
-  tools: { xp: "characterSheet", pointBuy: "characterSheet", dice: "characterSheet" },
+  tools: { encounter: "encounters", xp: "characterSheet", pointBuy: "characterSheet", dice: "characterSheet" },
   templates: { characterSheet: "characterSheet", sessionZero: "sessions", sessionNotes: "sessions", campaign: "maps", backstory: "characterSheet" },
-  articles: { campaign: "storylines", sessionZero: "sessions", firstSession: "sessions", closing: "sessions", threads: "storylines", schedule: "sessions" },
+  articles: { campaign: "storylines", encounters: "encounters", sessionZero: "sessions", firstSession: "sessions", closing: "sessions", threads: "storylines", schedule: "sessions" },
 };
 
 export type GuideLink = { id: string; name: string; card: string; icon: IconName; route: string; to: RouteLocationRaw };

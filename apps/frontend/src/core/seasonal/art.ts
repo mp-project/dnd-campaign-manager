@@ -15,6 +15,7 @@ export type SeasonalArt =
   | "headFeatures"
   | "headStorylines"
   | "headMaps"
+  | "headEncounters"
   | "headArticles";
 
 /** Each season's version of a picture; a picture it leaves out stays as it is. */

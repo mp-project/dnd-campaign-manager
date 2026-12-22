@@ -28,14 +28,14 @@
   "screens": {
     "open": "Open in the demo",
     "storyline": "Act board of the storyline “The Mist Pact”: scenes as cards, connected by decisions and routes",
-    "map": "World map of Elaria with markers for regions and places and the location hierarchy next to it",
-    "quest": "Quest “The seal of the north gate” with rewards: experience points, gold, an item and reputation changes",
+    "map": "The atlas of Elaria with maps and markers",
+    "quest": "The quest “Mist over Greyhaven” with quest giver, goals and reward",
     "character": "Character sheet of Arvel Merad with hit points, armor class, spell slots and inventory",
-    "sessions": "Planned sessions with date, place, content and the players' replies",
-    "marketplace": "Marketplace with the official rules content of the SRD 5.2 as a complete bundle and as bundles per area",
-    "marketplaceBundle": "Dialog “SRD 5.2 – complete bundle” with its areas: classes and subclasses, species, backgrounds and feats, spells, monsters, items and equipment",
-    "marketplaceCommunity": "Marketplace section “Campaigns & community” with campaigns, monsters, places and people by other game masters and the reviewed seal",
-    "reputation": "Reputation overview with the standing of factions, people and regions and the history of the North Gate Watch with changes from story, quest, encounter and a manual correction"
+    "sessions": "An invited session with the group's replies",
+    "marketplace": "The marketplace with the shelf of official content and the campaign “Zwielicht der Herzen”",
+    "marketplaceBundle": "The package page of “Grauhafen – Stadt am Nordtor” with places, people, description and versions",
+    "marketplaceCommunity": "The section “Campaigns & community” with reviewed packages by other game masters",
+    "reputation": "The reputation overview with the latest changes and the standing with the North Gate Watch, the Harbour Guild and the Mist Pact"
   },
   "audience": {
     "title": "Who is Questaria for?",
@@ -273,7 +273,7 @@
     "fan": {
       "label": "Views of the marketplace",
       "official": "Official content",
-      "bundle": "Complete bundle",
+      "bundle": "A package up close",
       "community": "Community content",
       "spread": "Tap to spread out",
       "gather": "Tap to gather"
@@ -453,6 +453,7 @@
       "guideSchedule": "Guide: Scheduling and your group",
       "featureStorylines": "Feature: Storylines",
       "featureMaps": "Feature: Maps and places",
+      "featureEncounters": "Feature: Encounters",
       "featureCharacterSheet": "Feature: Character sheet",
       "featureSessions": "Feature: Sessions"
     },
@@ -679,7 +680,7 @@
     "hub": {
       "meta": {
         "title": "Features of Questaria, the D&D campaign manager",
-        "description": "Storylines, maps, character sheets and sessions for D&D 5E: see how Questaria helps you prepare, run and play your campaign."
+        "description": "Storylines, maps, encounters, the marketplace, character sheets and sessions for D&D 5E: see how Questaria helps you prepare, run and play your campaign."
       },
       "eyebrow": "Campaign manager for D&D 5E",
       "title": "What Questaria does for your table",
@@ -689,10 +690,8 @@
       "alsoTitle": "Also in Questaria",
       "alsoHint": "These areas will get pages of their own soon. Until then, the demo shows what they look like.",
       "also": {
-        "encounters": "Encounters with difficulty and battle map",
         "reputation": "Reputation and factions",
         "board": "Game board for the group",
-        "marketplace": "Marketplace and library",
         "compendium": "Compendium for the 2014 and 2024 rules",
         "sounds": "Music and sounds",
         "notes": "Notes"
@@ -796,6 +795,125 @@
         "a4": "No. Places work without a picture too. On the planning board you arrange them freely."
       },
       "bridge": "See the atlas of the example world in the demo, no account and no sign-in needed."
+    },
+    "encounters": {
+      "meta": {
+        "title": "Plan D&D encounters: difficulty, battle map, rewards",
+        "description": "Plan D&D encounters with opponents from your compendium, see their difficulty under the 2014 or 2024 rules, lay a grid over your battle map and book experience and reputation after the fight."
+      },
+      "name": "Encounters",
+      "card": "Pick opponents, see the difficulty, lay a grid over your battle map and book experience and reputation after the fight.",
+      "eyebrow": "Prepare encounters",
+      "title": "Encounters that fit your group",
+      "lead": "Four bandits at the north gate: too easy? A stone guardian in the vault: too much? Questaria does the maths while you plan, keeps the battle map ready and never forgets a reward after the fight.",
+      "sections": {
+        "plan": {
+          "title": "Pick opponents, see the difficulty",
+          "text": "You pick monsters from your campaign's compendium and enter how many there are. Questaria adds up their experience points and shows on a scale how hard the encounter will be for your group, under the 2014 or 2024 rules. Change anything and the scale works it out again at once.",
+          "alt": "The encounter “The Guardian in the Vault” with high difficulty for four characters of level 4",
+          "point1": "Group size and level from the campaign settings, changeable per encounter",
+          "point2": "Combat, puzzle, social encounter, exploration or special event",
+          "point3": "A sequence of phases and checks with DC and skill"
+        },
+        "battlemap": {
+          "title": "The battle map with a grid",
+          "text": "Upload the picture of your battle map and lay a grid over it: fine, medium, coarse or free, shifted until it matches the squares of the picture. One square always stands for five feet, so movement and ranges add up. Once you begin, the map with its grid is ready in the encounter's view.",
+          "alt": "The battle map of the north gate with its grid in the encounter's view",
+          "point1": "Colour and opacity of the grid to suit the picture",
+          "point2": "Distances in feet or metres, as your campaign is set up",
+          "point3": "A place's page shows which encounters wait there"
+        },
+        "result": {
+          "title": "After the fight: experience and reputation",
+          "text": "When the encounter ends, you enter the outcome with one click. On a victory or defeat Questaria books the reputation you set for it with factions, people and places and offers to share the experience among the characters. Made a mistake? Take the outcome back and the booking goes with it.",
+          "alt": "A finished encounter: reputation booked with three accounts and 550 XP to share out",
+          "point1": "Coins and items as numbers or dice such as 2d6 × 10",
+          "point2": "Experience from the monsters or a value of your own",
+          "point3": "Outcomes victory, defeat, escape or something else"
+        }
+      },
+      "players": "Your players see an encounter only once you share it, and then only what they may know: name, kind, state, description and the grid of the battle map. They still notice what the group wins, because the experience lands on their sheets.",
+      "faq": {
+        "q1": "Which rules does Questaria use for the difficulty?",
+        "a1": "Those of your campaign: for 2014 the thresholds per character and the extra for several opponents, for 2024 the XP budget per character. If you read the situation at the table differently, set the difficulty yourself.",
+        "q2": "Can I use my own monsters?",
+        "a2": "Yes. Everything in your campaign's compendium is available, official monsters as well as your own or those from the marketplace.",
+        "q3": "Do my players see the opponents?",
+        "a3": "No. Opponents, difficulty, checks, rewards and your notes stay with you, even when you share the encounter.",
+        "q4": "Can I reuse encounters?",
+        "a4": "Yes. Duplicate an encounter with one click, keep it in your library or share it with other game masters through the marketplace."
+      },
+      "bridge": "In the demo you plan the encounters of an example campaign, with battle map and rewards."
+    },
+    "marketplace": {
+      "meta": {
+        "title": "D&D marketplace and library: share and adopt content",
+        "description": "Adopt reviewed adventures, places, monsters and rules for D&D 5E into your campaign, keep your own content in your library and publish it for other game masters."
+      },
+      "name": "Marketplace and library",
+      "card": "Adopt reviewed content by others, keep your own in your library and share it with other game masters.",
+      "eyebrow": "Share content",
+      "title": "What others prepared, for your table",
+      "lead": "A harbour town with its inn and its watch, a pack of ash wolves, a whole campaign: the marketplace holds what other game masters and the Questaria team have built. One click and it is in your campaign, ready to change until it fits your group.",
+      "sections": {
+        "discover": {
+          "title": "Discover and adopt",
+          "text": "Official content and community packages stand side by side in the marketplace, with pictures, a description and a preview of every entry. You choose the campaign a package goes into and see before adopting what is new and what is already there. What you adopt is your copy: change it freely, and new versions of the package are offered to you, never simply applied.",
+          "point1": "Filter by kind, language, edition and origin",
+          "point2": "Adopt whole campaigns as a new campaign",
+          "point3": "Every community package is reviewed before it is published",
+          "slides": {
+            "start": {
+              "caption": "The marketplace: Questaria's official content on top, the community's packages below.",
+              "alt": "The marketplace with the shelf of official content and its areas"
+            },
+            "community": {
+              "caption": "Campaigns and content by other game masters, each card with picture, size and version.",
+              "alt": "The section “Campaigns & community” with reviewed packages by other game masters"
+            },
+            "package": {
+              "caption": "A package opened: a tile per kind of content, below it the description and the essentials at a glance.",
+              "alt": "The campaign package “Der Wachturm von Rabenhöhe” with places, people, quests, monsters and encounters"
+            },
+            "gallery": {
+              "caption": "A tile opens the pictures of its content, the package's details stay below.",
+              "alt": "The package's places as a row of pictures, showing the “Höhle am Westpfad”"
+            },
+            "adopt": {
+              "caption": "Adopting: you choose the campaign, Questaria checks what is new and what is already there.",
+              "alt": "The package “Grauhafen – Stadt am Nordtor” being adopted into the campaign “Die Schatten von Elaria”"
+            }
+          }
+        },
+        "library": {
+          "title": "Your library",
+          "text": "What you need in more than one campaign goes into your library: places, people, monsters, items, spells and more. Only you see it. From there you copy content into any of your campaigns, and when you change it in the library, the campaigns take the new version if you want them to.",
+          "alt": "The places of the library, from the world of Elaria down to the north gate",
+          "point1": "Save content from a campaign with one click",
+          "point2": "Bundles of several entries or whole campaigns",
+          "point3": "Your own rules content with the rulesets it fits"
+        },
+        "publish": {
+          "title": "Publish and keep improving",
+          "text": "Built something other groups will enjoy? In three steps you choose the content, write the description and licence and send the package for review. Once approved, it appears in the marketplace. Improve it later and you publish a new version with a change note; everyone who adopted it gets it offered.",
+          "alt": "The first step of publishing a package: single entries or a whole campaign",
+          "point1": "Cover and order of pictures for the package's page",
+          "point2": "A letter tells you when the review is done",
+          "point3": "See how often your package has been adopted"
+        }
+      },
+      "players": "The marketplace is a tool for game masters. Your players only notice that the world grows richer: like everything else, they see adopted places, people and monsters once you share them, and adopted rules are in their compendium once you release them.",
+      "faq": {
+        "q1": "Who reviews the packages?",
+        "a1": "The Questaria team looks at every new version of a community package before it appears in the marketplace. If a version is turned down, a letter tells you why.",
+        "q2": "What happens to my changes when a package gets a new version?",
+        "a2": "Nothing, unless you agree. Questaria offers you the new version and shows which entries changed. For each entry you decide whether to skip it, overwrite it or add it as a copy.",
+        "q3": "Under which licence is the content?",
+        "a3": "Every package names the licences of what it holds. Official rules content comes from the SRD and is under CC BY 4.0. For your own content you choose the licence when you publish.",
+        "q4": "How many packages can I publish?",
+        "a4": "That depends on your plan. Your library shows how many packages you have published and how much storage the library takes up."
+      },
+      "bridge": "In the demo you browse the marketplace and see how a package gets into a campaign."
     },
     "characterSheet": {
       "meta": {

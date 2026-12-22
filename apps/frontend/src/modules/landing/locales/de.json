@@ -28,14 +28,14 @@
   "screens": {
     "open": "In der Demo öffnen",
     "storyline": "Akt-Board der Storyline „Der Nebelpakt“: Szenen als Karten, verbunden durch Entscheidungen und Routen",
-    "map": "Weltkarte von Elaria mit Markern für Regionen und Orte und der Ortshierarchie daneben",
-    "quest": "Quest „Das Siegel des Nordtors“ mit Belohnungen: Erfahrungspunkte, Gold, Gegenstand und Ruf-Änderungen",
+    "map": "Der Atlas von Elaria mit Karten und Markierungen",
+    "quest": "Die Quest „Nebel über Grauhafen“ mit Questgeber, Zielen und Belohnung",
     "character": "Charakterbogen von Arvel Merad mit Trefferpunkten, Rüstungsklasse, Zauberplätzen und Inventar",
-    "sessions": "Geplante Sessions mit Termin, Ort, Inhalten und den Zu- und Absagen der Spieler",
-    "marketplace": "Marktplatz mit offiziellen Regelinhalten aus dem SRD 5.2 als Gesamtpaket und Paketen je Bereich",
-    "marketplaceBundle": "Dialog „SRD 5.2 – Gesamtpaket“ mit seinen Bereichen: Klassen und Unterklassen, Spezies, Hintergründe und Talente, Zauber, Monster, Gegenstände und Ausrüstung",
-    "marketplaceCommunity": "Marktplatz-Bereich „Kampagnen & Community“ mit Kampagnen, Monstern, Orten und Personen anderer Spielleitungen und dem Geprüft-Siegel",
-    "reputation": "Ruf-Übersicht mit Haltungen von Fraktionen, Personen und Regionen und dem Verlauf der Nordtorwache mit Änderungen aus Story, Quest, Encounter und manueller Korrektur"
+    "sessions": "Eine eingeladene Session mit den Antworten der Gruppe",
+    "marketplace": "Der Marktplatz mit dem Regal der offiziellen Inhalte und der Kampagne „Zwielicht der Herzen“",
+    "marketplaceBundle": "Die Paketseite von „Grauhafen – Stadt am Nordtor“ mit Orten, Personen, Beschreibung und Versionen",
+    "marketplaceCommunity": "Der Bereich „Kampagnen & Community“ mit geprüften Paketen anderer Spielleitungen",
+    "reputation": "Die Ruf-Übersicht mit den neuesten Änderungen und dem Stand bei Nordtorwache, Hafengilde und Nebelpakt"
   },
   "audience": {
     "title": "Für wen ist Questaria?",
@@ -273,7 +273,7 @@
     "fan": {
       "label": "Ansichten des Marktplatzes",
       "official": "Offizielle Inhalte",
-      "bundle": "Gesamtpaket",
+      "bundle": "Ein Paket im Detail",
       "community": "Community-Inhalte",
       "spread": "Antippen zum Auffächern",
       "gather": "Antippen zum Zusammenlegen"
@@ -453,6 +453,7 @@
       "guideSchedule": "Anleitung: Termine und Gruppe",
       "featureStorylines": "Funktion: Storylines",
       "featureMaps": "Funktion: Karten und Orte",
+      "featureEncounters": "Funktion: Encounter",
       "featureCharacterSheet": "Funktion: Charakterbogen",
       "featureSessions": "Funktion: Sessions"
     },
@@ -679,7 +680,7 @@
     "hub": {
       "meta": {
         "title": "Funktionen der D&D-Kampagnenverwaltung Questaria",
-        "description": "Storylines, Karten, Charakterbögen und Sessions für D&D 5E: Sieh dir an, wie Questaria dich beim Vorbereiten, Leiten und Spielen deiner Kampagne unterstützt."
+        "description": "Storylines, Karten, Encounter, Marktplatz, Charakterbögen und Sessions für D&D 5E: Sieh dir an, wie Questaria dich beim Vorbereiten, Leiten und Spielen deiner Kampagne unterstützt."
       },
       "eyebrow": "Kampagnenverwaltung für D&D 5E",
       "title": "Was Questaria für deine Runde tut",
@@ -689,10 +690,8 @@
       "alsoTitle": "Außerdem in Questaria",
       "alsoHint": "Diese Bereiche bekommen bald eine eigene Seite. Bis dahin zeigt die Demo, wie sie aussehen.",
       "also": {
-        "encounters": "Encounter mit Schwierigkeit und Battlemap",
         "reputation": "Ruf und Fraktionen",
         "board": "Spielbrett für die Gruppe",
-        "marketplace": "Marktplatz und Bibliothek",
         "compendium": "Kompendium für die Regeln von 2014 und 2024",
         "sounds": "Musik und Geräusche",
         "notes": "Notizen"
@@ -796,6 +795,125 @@
         "a4": "Nein. Orte funktionieren auch ohne Bild. Auf dem Planungsboard ordnest du sie frei an."
       },
       "bridge": "Sieh dir den Atlas der Beispielwelt in der Demo an, ohne Konto und ohne Anmeldung."
+    },
+    "encounters": {
+      "meta": {
+        "title": "D&D-Encounter planen: Schwierigkeit, Battlemap, Belohnung",
+        "description": "Plane D&D-Encounter mit Gegnern aus deinem Kompendium, sieh die Schwierigkeit nach den Regeln von 2014 oder 2024, leg eine Battlemap mit Raster an und buche nach dem Kampf Erfahrung und Ruf."
+      },
+      "name": "Encounter",
+      "card": "Gegner wählen, Schwierigkeit sehen, Battlemap mit Raster anlegen und nach dem Kampf Erfahrung und Ruf verbuchen.",
+      "eyebrow": "Begegnungen vorbereiten",
+      "title": "Encounter, die zu deiner Gruppe passen",
+      "lead": "Vier Banditen am Nordtor: zu leicht? Ein Steinwächter im Gewölbe: zu viel? Questaria rechnet mit, während du planst, legt die Battlemap bereit und vergisst nach dem Kampf keine Belohnung.",
+      "sections": {
+        "plan": {
+          "title": "Gegner wählen, Schwierigkeit sehen",
+          "text": "Du wählst die Monster aus dem Kompendium deiner Kampagne und trägst ein, wie viele es sind. Questaria zählt ihre Erfahrungspunkte zusammen und zeigt auf einer Skala, wie schwer der Encounter für deine Gruppe wird, nach den Regeln von 2014 oder 2024. Änderst du etwas, rechnet die Skala sofort neu.",
+          "alt": "Der Encounter „Der Wächter im Gewölbe“ mit hoher Schwierigkeit für vier Charaktere der Stufe 4",
+          "point1": "Gruppe und Stufe aus den Einstellungen der Kampagne, für einen Encounter änderbar",
+          "point2": "Kampf, Rätsel, soziale Begegnung, Erkundung oder besonderes Ereignis",
+          "point3": "Ablauf in Phasen und Proben mit SG und Fertigkeit"
+        },
+        "battlemap": {
+          "title": "Die Battlemap mit Raster",
+          "text": "Lade das Bild deiner Battlemap hoch und leg ein Raster darüber: fein, mittel, grob oder frei, verschoben, bis es auf die Felder des Bildes passt. Ein Feld steht immer für fünf Fuß, so stimmen Bewegung und Reichweiten. Wenn ihr loslegt, liegt die Karte mit Raster in der Ansicht des Encounters bereit.",
+          "alt": "Die Battlemap des Nordtors mit Raster in der Ansicht des Encounters",
+          "point1": "Farbe und Deckkraft des Rasters passend zum Bild",
+          "point2": "Längen in Fuß oder Metern, wie es eure Kampagne einstellt",
+          "point3": "Auf der Seite eines Ortes siehst du, welche Encounter dort warten"
+        },
+        "result": {
+          "title": "Nach dem Kampf: Erfahrung und Ruf",
+          "text": "Endet der Encounter, trägst du den Ausgang mit einem Klick ein. Bei Sieg oder Niederlage bucht Questaria den Ruf, den du dafür festgelegt hast, bei Fraktionen, Personen und Orten und bietet dir an, die Erfahrung auf die Charaktere zu verteilen. Hast du dich vertan, nimmst du den Ausgang zurück, und die Buchung verschwindet mit.",
+          "alt": "Ein abgeschlossener Encounter: Ruf bei drei Konten gebucht und 550 EP zum Verteilen",
+          "point1": "Münzen und Gegenstände als Zahl oder Würfel wie 2W6 × 10",
+          "point2": "Erfahrung aus den Monstern oder als eigener Wert",
+          "point3": "Ausgänge Sieg, Niederlage, Flucht oder anderer Ausgang"
+        }
+      },
+      "players": "Deine Spieler sehen einen Encounter erst, wenn du ihn teilst, und dann nur, was sie wissen dürfen: Name, Art, Stand, Beschreibung und das Raster der Battlemap. Was die Gruppe gewinnt, merken sie trotzdem, denn die Erfahrung landet auf ihren Bögen.",
+      "faq": {
+        "q1": "Nach welchen Regeln rechnet Questaria die Schwierigkeit?",
+        "a1": "Nach den Regeln deiner Kampagne: für 2014 mit den Schwellen je Charakter und dem Aufschlag für mehrere Gegner, für 2024 mit dem XP-Budget je Charakter. Schätzt du die Lage am Tisch anders ein, legst du die Schwierigkeit selbst fest.",
+        "q2": "Kann ich eigene Monster verwenden?",
+        "a2": "Ja. Alles aus dem Kompendium deiner Kampagne steht zur Wahl, offizielle Monster ebenso wie eigene oder solche aus dem Marktplatz.",
+        "q3": "Sehen meine Spieler die Gegner?",
+        "a3": "Nein. Gegner, Schwierigkeit, Proben, Belohnung und deine Notizen bleiben bei dir, auch wenn du den Encounter teilst.",
+        "q4": "Kann ich Encounter wiederverwenden?",
+        "a4": "Ja. Du duplizierst einen Encounter mit einem Klick, legst ihn in deiner Bibliothek ab oder teilst ihn über den Marktplatz mit anderen Spielleitungen."
+      },
+      "bridge": "In der Demo planst du die Encounter einer Beispielkampagne, mit Battlemap und Belohnung."
+    },
+    "marketplace": {
+      "meta": {
+        "title": "D&D-Marktplatz und Bibliothek: Inhalte teilen und übernehmen",
+        "description": "Übernimm geprüfte Abenteuer, Orte, Monster und Regeln für D&D 5E in deine Kampagne, sammle eigene Inhalte in deiner Bibliothek und veröffentliche sie für andere Spielleitungen."
+      },
+      "name": "Marktplatz und Bibliothek",
+      "card": "Geprüfte Inhalte anderer übernehmen, eigene in der Bibliothek sammeln und mit anderen Spielleitungen teilen.",
+      "eyebrow": "Inhalte teilen",
+      "title": "Was andere vorbereitet haben, für deine Runde",
+      "lead": "Eine Hafenstadt mit Wirtshaus und Wache, ein Rudel Aschenwölfe, eine ganze Kampagne: Im Marktplatz findest du, was andere Spielleitungen und das Questaria-Team gebaut haben. Mit einem Klick liegt es in deiner Kampagne, und du änderst es, wie es zu deiner Runde passt.",
+      "sections": {
+        "discover": {
+          "title": "Entdecken und übernehmen",
+          "text": "Offizielle Inhalte und Pakete der Community stehen im Marktplatz nebeneinander, mit Bildern, Beschreibung und einer Vorschau jedes Eintrags. Du wählst die Kampagne, in die ein Paket kommt, und siehst vor dem Übernehmen, was neu ist und was es dort schon gibt. Übernommenes ist deine Kopie: Du änderst sie frei, und neue Versionen des Pakets werden dir angeboten, nie einfach eingespielt.",
+          "point1": "Filter nach Art, Sprache, Edition und Herkunft",
+          "point2": "Ganze Kampagnen als neue Kampagne übernehmen",
+          "point3": "Jedes Community-Paket wird vor der Veröffentlichung geprüft",
+          "slides": {
+            "start": {
+              "caption": "Der Marktplatz: oben die offiziellen Inhalte von Questaria, darunter die Pakete der Community.",
+              "alt": "Der Marktplatz mit dem Regal der offiziellen Inhalte und ihren Bereichen"
+            },
+            "community": {
+              "caption": "Kampagnen und Inhalte anderer Spielleitungen, jede Karte mit Bild, Umfang und Version.",
+              "alt": "Der Bereich „Kampagnen & Community“ mit geprüften Paketen anderer Spielleitungen"
+            },
+            "package": {
+              "caption": "Ein Paket geöffnet: eine Kachel je Art von Inhalt, darunter Beschreibung und das Wichtigste auf einen Blick.",
+              "alt": "Das Kampagnenpaket „Der Wachturm von Rabenhöhe“ mit Orten, Personen, Quests, Monstern und Encountern"
+            },
+            "gallery": {
+              "caption": "Eine Kachel öffnet die Bilder ihrer Inhalte, die Angaben zum Paket bleiben darunter stehen.",
+              "alt": "Die Orte des Pakets als Bilderreihe, gerade die „Höhle am Westpfad“"
+            },
+            "adopt": {
+              "caption": "Übernehmen: Du wählst die Kampagne, Questaria prüft, was neu ist und was es dort schon gibt.",
+              "alt": "Das Paket „Grauhafen – Stadt am Nordtor“ wird in die Kampagne „Die Schatten von Elaria“ übernommen"
+            }
+          }
+        },
+        "library": {
+          "title": "Deine Bibliothek",
+          "text": "Was du in mehr als einer Kampagne brauchst, legst du in deiner Bibliothek ab: Orte, Personen, Monster, Gegenstände, Zauber und mehr. Nur du siehst sie. Von dort kopierst du Inhalte in jede deiner Kampagnen, und änderst du sie in der Bibliothek, übernehmen die Kampagnen die neue Fassung auf Wunsch.",
+          "alt": "Die Orte der Bibliothek, von der Welt Elaria bis zum Nordtor",
+          "point1": "Inhalte aus einer Kampagne mit einem Klick speichern",
+          "point2": "Bündel aus mehreren Inhalten oder ganzen Kampagnen",
+          "point3": "Eigene Regelinhalte mit den Regelwerken, zu denen sie passen"
+        },
+        "publish": {
+          "title": "Veröffentlichen und weiterpflegen",
+          "text": "Hast du etwas gebaut, das auch anderen Runden gefällt? In drei Schritten wählst du die Inhalte, schreibst Beschreibung und Lizenz und schickst das Paket zur Prüfung. Nach der Freigabe steht es im Marktplatz. Verbesserst du es später, veröffentlichst du eine neue Version mit Änderungsnotiz, und wer es übernommen hat, bekommt sie angeboten.",
+          "alt": "Der erste Schritt beim Veröffentlichen eines Pakets: einzelne Inhalte oder eine ganze Kampagne",
+          "point1": "Titelbild und Reihenfolge der Bilder für die Paketseite",
+          "point2": "Ein Brief sagt dir, wenn die Prüfung abgeschlossen ist",
+          "point3": "Du siehst, wie oft dein Paket übernommen wurde"
+        }
+      },
+      "players": "Der Marktplatz ist ein Werkzeug der Spielleitung. Deine Spieler merken davon nur, dass die Welt reicher wird: Übernommene Orte, Personen und Monster sehen sie wie alles andere erst, wenn du sie teilst, und übernommene Regeln stehen ihnen im Kompendium zur Verfügung, sobald du sie freigibst.",
+      "faq": {
+        "q1": "Wer prüft die Pakete?",
+        "a1": "Das Questaria-Team sieht sich jede neue Version eines Community-Pakets an, bevor sie im Marktplatz erscheint. Wird eine Version abgelehnt, bekommst du die Begründung per Brief.",
+        "q2": "Was passiert mit meinen Änderungen, wenn ein Paket eine neue Version bekommt?",
+        "a2": "Nichts, solange du nicht zustimmst. Questaria bietet dir die neue Version an und zeigt, welche Einträge sich geändert haben. Du entscheidest je Eintrag, ob du ihn überspringst, überschreibst oder als Kopie dazunimmst.",
+        "q3": "Unter welcher Lizenz stehen die Inhalte?",
+        "a3": "Jedes Paket nennt die Lizenzen dessen, was es enthält. Offizielle Regelinhalte stammen aus dem SRD und stehen unter CC BY 4.0. Für deine eigenen Inhalte wählst du die Lizenz beim Veröffentlichen selbst.",
+        "q4": "Wie viele Pakete kann ich veröffentlichen?",
+        "a4": "Das hängt von deinem Plan ab. In deiner Bibliothek siehst du, wie viele Pakete du schon veröffentlicht hast und wie viel Speicher die Bibliothek belegt."
+      },
+      "bridge": "In der Demo stöberst du im Marktplatz und siehst, wie ein Paket in eine Kampagne kommt."
     },
     "characterSheet": {
       "meta": {

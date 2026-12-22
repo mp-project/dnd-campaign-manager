@@ -28,6 +28,8 @@ import { type FeatureId, type GuideLinks, useGuideLinks } from "@/modules/guides
 import FeatureRow, { type FeatureRowData } from "../components/FeatureRow.vue";
 import LazyShowcase from "../components/LazyShowcase.vue";
 import ScreenFrame from "../components/ScreenFrame.vue";
+import RowDivider from "../components/RowDivider.vue";
+import ScreenSlider from "../components/ScreenSlider.vue";
 import { FEATURE_PAGES, featureKey } from "../featurePages";
 import type { Screen } from "../screens";
 import { SHOWCASES } from "../showcases";
@@ -63,9 +65,14 @@ const rows = computed(() => {
       ...(section.showcase === "characterSheet" ? { band: "parchment" as const } : {}),
     };
     const screen: Screen | undefined = section.screen
-      ? { src: section.screen.src[language.value], alt: key("alt"), demoPath: section.screen.demoPath }
+      ? { src: section.screen.src, alt: key("alt"), demoPath: section.screen.demoPath }
       : undefined;
-    return { section, row, screen };
+    const slides = section.slides?.map((slide) => ({
+      id: slide.id,
+      caption: key(`slides.${slide.id}.caption`),
+      screen: { src: slide.src, alt: key(`slides.${slide.id}.alt`), demoPath: slide.demoPath } satisfies Screen,
+    }));
+    return { section, row, screen, slides };
   });
 });
 
@@ -167,36 +174,45 @@ usePageMeta({
         class="parchment on-parchment relative pt-6 pb-20 text-ink md:pt-10 md:pb-28"
         :aria-label="text('name')"
       >
-        <FeatureRow
-          v-for="{ section, row, screen } in rows"
+        <template
+          v-for="{ section, row, screen, slides } in rows"
           :key="row.id"
-          :feature="row"
-          heading="h2"
         >
-          <LazyShowcase
-            v-if="section.showcase"
-            :load="SHOWCASES[section.showcase].load"
-            :height="SHOWCASES[section.showcase].height"
-          />
-          <ScreenFrame
-            v-else-if="screen"
-            :screen="screen"
-          />
-          <template
-            v-if="section.prop"
-            #decor
+          <FeatureRow
+            :feature="row"
+            heading="h2"
           >
-            <img
-              :src="section.prop.src"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              class="prop"
-              :class="[`prop-${section.prop.name}`, `prop-${row.layout}`]"
+            <LazyShowcase
+              v-if="section.showcase"
+              :load="SHOWCASES[section.showcase].load"
+              :height="SHOWCASES[section.showcase].height"
+            />
+            <ScreenSlider
+              v-else-if="slides"
+              :slides="slides"
+              :label="t(row.title)"
+            />
+            <ScreenFrame
+              v-else-if="screen"
+              :screen="screen"
+            />
+            <template
+              v-if="section.prop"
+              #decor
             >
-          </template>
-        </FeatureRow>
+              <img
+                :src="section.prop.src"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                class="prop"
+                :class="[`prop-${section.prop.name}`, `prop-${row.layout}`]"
+              >
+            </template>
+          </FeatureRow>
+          <RowDivider v-if="slides" />
+        </template>
       </section>
 
       <section
@@ -231,6 +247,7 @@ usePageMeta({
               loading="lazy"
               decoding="async"
               class="players-prop pointer-events-none absolute max-w-none"
+              :class="{ 'is-standing': page.companion.stands }"
             >
             <span class="flex size-14 items-center justify-center rounded-full border border-gold bg-parchment text-brand">
               <Icon
@@ -302,6 +319,18 @@ usePageMeta({
   width: auto;
   transform: rotate(8deg);
   filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--color-navy-950) 40%, transparent));
+}
+/* A creature on its base stands upright on the card's top edge. */
+.players-prop.is-standing {
+  top: -9.25rem;
+  height: 9.75rem;
+  transform: none;
+}
+@media (min-width: 768px) {
+  .players-prop.is-standing {
+    top: -11.25rem;
+    height: 11.75rem;
+  }
 }
 @media (min-width: 768px) {
   .players-figure {

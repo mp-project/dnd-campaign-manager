@@ -31,6 +31,8 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { name: "landing-features", path: "funktionen", paths: { en: "features" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "landing-feature-storylines", path: "funktionen/storylines", paths: { en: "features/storylines" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "landing-feature-maps", path: "funktionen/karten", paths: { en: "features/maps" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "landing-feature-encounters", path: "funktionen/encounter", paths: { en: "features/encounters" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
+  { name: "landing-feature-marketplace", path: "funktionen/marktplatz", paths: { en: "features/marketplace" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "landing-feature-character-sheet", path: "funktionen/charakterbogen", paths: { en: "features/character-sheet" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "landing-feature-sessions", path: "funktionen/sessions", paths: { en: "features/sessions" }, locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "import-format", path: "importformat", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },

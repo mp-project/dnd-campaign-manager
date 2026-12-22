@@ -45,7 +45,7 @@ const READ_ACROSS: Record<string, readonly string[]> = {
     "apps/backend/src/core/rules/encounterDifficulty.ts",
     "apps/backend/src/core/rules/vocabulary.ts",
     "apps/backend/src/modules/ruleset/defaults/DefaultRulesetData.ts",
-    // Linted and checked by knip in the frontend job.
+    // Linted and checked by knip in the frontend-static job.
     "infra/cloudflare/posthog-relay/worker.js",
   ],
 };

@@ -4,7 +4,7 @@
  * word mark with the red, gold-contoured dragon) with the motto below; leads to the start page in the active language. `compact` drops the
  * motto and makes the logo smaller. The link's label names the brand, so the picture is
  * decoration. The files are in `public/assets/brand` (from the brand package). `seasonal` lets the
- * running season decorate it (public pages).
+ * running season decorate it (public pages and the app's sidebar).
  */
 import { useAppI18n } from "@/core/i18n";
 import { useHomePath } from "@/core/i18n/localizedRoutes";

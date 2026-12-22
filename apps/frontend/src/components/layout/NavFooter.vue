@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="flex flex-col items-center px-6 pt-4 pb-6 text-center"
+    class="flex flex-col items-center px-6 pt-4 pb-3 text-center"
     :data-vignette="shown.vignette.id"
   >
     <svg
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
       class="v-rule my-3 h-px w-12 bg-gold-light"
       aria-hidden="true"
     />
-    <p class="v-quote font-serif text-[0.9375rem] leading-snug whitespace-pre-line text-parchment/90 italic">
+    <p class="v-quote font-serif text-[0.75rem] leading-snug whitespace-pre-line text-parchment/90 italic">
       {{ t(shown.quote) }}
     </p>
   </div>

@@ -12,6 +12,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useHomePath } from "@/core/i18n/localizedRoutes";
 import { flowFor, useFlow } from "@/core/motion/effects";
 import type { Fold } from "@/core/motion/effects/fold";
+import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 import { useShellStore } from "@/core/ui/shell";
 
 import BrandMark from "./BrandMark.vue";
@@ -70,6 +71,7 @@ watch(
       <RouterLink
         v-if="compact"
         :to="home"
+        class="relative"
         :aria-label="t('common.shell.toHome')"
       >
         <img
@@ -79,10 +81,13 @@ watch(
           height="40"
           class="size-10"
         >
+        <SeasonalDecor spot="brand" />
       </RouterLink>
       <BrandMark
         v-else
         :compact="headerHeight < 70"
+        seasonal
+        class="mt-2"
         data-fold="fade"
       />
       <img

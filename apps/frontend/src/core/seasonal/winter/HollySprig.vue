@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** A sprig of holly at the top left corner of its parent (the logo), decoration only. */
+/** A sprig of holly at the top left corner of its parent (the logo), decoration only; smaller on phones, where the logo is. */
 </script>
 
 <template>
   <svg
-    class="pointer-events-none absolute -top-2.5 -left-3 size-7 -rotate-12"
+    class="pointer-events-none absolute -top-1.5 -left-2 size-5 -rotate-12 md:-top-2.5 md:-left-3 md:size-7"
     viewBox="80 90 320 300"
     aria-hidden="true"
     focusable="false"

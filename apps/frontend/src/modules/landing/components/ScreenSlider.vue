@@ -10,7 +10,7 @@ import type { MessageKey } from "@/core/i18n/keys";
 import type { Screen } from "../screens";
 import ScreenFrame from "./ScreenFrame.vue";
 
-export type ScreenSlide = { id: string; caption: MessageKey; screen: Screen };
+type ScreenSlide = { id: string; caption: MessageKey; screen: Screen };
 
 const props = defineProps<{ slides: readonly ScreenSlide[]; label: string }>();
 const { t } = useAppI18n();

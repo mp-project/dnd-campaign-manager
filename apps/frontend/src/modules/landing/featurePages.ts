@@ -76,7 +76,7 @@ import officialEn from "./assets/screens/marketplace-official-en.webp";
 type FeatureScreen = { src: Record<Locale, string>; demoPath: string };
 
 /** One of several screenshots a section leafs through in order, captioned by `sections.<section>.slides.<id>`. */
-export type FeatureSlide = FeatureScreen & { id: string };
+type FeatureSlide = FeatureScreen & { id: string };
 
 /** The moving stages of the start page a section can show instead of a screenshot. */
 type FeatureShowcase = "storylineTour" | "characterSheet" | "inventory";

@@ -81,6 +81,7 @@
     "text": "„{name}“ wird mit der Datei gelöscht. Das lässt sich nicht rückgängig machen."
   },
   "ready": {
+    "running": "Die Kampagne wird im Hintergrund exportiert. Du kannst weiterarbeiten.",
     "message": "Der Export der Kampagne ist fertig.",
     "failed": "Der Export der Kampagne ist gescheitert.",
     "view": "Ansehen",

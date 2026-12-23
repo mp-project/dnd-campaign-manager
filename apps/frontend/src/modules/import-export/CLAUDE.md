@@ -6,14 +6,14 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 
 - `/k/<campaign>/einstellungen/daten` (route in `campaign-settings`). Editors see only this tab, reached through the search palette's "Kampagne exportieren"; players get the player view.
 - Export card (`importExport.export`): "Medien einschließen"; "Was der Export enthält" from `…/exports/preview`, grouped by `EXPORT_AREAS` (`model.ts`, the backend's data file names).
-- The exports of the last week: live progress (realtime `exports`), size, who, until when, download (`downloadCampaignExport`: signed link, else the file through the API), retry of failed ones, delete after asking.
+- The export card shows the running export's progress below its button (`ExportProgress`, also in the list). The exports of the last week: live progress (realtime `exports`), size, who, until when, download (`downloadCampaignExport`: signed link, else the file through the API), retry of failed ones, delete after asking.
 - Below them the imports of the last week (`ImportsCard`): kind, file, who, status, result in short; "Öffnen"/"Weiter" opens the import in its list's drawer; delete when not checking or writing.
 - The imports card starts „Inhalte importieren“ (`importRoute("content")` below `campaign-settings-data`): every kind of one file; the check step then filters by kind and names each entry's kind.
 - Reasons `exportRunning`/`exportNotReady`/`importRunning`/`importNotChecked`/`noOfficialContent` in `errors.ts`.
 
 ## Ready notes
 
-- An export or import the tab asked for is remembered in `sessionStorage`. `ReadyWatcher` (shell `surface` part, woken by realtime `exports`/`imports` through `exportsChanged`/`importsChanged`) shows a toast wherever the person is: "Herunterladen" for an export, "Ansehen" (the import's result) for an import; none while that import's drawer is open.
+- An export or import the tab asked for is remembered in `sessionStorage`. `ReadyWatcher` (shell `surface` part, woken by realtime `exports`/`imports` through `exportsChanged`/`importsChanged`, and at once by `rememberPendingExport`) shows a toast wherever the person is: for an export one toast from the start, with its progress (`progress`, kept while running), which `update` turns into "Herunterladen" or the failure (closed while running, only the end comes back); "Ansehen" (the import's result) for an import; none while that import's drawer is open.
 - For a whole campaign it tells „ist importiert“ with „Öffnen“ (or that it failed and the campaign was deleted).
 - An import that failed, or left entries out or took them with notes (`importProblems`), offers „Details“ instead and stays longer: `ImportDetailsDialog` (`openImportDetails`) lists them over any page. For whole campaigns, which have no drawer, the dashboard's `CampaignImportsCard` keeps it until „Ausblenden“ or a week later.
 

@@ -81,6 +81,10 @@ describe("users history", () => {
     });
     expect(items.filter((item) => item.isBaseline).map((item) => [item.field, item.value])).toEqual([
       ["deletionRequestedAt", null],
+      ["lockedUntil", null],
+      ["lockGround", null],
+      ["lockReason", null],
+      ["lockReported", null],
       ["retainReason", null],
       ["retainUntil", null],
       ["status", "ACTIVE"],

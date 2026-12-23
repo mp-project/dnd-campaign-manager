@@ -23,6 +23,7 @@ Clerk sign-in and the mapping of identities to `users`. The `authenticate` hook,
 
 - `AuthModuleDependencies.accounts`: the deletion's reads and writes of `users` (`requestDeletion`, `listDueForErasure`, `lockForErasure`, `eraseProfile`, `anonymize`, …), for `account-deletion` and the admin website.
 - Accounts are managed in the admin website (`docs/admin-website.md`: role, status, name, Clerk ban, plan, the user history, the account's activity). This app has no route for it and shows the users history to nobody (`trackedUser` `hiddenFrom`).
+- Locks (`users` module): an administrator's lock states `locked_until` (null: for good), `lock_reason`, `lock_ground`, `lock_reported` and records `users.account.locked`; unlocking clears them and records `users.account.unlocked`. `InformLockedAccountHandler` (durable) mails the account (Art. 17 DSA statement of reasons, or "free again"; confirmed addresses only, no letter). `accounts.locks` (hourly) lifts locks that ran out through the users history (`user.unlock`, actor `system`), then at Clerk.
 - Noting a sign-in (`lastLoginAt`) doesn't raise `users.version`, so an admin's change locked on it isn't refused for that; profile changes still raise it.
 - `PATCH /me` takes no `email` (addresses change at Clerk).
 - Invitations match emails only when verified.

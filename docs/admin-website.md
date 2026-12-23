@@ -43,6 +43,7 @@ nie Inhaltswerte; `actorId` ist das Konto des Admins.
 | Ereignis | Wann | Was hier folgt |
 | --- | --- | --- |
 | `marketplace.package.decided` (`{ packageId, versionId, news }`, `news` `approved`/`rejected`/`revoked`/`locked`/`unlocked`) | nach einer Entscheidung über eine Version (`versionId`) oder einer Sperre (`versionId` null), in derselben Transaktion wie Status, Grund und Listung bzw. Sperre | `InformPackageAuthorHandler`: Marktplatzseiten der Autorin laden neu; außer bei `unlocked` Brief, Push und Mail mit dem Grund aus der Version bzw. `lock_reason` |
+| `users.account.locked` (`{ userId }`) / `users.account.unlocked` (`{ userId, expired }`) | nach einer Sperre bzw. Entsperrung, in derselben Aktion wie Status und Sperrfelder | `InformLockedAccountHandler`: Mail an das Konto (Sperre mit Begründung nach Art. 17 DSA bzw. „wieder frei“), nur an bestätigte Adressen, kein Brief |
 | `marketplace.report.decided` (`{ reportId, decision, note }`, `decision` `NO_ACTION`/`ACTION_TAKEN`) | nach der Entscheidung über eine Meldung, in derselben Transaktion wie `decision` und `resolved_at` | `InformReporterHandler`: Brief an den Meldenden mit Entscheidung, Anmerkung und Hinweis auf Widerspruch und Rechtsweg (kein Push, keine Mail) |
 | `import-export.version.released` (`{ sourceKind: "PACKAGE", sourceId, versionId }`) | wenn eine Version zur gelisteten wird | `OfferContentUpdateHandler`: Update-Angebote an Kampagnen mit älterer Version |
 | `notifications.adminMessage.sent` (`{ notificationId }`) | mit dem Brief einer Team-Nachricht (`NotificationsModuleDependencies.service.writeAdminLetter`, Ereignis-Id = Quelle des Briefs) | `AnnounceAdminMessageHandler`: Realtime und Push (Einstellung `adminMessages`) |
@@ -100,6 +101,12 @@ drei Jahre voraus und `retain_reason`). Gelöscht wird nur in dieser App, durch 
 
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
+
+Eine Sperre (`user.lock`, Status `LOCKED`) braucht `locked_until` (null: dauerhaft, sonst mindestens 90 Tage
+voraus), `lock_reason`, `lock_ground` (`TERMS`/`LAW`) und `lock_reported`; in derselben Aktion
+`users.account.locked`. Entsperren (`user.unlock`) leert die vier Felder und meldet `users.account.unlocked`. Der
+stündliche Lauf `accounts.locks` dieser App hebt abgelaufene Sperren selbst auf (`user.unlock`, Akteur `system`,
+danach Clerk).
 
 Der Verlauf eines Kontos in der Admin-Website zeigt, was das Konto getan hat. Er liest direkt aus diesen Tabellen:
 - `account_sign_ins`: eine Zeile je neuer Sitzung (`AccountService.noteSignIn`, 180 Tage).

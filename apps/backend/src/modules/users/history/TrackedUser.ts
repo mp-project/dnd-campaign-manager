@@ -35,5 +35,9 @@ export const trackedUser = defineTrackedEntity({
     retainUntil: field.value({ addedLater: true }),
     retainReason: field.value({ addedLater: true }),
     anonymizedAt: field.ignore(),
+    lockedUntil: field.value({ revertible: false, addedLater: true }),
+    lockReason: field.value({ addedLater: true }),
+    lockGround: field.value({ addedLater: true }),
+    lockReported: field.value({ addedLater: true }),
   },
 });

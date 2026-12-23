@@ -20,6 +20,9 @@ import { baseColumns, uniqueActiveIndex } from "../../../../core/db/schemaHelper
 
 export const userSystemRoleEnum = pgEnum("user_system_role", SYSTEM_ROLES);
 export const userStatusEnum = pgEnum("user_status", ["ACTIVE", "LOCKED", "DISABLED"]);
+/** What a lock rests on: the terms of use, or the law (unlawful content). */
+export const USER_LOCK_GROUNDS = ["TERMS", "LAW"] as const;
+export const userLockGroundEnum = pgEnum("user_lock_ground", USER_LOCK_GROUNDS);
 
 export const users = pgTable(
   "users",
@@ -51,12 +54,24 @@ export const users = pgTable(
     retainReason: varchar("retain_reason", { length: 500 }),
     /** When the address, the account's own history and its sign-ins were removed (90 days later). */
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
+    /**
+     * The lock an administrator set (`status` LOCKED), as the account was told (Art. 17 DSA): until
+     * when (null: for good; `accounts.locks` lifts it then), the facts, the ground and whether a
+     * report led to it. Cleared when the account is unlocked; the history keeps them.
+     */
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    lockReason: varchar("lock_reason", { length: 1000 }),
+    lockGround: userLockGroundEnum("lock_ground"),
+    lockReported: boolean("lock_reported"),
   },
   (table) => [
     uniqueIndex("users_email_active_unique_idx")
       .on(table.email)
       .where(sql`${table.deletedAt} is null`),
     uniqueIndex("users_user_tag_unique_idx").on(table.userTag),
+    index("users_locked_until_idx")
+      .on(table.lockedUntil)
+      .where(sql`${table.status} = 'LOCKED' and ${table.lockedUntil} is not null`),
     index("users_deletion_idx")
       .on(table.deletionRequestedAt)
       .where(sql`${table.deletionRequestedAt} is not null and ${table.anonymizedAt} is null`),

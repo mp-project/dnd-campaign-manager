@@ -24,6 +24,7 @@ export {
 } from "../../../modules/ruleset/domain/entities/RulesetTable.js";
 
 export {
+  userLockGroundEnum,
   userSettings,
   users,
   userStatusEnum,

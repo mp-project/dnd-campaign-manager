@@ -68,7 +68,8 @@
       "actionTaken": "We reviewed your report about “{package}” (reason: {reason}) and took a measure against the package. Thank you for letting us know.",
       "note": "Note from the review team: {note}",
       "redress": "A person made this decision, without automated means. If you disagree, you can object within six months at info{'@'}questaria.de; your right to go to court remains."
-    }
+    },
+    "marketplaceRedress": "This decision rests on our terms of use and, where the reason says so, on applicable law. A person made it, without automated means. If you disagree, you can object within six months at info{'@'}questaria.de; we will then review the decision again. Your right to go to court remains."
   },
   "letter": {
     "fromWhen": "From {from} · {when}",

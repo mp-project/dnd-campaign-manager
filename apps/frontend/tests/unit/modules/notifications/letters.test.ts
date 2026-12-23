@@ -365,7 +365,7 @@ describe("letters", () => {
       from: "Questaria",
     });
     expect(texts[1]?.title).toBe("Freigabe zurückgenommen: Die Grauen Pfade");
-    expect(texts[1]?.body).toBe("Die Freigabe von „Die Grauen Pfade“ 1.1 wurde zurückgenommen.");
+    expect(texts[1]?.body).toMatch(/^Die Freigabe von „Die Grauen Pfade“ 1\.1 wurde zurückgenommen\.\n\nGrundlage der Entscheidung .*innerhalb von sechs Monaten an info@questaria\.de widersprechen.*Der Rechtsweg bleibt dir offen\.$/s);
     wrapper.unmount();
   });
 

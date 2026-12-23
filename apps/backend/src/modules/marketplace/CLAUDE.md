@@ -69,7 +69,7 @@ Packages others adopt, and the account's library. No content type; untracked tab
 ## Review
 
 - Reviewers decide in the admin website (`docs/admin-website.md`): it writes the decision (version status and reason, the package's listing or lock) and records `marketplace.package.decided` (on a new listing also `import-export.version.released`) in the outbox.
-- Durable `InformPackageAuthorHandler` reloads the author's pages and, but for `unlocked`, writes letters `MARKETPLACE_APPROVED`/`_REJECTED`/`_REVOKED`/`_LOCKED` with push and mail per the `marketplace` channel. `tests/helpers/marketplaceDecisions.ts` stands in for the admin website in tests.
+- Durable `InformPackageAuthorHandler` reloads the author's pages and, but for `unlocked`, writes letters `MARKETPLACE_APPROVED`/`_REJECTED`/`_REVOKED`/`_LOCKED` with push and mail per the `marketplace` channel. Rejections, withdrawn approvals and locks restrict content: mail and letter add a fixed statement of reasons (Art. 17 DSA: terms of use or law, decided by a person, objection within six months to info@questaria.de, courts). `tests/helpers/marketplaceDecisions.ts` stands in for the admin website in tests.
 - Writes the admin website's review shows (submitting, building, reporting, withdrawing) call `notifyAdminChange` (`#core/events/adminChanges`, PostgreSQL channel `admin_changes`, references only) in their transaction; the admin website listens (`AdminChangeListener`, kernel) and updates its pages live.
 
 ## Library (8.3)

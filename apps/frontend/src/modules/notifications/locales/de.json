@@ -68,7 +68,8 @@
       "actionTaken": "Wir haben deine Meldung zu „{package}“ (Grund: {reason}) geprüft und eine Maßnahme gegen das Paket ergriffen. Danke für deinen Hinweis.",
       "note": "Anmerkung des Prüfteams: {note}",
       "redress": "Die Entscheidung hat ein Mensch getroffen, ohne automatisierte Mittel. Bist du nicht einverstanden, kannst du innerhalb von sechs Monaten an info{'@'}questaria.de widersprechen; der Rechtsweg bleibt dir offen."
-    }
+    },
+    "marketplaceRedress": "Grundlage der Entscheidung sind unsere Nutzungsbedingungen und, wo die Begründung es nennt, geltendes Recht. Die Entscheidung hat ein Mensch getroffen, ohne automatisierte Mittel. Bist du nicht einverstanden, kannst du innerhalb von sechs Monaten an info{'@'}questaria.de widersprechen; wir prüfen die Entscheidung dann erneut. Der Rechtsweg bleibt dir offen."
   },
   "letter": {
     "fromWhen": "Von {from} · {when}",

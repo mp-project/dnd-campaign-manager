@@ -128,7 +128,7 @@ export function useLetterText() {
         const base = `notifications.letters.${key}` as const;
         return {
           title: t(`${base}.title`, params),
-          body: t(`${base}.body`, params),
+          body: key === "marketplaceApproved" ? t(`${base}.body`, params) : `${t(`${base}.body`, params)}\n\n${t("notifications.letters.marketplaceRedress")}`,
           from: t("notifications.letter.fromQuestaria"),
         };
       }

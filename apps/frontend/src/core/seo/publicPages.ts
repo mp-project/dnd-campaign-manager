@@ -63,6 +63,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { name: "contact", path: "kontakt", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: true },
   { name: "legal-imprint", path: "impressum", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: true },
   { name: "legal-privacy", path: "datenschutz", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: true },
+  { name: "legal-terms", path: "nutzungsbedingungen", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: true },
   // Only the frame is prerendered; the form needs the browser.
   { name: "auth-login", path: "login", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: false },
   { name: "auth-register", path: "registrieren", locales: GERMAN_ONLY, index: false, prerender: true, pageTransition: false },

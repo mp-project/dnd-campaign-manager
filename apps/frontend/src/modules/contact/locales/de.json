@@ -16,7 +16,7 @@
     "topicPlaceholder": "Thema wählen",
     "message": "Nachricht",
     "messageCounter": "{count} / {max} Zeichen",
-    "privacy": "Ich habe die Datenschutzerklärung gelesen und bin einverstanden, dass meine Angaben zur Beantwortung meiner Anfrage verarbeitet werden.",
+    "privacy": "Ich habe die Datenschutzerklärung zur Kenntnis genommen.",
     "website": "Website (bitte leer lassen)"
   },
   "topics": {

@@ -2,8 +2,8 @@
 /**
  * Footer of the pages outside the app (start page, FAQ, roadmap, legal pages, sign-in): gothic
  * ruins under a golden circle whose mountain ridge rises into the section above, the wing seal and
- * the page's closing content on them and a bar with the links to the features, tools, templates, guides, privacy and imprint and, with Cookiebot, the cookie settings (FAQ, roadmap
- * and contact are in the header). The content is the default slot; without one it is the call to action of the start
+ * the page's closing content on them, a bar with the links to the features, tools, templates, guides, terms, privacy and imprint and, with Cookiebot, the cookie settings (FAQ, roadmap
+ * and contact are in the header), and the note that Questaria is no product of Wizards of the Coast. The content is the default slot; without one it is the call to action of the start
  * page (pre-registration or into the app, the demo). The section above must not clip vertically,
  * so the ridge can stand on it. `headingId` names the call's heading for `aria-labelledby`.
  */
@@ -29,6 +29,7 @@ const route = useRoute();
 const art = useSeasonalArt();
 const { demo, signedIn, primary } = usePublicNavigation();
 const LEGAL = [
+  { name: "legal-terms", label: "common.legal.terms" },
   { name: "legal-privacy", label: "common.legal.privacy" },
   { name: "legal-imprint", label: "common.legal.imprint" },
 ] as const;
@@ -172,6 +173,9 @@ const consentManager = hasConsentManager();
         </PublicNavLink>
       </template>
     </nav>
+    <p class="relative mx-auto max-w-200 px-4 pb-4 text-center text-[0.75rem] text-parchment/60">
+      {{ t("common.siteFooter.trademark") }}
+    </p>
   </footer>
 </template>
 

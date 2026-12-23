@@ -89,7 +89,7 @@ describe("landing page", () => {
     const register = header.findAll("a.btn").find((link) => link.attributes("href") === "/warteliste");
     expect(register?.text()).toBe("Vorab registrieren");
     expect(register?.classes()).toContain("btn-primary");
-    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/funktionen", "/werkzeuge", "/vorlagen", "/anleitungen", "/datenschutz", "/impressum"]);
+    expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/funktionen", "/werkzeuge", "/vorlagen", "/anleitungen", "/nutzungsbedingungen", "/datenschutz", "/impressum"]);
     expect(hrefs(wrapper)).not.toContain("/dashboard");
     // Visitors without a session cost the API nothing.
     expect(fetchSpy).not.toHaveBeenCalled();

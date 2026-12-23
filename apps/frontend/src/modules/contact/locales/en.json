@@ -16,7 +16,7 @@
     "topicPlaceholder": "Choose a topic",
     "message": "Message",
     "messageCounter": "{count} / {max} characters",
-    "privacy": "I have read the privacy policy and agree that my details are processed to answer my request.",
+    "privacy": "I have taken note of the privacy policy.",
     "website": "Website (please leave empty)"
   },
   "topics": {

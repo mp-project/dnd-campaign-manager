@@ -113,7 +113,8 @@
     "coverUnavailable": "The picture isn't ready yet. Wait a moment or choose another one.",
     "campaignImportRunning": "You are already taking over a campaign. Finish or discard that import on the dashboard first.",
     "rulesetMismatch": "Some content names other rulesets than the campaign. Add the campaign's ruleset to the content in the library.",
-    "licenseRequired": "Choose the licence you publish the package under."
+    "licenseRequired": "Choose the licence you publish the package under.",
+    "rightsUnconfirmed": "Before publishing, confirm that you hold the rights to the content."
   },
   "publish": {
     "before": {
@@ -196,7 +197,8 @@
       "labelTooLong": "At most 20 characters.",
       "changelogTooLong": "At most 4000 characters.",
       "licenseMissing": "Choose a licence.",
-      "attributionMissing": "State whom to name."
+      "attributionMissing": "State whom to name.",
+      "rightsMissing": "Confirm that you hold the rights and keep to the terms of use."
     },
     "menu": "Publish in the marketplace",
     "campaignAction": "Pass the campaign on",
@@ -228,7 +230,9 @@
     "officialCampaign": "Official campaign · {name}",
     "officialLibrary": "Official library",
     "license": "Licence for your content",
-    "licenseHint": "What others may do with your part of the package. Content with its own statement, such as from the SRD, keeps it."
+    "licenseHint": "What others may do with your part of the package. Content with its own statement, such as from the SRD, keeps it.",
+    "rightsConfirm": "I confirm that I may publish all content and pictures in this package, because they are my own or I hold the rights needed, and that the package breaks neither applicable law nor the terms of use.",
+    "rightsTerms": "Read the terms of use (opens in a new tab)"
   },
   "own": {
     "usage": "Published packages",

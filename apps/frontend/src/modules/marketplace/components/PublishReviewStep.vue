@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * Step „Prüfen“ of publishing: everything at a glance before it goes to the reviewers; what they
- * look at and that others see the package only once they approved it.
+ * look at and that others see the package only once they approved it. Publishing asks the author
+ * to confirm the rights and the terms of use each time; saving into the library doesn't.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 
 import Badge from "@/components/base/Badge.vue";
+import CheckBox from "@/components/base/CheckBox.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { campaignQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
@@ -14,28 +16,29 @@ import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 
 import { packageKindIcon } from "../model";
-import { type PublishForm, tagsOf } from "../publishing";
+import { type PublishErrors, type PublishForm, tagsOf } from "../publishing";
 import { packageSelectionQuery } from "../queries";
 
 /**
  * `listed`: others see a version of the package already (a new one only replaces it once approved).
  * `official`: published from a workbench, listed at once without review.
  */
-const props = defineProps<{ form: PublishForm; listed?: boolean; library?: boolean; official?: boolean }>();
+const form = defineModel<PublishForm>("form", { required: true });
+defineProps<{ errors: PublishErrors; listed?: boolean; library?: boolean; official?: boolean }>();
 
 // i18n-dynamic: marketplace.kinds.*, marketplace.languages.*, common.license.names.*
 const { t } = useAppI18n();
 const format = useFormat();
 
 // The campaign itself, not the list of own campaigns: a workbench is in no such list.
-const campaign = useQuery(computed(() => ({ ...campaignQuery(props.form.campaignId), enabled: !!props.form.campaignId })));
+const campaign = useQuery(computed(() => ({ ...campaignQuery(form.value.campaignId), enabled: !!form.value.campaignId })));
 const campaignName = computed(() => campaign.data.value?.name ?? "");
-const selection = useQuery(computed(() => packageSelectionQuery(props.form.campaignId, props.form.kind === "CONTENT" ? props.form.assetIds : [])));
-const chosenCover = computed(() => (props.form.cover === "keep" || props.form.cover === "none" ? null : props.form.cover));
+const selection = useQuery(computed(() => packageSelectionQuery(form.value.campaignId, form.value.kind === "CONTENT" ? form.value.assetIds : [])));
+const chosenCover = computed(() => (form.value.cover === "keep" || form.value.cover === "none" ? null : form.value.cover));
 const coverText = computed(() =>
-  props.form.cover === "keep"
+  form.value.cover === "keep"
     ? t("marketplace.publish.coverKeep")
-    : props.form.cover === "none"
+    : form.value.cover === "none"
       ? t("marketplace.publish.coverNone")
       : t("marketplace.publish.coverChosen"),
 );
@@ -136,5 +139,32 @@ const coverText = computed(() =>
               : t("marketplace.publish.reviewNote")
       }}
     </InfoNote>
+    <div
+      v-if="!library"
+      class="grid gap-1"
+    >
+      <CheckBox
+        :model-value="form.rightsConfirmed"
+        :label="t('marketplace.publish.rightsConfirm')"
+        :invalid="!!errors.rightsConfirmed"
+        :describedby="errors.rightsConfirmed ? 'publish-rights-error' : undefined"
+        data-track="marketplace.publish.rights"
+        @update:model-value="form = { ...form, rightsConfirmed: $event }"
+      />
+      <a
+        href="/nutzungsbedingungen"
+        target="_blank"
+        rel="noopener"
+        class="ml-8 text-sm underline"
+      >{{ t("marketplace.publish.rightsTerms") }}</a>
+      <p
+        v-if="errors.rightsConfirmed"
+        id="publish-rights-error"
+        class="ml-8 text-sm text-danger"
+        role="alert"
+      >
+        {{ errors.rightsConfirmed }}
+      </p>
+    </div>
   </div>
 </template>

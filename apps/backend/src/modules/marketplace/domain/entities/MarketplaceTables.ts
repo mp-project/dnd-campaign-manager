@@ -167,6 +167,11 @@ export const marketplacePackageVersions = pgTable(
      */
     sourceSequence: bigint("source_sequence", { mode: "number" }),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * When the submitter confirmed holding the rights to everything in a public version and that it
+     * breaks neither the law nor the terms of use; null for library entries and older versions.
+     */
+    rightsConfirmedAt: timestamp("rights_confirmed_at", { withTimezone: true }),
     builtAt: timestamp("built_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     /** The reason the author reads (rejection, revoked approval). */

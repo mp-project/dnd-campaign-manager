@@ -142,7 +142,10 @@ function check(at: PublishStep): boolean {
 
   for (const [field, problem] of Object.entries(problems)) errors[field as keyof PublishErrors] = t(`marketplace.publish.problems.${problem}`);
   if (Object.keys(problems).length === 0) return true;
-  if (at === "review") step.value = problems.campaignId || problems.assetIds ? "contents" : "details";
+  if (at === "review") {
+    const elsewhere = Object.keys(problems).filter((field) => field !== "rightsConfirmed");
+    step.value = problems.campaignId || problems.assetIds ? "contents" : elsewhere.length ? "details" : "review";
+  }
   if (body.value) {
     const container = body.value;
     requestAnimationFrame(() => focusFirstInvalid(container));
@@ -194,6 +197,9 @@ const submit = useMutation({
     } else if (reason?.reason === "licenseRequired") {
       errors.license = errorText(error);
       step.value = "details";
+    } else if (reason?.reason === "rightsUnconfirmed") {
+      errors.rightsConfirmed = errorText(error);
+      step.value = "review";
     } else if (reason?.reason === "contentUnavailable") {
       refused.value = Array.isArray(reason.assetIds) ? reason.assetIds.filter((id): id is string => typeof id === "string") : [];
       errors.assetIds = errorText(error);
@@ -282,7 +288,8 @@ const title = computed(() =>
         />
         <PublishReviewStep
           v-else
-          :form="form"
+          v-model:form="form"
+          :errors="errors"
           :listed="newVersion && !!basis?.listed"
           :library="library"
           :official="official"

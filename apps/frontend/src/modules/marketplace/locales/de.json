@@ -113,7 +113,8 @@
     "coverUnavailable": "Das Bild ist noch nicht bereit. Warte einen Moment oder wähle ein anderes.",
     "campaignImportRunning": "Du übernimmst schon eine Kampagne. Schließe diesen Import zuerst auf dem Dashboard ab oder verwirf ihn.",
     "rulesetMismatch": "Manche Inhalte nennen andere Regelwerke als die Kampagne. Ergänze das Regelwerk der Kampagne am Inhalt in der Bibliothek.",
-    "licenseRequired": "Wähle, unter welcher Lizenz du das Paket veröffentlichst."
+    "licenseRequired": "Wähle, unter welcher Lizenz du das Paket veröffentlichst.",
+    "rightsUnconfirmed": "Bestätige vor dem Veröffentlichen, dass du die Rechte an den Inhalten hast."
   },
   "publish": {
     "before": {
@@ -196,7 +197,8 @@
       "labelTooLong": "Höchstens 20 Zeichen.",
       "changelogTooLong": "Höchstens 4000 Zeichen.",
       "licenseMissing": "Wähle eine Lizenz.",
-      "attributionMissing": "Gib an, wer genannt wird."
+      "attributionMissing": "Gib an, wer genannt wird.",
+      "rightsMissing": "Bestätige, dass du die Rechte hast und die Nutzungsbedingungen einhältst."
     },
     "menu": "Im Marktplatz veröffentlichen",
     "campaignAction": "Kampagne weitergeben",
@@ -228,7 +230,9 @@
     "officialCampaign": "Offizielle Kampagne · {name}",
     "officialLibrary": "Offizielle Bibliothek",
     "license": "Lizenz für deine Inhalte",
-    "licenseHint": "Was andere mit deinem Teil des Pakets tun dürfen. Inhalte mit eigener Angabe, etwa aus dem SRD, behalten ihre."
+    "licenseHint": "Was andere mit deinem Teil des Pakets tun dürfen. Inhalte mit eigener Angabe, etwa aus dem SRD, behalten ihre.",
+    "rightsConfirm": "Ich bestätige, dass ich alle Inhalte und Bilder dieses Pakets veröffentlichen darf, weil sie von mir stammen oder ich die nötigen Rechte daran habe, und dass das Paket weder gegen geltendes Recht noch gegen die Nutzungsbedingungen verstößt.",
+    "rightsTerms": "Nutzungsbedingungen lesen (öffnet in neuem Tab)"
   },
   "own": {
     "usage": "Veröffentlichte Pakete",

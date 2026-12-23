@@ -63,7 +63,7 @@ describe("official campaigns and packages offered to new campaigns", () => {
     const response = await session.injectAs(ADMIN, {
       method: "POST",
       url: `/api/v1/campaigns/${campaignId}/marketplace/packages`,
-      payload: { kind: "CONTENT", title, summary: "Ein Ort", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, assetIds: [location.assetId] },
+      payload: { kind: "CONTENT", title, summary: "Ein Ort", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, rightsConfirmed: true, assetIds: [location.assetId] },
     });
 
     expect(response.statusCode).toBe(202);
@@ -77,7 +77,7 @@ describe("official campaigns and packages offered to new campaigns", () => {
     const response = await session.injectAs(ADMIN, {
       method: "POST",
       url: `/api/v1/campaigns/${campaignId}/marketplace/packages`,
-      payload: { kind: "CONTENT", title, summary: "Ein Merkmal", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, assetIds: [feature.assetId] },
+      payload: { kind: "CONTENT", title, summary: "Ein Merkmal", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, rightsConfirmed: true, assetIds: [feature.assetId] },
     });
 
     expect(response.statusCode).toBe(202);
@@ -158,7 +158,7 @@ describe("official campaigns and packages offered to new campaigns", () => {
     const community = await session.injectAs(AUTHOR, {
       method: "POST",
       url: `/api/v1/campaigns/${own.json<{ id: string }>().id}/marketplace/packages`,
-      payload: { kind: "CONTENT", title: "Test Dorfpaket", summary: "Ein Dorf", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, assetIds: [place.assetId] },
+      payload: { kind: "CONTENT", title: "Test Dorfpaket", summary: "Ein Dorf", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, rightsConfirmed: true, assetIds: [place.assetId] },
     });
 
     await run();

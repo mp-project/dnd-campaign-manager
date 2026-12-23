@@ -841,6 +841,13 @@
       "when": 1798060625884,
       "tag": "0119_account_locks",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1798061837145,
+      "tag": "0120_marketplace_rights_confirmed",
+      "breakpoints": true
     }
   ]
 }

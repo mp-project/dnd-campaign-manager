@@ -122,7 +122,7 @@ describe("the marketplace", () => {
     return session.injectAs(as, {
       method: "POST",
       url: `/api/v1/campaigns/${campaignId}/marketplace/packages`,
-      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, ...payload },
+      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, rightsConfirmed: true, ...payload },
     });
   }
 
@@ -241,12 +241,16 @@ describe("the marketplace", () => {
     const missing = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: undefined });
     expect(missing.statusCode).toBe(409);
     expect(missing.json()).toMatchObject({ error: { details: { reason: "licenseRequired" } } });
+    const unconfirmed = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], rightsConfirmed: undefined });
+    expect(unconfirmed.json()).toMatchObject({ error: { details: { reason: "rightsUnconfirmed" } } });
+    expect((await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], rightsConfirmed: false })).statusCode).toBe(400);
     expect((await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: { code: "SRD_5_1", attribution: null } })).statusCode).toBe(400);
 
     const own = { code: "CC_BY_4_0", attribution: "Test Autorin" };
     const created = await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId], license: own });
     await runDurableHandlers();
     const [built] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, created.id));
+    expect(built?.rightsConfirmedAt).toEqual(built?.submittedAt);
     await review().approve(built?.id as string);
 
     const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` });

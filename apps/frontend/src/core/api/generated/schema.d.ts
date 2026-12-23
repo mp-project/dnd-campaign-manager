@@ -109598,6 +109598,8 @@ export interface operations {
                         code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                         attribution: string | null;
                     };
+                    /** @enum {boolean} */
+                    rightsConfirmed?: true;
                     /** Format: uuid */
                     coverMediaId?: string | null;
                     pictureAssetIds?: string[];

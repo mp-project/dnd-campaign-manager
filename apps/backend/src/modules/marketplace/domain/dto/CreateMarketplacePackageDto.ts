@@ -32,6 +32,11 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
      */
     license: OwnContentLicenseSchema.optional(),
     /**
+     * The submitter confirms holding the rights to everything in the version and that it breaks
+     * neither the law nor the terms of use; a public version needs it (409 `rightsUnconfirmed`).
+     */
+    rightsConfirmed: z.literal(true).optional(),
+    /**
      * A picture of the campaign as the cover (its display variant is copied, so it must be ready;
      * 409 `coverUnavailable`); null for none. Left out, a new version keeps the cover of the one
      * before.

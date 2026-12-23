@@ -50,12 +50,15 @@ export type PublishForm = {
   attribution: string;
   /** Content whose pictures come first on the package's page, in this order; empty: by kind and name. */
   pictures: string[];
+  /** The author confirmed holding the rights and keeping to the terms of use (needed to publish, asked anew each time). */
+  rightsConfirmed: boolean;
 };
 
 export type PublishErrors = Partial<Record<keyof PublishForm, string>>;
 
 /** Error keys of the checks, the same limits as the API's. */
 export type PublishProblem =
+  | "rightsMissing"
   | "campaignMissing"
   | "contentMissing"
   | "titleMissing"
@@ -87,6 +90,7 @@ export function blankForm(language: PackageLanguage): PublishForm {
     license: "",
     attribution: "",
     pictures: [],
+    rightsConfirmed: false,
   };
 }
 
@@ -138,6 +142,7 @@ export function formForNewVersion(entry: OwnPackage): PublishForm {
     license: newest?.license?.code ?? "",
     attribution: newest?.license?.attribution ?? "",
     pictures: [],
+    rightsConfirmed: false,
   };
 }
 
@@ -219,6 +224,7 @@ export function checkStep(step: PublishStep, form: PublishForm, newVersion: bool
     if (!library && !form.license) problems.license = "licenseMissing";
     if (!library && form.license && needsAttribution(form.license) && !form.attribution.trim()) problems.attribution = "attributionMissing";
   }
+  if (step === "review" && !library && !form.rightsConfirmed) problems.rightsConfirmed = "rightsMissing";
   return problems;
 }
 
@@ -240,6 +246,7 @@ export function bodyOf(form: PublishForm, packageId: string | null, library = fa
     assetIds: form.kind === "CONTENT" ? form.assetIds : [],
     ...(packageId ? { packageId } : library ? { visibility: "PRIVATE" as const } : {}),
     ...(library || !form.license ? {} : { license: { code: form.license, attribution: form.attribution.trim() || null } }),
+    ...(!library && form.rightsConfirmed ? { rightsConfirmed: true as const } : {}),
     ...(packageId && changelog ? { changelog } : {}),
     ...(form.cover === "keep" ? {} : { coverMediaId: form.cover === "none" ? null : form.cover }),
     ...(form.kind === "CONTENT" && form.pictures.length ? { pictureAssetIds: form.pictures } : {}),

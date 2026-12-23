@@ -242,6 +242,9 @@ export class MarketplaceService {
       if (row.visibility === "PUBLIC" && !license) {
         throw new ConflictError("A public package states its licence", { reason: "licenseRequired" });
       }
+      if (row.visibility === "PUBLIC" && !command.rightsConfirmed) {
+        throw new ConflictError("A public version needs the rights confirmed", { reason: "rightsUnconfirmed" });
+      }
       const version = await this.repository.createVersion(tx, {
         packageId: row.id,
         license,
@@ -262,6 +265,7 @@ export class MarketplaceService {
         sourceSequence,
         submittedBy: actorId,
         submittedAt: now,
+        rightsConfirmedAt: row.visibility === "PUBLIC" ? now : null,
       });
       const event: MarketplaceVersionSubmittedEvent = {
         id: randomUUID(),

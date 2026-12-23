@@ -95,5 +95,20 @@
     "appearanceKeywords": "text size font sidebar",
     "notifications": "Account: notifications",
     "notificationsKeywords": "push email alerts"
+  },
+  "deletion": {
+    "title": "Delete account",
+    "intro": "You can delete your account at any time. It is blocked at once; your content and account data are deleted within an hour.",
+    "irreversible": "This cannot be undone.",
+    "action": "Delete account",
+    "confirmTitle": "Delete your account for good?",
+    "warning": "Your account is blocked at once and you are signed out. It cannot be restored afterwards.",
+    "campaigns": "Your own campaigns and your library are deleted with all their content, files and history. Their members get a letter.",
+    "others": "In other people's campaigns your characters and notes are deleted and your membership ends. Your marketplace packages are removed; copies campaigns took over stay with them.",
+    "kept": "To protect against abuse, your email address and your account's history are kept blocked for 90 days and then deleted.",
+    "typeName": "To confirm, type your display name: {name}",
+    "renamed": "Your display name has changed in the meantime. Please type the current name.",
+    "confirm": "Delete account for good",
+    "done": "Your account is blocked and will be deleted within an hour. Thank you for playing with Questaria."
   }
 }

@@ -80,6 +80,9 @@ describe("users history", () => {
       actorId: ID.admin,
     });
     expect(items.filter((item) => item.isBaseline).map((item) => [item.field, item.value])).toEqual([
+      ["deletionRequestedAt", null],
+      ["retainReason", null],
+      ["retainUntil", null],
       ["status", "ACTIVE"],
       ["systemRole", "USER"],
     ]);

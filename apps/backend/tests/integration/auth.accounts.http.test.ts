@@ -380,7 +380,7 @@ describe("accounts behind Clerk identities", () => {
       expect(await findByClerkId("user_late")).toMatchObject({ email: "current@example.test" });
     });
 
-    it("disables the account when it is deleted at Clerk, and it stays disabled", async () => {
+    it("marks the account for deletion when it is deleted at Clerk, and refuses its address until it is erased", async () => {
       identity.addUser({ externalUserId: "user_bye", email: "bye@example.test" });
       await me("user_bye");
       identity.users.delete("user_bye");
@@ -393,28 +393,12 @@ describe("accounts behind Clerk identities", () => {
       const [account] = await db.select().from(users).where(eq(users.email, "bye@example.test"));
 
       expect(account).toMatchObject({ status: "DISABLED", clerkUserId: null });
+      expect(account?.deletionRequestedAt).toBeInstanceOf(Date);
 
-      // Signing up again with the address links the disabled account, which stays refused.
+      // Until the deletion run erased it, the address gets no account: neither linked nor a new one.
       identity.addUser({ externalUserId: "user_bye_again", email: "bye@example.test" });
       expect((await me("user_bye_again")).statusCode).toBe(401);
-    });
-
-    it("links an account deleted at Clerk before its address was confirmed, and keeps it disabled", async () => {
-      identity.addUser({ externalUserId: "user_gone", email: "gone@example.test" });
-      await me("user_gone");
-      await db.update(users).set({ emailVerifiedAt: null }).where(eq(users.email, "gone@example.test"));
-      identity.users.delete("user_gone");
-      await app.inject(
-        signedWebhook({ type: "user.deleted", object: "event", data: { id: "user_gone", deleted: true, object: "user" } }),
-      );
-
-      identity.addUser({ externalUserId: "user_gone_again", email: "gone@example.test" });
-      expect((await me("user_gone_again")).statusCode).toBe(401);
-
-      const rows = await db.select().from(users).where(eq(users.email, "gone@example.test"));
-
-      expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ status: "DISABLED", clerkUserId: "user_gone_again", deletedAt: null });
+      expect(await db.select().from(users).where(eq(users.email, "bye@example.test"))).toHaveLength(1);
     });
 
     it("notes a sign-in without raising the version an administrator's change is locked on", async () => {

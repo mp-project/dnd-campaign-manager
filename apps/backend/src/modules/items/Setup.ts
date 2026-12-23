@@ -87,6 +87,7 @@ import { UpdateItemUseCase } from "#src/modules/items/useCase/UpdateItemUseCase"
 import { ValidateItemUseCase } from "#src/modules/items/useCase/ValidateItemUseCase";
 import { MEDIA_MODULE_DEPENDENCIES, type MediaModuleDependencies } from "#src/modules/media/index";
 import { SPELLS_MODULE_DEPENDENCIES, type SpellsModuleDependencies } from "#src/modules/spells/index";
+import { itemInstanceRemoval, itemKnowledgeErasure } from "#src/modules/items/erase/eraseItemRows";
 import { purgeCampaignItems } from "#src/modules/items/purge/purgeCampaignItems";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -237,6 +238,8 @@ async function registerItemsModule(app: FastifyInstance, container: AppContainer
   };
 
   campaigns.purge.register({ module: "items", purge: purgeCampaignItems });
+  container.accountErasure.registerAssetRemoval({ module: "items", remove: itemInstanceRemoval(history) });
+  container.accountErasure.register({ module: "items", erase: itemKnowledgeErasure(history) });
 
   app.register(async (itemsApp) => {
     registerItemsRoutes(itemsApp, controllers);

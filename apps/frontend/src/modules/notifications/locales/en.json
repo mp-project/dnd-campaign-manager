@@ -11,7 +11,8 @@
     "campaignDeleted": {
       "title": "“{campaign}” was deleted",
       "body": "{name} has deleted the campaign “{campaign}”. It can no longer be played.",
-      "bodyUnknown": "The campaign “{campaign}” was deleted. It can no longer be played."
+      "bodyUnknown": "The campaign “{campaign}” was deleted. It can no longer be played.",
+      "bodyAccountDeleted": "The campaign “{campaign}” was deleted because the game master's account was deleted. It can no longer be played."
     },
     "sessionInvitation": {
       "title": "Invitation to session {number}: {session}",

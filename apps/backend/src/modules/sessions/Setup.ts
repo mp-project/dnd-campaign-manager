@@ -44,6 +44,7 @@ import { RestoreSessionController } from "#src/modules/sessions/http/controller/
 import { UpdateSessionController } from "#src/modules/sessions/http/controller/UpdateSessionController";
 import { registerSessionsRoutes } from "#src/modules/sessions/http/routes/v1/SessionsRoutes";
 import { sessionsPermissionDefinitions } from "#src/modules/sessions/permissions/SessionsPermissions";
+import { eraseAccountSessionResponses } from "#src/modules/sessions/erase/eraseAccountSessionResponses";
 import { purgeCampaignSessions } from "#src/modules/sessions/purge/purgeCampaignSessions";
 import { SessionsService } from "#src/modules/sessions/service/SessionsService";
 import { CancelSessionUseCase } from "#src/modules/sessions/useCase/CancelSessionUseCase";
@@ -134,6 +135,7 @@ async function registerSessionsModule(app: FastifyInstance, container: AppContai
     assertCanArchive: (asset, db) => service.assertNotRunning(asset, db),
   });
   campaigns.purge.register({ module: "sessions", purge: purgeCampaignSessions });
+  container.accountErasure.register({ module: "sessions", erase: eraseAccountSessionResponses });
   const getSession = new GetSessionUseCase(service, assetsService);
   container.dependencies.set<SessionsModuleDependencies>(SESSIONS_MODULE_DEPENDENCIES, { service, useCases: { getSession } });
   // Reminders before the start and before the answers are due (run by the worker).

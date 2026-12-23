@@ -132,6 +132,7 @@ describe("game table", () => {
         pushPort: {
           enabled: true,
           tokenFor: (userId) => `token-${userId}`,
+          deleteUser: async () => undefined,
           send: async (userId, message) => {
             pushed.push({ userId, ...message });
           },

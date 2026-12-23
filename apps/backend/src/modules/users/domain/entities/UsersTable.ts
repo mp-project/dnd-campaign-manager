@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  index,
   jsonb,
   pgEnum,
   pgTable,
@@ -36,12 +37,29 @@ export const users = pgTable(
     status: userStatusEnum("status").notNull().default("ACTIVE"),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    /**
+     * When the account asked to be deleted (or was deleted at the identity provider or by an
+     * administrator); it is blocked from then on and its content goes with the next run of
+     * `accounts.deletion`. The run sets `deletedAt` once the content is gone.
+     */
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
+    /**
+     * An administrator keeps the account's data until then (an open report or block), at most three
+     * years; the deletion waits for it.
+     */
+    retainUntil: timestamp("retain_until", { withTimezone: true }),
+    retainReason: varchar("retain_reason", { length: 500 }),
+    /** When the address, the account's own history and its sign-ins were removed (90 days later). */
+    anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("users_email_active_unique_idx")
       .on(table.email)
       .where(sql`${table.deletedAt} is null`),
     uniqueIndex("users_user_tag_unique_idx").on(table.userTag),
+    index("users_deletion_idx")
+      .on(table.deletionRequestedAt)
+      .where(sql`${table.deletionRequestedAt} is not null and ${table.anonymizedAt} is null`),
     uniqueIndex("users_single_system_user_active_unique_idx")
       .on(table.systemRole)
       .where(

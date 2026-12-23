@@ -57,6 +57,26 @@ export class HistoryRepository {
     await db.delete(entityChangeEvents).where(ofCampaign);
   }
 
+  /**
+   * Deletes the history of rows deleted for good outside a campaign purge: the entries of these
+   * entities and of the rows hanging off them (`root`).
+   */
+  async deleteHistoryOf(db: AppDatabase, entityType: string, entityIds: readonly string[]): Promise<void> {
+    if (entityIds.length === 0) return;
+    const ofEntities = or(
+      and(eq(entityChangeEvents.entityType, entityType), inArray(entityChangeEvents.entityId, [...entityIds])),
+      and(eq(entityChangeEvents.rootType, entityType), inArray(entityChangeEvents.rootId, [...entityIds])),
+    );
+
+    await db.delete(entityHistoryHorizons).where(
+      sql`(${entityHistoryHorizons.entityType}, ${entityHistoryHorizons.entityId}) in (${db
+        .selectDistinct({ entityType: entityChangeEvents.entityType, entityId: entityChangeEvents.entityId })
+        .from(entityChangeEvents)
+        .where(ofEntities)})`,
+    );
+    await db.delete(entityChangeEvents).where(ofEntities);
+  }
+
   /** The newest entry of each asset's history (its own row and the rows hanging off it), by `seq`. */
   async latestAssetSequences(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, number>> {
     if (assetIds.length === 0) return new Map();

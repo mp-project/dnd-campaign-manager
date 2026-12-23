@@ -110,6 +110,7 @@ describe("deleting a campaign for good", () => {
             pushed.push({ userId, ...message });
           },
           tokenFor: (userId) => `beams-token-for-${userId}`,
+          deleteUser: async () => undefined,
         },
       },
     });

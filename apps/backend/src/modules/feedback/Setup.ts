@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { eraseAccountReports } from "#src/modules/feedback/erase/eraseAccountReports";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -38,6 +39,7 @@ async function registerFeedbackModule(app: FastifyInstance, container: AppContai
   });
 
   container.ports.eventBus.register(new NotifyTeamHandler(service, container.ports.emailPort, container.config.CONTACT_EMAIL_TO));
+  container.accountErasure.register({ module: "feedback", erase: eraseAccountReports });
   container.schedules.register({ name: "feedback.cleanup", intervalMs: CLEANUP_INTERVAL_MS, run: (now) => service.cleanup(now) });
 
   app.register(async (feedbackApp) => {

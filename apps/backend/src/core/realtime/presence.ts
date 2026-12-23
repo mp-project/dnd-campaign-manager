@@ -26,6 +26,8 @@ export type PresencePort = {
   lastSeen(accountIds: readonly string[]): Promise<Map<string, Date>>;
   /** The accounts online now (at most `limit`, most recently seen first). */
   online(limit: number): Promise<string[]>;
+  /** Drops the mark of a deleted account; best effort (a lost mark runs out after 30 days). */
+  forget(accountId: string): Promise<void>;
 };
 
 /** Whether a mark counts as online at `now`. */
@@ -80,6 +82,15 @@ export function createPresencePort(redis: Redis | undefined): PresencePort {
       } catch (error) {
         warnFallback(error, "Presence not readable, nobody shown online");
         return [];
+      }
+    },
+    async forget(accountId) {
+      if (!redis || redis.status !== "ready") return;
+
+      try {
+        await redis.zrem(PRESENCE_KEY, accountId);
+      } catch (error) {
+        warnFallback(error, "Presence mark not removed, it runs out after 30 days");
       }
     },
   };

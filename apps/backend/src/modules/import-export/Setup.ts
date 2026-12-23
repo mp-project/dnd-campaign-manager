@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { accountImportsErasure } from "#src/modules/import-export/erase/eraseAccountImports";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -358,6 +359,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     run: (now) => importsService.cleanup(now),
   });
   campaigns.purge.register({ module: "import-export.imports", purge: campaignImportsPurge(importsService) });
+  container.accountErasure.register({ module: "import-export", erase: accountImportsErasure(importsService) });
   const snapshots = new PackageSnapshots(exports, imports, builder, importsRepository);
   const inspector = new PackageInspector(storage, imports, isDataFile);
 

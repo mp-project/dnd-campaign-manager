@@ -72,9 +72,12 @@ export function useLetterText() {
         const name = text(letter.params.deletedByName);
         return {
           title: t("notifications.letters.campaignDeleted.title", { campaign }),
-          body: name
-            ? t("notifications.letters.campaignDeleted.body", { name, campaign })
-            : t("notifications.letters.campaignDeleted.bodyUnknown", { campaign }),
+          body:
+            letter.params.reason === "accountDeleted"
+              ? t("notifications.letters.campaignDeleted.bodyAccountDeleted", { campaign })
+              : name
+                ? t("notifications.letters.campaignDeleted.body", { name, campaign })
+                : t("notifications.letters.campaignDeleted.bodyUnknown", { campaign }),
           from: t("notifications.letter.fromQuestaria"),
         };
       }

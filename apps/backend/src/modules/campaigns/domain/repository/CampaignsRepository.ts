@@ -549,6 +549,15 @@ export class CampaignsRepository {
       .orderBy(sql`${keptCampaigns.campaignId} is null`, asc(campaigns.createdAt), asc(campaigns.id));
   }
 
+  /** Every campaign and the library an account owns, archived ones too (deleting the account). */
+  async listAllOwned(db: AppDatabase, ownerUserId: string): Promise<Array<{ id: string; name: string }>> {
+    return db
+      .select({ id: campaigns.id, name: campaigns.name })
+      .from(campaigns)
+      .where(and(eq(campaigns.ownerUserId, ownerUserId), inArray(campaigns.kind, ["CAMPAIGN", "LIBRARY"])))
+      .orderBy(asc(campaigns.createdAt));
+  }
+
   async countActiveOwned(db: AppDatabase, ownerUserId: string): Promise<number> {
     const [row] = await db
       .select({ total: sql<number>`count(*)::int` })

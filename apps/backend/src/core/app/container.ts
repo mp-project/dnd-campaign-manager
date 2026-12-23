@@ -1,4 +1,5 @@
 import type { ContentLanguagePort } from "#core/content/shownLanguage";
+import { AccountErasure } from "#core/account/accountErasure";
 import { createScheduledTasks, type ScheduledTasks } from "#core/app/scheduledTasks";
 import type { HistoryPort } from "#core/history/types";
 import type { CampaignRole } from "#core/http/requestContext";
@@ -126,6 +127,8 @@ export type AppContainer = {
   memory: ProcessMemory;
   /** Regular work of the modules, run by the worker only. */
   schedules: ScheduledTasks;
+  /** What deleting an account removes, step by step of the modules (`#core/account/accountErasure`). */
+  accountErasure: AccountErasure;
 };
 
 type CreateAppContainerParams = {
@@ -214,6 +217,7 @@ export function createAppContainer(params: CreateAppContainerParams): AppContain
     dependencies: createDependencyRegistry(),
     memory: createProcessMemory(),
     schedules: createScheduledTasks(),
+    accountErasure: new AccountErasure(),
     ports,
     requirePort: (name) => {
       const port = ports[name];

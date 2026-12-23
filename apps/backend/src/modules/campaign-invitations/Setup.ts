@@ -49,6 +49,7 @@ import {
   USERS_MODULE_DEPENDENCIES,
   type UsersModuleDependencies,
 } from "#src/modules/users/index";
+import { eraseAccountInvitations } from "#src/modules/campaign-invitations/erase/eraseAccountInvitations";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -108,6 +109,7 @@ async function registerCampaignInvitationsModule(
   );
 
   campaignsDependencies.purge.register({ module: "campaign-invitations", purge: purgeCampaignInvitations });
+  container.accountErasure.register({ module: "campaign-invitations", erase: eraseAccountInvitations });
 
   app.register(async (campaignInvitationsApp) => {
     registerCampaignInvitationsRoutes(campaignInvitationsApp, {

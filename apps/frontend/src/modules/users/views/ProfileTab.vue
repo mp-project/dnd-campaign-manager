@@ -4,6 +4,7 @@
  * email are shown (the email changes under sign-in & security, with a confirmation from the new
  * address). Language, time zone and reduced motion save as soon as they are chosen and apply right
  * away; the display name saves with the button, which also sends a choice that didn't go through.
+ * Below, the account can be deleted.
  */
 import { SUPPORTED_LOCALES } from "@dnd/i18n";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -22,6 +23,7 @@ import ToggleSwitch from "@/components/base/ToggleSwitch.vue";
 import type { Option } from "@/components/base/types";
 import UnsavedChangesDialog from "@/components/content/UnsavedChangesDialog.vue";
 import FormFooter from "@/components/page/FormFooter.vue";
+import DeleteAccountSection from "@/modules/users/components/DeleteAccountSection.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { isDisplayName } from "@/core/auth/accountRules";
@@ -319,4 +321,8 @@ async function save(): Promise<void> {
     {{ t(errorMessageKey(me.error.value)) }}
   </InfoNote>
   <UnsavedChangesDialog :guard="leaveGuard" />
+  <DeleteAccountSection
+    v-if="me.data.value"
+    :name="me.data.value.displayName"
+  />
 </template>

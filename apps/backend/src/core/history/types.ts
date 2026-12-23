@@ -397,6 +397,11 @@ export type HistoryPort = {
   /** Deletes the whole history of a campaign that is deleted for good, inside that transaction. */
   deleteCampaignHistory(tx: AppDatabase, campaignId: string): Promise<void>;
   /**
+   * Deletes the history of rows deleted for good outside a campaign purge (an account's content in
+   * other campaigns, the account itself): the entries of these entities and of rows rooted in them.
+   */
+  deleteHistoryOf(tx: AppDatabase, entityType: string, entityIds: readonly string[]): Promise<void>;
+  /**
    * The newest entry (`seq`) of each asset's history, its own row and the rows hanging off it;
    * assets without history are left out. No rights check: for bookkeeping of other modules.
    */

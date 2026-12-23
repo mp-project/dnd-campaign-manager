@@ -21,6 +21,7 @@ function provider(): IdentityPort & { verified: string[]; loaded: string[]; lock
     },
     unlockUser: async () => undefined,
     createSignInToken: async (externalUserId: string) => `token:${externalUserId}`,
+    deleteUser: async () => undefined,
   };
   return port;
 }

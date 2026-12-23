@@ -72,6 +72,10 @@ export class LoadTestIdentityPort implements IdentityPort {
     if (!externalUserId.startsWith(USER_PREFIX)) await this.provider?.unlockUser(externalUserId);
   }
 
+  async deleteUser(externalUserId: string): Promise<void> {
+    if (!externalUserId.startsWith(USER_PREFIX)) await this.provider?.deleteUser(externalUserId);
+  }
+
   /** Synthetic accounts sign in by their token only; the rest goes to the provider. */
   async createSignInToken(externalUserId: string, expiresInSeconds: number): Promise<string> {
     if (externalUserId.startsWith(USER_PREFIX) || !this.provider) {

@@ -45,6 +45,7 @@ import { ListNotesUseCase } from "#src/modules/notes/useCase/ListNotesUseCase";
 import { RestoreNoteUseCase } from "#src/modules/notes/useCase/RestoreNoteUseCase";
 import { UpdateNoteUseCase } from "#src/modules/notes/useCase/UpdateNoteUseCase";
 import { TAGS_MODULE_DEPENDENCIES, type TagsModuleDependencies } from "#src/modules/tags/index";
+import { accountNotesErasure } from "#src/modules/notes/erase/eraseAccountNotes";
 import { purgeCampaignNotes } from "#src/modules/notes/purge/purgeCampaignNotes";
 import { registerNoteExports } from "#src/modules/notes/export/noteExports";
 import {
@@ -117,6 +118,7 @@ async function registerNotesModule(app: FastifyInstance, container: AppContainer
   container.dependencies.set<NotesModuleDependencies>(NOTES_MODULE_DEPENDENCIES, { service });
 
   campaigns.purge.register({ module: "notes", purge: purgeCampaignNotes });
+  container.accountErasure.register({ module: "notes", erase: accountNotesErasure(container.accountErasure) });
 
   app.register(async (notesApp) => {
     registerNotesRoutes(notesApp, {

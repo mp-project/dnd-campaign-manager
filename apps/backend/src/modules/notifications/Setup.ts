@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { eraseAccountLetters } from "#src/modules/notifications/erase/eraseAccountLetters";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -58,6 +59,7 @@ async function registerNotificationsModule(
     service,
   });
   container.ports.eventBus.register(new AnnounceAdminMessageHandler(service));
+  container.accountErasure.register({ module: "notifications", erase: eraseAccountLetters });
 
   app.register(async (notificationsApp) => {
     registerNotificationsRoutes(notificationsApp, {

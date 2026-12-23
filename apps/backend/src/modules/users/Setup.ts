@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { eraseAccountSettings } from "#src/modules/users/erase/eraseAccountSettings";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -39,6 +40,7 @@ async function registerUsersModule(
   const history = container.requirePort("history");
 
   history.register(trackedUser);
+  container.accountErasure.register({ module: "users", erase: eraseAccountSettings });
 
   const repository = new UsersRepository();
   const service = new UsersService(

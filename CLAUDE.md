@@ -138,6 +138,7 @@ Kernel and platform:
 - `history`: field-level change history (backend in `apps/backend/CLAUDE.md`; F: the editors' section "Verlauf").
 - `auth` (B): Clerk sign-in and account mapping; sign-in pages in `apps/frontend/CLAUDE.md`.
 - `users`, `tags`: profile and settings, tags; no file of their own.
+- `account-deletion` (B): deleting accounts (request, hourly erasure, anonymizing after 90 days); every module's `erase/` step.
 - `media` (B): uploads, delivery, variants, virus scan, covers, campaign picture.
 - `search` (B): campaign and global search, asset lookup; palette in `apps/frontend/CLAUDE.md`.
 - `notifications` (B): letters (in-app messages), push and mail per channel.

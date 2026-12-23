@@ -52,6 +52,7 @@ describe("letters over HTTP", () => {
           pushed.push({ userId, ...message });
         },
         tokenFor: (userId) => `beams-token-for-${userId}`,
+        deleteUser: async () => undefined,
       },
     },
   });

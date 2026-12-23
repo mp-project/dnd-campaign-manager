@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { eraseAccountSubscription } from "#src/modules/subscriptions/erase/eraseAccountSubscription";
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
@@ -37,6 +38,7 @@ async function registerSubscriptionsModule(app: FastifyInstance, container: AppC
 
   container.ports.entitlements.registerPlanSource({ findPlan: (accountId) => service.findPlan(accountId) });
   container.dependencies.set<SubscriptionsModuleDependencies>(SUBSCRIPTIONS_MODULE_DEPENDENCIES, { service });
+  container.accountErasure.register({ module: "subscriptions", erase: eraseAccountSubscription });
   // Plans that run out by their date (run by the worker).
   container.schedules.register({
     name: "subscriptions.expiry",

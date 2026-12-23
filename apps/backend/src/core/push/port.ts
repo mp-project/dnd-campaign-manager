@@ -18,4 +18,6 @@ export type PushPort = {
   send(userId: string, message: PushMessage): Promise<void>;
   /** A Beams token for the account's own device (signed with the secret key, valid a day). */
   tokenFor(userId: string): string;
+  /** Unlinks every device of a deleted account; throws when Beams refused or wasn't reachable. */
+  deleteUser(userId: string): Promise<void>;
 };

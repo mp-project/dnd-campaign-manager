@@ -135,6 +135,7 @@ describe("sessions", () => {
             pushed.push({ userId, ...message });
           },
           tokenFor: (userId) => `beams-token-for-${userId}`,
+          deleteUser: async () => undefined,
         },
         emailPort: {
           async send(message) {

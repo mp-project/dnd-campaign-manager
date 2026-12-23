@@ -430,6 +430,24 @@ const account = {
   }),
   profileUpdated: defineLogEvent({ type: "account.profileUpdated", category: "change", subject: "account", schema: ACCOUNT }),
   settingsUpdated: defineLogEvent({ type: "account.settingsUpdated", category: "change", subject: "account", schema: ACCOUNT }),
+  /** Deletion asked for (`by`: the account itself, the identity provider or an administrator); blocked from then on. */
+  deletionRequested: defineLogEvent({
+    type: "account.deletionRequested",
+    category: "auth",
+    subject: "account",
+    security: true,
+    schema: z.object({ id, by: z.enum(["self", "provider", "admin"]) }),
+  }),
+  /** The account's content and profile deleted (`campaigns`: own campaigns deleted with it). */
+  erased: defineLogEvent({
+    type: "account.erased",
+    category: "change",
+    subject: "account",
+    security: true,
+    schema: z.object({ id, campaigns: z.number().int() }),
+  }),
+  /** Address, own history and sign-ins removed after the retention period; the row stays anonymous. */
+  anonymized: defineLogEvent({ type: "account.anonymized", category: "change", subject: "account", security: true, schema: ACCOUNT }),
 };
 
 /** The plan of an account set or ended (by the operators' script, later by the payment provider). */

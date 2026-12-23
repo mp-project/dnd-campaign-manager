@@ -1,4 +1,5 @@
 import { CopyFromLibraryController } from "#src/modules/marketplace/http/controller/CopyFromLibraryController";
+import { accountMarketplaceErasure } from "#src/modules/marketplace/erase/eraseAccountMarketplace";
 import { SaveToLibraryController } from "#src/modules/marketplace/http/controller/SaveToLibraryController";
 import { CopyFromLibraryUseCase } from "#src/modules/marketplace/useCase/CopyFromLibraryUseCase";
 import { SaveToLibraryUseCase } from "#src/modules/marketplace/useCase/SaveToLibraryUseCase";
@@ -74,6 +75,7 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
   });
   service.registerUsage();
   service.registerLibraryStorage();
+  container.accountErasure.register({ module: "marketplace", erase: accountMarketplaceErasure(service) });
   service.registerUpdateSource();
   container.ports.eventBus.register(new BuildPackageVersionHandler(service));
   container.ports.eventBus.register(

@@ -19,3 +19,11 @@ export function updateSettings(body: {
 }) {
   return unwrap(api.PATCH("/api/v1/me/settings", { body }));
 }
+
+/**
+ * Deletes the own account: blocked at once, its content and campaigns go within the hour.
+ * `confirmName` must be the current display name.
+ */
+export function requestAccountDeletion(confirmName: string) {
+  return unwrap(api.POST("/api/v1/me/deletion", { body: { confirmName } }));
+}

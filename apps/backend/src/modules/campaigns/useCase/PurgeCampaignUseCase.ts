@@ -23,7 +23,11 @@ import type { NotificationsModuleDependencies } from "#src/modules/notifications
 /** Message key of the letter to former members; the client shows it in the reader's language. */
 const CAMPAIGN_DELETED_LETTER_KEY = "notifications.letters.campaignDeleted";
 
-type PurgeCampaignInput = { campaignId: string } & PurgeCampaignDto;
+type PurgeCampaignInput = {
+  campaignId: string;
+  /** `accountDeleted`: the game master's account is being deleted; the letters say so instead of naming them. */
+  reason?: "accountDeleted";
+} & PurgeCampaignDto;
 
 /**
  * Deletes a campaign for good, archived or not: every module's rows, its history and the
@@ -79,7 +83,9 @@ export class PurgeCampaignUseCase {
               campaignId: null,
               kind: "CAMPAIGN_DELETED" as const,
               messageKey: CAMPAIGN_DELETED_LETTER_KEY,
-              params: { campaignName: campaign.name, deletedByName: actor?.displayName ?? null },
+              params: input.reason
+                ? { campaignName: campaign.name, deletedByName: null, reason: input.reason }
+                : { campaignName: campaign.name, deletedByName: actor?.displayName ?? null },
               subjectId: null,
               sourceEventId: eventId,
             })),

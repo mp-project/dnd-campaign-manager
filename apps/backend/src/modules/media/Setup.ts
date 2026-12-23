@@ -65,6 +65,7 @@ import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetM
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
 import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
 import { registerMediaExports, sharedFileRecord } from "#src/modules/media/export/mediaExports";
+import { accountMediaErasure, removeAssetMedia } from "#src/modules/media/erase/eraseAccountMedia";
 import { AttachMediaSchema } from "#src/modules/media/domain/dto/RequestMediaDto";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -157,6 +158,8 @@ async function registerMediaModule(
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
 
   const writeRules = new MediaWriteRules(assetsService);
+  container.accountErasure.registerAssetRemoval({ module: "media", remove: removeAssetMedia });
+  container.accountErasure.register({ module: "media", erase: accountMediaErasure(storage) });
 
   app.register(async (mediaApp) => {
     // Parts go straight to the storage, unread and not limited by the body limit: the use case

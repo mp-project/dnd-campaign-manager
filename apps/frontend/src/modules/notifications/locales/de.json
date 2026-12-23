@@ -11,7 +11,8 @@
     "campaignDeleted": {
       "title": "„{campaign}“ wurde gelöscht",
       "body": "{name} hat die Kampagne „{campaign}“ gelöscht. Sie ist nicht mehr spielbar.",
-      "bodyUnknown": "Die Kampagne „{campaign}“ wurde gelöscht. Sie ist nicht mehr spielbar."
+      "bodyUnknown": "Die Kampagne „{campaign}“ wurde gelöscht. Sie ist nicht mehr spielbar.",
+      "bodyAccountDeleted": "Die Kampagne „{campaign}“ wurde gelöscht, weil das Konto der Spielleitung gelöscht wurde. Sie ist nicht mehr spielbar."
     },
     "sessionInvitation": {
       "title": "Einladung zu Session {number}: {session}",

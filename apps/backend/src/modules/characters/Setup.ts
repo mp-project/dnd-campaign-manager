@@ -31,6 +31,7 @@ import { RestoreCharacterController } from "#src/modules/characters/http/control
 import { UpdateCharacterController } from "#src/modules/characters/http/controller/UpdateCharacterController";
 import { registerCharactersRoutes } from "#src/modules/characters/http/routes/v1/CharactersRoutes";
 import { charactersPermissionDefinitions } from "#src/modules/characters/permissions/CharactersPermissions";
+import { accountCharactersErasure } from "#src/modules/characters/erase/eraseAccountCharacters";
 import { purgeCampaignCharacters } from "#src/modules/characters/purge/purgeCampaignCharacters";
 import { CharacterStateRepository } from "#src/modules/characters/domain/repository/CharacterStateRepository";
 import { ChangeCharacterStateController } from "#src/modules/characters/http/controller/ChangeCharacterStateController";
@@ -173,6 +174,7 @@ async function registerCharactersModule(app: FastifyInstance, container: AppCont
   container.ports.eventBus.register(new PublishCharacterChangesHandler(container.ports.realtime));
   container.dependencies.set<CharactersModuleDependencies>(CHARACTERS_MODULE_DEPENDENCIES, { service });
   campaigns.purge.register({ module: "characters", purge: purgeCampaignCharacters });
+  container.accountErasure.register({ module: "characters", erase: accountCharactersErasure(container.accountErasure) });
 
   const characterUseCases = {
     create: new CreateCharacterUseCase(history, service.writer, service),

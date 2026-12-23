@@ -30,6 +30,7 @@ import {
   CAMPAIGNS_MODULE_DEPENDENCIES,
   type CampaignsModuleDependencies,
 } from "#src/modules/campaigns/index";
+import { assetLinkRemoval } from "#src/modules/asset-links/erase/removeAssetLinks";
 import { purgeCampaignAssetLinks } from "#src/modules/asset-links/purge/purgeCampaignAssetLinks";
 import { registerLinkExports } from "#src/modules/asset-links/export/linkExports";
 import {
@@ -101,6 +102,7 @@ async function registerAssetLinksModule(
   const getAssetUsagesUseCase = new GetAssetUsagesUseCase(service, assetsService);
 
   campaignsDependencies.purge.register({ module: "asset-links", purge: purgeCampaignAssetLinks });
+  container.accountErasure.registerAssetRemoval({ module: "asset-links", remove: assetLinkRemoval(history) });
 
   app.register(async (assetLinksApp) => {
     registerAssetLinksRoutes(assetLinksApp, {

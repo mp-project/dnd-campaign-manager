@@ -91,6 +91,12 @@ lässt. `SubscriptionsModuleDependencies.service.setPlan` verwirft den gecachten
 `subscriptions.plan.changed` (Realtime `account`, Kampagnen über dem Limit werden schreibgeschützt, ihre
 Einladungen geschlossen). Eine neue Outbox-Zeile braucht es dafür nicht.
 
+Löschen und Aufbewahren schreibt die Admin-Website ebenso über `trackedUser` (Aktionen `user.requestDeletion`:
+`deletion_requested_at` und `DISABLED`, danach `realtime.disconnectUser`; `user.retain`: `retain_until` höchstens
+drei Jahre voraus und `retain_reason`). Gelöscht wird nur in dieser App, durch ihren stündlichen Lauf
+`accounts.deletion` (`apps/backend/src/modules/account-deletion/CLAUDE.md`); ein gelöschtes Konto (`deleted_at`)
+ändert die Admin-Website nicht mehr.
+
 Die Regeln der Kontoverwaltung und die Clerk-Sperre liegen in der Admin-Website. Den Verlauf von `user` zeigt nur
 sie; diese App zeigt ihn niemandem (`hiddenFrom`).
 

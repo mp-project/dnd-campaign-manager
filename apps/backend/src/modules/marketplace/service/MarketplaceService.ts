@@ -661,6 +661,35 @@ export class MarketplaceService {
     if (row.authorId !== actorId) this.announce(actorId);
   }
 
+  /**
+   * Deletes every package of a deleted account in the erasure's transaction (`AccountErasure`), as
+   * `delete` does one; returns the removal of their files once it committed.
+   */
+  async deleteAllOfAuthor(tx: AppDatabase, accountId: string): Promise<() => Promise<void>> {
+    const rows = await this.repository.listOwn(tx, accountId, false);
+    const versions = await this.repository.listVersions(tx, rows.map((row) => row.id));
+
+    for (const row of rows) {
+      await this.repository.deletePackage(tx, row.id);
+      await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+    }
+
+    return async () => {
+      for (const version of versions) {
+        if (version.storageKey) await this.removeObject(version.storageKey);
+        if (version.coverKey) await this.removeObject(version.coverKey);
+        for (const picture of version.pictures ?? []) await this.removeObject(picture.key);
+      }
+      for (const row of rows) {
+        logEvent(LOG_EVENTS.marketplace.deleted, {
+          id: row.id,
+          visibility: row.visibility,
+          versions: versions.filter((version) => version.packageId === row.id).length,
+        });
+      }
+    };
+  }
+
   /** Library entries' versions count towards their author's storage (`media.accountBytes`). */
   registerLibraryStorage(): void {
     this.accountStorage.register((db, accountId) => this.repository.sumLibraryBytes(db, accountId));

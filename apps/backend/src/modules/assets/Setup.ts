@@ -51,6 +51,7 @@ import { UpdateAssetLanguageUseCase } from "#src/modules/assets/useCase/UpdateAs
 import { GetAssetTranslationUseCase } from "#src/modules/assets/useCase/GetAssetTranslationUseCase";
 import { UpdateAssetTranslationUseCase } from "#src/modules/assets/useCase/UpdateAssetTranslationUseCase";
 import { UpdateAssetLicenseUseCase } from "#src/modules/assets/useCase/UpdateAssetLicenseUseCase";
+import { assetRemoval } from "#src/modules/assets/erase/removeAssets";
 import { purgeCampaignAssets } from "#src/modules/assets/purge/purgeCampaignAssets";
 
 export const ASSETS_MODULE_DEPENDENCIES = "assets.module.dependencies";
@@ -157,6 +158,7 @@ async function registerAssetsModule(
   });
 
   campaignsDependencies.purge.register({ module: "assets", purge: purgeCampaignAssets });
+  container.accountErasure.registerAssetRemoval({ module: "assets", remove: assetRemoval(history) });
 
   app.register(async (assetsApp) => {
     registerAssetsRoutes(assetsApp, {

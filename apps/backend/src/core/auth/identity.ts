@@ -43,6 +43,8 @@ export type IdentityPort = {
    * as a link when somebody can't sign in); the sign-in page accepts it as `__clerk_ticket`.
    */
   createSignInToken(externalUserId: string, expiresInSeconds: number): Promise<string>;
+  /** Deletes the account at the provider (a deleted account); one already gone counts as done. */
+  deleteUser(externalUserId: string): Promise<void>;
 };
 
 /** The local account behind a confirmed identity. */

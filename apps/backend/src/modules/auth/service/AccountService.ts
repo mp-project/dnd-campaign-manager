@@ -11,6 +11,7 @@ import type {
 } from "#core/auth/identity";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { EventBus } from "#core/events/EventBus";
+import type { RealtimeBroker } from "#core/realtime/broker";
 import { warnFallback } from "#core/log/warnFallback";
 import { SYSTEM_ROLE, type SystemRole } from "#core/permissions/roles";
 import {
@@ -76,6 +77,8 @@ export class AccountService implements AccountPort {
        * account before the browser connects there.
        */
       events?: EventBus;
+      /** Ends the open connections of an account asked to be deleted. */
+      realtime?: RealtimeBroker;
     },
   ) {}
 
@@ -197,10 +200,9 @@ export class AccountService implements AccountPort {
   }
 
   /**
-   * `user.deleted`: the account can't sign in any more. The local row stays (memberships, history,
-   * owned campaigns) as DISABLED and loses its link. Signing up again with the address links this
-   * disabled account, which stays refused until an administrator activates it (the frontend says
-   * so); its data comes back with it.
+   * `user.deleted`: deleted at the provider (its dashboard, or the deletion run itself) counts as
+   * a deletion asked for: blocked and unlinked at once, erased by the next run of
+   * `accounts.deletion`.
    */
   async markDeleted(externalUserId: string): Promise<void> {
     const known = await this.repository.findByClerkUserId(this.db, externalUserId);
@@ -209,9 +211,53 @@ export class AccountService implements AccountPort {
       return;
     }
 
-    await this.repository.update(this.db, known.id, { status: "DISABLED", clerkUserId: null });
-    await this.cache.invalidate(known.id);
-    logEvent(LOG_EVENTS.account.disabled, { id: known.id, fields: ["status", "clerkUserId"] }, { actor: "webhook" });
+    await this.requestDeletion(known.id, "provider");
+  }
+
+  /**
+   * Blocks the account at once and marks it for deletion (`deletionRequestedAt`; asked once, an
+   * earlier request keeps its time); its open connections end. The provider account goes with the
+   * erasure, which `accounts.deletion` runs within the hour.
+   */
+  async requestDeletion(accountId: string, by: "self" | "provider" | "admin"): Promise<void> {
+    await this.repository.updateUnlessErased(this.db, accountId, {
+      status: "DISABLED",
+      ...(by === "provider" ? { clerkUserId: null } : {}),
+    });
+    await this.cache.invalidate(accountId);
+    this.options.realtime?.disconnectUser(accountId);
+    logEvent(LOG_EVENTS.account.deletionRequested, { id: accountId, by }, by === "provider" ? { actor: "webhook" } : {});
+  }
+
+  /** Accounts whose content the deletion run removes now (`now`: retention by an administrator). */
+  listDueForErasure(now: Date, limit: number): Promise<AccountRow[]> {
+    return this.repository.listDueForErasure(this.db, now, limit);
+  }
+
+  /** Erased accounts whose address and own history go now. */
+  listDueForAnonymizing(erasedBefore: Date, now: Date, limit: number): Promise<AccountRow[]> {
+    return this.repository.listDueForAnonymizing(this.db, erasedBefore, now, limit);
+  }
+
+  /**
+   * Inside the erasure's transaction: locks the account (null when another run erased it) and,
+   * once its content went, empties its profile.
+   */
+  lockForErasure(tx: AppDatabase, accountId: string): Promise<AccountRow | null> {
+    return this.repository.lockForErasure(tx, accountId);
+  }
+
+  async eraseProfile(tx: AppDatabase, accountId: string, now: Date): Promise<void> {
+    await this.repository.eraseProfile(tx, accountId, now);
+  }
+
+  async anonymize(tx: AppDatabase, accountId: string, now: Date): Promise<void> {
+    await this.repository.anonymize(tx, accountId, now);
+  }
+
+  /** Drops the cached account after the erasure committed. */
+  async forget(accountId: string): Promise<void> {
+    await this.cache.invalidate(accountId);
   }
 
   /**
@@ -317,6 +363,15 @@ export class AccountService implements AccountPort {
 
     const holder = await this.repository.findByEmail(tx, email);
     let retiredUserId: string | undefined;
+
+    if (holder?.deletionRequestedAt) {
+      // Its content goes with the next deletion run, which frees the address for a new account.
+      warnFallback(null, "Address belongs to an account being deleted; no account yet", {
+        externalUserId: user.externalUserId,
+        userId: holder.id,
+      });
+      return null;
+    }
 
     if (holder?.clerkUserId === user.externalUserId) {
       // A parallel first request committed this identity's account between the two lookups; it is

@@ -195,6 +195,11 @@ export class CampaignsService {
     return this.repository.lockCampaign(db, campaignId);
   }
 
+  /** Every campaign and the library an account owns (deleting the account deletes them for good). */
+  listAllOwned(ownerUserId: string): Promise<Array<{ id: string; name: string }>> {
+    return this.repository.listAllOwned(this.db, ownerUserId);
+  }
+
   /**
    * Resolves the authenticated actor through the users module, which uses its own connection.
    * Call this before opening a transaction. Looking through a player's eyes the one asking is

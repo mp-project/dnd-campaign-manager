@@ -1,7 +1,7 @@
 import { readonly, ref } from "vue";
 
 export type ToastTone = "ok" | "info" | "danger";
-export type ToastAction = { label: string; run: () => unknown };
+type ToastAction = { label: string; run: () => unknown };
 /**
  * `progress` (0..1) shows a bar; `duration` `null` keeps the toast until it is updated or closed
  * (work under way).

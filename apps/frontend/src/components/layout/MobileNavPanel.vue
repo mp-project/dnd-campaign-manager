@@ -12,6 +12,7 @@ import { useFlow } from "@/core/motion/effects";
 import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 import { useShellStore } from "@/core/ui/shell";
 
+import AppVersionTag from "./AppVersionTag.vue";
 import NavFooter from "./NavFooter.vue";
 import ShellNavigation from "./ShellNavigation.vue";
 
@@ -110,6 +111,7 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
           @click="shell.closeMobileNav()"
         />
       </div>
+      <AppVersionTag />
       <div
         class="scroll-thin min-h-0 flex-1 overflow-y-auto py-2"
         :class="dragging && 'touch-pan-y'"

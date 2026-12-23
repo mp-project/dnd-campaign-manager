@@ -2021,6 +2021,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/assets/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Every picture of many assets at once: the cover, then the further pictures (`GALLERY`) in their order, by asset in the order asked. Players get only those shown with the content. */
+        post: operations["listAssetPictures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets/{assetId}/media/{assignmentId}": {
         parameters: {
             query?: never;
@@ -19076,6 +19093,130 @@ export interface operations {
                                 /** @enum {string} */
                                 variant: "thumbnail" | "display";
                             }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listAssetPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    assetIds: string[];
+                    /** @default [] */
+                    variants?: ("thumbnail" | "display")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            assetId: string;
+                            /** Format: uuid */
+                            mediaId: string;
+                            altText: string | null;
+                            crop: {
+                                x: number;
+                                y: number;
+                                width: number;
+                            } | null;
+                            links: {
+                                /** Format: uuid */
+                                mediaId: string;
+                                url: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                expiresInSeconds: number;
+                                mimeType: string;
+                                /** @enum {string} */
+                                variant: "thumbnail" | "display";
+                            }[];
+                            /** Format: uuid */
+                            assignmentId: string;
+                            /** @enum {string} */
+                            role: "COVER" | "GALLERY";
+                            title: string | null;
+                            caption: string | null;
                         }[];
                     };
                 };

@@ -137,8 +137,8 @@
       "relationshipsHint": "Wie die Fraktion zu anderen Fraktionen steht",
       "secrets": "Geheimnis & Notizen",
       "secretsHint": "Was nur die Spielleitung weiß",
-      "picture": "Wappenbild",
-      "pictureHint": "Bild für Liste und Dialog",
+      "picture": "Bilder",
+      "pictureHint": "Wappenbild und weitere Bilder",
       "links": "Verknüpfungen",
       "linksHint": "Orte, Notizen und andere Inhalte"
     },

@@ -4,7 +4,7 @@ import type { AssetRow, AssetsService } from "#src/modules/assets/index";
 import type { ContentSharesModuleDependencies } from "#src/modules/content-shares/index";
 import type { ResponseGameBoardDto } from "#src/modules/game-table/domain/dto/ResponseGameBoardDto";
 import type { GameTableRunRow } from "#src/modules/game-table/domain/repository/GameTableRepository";
-import { CHARACTER_TYPE, type GameTableService, SCENE_TYPE } from "#src/modules/game-table/service/GameTableService";
+import { type GameTableService, SCENE_TYPE } from "#src/modules/game-table/service/GameTableService";
 import type { MediaModuleDependencies } from "#src/modules/media/index";
 import type { SessionsModuleDependencies } from "#src/modules/sessions/index";
 import type { StorylinesModuleDependencies } from "#src/modules/storylines/index";
@@ -42,7 +42,7 @@ export class GetGameBoardUseCase {
       access.isFullView
         ? this.sources.contentShares.isShared(campaignId, assetId)
         : (await this.sources.contentShares.listReceived({ campaignId, actorId })).some(({ share }) => share.assetId === assetId);
-    const reads = (asset: AssetRow) => (asset.assetType === CHARACTER_TYPE ? access.allows("READ", asset) : sees(asset.id));
+    const reads = (asset: AssetRow) => access.allows("READ", asset);
 
     return {
       session: {

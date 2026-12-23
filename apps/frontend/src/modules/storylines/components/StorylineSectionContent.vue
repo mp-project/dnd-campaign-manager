@@ -28,6 +28,7 @@ import { useAppI18n } from "@/core/i18n";
 import { campaignFlagsQuery } from "@/modules/campaign-state/queries";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import type { StorylineSection } from "../api";
 import type { ConditionNames } from "../conditions";
@@ -363,6 +364,11 @@ const stepRefs = (step: StorylineSection["steps"][number]) =>
           </h3>
           <SafeHtml :html="shown?.descriptionHtml ?? ''" />
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="section?.assetId"
+        />
 
         <section
           v-if="shown?.steps.length"

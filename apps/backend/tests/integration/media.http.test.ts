@@ -1395,6 +1395,40 @@ describe("media", () => {
       expect((await covers(PLAYER, [])).statusCode).toBe(400);
     });
 
+    it("get every picture of the content they see, the cover first and the further ones in order", async () => {
+      const picturesUrl = `/api/v1/campaigns/${ID.campaign}/assets/pictures`;
+      const cover = await uploadOk(png("cover.png"));
+      const second = await uploadOk(png("second.png"));
+      const first = await uploadOk(png("first.png"));
+      const secret = await uploadOk(png("secret.png"));
+      const onHidden = await uploadOk(png("hidden.png"));
+      const document = await uploadOk(pdf());
+
+      await attachOk(ID.shared, { mediaId: cover.id, role: "COVER", isPrimary: true, visibility: "WITH_ASSET", altText: "Titel" });
+      await attachOk(ID.shared, { mediaId: second.id, role: "GALLERY", displayOrder: 2, visibility: "WITH_ASSET", altText: "Zwei", caption: "Am Hafen" });
+      await attachOk(ID.shared, { mediaId: first.id, role: "GALLERY", displayOrder: 1, visibility: "WITH_ASSET", altText: "Eins" });
+      await attachOk(ID.shared, { mediaId: secret.id, role: "GALLERY", displayOrder: 3 });
+      await attachOk(ID.shared, { mediaId: document.id, role: "GALLERY", visibility: "WITH_ASSET" });
+      await attachOk(ID.hidden, { mediaId: onHidden.id, role: "GALLERY", visibility: "WITH_ASSET", altText: "Versteckt" });
+      const pictures = (as: TestActor) =>
+        session.injectAs(as, { method: "POST", url: picturesUrl, payload: { assetIds: [ID.hidden, ID.shared] } });
+
+      const forGm = await pictures(GM);
+      expect(forGm.statusCode).toBe(200);
+      expect(forGm.json().data.map((picture: { mediaId: string }) => picture.mediaId)).toEqual([
+        onHidden.id,
+        cover.id,
+        first.id,
+        second.id,
+        secret.id,
+      ]);
+
+      const forPlayer = (await pictures(PLAYER)).json().data;
+      expect(forPlayer.map((picture: { mediaId: string }) => picture.mediaId)).toEqual([cover.id, first.id, second.id]);
+      expect(forPlayer[0]).toMatchObject({ role: "COVER", altText: "Titel" });
+      expect(forPlayer[2]).toMatchObject({ role: "GALLERY", caption: "Am Hafen", assetId: ID.shared });
+    });
+
     it("lose access when the assignment is hidden or the asset archived", async () => {
       const file = await uploadOk(pdf());
       const assignment = await attachOk(ID.shared, { mediaId: file.id, visibility: "WITH_ASSET" });

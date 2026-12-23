@@ -137,8 +137,8 @@
       "relationshipsHint": "How the faction stands with other factions",
       "secrets": "Secret & notes",
       "secretsHint": "What only the game master knows",
-      "picture": "Emblem picture",
-      "pictureHint": "Picture for list and dialog",
+      "picture": "Pictures",
+      "pictureHint": "Emblem picture and further pictures",
       "links": "Links",
       "linksHint": "Places, notes and other content"
     },

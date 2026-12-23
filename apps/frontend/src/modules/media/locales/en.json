@@ -69,5 +69,26 @@
     "COVER": "Cover picture",
     "MAP": "Map",
     "BATTLEMAP": "Battle map"
+  },
+  "gallery": {
+    "title": "More pictures",
+    "hint": "Scene pictures, views, clues: in the overview and at the game table to show on the players' board.",
+    "none": "No further pictures yet.",
+    "upload": "Upload pictures",
+    "uploading": "Uploading … {done} of {count}",
+    "types": "PNG, JPEG, WebP or GIF, several at once.",
+    "caption": "Caption",
+    "altText": "Picture description",
+    "forPlayers": "Players see the picture with the content",
+    "moveUp": "Move forward",
+    "moveDown": "Move back",
+    "remove": "Remove picture",
+    "item": "Picture {index}",
+    "marked": "On the board"
+  },
+  "viewer": {
+    "previous": "Previous picture",
+    "next": "Next picture",
+    "position": "{index} of {count}"
   }
 }

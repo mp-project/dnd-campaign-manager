@@ -1,6 +1,10 @@
 <script setup lang="ts">
-/** What the players' board shows right now (content by name, a picture by itself), with the way to take it off; nothing while it is empty. */
-import BaseButton from "@/components/base/BaseButton.vue";
+/**
+ * A small chip in the table's head: what the players' board shows right now (content by name, a
+ * picture by itself), with the way to take it off; nothing while it is empty. In the head it moves
+ * nothing on the page.
+ */
+import IconButton from "@/components/base/IconButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
 
@@ -14,22 +18,24 @@ const { t } = useAppI18n();
 <template>
   <div
     v-if="board"
-    class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-gold bg-parchment-card px-3 py-2"
+    class="flex max-w-72 min-w-0 items-center gap-1.5 rounded-full border border-gold/60 py-0.5 pr-0.5 pl-2.5 text-[0.8125rem] text-parchment"
+    role="status"
   >
     <Icon
       name="nav-spielbrett"
-      :size="20"
-      class="shrink-0 text-brand"
+      :size="16"
+      class="shrink-0 text-gold-light"
     />
-    <p class="min-w-0 flex-1">
-      {{ board.name ? t("game-table.board.now", { name: board.name }) : t("game-table.board.nowPicture") }}
-    </p>
-    <BaseButton
+    <span class="min-w-0 truncate">{{ board.name ? t("game-table.board.chip", { name: board.name }) : t("game-table.board.chipPicture") }}</span>
+    <IconButton
+      icon="aktion-schliessen"
       size="sm"
-      :disabled="actions.busy.value"
+      :icon-size="16"
+      :label="t('game-table.board.hide')"
+      class="size-7! shrink-0 text-parchment hover:bg-navy-800!"
+      :loading="actions.busy.value"
+      data-track="game-table.board.hideChip"
       @click="actions.run((id) => showOnBoard(id, null))"
-    >
-      {{ t("game-table.board.hide") }}
-    </BaseButton>
+    />
   </div>
 </template>

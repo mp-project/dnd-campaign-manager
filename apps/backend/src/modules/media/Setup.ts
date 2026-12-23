@@ -29,6 +29,7 @@ import { GetMediaUploadController } from "#src/modules/media/http/controller/Get
 import { ListAssetMediaController } from "#src/modules/media/http/controller/ListAssetMediaController";
 import { ListMediaController } from "#src/modules/media/http/controller/ListMediaController";
 import { ListAssetCoversController } from "#src/modules/media/http/controller/ListAssetCoversController";
+import { ListAssetPicturesController } from "#src/modules/media/http/controller/ListAssetPicturesController";
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
@@ -59,13 +60,14 @@ import { GetMediaUseCase } from "#src/modules/media/useCase/GetMediaUseCase";
 import { GetMediaUploadUseCase } from "#src/modules/media/useCase/GetMediaUploadUseCase";
 import { ListAssetMediaUseCase } from "#src/modules/media/useCase/ListAssetMediaUseCase";
 import { ListAssetCoversUseCase } from "#src/modules/media/useCase/ListAssetCoversUseCase";
+import { ListAssetPicturesUseCase } from "#src/modules/media/useCase/ListAssetPicturesUseCase";
 import { ListMediaLinksUseCase } from "#src/modules/media/useCase/ListMediaLinksUseCase";
 import { ListMediaUseCase } from "#src/modules/media/useCase/ListMediaUseCase";
 import { UpdateAssetMediaUseCase } from "#src/modules/media/useCase/UpdateAssetMediaUseCase";
 import { UploadMediaPartUseCase } from "#src/modules/media/useCase/UploadMediaPartUseCase";
+import { accountMediaErasure, removeAssetMedia } from "#src/modules/media/erase/eraseAccountMedia";
 import { campaignMediaPurge } from "#src/modules/media/purge/purgeCampaignMedia";
 import { registerMediaExports, sharedFileRecord } from "#src/modules/media/export/mediaExports";
-import { accountMediaErasure, removeAssetMedia } from "#src/modules/media/erase/eraseAccountMedia";
 import { AttachMediaSchema } from "#src/modules/media/domain/dto/RequestMediaDto";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -156,10 +158,10 @@ async function registerMediaModule(
   });
 
   campaignsDependencies.purge.register({ module: "media", purge: campaignMediaPurge(storage) });
-
-  const writeRules = new MediaWriteRules(assetsService);
   container.accountErasure.registerAssetRemoval({ module: "media", remove: removeAssetMedia });
   container.accountErasure.register({ module: "media", erase: accountMediaErasure(storage) });
+
+  const writeRules = new MediaWriteRules(assetsService);
 
   app.register(async (mediaApp) => {
     // Parts go straight to the storage, unread and not limited by the body limit: the use case
@@ -208,6 +210,9 @@ async function registerMediaModule(
       ),
       listAssetCoversController: new ListAssetCoversController(
         new ListAssetCoversUseCase(service, assetsService),
+      ),
+      listAssetPicturesController: new ListAssetPicturesController(
+        new ListAssetPicturesUseCase(service, assetsService),
       ),
       listAssetMediaController: new ListAssetMediaController(
         new ListAssetMediaUseCase(service, assetsService),

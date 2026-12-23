@@ -3,7 +3,8 @@
  * The players' board (`/k/<campaign>/spiel/spielbrett`) while a session runs: in the middle what the
  * game master shows, the latest discoveries as cards at the edges (below it on narrow screens, to
  * swipe), the own character in the bar at the bottom. Without a running session the next one.
- * As a presentation (`meta.presentation`, a second screen) without the character bar, larger.
+ * As a presentation (`meta.presentation`, a second screen) without the character bar; a picture shown
+ * by itself fills the whole screen there.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -48,6 +49,8 @@ const viewAs = useViewAs(campaignId);
 const query = useCampaignQuery(campaignId, gameBoardQuery);
 const session = computed(() => query.data.value?.session ?? null);
 const shown = computed(() => query.data.value?.shown ?? null);
+/** A picture shown by itself fills the whole presentation. */
+const fullPicture = computed(() => (shown.value?.kind === "PICTURE" ? shown.value.picture : null));
 const shownAssetId = computed(() => (shown.value?.kind === "CONTENT" ? shown.value.asset.id : null));
 const elapsed = useSessionClock(() => session.value);
 const picture = useCampaignQuery(campaignId, campaignPictureQuery, () => !!session.value);
@@ -114,6 +117,17 @@ const canNote = computed(() => can("notes.create") && !campaign.value?.readOnly 
         :text="t('game-table.player.idleText')"
       />
       <NextSession :campaign-id="campaignId" />
+    </div>
+    <div
+      v-else-if="campaignId && session && presentation && fullPicture"
+      class="fixed inset-0 z-40 flex items-center justify-center bg-navy-950"
+    >
+      <img
+        :src="fullPicture.link.url"
+        :alt="fullPicture.altText ?? ''"
+        class="size-full object-contain"
+        @error="query.refetch()"
+      >
     </div>
     <div
       v-else-if="campaignId && session"

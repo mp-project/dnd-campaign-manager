@@ -32,6 +32,7 @@ import SubjectReputation from "@/modules/reputation/components/SubjectReputation
 import { useReputationSection } from "@/modules/reputation/subject";
 import { locationsQuery } from "@/modules/locations/queries";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import GalleryPicker from "@/modules/media/components/GalleryPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
@@ -223,12 +224,23 @@ const ready = computed(() => !campaign.value?.readOnly && !places.isPending.valu
           {{ editing.failure.value }}
         </InfoNote>
         <template v-if="current === 'picture'">
-          <CoverPicker
-            v-if="faction"
-            :campaign-id="campaignId"
-            :asset-id="faction.assetId"
-            :default-alt="faction.name"
-          />
+          <template v-if="faction">
+            <CoverPicker
+              :campaign-id="campaignId"
+              :asset-id="faction.assetId"
+              :default-alt="faction.name"
+            />
+            <section class="mt-6 flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("media.gallery.title") }}
+              </h3>
+              <GalleryPicker
+                :campaign-id="campaignId"
+                :asset-id="faction.assetId"
+                :default-alt="faction.name"
+              />
+            </section>
+          </template>
           <InfoNote v-else>
             {{ t("factions.editor.pictureAfterSave") }}
           </InfoNote>

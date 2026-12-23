@@ -132,8 +132,8 @@
       "textsHint": "Beschreibung, Geheimnis und Notizen",
       "ways": "Wege",
       "waysHint": "Verbindungen zu anderen Orten",
-      "picture": "Bild und Karte",
-      "pictureHint": "Titelbild des Ortes und die Karte, auf der die Orte darin liegen",
+      "picture": "Bilder und Karte",
+      "pictureHint": "Titelbild, Karte und weitere Bilder des Ortes",
       "links": "Verknüpfungen",
       "linksHint": "Personen, Notizen und andere Inhalte"
     },

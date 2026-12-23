@@ -9,6 +9,7 @@ import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import { findPgErrorCode } from "#core/db/findPgErrorCode";
 import { ConflictError, NotFoundError } from "#core/error/http/index";
 import type { ListAssetCoversDto, ResponseAssetCoverDto } from "#src/modules/media/domain/dto/AssetCoversDto";
+import type { ResponseAssetPictureDto } from "#src/modules/media/domain/dto/AssetPicturesDto";
 import { type ResponseMediaLinkDto, toMediaLinkResponse } from "#src/modules/media/domain/dto/MediaLinkDto";
 import type { ActionScope, ChangeResult } from "#core/history/types";
 import { downloadUrlWindow, normalizeFilename, type StoragePort } from "#core/storage/index";
@@ -254,6 +255,41 @@ export class MediaService {
     return [...covers.values()].map(({ assignment, file }) => ({
       assetId: assignment.assetId,
       mediaId: file.id,
+      altText: assignment.altText,
+      crop: assignment.crop,
+      links: links.get(file.id) ?? [],
+    }));
+  }
+
+  /**
+   * Every picture of many assets (the cover, then the further pictures in their order), by asset in
+   * the order given; players only those shown with the content, like the covers.
+   */
+  async picturesFor(
+    access: ContentAccess,
+    assets: readonly AssetRow[],
+    variants: ListAssetCoversDto["variants"],
+  ): Promise<ResponseAssetPictureDto[]> {
+    const readable = await access.readableIds("READ", assets);
+    const byId = new Map(assets.map((asset) => [asset.id, asset]));
+    const rows = inShownLanguage(await this.repository.listPicturesOfAssets(this.db, [...readable]));
+    const order = new Map(assets.map((asset, index) => [asset.id, index]));
+    const shown = rows
+      .filter(({ assignment }) => {
+        const asset = byId.get(assignment.assetId);
+        return access.isFullView || (asset !== undefined && access.isOwnAuthored(asset)) || assignment.visibility === "WITH_ASSET";
+      })
+      .filter((row, index, all) => row.assignment.role !== "COVER" || all.findIndex((other) => other.assignment.assetId === row.assignment.assetId && other.assignment.role === "COVER") === index)
+      .sort((a, b) => (order.get(a.assignment.assetId) ?? 0) - (order.get(b.assignment.assetId) ?? 0));
+    const links = await this.linksFor(access, [...new Set(shown.map(({ file }) => file.id))], variants);
+
+    return shown.map(({ assignment, file }) => ({
+      assetId: assignment.assetId,
+      assignmentId: assignment.id,
+      mediaId: file.id,
+      role: assignment.role === "COVER" ? "COVER" : "GALLERY",
+      title: assignment.title,
+      caption: assignment.caption,
       altText: assignment.altText,
       crop: assignment.crop,
       links: links.get(file.id) ?? [],

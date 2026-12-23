@@ -29,6 +29,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
 import { useToast } from "@/core/ui/toast";
 import { useContentCover } from "@/modules/content-frame/frame";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import { type FullQuest, type QuestItemRole, updateQuest, getFullQuest } from "../api";
 import { useQuestFormat } from "../format";
@@ -427,6 +428,11 @@ function toggleGoal(key: string): void {
             {{ t("quests.dialog.noDescription") }}
           </p>
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="quest.assetId"
+        />
 
         <section
           v-if="full && full.gmNotes"

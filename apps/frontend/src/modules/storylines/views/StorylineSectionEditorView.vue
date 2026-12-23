@@ -27,6 +27,7 @@ import LinkedContent from "@/modules/asset-links/components/LinkedContent.vue";
 import CampaignReadOnlyNote from "@/modules/campaigns/components/CampaignReadOnlyNote.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import GalleryPicker from "@/modules/media/components/GalleryPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
 import { AMBIENCE_MAX } from "@/modules/audio/musicFields";
@@ -239,12 +240,23 @@ const ready = computed(() => !campaign.value?.readOnly && !archived.value && !!s
           </InfoNote>
         </template>
         <template v-else-if="open === 'picture'">
-          <CoverPicker
-            v-if="section"
-            :campaign-id="campaignId"
-            :asset-id="section.assetId"
-            :default-alt="section.name"
-          />
+          <template v-if="section">
+            <CoverPicker
+              :campaign-id="campaignId"
+              :asset-id="section.assetId"
+              :default-alt="section.name"
+            />
+            <section class="mt-6 flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("media.gallery.title") }}
+              </h3>
+              <GalleryPicker
+                :campaign-id="campaignId"
+                :asset-id="section.assetId"
+                :default-alt="section.name"
+              />
+            </section>
+          </template>
           <InfoNote v-else>
             {{ t("storylines.editor.pictureAfterSave") }}
           </InfoNote>

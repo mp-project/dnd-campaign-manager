@@ -22,7 +22,6 @@ import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 import { useContentCover } from "@/modules/content-frame/frame";
-import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 import { useStorylineFormat } from "@/modules/storylines/format";
 import { STEP_TYPE_LOOK } from "@/modules/storylines/model";
 import { storylinesQuery } from "@/modules/storylines/queries";
@@ -30,6 +29,7 @@ import { storylinesQuery } from "@/modules/storylines/queries";
 import type { GameTableActions } from "../actions";
 import { changeScene, type GameTable, type TableScene, updateVisit } from "../api";
 import { charactersAtTable, mainSceneBefore } from "../model";
+import { useShownOnBoard } from "../boardShown";
 import { useSceneData } from "../sceneData";
 import ConditionReasons from "./ConditionReasons.vue";
 import OutcomeChoice from "./OutcomeChoice.vue";
@@ -37,6 +37,8 @@ import ShowOnBoardButton from "./ShowOnBoardButton.vue";
 import SceneSuggestions from "./SceneSuggestions.vue";
 import SceneWays from "./SceneWays.vue";
 import SideScenes from "./SideScenes.vue";
+import ShownMark from "./ShownMark.vue";
+import TablePictures from "./TablePictures.vue";
 
 const props = defineProps<{
   campaignId: string;
@@ -101,6 +103,16 @@ const involved = computed(() =>
     (entry) => entry.assetId !== place.value?.assetId && !["STORYLINE", "STORYLINE_SECTION", "PLAYLIST", "SOUND"].includes(entry.assetType),
   ),
 );
+/** The scene itself, its place and what it names: whose pictures lie at hand, the scene's cover first. */
+const pictureSources = computed(() => [
+  ...(section.value ? [{ assetId: section.value.assetId, name: section.value.name }] : []),
+  ...(place.value ? [place.value] : []),
+  ...involved.value,
+]);
+const board = useShownOnBoard(() => props.campaignId);
+/** The board shows this scene: its text read aloud and its picture (its own cover, else its place's). */
+const sceneShown = computed(() => board.isShown(section.value?.assetId));
+const coverShownOf = computed(() => (sceneShown.value ? (cover.value ? section.value?.assetId : place.value?.assetId) ?? null : null));
 const stepRefs = (step: { locationAssetId: string | null; npcAssetId: string | null; encounterAssetId: string | null }) =>
   [step.locationAssetId, step.npcAssetId, step.encounterAssetId].flatMap((id) => refOf(id) ?? []);
 
@@ -153,80 +165,83 @@ const tick = (key: string, value: boolean) =>
     </InfoNote>
     <div
       v-else-if="section && shown"
-      class="flow-block @container grid gap-6"
+      class="flow-block @container grid gap-4"
     >
-      <div class="flow-block grid gap-6">
-        <header class="flex flex-col gap-4 @lg:flex-row @lg:items-start">
-          <AssetPicture
-            :campaign-id="campaignId"
-            :asset-id="section.assetId"
-            large
-            :light="light"
-          />
-          <div class="grid min-w-0 flex-1 gap-2">
-            <p class="eyebrow text-gold">
-              {{ [section.storyline.name, act].filter(Boolean).join(" · ") }}
-            </p>
-            <h1 class="page-title">
+      <div class="flow-block grid gap-3">
+        <header class="grid gap-1">
+          <p class="eyebrow text-gold">
+            {{ [section.storyline.name, act].filter(Boolean).join(" · ") }}
+          </p>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 class="font-heading text-[1.375rem] leading-tight font-bold text-heading">
               {{ section.name }}
             </h1>
-            <div class="flex flex-wrap items-center gap-2">
-              <Badge
-                v-if="section.kind === 'SIDE' || section.kind === 'END'"
-                :tone="section.kind === 'SIDE' ? 'blue' : 'gold'"
-                :icon="section.kind === 'SIDE' ? 'ui-compass' : 'ui-flag'"
-              >
-                {{ section.kind === "END" && section.endKind ? t(`storylines.endKinds.${section.endKind}`) : t(`storylines.kinds.${section.kind}`) }}
-              </Badge>
-              <template v-if="place">
-                <span class="inline-flex items-center gap-1.5">
-                  <Icon
-                    name="ui-pin"
-                    :size="16"
-                    class="text-brand"
-                  />
-                  <ReferenceName
-                    :name="place.name"
-                    :open="openerOf(place)"
-                  />
-                </span>
-                <Badge
-                  v-if="groupThere !== 'none'"
-                  :tone="groupThere === 'all' ? 'ok' : 'gold'"
-                  :icon="groupThere === 'all' ? 'ui-check' : 'ui-users'"
-                >
-                  {{ groupThere === "all" ? t("game-table.scene.groupThere") : t("game-table.scene.partThere") }}
-                </Badge>
-                <BaseButton
-                  v-if="groupThere !== 'all' && table.characters.length"
-                  size="sm"
-                  icon="nav-orte"
-                  @click="emit('enter', place.assetId)"
-                >
-                  {{ t("game-table.place.title") }}
-                </BaseButton>
-              </template>
-            </div>
-            <p
-              v-if="section.summary"
-              class="font-heading text-[1.0625rem] text-ink-2 italic"
+            <Badge
+              v-if="section.kind === 'SIDE' || section.kind === 'END'"
+              :tone="section.kind === 'SIDE' ? 'blue' : 'gold'"
+              :icon="section.kind === 'SIDE' ? 'ui-compass' : 'ui-flag'"
             >
-              {{ section.summary }}
-            </p>
+              {{ section.kind === "END" && section.endKind ? t(`storylines.endKinds.${section.endKind}`) : t(`storylines.kinds.${section.kind}`) }}
+            </Badge>
+            <span
+              class="ml-auto"
+              :title="showable ? t('game-table.board.sceneHint') : t('game-table.board.sceneEmpty')"
+            >
+              <ShowOnBoardButton
+                :campaign-id="campaignId"
+                :asset-id="section.assetId"
+                asset-type="STORYLINE_SECTION"
+                :name="section.name"
+                :variant-key="variantKey"
+                :disabled="!showable"
+              />
+            </span>
           </div>
+          <div
+            v-if="place"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              <Icon
+                name="ui-pin"
+                :size="16"
+                class="text-brand"
+              />
+              <ReferenceName
+                :name="place.name"
+                :open="openerOf(place)"
+              />
+            </span>
+            <Badge
+              v-if="groupThere !== 'none'"
+              :tone="groupThere === 'all' ? 'ok' : 'gold'"
+              :icon="groupThere === 'all' ? 'ui-check' : 'ui-users'"
+            >
+              {{ groupThere === "all" ? t("game-table.scene.groupThere") : t("game-table.scene.partThere") }}
+            </Badge>
+            <BaseButton
+              v-if="groupThere !== 'all' && table.characters.length"
+              size="sm"
+              icon="nav-orte"
+              @click="emit('enter', place.assetId)"
+            >
+              {{ t("game-table.place.title") }}
+            </BaseButton>
+          </div>
+          <p
+            v-if="section.summary"
+            class="font-heading text-ink-2 italic"
+          >
+            {{ section.summary }}
+          </p>
         </header>
 
-        <div class="grid justify-items-start gap-1.5">
-          <ShowOnBoardButton
-            :campaign-id="campaignId"
-            :asset-id="section.assetId"
-            asset-type="STORYLINE_SECTION"
-            :name="section.name"
-            :variant-key="variantKey"
-            :disabled="!showable"
-          />
-          <span class="meta">{{ showable ? t("game-table.board.sceneHint") : t("game-table.board.sceneEmpty") }}</span>
-        </div>
+        <TablePictures
+          :campaign-id="campaignId"
+          :sources="pictureSources"
+          :size="4"
+          :cover-shown-of="coverShownOf"
+        />
 
         <section
           v-if="section.variants.length"
@@ -280,9 +295,11 @@ const tick = (key: string, value: boolean) =>
 
         <section
           v-if="shown.readAloudHtml"
-          class="read-aloud grid gap-1.5 rounded-control px-4 py-3"
+          class="read-aloud relative grid gap-1.5 rounded-control px-4 py-3"
+          :class="sceneShown && 'is-shown'"
           aria-labelledby="table-read"
         >
+          <ShownMark v-if="sceneShown" />
           <h2
             id="table-read"
             class="label"
@@ -399,7 +416,9 @@ const tick = (key: string, value: boolean) =>
             <li
               v-for="entry in involved"
               :key="entry.assetId"
+              class="relative"
             >
+              <ShownMark v-if="board.isShown(entry.assetId)" />
               <BaseButton
                 size="sm"
                 :icon="opener.kindOf(entry)?.icon ?? 'ui-link'"
@@ -548,5 +567,9 @@ const tick = (key: string, value: boolean) =>
 .read-aloud {
   border-left: 3px solid var(--color-gold);
   background: var(--color-parchment-sunk);
+}
+/* Shown on the players' board right now: framed in gold all round. */
+.read-aloud.is-shown {
+  box-shadow: 0 0 0 2px var(--color-gold);
 }
 </style>

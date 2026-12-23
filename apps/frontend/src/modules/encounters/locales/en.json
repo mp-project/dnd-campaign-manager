@@ -200,8 +200,8 @@
       "rewardsHint": "Experience, coins, items and reputation",
       "texts": "Texts",
       "textsHint": "Description and the game master's notes",
-      "picture": "Picture",
-      "pictureHint": "A picture for list and view",
+      "picture": "Pictures",
+      "pictureHint": "Cover and further pictures for view and board",
       "links": "Links",
       "linksHint": "Places, notes and other content"
     },

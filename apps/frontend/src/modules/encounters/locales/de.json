@@ -200,8 +200,8 @@
       "rewardsHint": "Erfahrung, Münzen, Gegenstände und Ruf",
       "texts": "Texte",
       "textsHint": "Beschreibung und Notizen der Spielleitung",
-      "picture": "Bild",
-      "pictureHint": "Ein Bild für Liste und Ansicht",
+      "picture": "Bilder",
+      "pictureHint": "Titelbild und weitere Bilder für Ansicht und Spielbrett",
       "links": "Verknüpfungen",
       "linksHint": "Orte, Notizen und andere Inhalte"
     },

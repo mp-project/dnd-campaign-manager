@@ -42,6 +42,8 @@ export class ContentAccess {
       authoredByTypes?: ReadonlySet<AssetRow["assetType"]>;
       /** … and the viewer's own assets of them (`ContentPrivacy.authoredBy`). */
       ownAssetIds?: ReadonlySet<string>;
+      /** Readable one by one (`allows`, `require`), never in lists (`AssetVisibilityProvider.listed`). */
+      unlistedAssetIds?: ReadonlySet<string>;
     } = {},
   ) {}
 
@@ -114,11 +116,12 @@ export class ContentAccess {
     return items.filter((asset) => readable.has(asset.id));
   }
 
+  /** One asset by itself: also what is readable without being listed (`unlistedAssetIds`). */
   async allows(
     purpose: ContentReadPurpose,
     asset: AssetRow,
   ): Promise<boolean> {
-    return (await this.readableIds(purpose, [asset])).has(asset.id);
+    return this.decide(purpose, asset, true);
   }
 
   /** Throws `NotFoundError` with `message` unless the viewer may read the asset. */
@@ -229,7 +232,7 @@ export class ContentAccess {
   }
 
   /** The rules behind `where`, for rows already loaded. */
-  private decide(purpose: ContentReadPurpose, asset: AssetRow): boolean {
+  private decide(purpose: ContentReadPurpose, asset: AssetRow, alone = false): boolean {
     if (this.hiddenAssetIds.has(asset.id) || !this.isOwnCampaign(asset)) {
       return false;
     }
@@ -245,7 +248,10 @@ export class ContentAccess {
     }
 
     if (!this.isFullView) {
-      return asset.status === "ACTIVE" && this.visibleAssetIds.has(asset.id);
+      return (
+        asset.status === "ACTIVE" &&
+        (this.visibleAssetIds.has(asset.id) || (alone && (this.authored.unlistedAssetIds?.has(asset.id) ?? false)))
+      );
     }
 
     return true;

@@ -21,6 +21,12 @@ import { CAMPAIGN_REVERTIBLE_ASSET_ACTIONS } from "#src/modules/assets/history/T
 export type AssetVisibilityProvider = {
   name: string;
   visibleIds(input: VisibilityInput): SQL;
+  /**
+   * False: what it grants is readable one by one (`ContentAccess.allows`, `require`) but never
+   * listed, counted, searched or filtered into lists: content lying open on the players' board
+   * without being released or shared.
+   */
+  listed?: false;
 };
 
 type VisibilityInput = { campaignId: string; actorId: string };
@@ -427,10 +433,10 @@ export class ContentTypeRegistry {
   }
 
   /** What the providers grant the viewer, one select of `id` each (players only). */
-  visibilityParts(viewer: Pick<ContentViewer, "campaignId" | "actorId">): SQL[] {
-    return this.visibilityProviders.map((provider) =>
-      provider.visibleIds({ campaignId: viewer.campaignId, actorId: viewer.actorId }),
-    );
+  visibilityParts(viewer: Pick<ContentViewer, "campaignId" | "actorId">, listed = true): SQL[] {
+    return this.visibilityProviders
+      .filter((provider) => (provider.listed ?? true) === listed)
+      .map((provider) => provider.visibleIds({ campaignId: viewer.campaignId, actorId: viewer.actorId }));
   }
 
   /** Authored types whose author is not simply the creator (`ContentPrivacy.authoredBy`). */

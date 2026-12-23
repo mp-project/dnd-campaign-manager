@@ -24,6 +24,7 @@ import ContentAppearances from "@/modules/content-frame/components/ContentAppear
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import type { LocationWay } from "../api";
 import { useLocationFormat } from "../format";
@@ -183,6 +184,11 @@ const noteOf = (way: LocationWay) => ("note" in way ? way.note : null);
             {{ t("locations.dialog.noDescription") }}
           </p>
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="place.assetId"
+        />
 
         <section
           v-if="place.secretHtml"

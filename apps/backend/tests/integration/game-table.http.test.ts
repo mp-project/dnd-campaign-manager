@@ -471,46 +471,39 @@ describe("game table", () => {
       expect(await sharesOf()).toHaveLength(0);
     });
 
-    it("reveals content to all players for good, also what only some saw", async () => {
+    it("lets players read story content only while it lies on the board, sharing nothing", async () => {
       const harbor = await create("locations", { name: "Hafen", type: "CITY" });
-      const [member] = await db.select().from(campaignMemberships).where(eq(campaignMemberships.userId, ID.player));
+      const detail = () => request(PLAYER, "GET", `${base}/locations/${harbor.id}`);
+      const listed = async () => ok<{ data: { id: string }[] }>(await request(PLAYER, "GET", `${base}/locations`));
 
-      await ok(
-        await request(GM, "POST", `${base}/shares`, {
-          assetId: harbor.assetId,
-          audience: "SELECTED_PLAYERS",
-          recipientMemberIds: [member?.id],
-          expiresAt: new Date(Date.now() + 60_000).toISOString(),
-        }),
-        201,
-      );
+      expect((await detail()).statusCode).toBe(404);
       await start(await planSession());
       await ok(await show(harbor.assetId));
 
-      expect(await sharesOf()).toMatchObject([{ audience: "ALL_PLAYERS", expiresAt: null, version: 2 }]);
       expect((await board()).shown).toMatchObject({ kind: "CONTENT", asset: { id: harbor.assetId, assetType: "LOCATION", title: "Hafen" } });
-
-      await ok(await show(harbor.assetId));
-      expect(await sharesOf()).toMatchObject([{ version: 2 }]);
+      expect((await table()).board).toMatchObject({ assetId: harbor.assetId });
+      expect(await ok<{ view: string }>(await detail())).toMatchObject({ view: "PLAYER" });
+      expect((await listed()).data.map(({ id }) => id)).not.toContain(harbor.id);
+      expect(await sharesOf()).toHaveLength(0);
 
       expect((await ok<ResponseGameTableDto>(await show(null))).board).toBeNull();
       expect((await board()).shown).toBeNull();
-      expect(await sharesOf(PLAYER)).toHaveLength(1);
+      expect((await detail()).statusCode).toBe(404);
+
+      const { gate } = await story();
+      await ok(await show(gate.assetId));
+      expect((await request(PLAYER, "GET", `${base}/assets/${gate.assetId}/frame`)).statusCode).toBe(404);
     });
 
-    it("stops showing content whose share ended and refuses what can't be shared", async () => {
-      const harbor = await create("locations", { name: "Hafen", type: "CITY" });
+    it("refuses what can't be shown", async () => {
+      const draft = await create("locations", { name: "Kerker", type: "CITY", status: "DRAFT" });
       const { storyline } = await story();
 
       await start(await planSession());
-      await ok(await show(harbor.assetId));
-      const [share] = await sharesOf();
-      await request(GM, "DELETE", `${base}/shares/${share?.id}`);
-
-      expect((await board()).shown).toBeNull();
-      expect((await table()).board).toBeNull();
       expect((await show(storyline.assetId)).statusCode).toBe(409);
+      expect((await show(draft.assetId)).statusCode).toBe(409);
       expect((await show(ID.stranger)).statusCode).toBe(404);
+      expect(await sharesOf()).toHaveLength(0);
     });
 
     it("shows a character to whoever reads it, without sharing it", async () => {
@@ -520,6 +513,24 @@ describe("game table", () => {
       expect((await ok<ResponseGameTableDto>(await show(aria.assetId))).board).toMatchObject({ assetId: aria.assetId, assetType: "PLAYER_CHARACTER", mediaId: null });
       expect((await board()).shown).toMatchObject({ kind: "CONTENT", asset: { id: aria.assetId, title: "Aria" } });
       expect(await sharesOf()).toHaveLength(0);
+    });
+
+    it("lets players read unreleased rule content while it lies on the board, without releasing or listing it", async () => {
+      const potion = await create("items", { name: "Heiltrank", code: "heiltrank", category: "ADVENTURING_GEAR", status: "ACTIVE" });
+      const detail = () => request(PLAYER, "GET", `${base}/catalog/items/${potion.id}`);
+      const listed = async () => ok<{ data: { id: string }[] }>(await request(PLAYER, "GET", `${base}/catalog/items`));
+
+      expect((await detail()).statusCode).toBe(404);
+      await start(await planSession());
+      expect((await ok<ResponseGameTableDto>(await show(potion.assetId))).board).toMatchObject({ assetId: potion.assetId, assetType: "ITEM" });
+      expect((await board()).shown).toMatchObject({ kind: "CONTENT", asset: { id: potion.assetId, title: "Heiltrank" } });
+      expect((await detail()).statusCode).toBe(200);
+      expect((await listed()).data.map(({ id }) => id)).not.toContain(potion.id);
+      expect(await sharesOf()).toHaveLength(0);
+
+      await ok(await show(null));
+      expect((await detail()).statusCode).toBe(404);
+      expect((await request(GM, "GET", `${base}/catalog/items/${potion.id}`)).statusCode).toBe(200);
     });
 
     it("shows one of the campaign's pictures by itself while it is shown, and nothing else", async () => {

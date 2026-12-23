@@ -193,7 +193,8 @@
     "story": "Story",
     "preparation": "Plan",
     "notes": "Notes",
-    "chronicle": "Chronicle"
+    "chronicle": "Chronicle",
+    "pictures": "Show"
   },
   "characters": {
     "label": "Players' characters",
@@ -232,18 +233,21 @@
   "board": {
     "show": "Show on the board",
     "hide": "Take off the board",
-    "now": "On the board: {name}",
     "sceneHint": "Players only see the picture and the text to read aloud, not the name of the scene.",
     "sceneEmpty": "The scene has neither a picture nor a text to read aloud that players could see.",
-    "revealTitle": "Show on the board?",
-    "revealText": "This reveals “{name}” to all players. It stays in their discoveries, even after you take it off the board. What only the game master sees stays hidden.",
-    "reveal": "Reveal and show",
     "presentation": "Open the board in a window",
     "viewAs": "See the board as",
     "pictureShow": "Show picture on the board",
     "pictureHide": "Take picture off the board",
     "picturePreparing": "The picture is being prepared.",
-    "nowPicture": "On the board: a picture"
+    "chip": "Board: {name}",
+    "chipPicture": "Board: a picture",
+    "onBoard": "On the board",
+    "showText": "With text",
+    "pictureOnly": "Picture only",
+    "coverOnly": "Show only the picture on the board",
+    "takeOff": "Take off",
+    "showTextFull": "Show on the board with its text"
   },
   "player": {
     "nothing": "The game master is showing nothing right now. Whatever they put on the board appears here.",
@@ -252,5 +256,17 @@
     "session": "Session {number}",
     "discoveries": "Your discoveries",
     "note": "Note"
+  },
+  "pictures": {
+    "hint": "Everything you can show the players: the picture alone or with its text. They see it only while it lies on the board; nothing is revealed or released with it.",
+    "scene": "In the scene",
+    "linked": "Linked",
+    "prepared": "Prepared",
+    "found": "Searched",
+    "search": "Find content to show",
+    "none": "Nothing to show here yet. Search for content or prepare some for the session.",
+    "forget": "Take off the list",
+    "searchPlaceholder": "Type a name …",
+    "hits": "Hits"
   }
 }

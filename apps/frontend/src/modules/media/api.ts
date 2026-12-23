@@ -46,6 +46,18 @@ export function listAssetCovers(campaignId: string, assetIds: string[], role: Pi
   );
 }
 
+export type AssetPicture = ApiData<"listAssetPictures">["data"][number];
+
+/** Every picture of many assets (cover first, then the further ones), by asset in the order given. */
+export function listAssetPictures(campaignId: string, assetIds: string[], variant: MediaVariant) {
+  return unwrap(
+    api.POST("/api/v1/campaigns/{campaignId}/assets/pictures", {
+      params: { path: { campaignId } },
+      body: { assetIds, variants: [variant] },
+    }),
+  );
+}
+
 /** Pictures and documents attached to one asset (players only get what is attached for them). */
 export function listAssetMedia(campaignId: string, assetId: string) {
   return unwrap(

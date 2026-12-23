@@ -31,6 +31,7 @@ import { AMBIENCE_MAX } from "@/modules/audio/musicFields";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { useReputationSection } from "@/modules/reputation/subject";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import GalleryPicker from "@/modules/media/components/GalleryPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
@@ -243,6 +244,16 @@ const ready = computed(() => !campaign.value?.readOnly && !all.isPending.value &
                 :default-alt="t('locations.map.label', { name: place.name })"
                 role="MAP"
                 fit="contain"
+              />
+            </section>
+            <section class="flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("media.gallery.title") }}
+              </h3>
+              <GalleryPicker
+                :campaign-id="campaignId"
+                :asset-id="place.assetId"
+                :default-alt="place.name"
               />
             </section>
           </div>

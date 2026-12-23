@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { gameTableArrivals, gameTableRuns, gameTableVisits } from "#src/modules/game-table/domain/entities/GameTableTables";
+import { assets } from "#src/modules/assets/domain/entities/AssetsTable";
+import { sessions } from "#src/modules/sessions/domain/entities/SessionsTable";
 
 export type GameTableRunRow = typeof gameTableRuns.$inferSelect;
 export type GameTableVisitRow = typeof gameTableVisits.$inferSelect;
@@ -11,6 +13,18 @@ type NewVisit = Omit<typeof gameTableVisits.$inferInsert, "id" | "sequence">;
 
 /** Runs, the playthrough and arrivals; all live state without history, written here directly. */
 export class GameTableRepository {
+  /**
+   * A select of the content the players' board of the campaign's running session shows (none or
+   * one). Never a scene: its name is the game master's, the board shows of it only its text read aloud.
+   */
+  shownAssetIds(campaignId: string): SQL {
+    return sql`select ${gameTableRuns.shownAssetId} as id from ${gameTableRuns}
+      inner join ${sessions} on ${sessions.id} = ${gameTableRuns.sessionId}
+      inner join ${assets} on ${assets.id} = ${gameTableRuns.shownAssetId}
+      where ${gameTableRuns.campaignId} = ${campaignId} and ${sessions.state} = 'RUNNING'
+        and ${assets.assetType} <> 'STORYLINE_SECTION'`;
+  }
+
   async findRun(db: AppDatabase, sessionId: string): Promise<GameTableRunRow | null> {
     const [row] = await db.select().from(gameTableRuns).where(eq(gameTableRuns.sessionId, sessionId));
 

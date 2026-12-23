@@ -26,6 +26,7 @@ import { useGameTableActions, useSessionClock } from "../actions";
 import { pauseGameTable, takeSceneBack } from "../api";
 import { clockText } from "../model";
 import { openedGameTableQuery } from "../queries";
+import BoardStatus from "./BoardStatus.vue";
 import PresentDialog from "./PresentDialog.vue";
 import WithdrawStartDialog from "./WithdrawStartDialog.vue";
 
@@ -111,6 +112,11 @@ const menu = computed<DropdownItem[]>(() => [
         v-if="running"
         class="flex shrink-0 items-center gap-2"
       >
+        <BoardStatus
+          class="max-sm:hidden"
+          :board="table.data.value?.board ?? null"
+          :actions="actions"
+        />
         <span
           class="num hidden font-heading text-[1.25rem] font-bold md:inline"
           :aria-label="t('game-table.run.clock')"

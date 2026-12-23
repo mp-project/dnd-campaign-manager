@@ -138,8 +138,8 @@
       "lootHint": "Items and coins the monster carries",
       "texts": "Texts",
       "textsHint": "Description and the game master's notes",
-      "picture": "Picture",
-      "pictureHint": "Picture for list and dialog",
+      "picture": "Pictures",
+      "pictureHint": "Picture for list and dialog, plus further pictures",
       "links": "Links",
       "linksHint": "Places, persons and other content"
     },

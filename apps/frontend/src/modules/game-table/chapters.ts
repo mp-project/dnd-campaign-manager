@@ -13,7 +13,7 @@ import { storylineQuery, storylineSectionQuery, storylinesQuery } from "@/module
 
 import type { GameTable } from "./api";
 
-export type ChapterId = "scene" | "group" | "story" | "preparation" | "notes" | "chronicle";
+export type ChapterId = "scene" | "pictures" | "group" | "story" | "preparation" | "notes" | "chronicle";
 export type ChapterStatus = "idle" | "loading" | "ready";
 
 type Chapter = {
@@ -38,6 +38,7 @@ export const TABLE_CHAPTERS: readonly Chapter[] = [
           ])
         : client.prefetchQuery(storylinesQuery(id)),
   },
+  { id: "pictures", icon: "ui-image", load: () => import("./chapters/ShowChapter.vue") },
   {
     id: "group",
     icon: "nav-gruppe",

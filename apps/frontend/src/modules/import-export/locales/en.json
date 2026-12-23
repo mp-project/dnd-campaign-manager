@@ -81,6 +81,7 @@
     "text": "“{name}” is deleted with its file. This can't be undone."
   },
   "ready": {
+    "running": "The campaign is being exported in the background. You can keep working.",
     "message": "The campaign's export is ready.",
     "failed": "The campaign's export failed.",
     "view": "View",

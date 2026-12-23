@@ -175,7 +175,7 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
     <div class="flex flex-col gap-4 @2xl:flex-row @2xl:items-start">
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <SheetHeading
-          icon="ui-heart"
+          icon="ui-heart-line"
           :title="t('characters.state.hitPoints')"
         >
           <EditableValue
@@ -195,8 +195,8 @@ const marks = (count: number) => Array.from({ length: 3 }, (_, index) => index <
         <p class="flex items-center justify-between gap-3 text-[0.9375rem]">
           <span class="flex items-center gap-1.5 text-ink-2"><Icon
             name="ui-shield"
-            :size="16"
-            class="text-info"
+            :size="18"
+            class="text-gold"
           />{{ t("characters.state.temp") }}</span>
           <b
             class="num"

@@ -43,7 +43,7 @@ type PendingExport = { campaignId: string; exportId: string };
 
 /**
  * Exports this browser tab asked for and hasn't heard the end of, so the app can tell once one is
- * ready wherever it is (`ExportReadyWatcher`). Kept for the tab's session only.
+ * ready wherever it is (`ReadyWatcher`). Kept for the tab's session only.
  */
 export function pendingExports(): PendingExport[] {
   try {
@@ -56,15 +56,17 @@ export function pendingExports(): PendingExport[] {
   }
 }
 
+/** Remembers an export this tab asked for; `ReadyWatcher` shows its toast at once. */
 export function rememberPendingExport(entry: PendingExport): void {
   sessionStorage.setItem(PENDING_KEY, JSON.stringify([...pendingExports(), entry]));
+  exportsChanged.value += 1;
 }
 
 export function forgetPendingExport(exportId: string): void {
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(pendingExports().filter((entry) => entry.exportId !== exportId)));
 }
 
-/** Bumped by realtime `exports` of any campaign, so `ExportReadyWatcher` looks again. */
+/** Bumped by realtime `exports` of any campaign, so `ReadyWatcher` looks again. */
 export const exportsChanged = ref(0);
 
 /**

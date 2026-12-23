@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Tells once, wherever the person is in the app, that an export this tab asked for is ready (toast
- * with "Herunterladen") or failed, and that an import it started is written (toast with "Ansehen",
+ * Shows, wherever the person is in the app, one toast per export this tab asked for: its progress
+ * while the worker builds it, then in its place that it is ready (with "Herunterladen") or failed
+ * (closed while running, it comes back only with the end), and that an import it started is written (toast with "Ansehen",
  * opening its result) or failed. Listens to realtime `exports`/`imports` of the campaigns it waits
  * for; the tab remembers what it started in its session (`pendingExports`, `pendingImports`). An
  * import whose drawer is open needs no toast: the drawer shows its end. A whole campaign built from
@@ -26,11 +27,13 @@ import {
   forgetPendingImport,
   importKindOf,
   importsChanged,
+  isUnderWay,
   outcomeCounts,
   pendingExports,
   pendingImports,
   importKindKey,
   importProblems,
+  progressShare,
 } from "../model";
 import { openImportDetails } from "../importDetails";
 import ImportDetailsDialog from "./ImportDetailsDialog.vue";
@@ -49,6 +52,27 @@ const detailsOf = (row: Parameters<typeof openImportDetails>[0]) => ({
   label: t("import-export.ready.details"),
   run: () => openImportDetails(row),
 });
+
+/** The toast showing each export under way, by export id; none once it was closed. */
+const exportToasts = new Map<string, number>();
+const closedExports = new Set<string>();
+
+/** Shows the export's toast, or changes the one already shown; one closed meanwhile stays closed unless `always`. */
+function showExportToast(exportId: string, message: string, options: Parameters<typeof toast.show>[1], always = false): void {
+  const shown = exportToasts.get(exportId);
+
+  if (shown !== undefined && toast.update(shown, message, options)) return;
+  if (shown !== undefined) closedExports.add(exportId);
+  exportToasts.delete(exportId);
+  if (!always && closedExports.has(exportId)) return;
+  exportToasts.set(exportId, toast.show(message, options));
+}
+
+function endExportToast(exportId: string, message: string, options: Parameters<typeof toast.show>[1]): void {
+  showExportToast(exportId, message, options, true);
+  exportToasts.delete(exportId);
+  closedExports.delete(exportId);
+}
 
 let checkingExports = false;
 let checkingImports = false;
@@ -73,10 +97,16 @@ async function checkExports(): Promise<void> {
       for (const entry of pending.filter((item) => item.campaignId === campaignId)) {
         const row = rows.find((candidate) => candidate.id === entry.exportId);
 
-        if (!row) forgetPendingExport(entry.exportId);
-        else if (row.status === "READY") {
+        if (!row) {
           forgetPendingExport(entry.exportId);
-          toast.show(t("import-export.ready.message"), {
+          const shown = exportToasts.get(entry.exportId);
+          if (shown !== undefined) toast.dismiss(shown);
+          exportToasts.delete(entry.exportId);
+        } else if (isUnderWay(row)) {
+          showExportToast(entry.exportId, t("import-export.ready.running"), { tone: "info", progress: progressShare(row), duration: null });
+        } else if (row.status === "READY") {
+          forgetPendingExport(entry.exportId);
+          endExportToast(entry.exportId, t("import-export.ready.message"), {
             action: {
               label: t("import-export.list.download"),
               run: () =>
@@ -87,7 +117,7 @@ async function checkExports(): Promise<void> {
           });
         } else if (row.status === "FAILED") {
           forgetPendingExport(entry.exportId);
-          toast.show(t("import-export.ready.failed"), { tone: "danger" });
+          endExportToast(entry.exportId, t("import-export.ready.failed"), { tone: "danger" });
         }
       }
     }

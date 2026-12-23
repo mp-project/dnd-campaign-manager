@@ -19,11 +19,12 @@ import type { MessageKey } from "@/core/i18n/keys";
 import { gsap, motionEase, ScrollTrigger } from "@/core/motion/gsap";
 import { useReducedMotion } from "@/core/motion/reducedMotion";
 import { useGsap } from "@/core/motion/useGsap";
+import LifeBarCap from "@/modules/characters/components/LifeBarCap.vue";
 
 import { SCREENS } from "../screens";
 import ScreenFrame from "./ScreenFrame.vue";
 
-const { t } = useAppI18n();
+const { t, locale } = useAppI18n();
 const { term } = useGlossary();
 
 
@@ -132,6 +133,8 @@ const rollText = computed(() => {
 
 // ---- Values that change -----------------------------------------------------------------------
 
+/** The lean of the temporary hit points, the slanted join of the sheet's life bar. */
+const TEMP_LEAN = -20;
 const hpValue = ref<HTMLElement | null>(null);
 const hpBar = ref<HTMLElement | null>(null);
 const tempBar = ref<HTMLElement | null>(null);
@@ -144,11 +147,11 @@ function paintBars(immediate: boolean) {
   const vars = { duration: resting.value ? 1.6 : 0.8, ease: motionEase("out") };
   if (immediate || reduceMotion.value) {
     gsap.set(hpBar.value, { scaleX: hp });
-    gsap.set(tempBar.value, { xPercent: hp * 100, scaleX: temp });
+    gsap.set(tempBar.value, { xPercent: hp * 100, scaleX: temp, skewX: TEMP_LEAN });
     return;
   }
   gsap.to(hpBar.value, { ...vars, scaleX: hp });
-  gsap.to(tempBar.value, { ...vars, xPercent: hp * 100, scaleX: temp });
+  gsap.to(tempBar.value, { ...vars, xPercent: hp * 100, scaleX: temp, skewX: TEMP_LEAN });
 }
 
 watch(
@@ -256,16 +259,22 @@ onBeforeUnmount(() => resize?.disconnect());
  * percent of the sheet's width and height. Armor class stands left of it, the rest to the right,
  * over the inventory, so no card hides what its line points at.
  */
-const pieces = {
+const PIECES = {
   ac: { x: -31, y: 19, ax: 9, ay: 25.8, ex: -11, ey: 27 },
-  hp: { x: 70, y: -4, ax: 21.4, ay: 6.9, ex: 70, ey: 4 },
+  hp: { x: 70, y: -4, ax: 21.4, ay: 7, ex: 70, ey: 4 },
   dice: { x: 72, y: 24, ax: 33.8, ay: 25.8, ex: 72, ey: 29 },
-  slots: { x: 70, y: 74, ax: 30, ay: 86.9, ex: 70, ey: 81 },
+  slots: { x: 70, y: 74, ax: 30, ay: 86.6, ex: 70, ey: 81 },
 } as const;
+/** The first row of spell slots per language where it differs: the German sheet gives "Inspiration geben" a line of its own. */
+const SLOT_ROW: Partial<Record<string, number>> = { de: 91.6 };
+const pieces = computed(() => ({
+  ...PIECES,
+  slots: { ...PIECES.slots, ay: SLOT_ROW[locale.value] ?? PIECES.slots.ay },
+}));
 /** Height of the screenshot per width (1671 / 1500). */
 const SHEET_RATIO = 1.114;
 
-type PieceId = keyof typeof pieces;
+type PieceId = keyof typeof PIECES;
 type Line = { id: PieceId; x1: number; y1: number; x2: number; y2: number };
 
 /**
@@ -284,11 +293,11 @@ function measureLines() {
     return;
   }
   const lines: Line[] = [];
-  for (const id of Object.keys(pieces) as PieceId[]) {
+  for (const id of Object.keys(PIECES) as PieceId[]) {
     const card = sheetEl.value?.querySelector(`[data-piece="${id}"]`)?.getBoundingClientRect();
     if (!card) continue;
-    const x1 = screen.left - box.left + (pieces[id].ax / 100) * screen.width;
-    const y1 = screen.top - box.top + (pieces[id].ay / 100) * screen.height;
+    const x1 = screen.left - box.left + (pieces.value[id].ax / 100) * screen.width;
+    const y1 = screen.top - box.top + (pieces.value[id].ay / 100) * screen.height;
     const above = card.bottom <= screen.top + 1;
     const inset = Math.min(24, card.width / 2);
     const x2 = Math.min(Math.max(x1, card.left - box.left + inset), card.right - box.left - inset);
@@ -300,7 +309,7 @@ function measureLines() {
 }
 void nextTick(measureLines);
 
-const pieceStyle = (id: keyof typeof pieces) => ({ "--x": pieces[id].x, "--y": pieces[id].y });
+const pieceStyle = (id: PieceId) => ({ "--x": PIECES[id].x, "--y": PIECES[id].y });
 const eventIcon: Record<EventKind, "ui-swords" | "ui-sparkle" | "ui-hourglass"> = {
   hit: "ui-swords",
   cast: "ui-sparkle",
@@ -433,13 +442,13 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
         >
           <div class="piece-shield">
             <span class="shield">
-              <svg viewBox="0 0 100 116">
+              <svg viewBox="0 0 100 100">
                 <path
-                  d="M50 4 94 18v38c0 28-19 46-44 56C25 102 6 84 6 56V18Z"
+                  d="M50 4 91 15v31c0 22-12.5 39.5-41 50C21.5 85.5 9 68 9 46V15Z"
                   class="shield-body"
                 />
                 <path
-                  d="M50 12 86 23.5V56c0 23-15.5 38.5-36 47-20.5-8.5-36-24-36-47V23.5Z"
+                  d="M50 7 88 17.4V46c0 20.1-11.3 36.2-38 46.5C23.3 82.2 12 66.1 12 46V17.4Z"
                   class="shield-line"
                 />
               </svg>
@@ -462,9 +471,9 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
           >
             <p class="piece-label">
               <Icon
-                name="ui-heart"
+                name="ui-heart-line"
                 :size="16"
-                class="text-brand"
+                class="text-gold"
               />
               {{ term("hitPoints") }}
             </p>
@@ -479,14 +488,21 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
               >+{{ sheet.temp }}</span>
               <span class="text-ink-3"> / {{ MAX_HP }}</span>
             </p>
-            <div class="bar mt-2">
-              <span
-                ref="hpBar"
-                class="bar-fill bar-hp"
-              />
-              <span
-                ref="tempBar"
-                class="bar-fill bar-temp"
+            <div class="rail-frame mt-2">
+              <div class="rail">
+                <span
+                  ref="hpBar"
+                  class="bar-fill bar-hp"
+                />
+                <span
+                  ref="tempBar"
+                  class="bar-fill bar-temp"
+                />
+              </div>
+              <LifeBarCap class="rail-cap rail-cap-left" />
+              <LifeBarCap
+                right
+                class="rail-cap rail-cap-right"
               />
             </div>
             <Transition
@@ -866,12 +882,37 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
 }
 
 
-.bar {
+.rail-frame {
   position: relative;
-  height: 8px;
+  padding: 0 7px;
+}
+.rail {
+  position: relative;
+  height: 14px;
   overflow: hidden;
+  border: 1.5px solid var(--color-gold);
   border-radius: 999px;
-  background: var(--color-neutral-soft);
+  background: var(--color-navy-900);
+}
+.rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0.5px solid color-mix(in srgb, var(--color-gold-bright) 80%, transparent);
+  border-radius: inherit;
+}
+.rail-cap {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 19px;
+  translate: 0 -50%;
+}
+.rail-cap-left {
+  left: 0;
+}
+.rail-cap-right {
+  right: 0;
 }
 /* Both span the bar and are scaled by GSAP; the temporary hit points are moved behind the others. */
 .bar-fill {
@@ -881,10 +922,14 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
   transform: scaleX(0);
 }
 .bar-hp {
-  background: var(--color-brand);
+  background: var(--color-primary);
 }
 .bar-temp {
-  background: var(--color-hp-temp);
+  background: linear-gradient(
+    to top right,
+    var(--color-hp-temp),
+    color-mix(in srgb, var(--color-hp-temp) 65%, var(--color-parchment-card))
+  );
 }
 
 .slot {
@@ -951,16 +996,18 @@ const restTitle: MessageKey = "landing.characterSheet.events.rest";
 .shield-body {
   fill: var(--color-primary);
   stroke: var(--color-gold);
-  stroke-width: 3;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
 }
 .shield-line {
   fill: none;
-  stroke: var(--color-gold-light);
-  stroke-width: 1.5;
+  stroke: var(--color-gold-bright);
+  stroke-width: 0.9;
+  stroke-opacity: 0.8;
 }
 .shield-value {
   position: absolute;
-  top: 44%;
+  top: 43%;
   right: 0;
   left: 0;
   transform: translateY(-50%);

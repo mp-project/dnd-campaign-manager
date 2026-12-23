@@ -3,7 +3,9 @@
  * Shows the toasts of `useToast` (one instance in `App.vue`): bottom centre, on mobile above the
  * bottom bar, above the actions of an open editor. A polite live region reads each one out once; hovering or focusing a toast stops its
  * timer, leaving starts it again. The action runs once and closes the toast. With motion a toast
- * shows the time it has left, can be swiped away, and the others glide when one comes or goes.
+ * shows the time it has left, can be swiped away, and the others glide when one comes or goes. A
+ * toast with `progress` shows a bar; one without `duration` stays until it is updated or closed,
+ * and its time starts once an update gives it one.
  */
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 
@@ -26,6 +28,7 @@ const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
 function start(toast: Toast): void {
   stop(toast.id);
+  if (toast.duration === null) return;
   timers.set(
     toast.id,
     setTimeout(() => dismiss(toast.id), toast.duration),
@@ -89,8 +92,13 @@ function pull(toast: Toast, event: PointerEvent): void {
   });
 }
 
-/** Starts the timer of a toast once it is shown (the directive below calls it on mount). */
-const vTimed = { mounted: (_el: HTMLElement, binding: { value: Toast }) => start(binding.value) };
+/** Starts the timer of a toast once it is shown, and again when an update changes its time. */
+const vTimed = {
+  mounted: (_el: HTMLElement, binding: { value: Toast }) => start(binding.value),
+  updated: (_el: HTMLElement, binding: { value: Toast; oldValue?: Toast | null }) => {
+    if (binding.value.duration !== binding.oldValue?.duration && held.value !== binding.value.id) start(binding.value);
+  },
+};
 
 onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
 </script>
@@ -123,9 +131,28 @@ onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
             class="shrink-0"
             :class="TONE_CLASS[toast.tone]"
           />
-          <p class="min-w-0 flex-1 py-1.5">
-            {{ toast.message }}
-          </p>
+          <div class="min-w-0 flex-1 py-1.5">
+            <p>{{ toast.message }}</p>
+            <div
+              v-if="toast.progress !== undefined"
+              class="mt-1.5 flex items-center gap-2"
+            >
+              <div
+                class="h-1.5 flex-1 overflow-hidden rounded-full bg-navy-700"
+                role="progressbar"
+                :aria-valuenow="Math.round(toast.progress * 100)"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                :aria-label="toast.message"
+              >
+                <div
+                  class="h-full rounded-full bg-gold-light transition-[width]"
+                  :style="{ width: `${Math.round(toast.progress * 100)}%` }"
+                />
+              </div>
+              <span class="num text-[0.8125rem] text-parchment/80">{{ Math.round(toast.progress * 100) }} %</span>
+            </div>
+          </div>
           <BaseButton
             v-if="toast.action"
             variant="outline-gold"
@@ -141,7 +168,8 @@ onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)));
             @click="close(toast.id)"
           />
           <span
-            v-if="flow && held !== toast.id"
+            v-if="flow && held !== toast.id && toast.duration !== null"
+            :key="toast.duration"
             class="toast-life"
             :style="{ animationDuration: `${toast.duration}ms` }"
             aria-hidden="true"

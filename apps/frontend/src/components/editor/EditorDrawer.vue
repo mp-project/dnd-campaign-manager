@@ -37,7 +37,7 @@ import ParchmentFrame from "@/components/layout/ParchmentFrame.vue";
 import { useAppI18n } from "@/core/i18n";
 import GlideMarker from "@/core/motion/GlideMarker.vue";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
-import { announceSaved, flowFor } from "@/core/motion/effects";
+import { announceSaved, flowFor, useFlow } from "@/core/motion/effects";
 import { useContentWindow } from "@/core/ui/contentWindow";
 import { EDITOR_FIELD_FOCUS, takeRequestedFieldFocus } from "@/core/ui/editorFocus";
 import { useLeaveGuard } from "@/core/ui/leaveGuard";
@@ -175,6 +175,26 @@ function close(): void {
   else void router.replace(props.closeTo);
 }
 
+const dragging = useFlow(() => "drag");
+/** Where a finger types, slides a value or scrolls sideways, it doesn't pull the drawer. */
+const NO_PULL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], canvas';
+
+function scrollsSideways(from: HTMLElement, panel: HTMLElement): boolean {
+  for (let element: HTMLElement | null = from; element && element !== panel; element = element.parentElement) {
+    if (element.scrollWidth > element.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(element).overflowX)) return true;
+  }
+  return false;
+}
+
+/** Phones: the drawer can be pulled away to the right; with unsaved input closing asks first. */
+function pull(event: PointerEvent): void {
+  const panel = dialog.value?.$el;
+  if (!dragging.value || !panel || props.busy || window.innerWidth >= 768) return;
+  const target = event.target as HTMLElement;
+  if (target.closest(NO_PULL) || scrollsSideways(target, panel)) return;
+  dragging.value.drag(event, { panel, axis: "x", toward: 1, onDismiss: close });
+}
+
 function discard(): void {
   if (props.window && props.viewTo) void router.replace(props.viewTo);
   else close();
@@ -299,7 +319,9 @@ onBeforeUnmount(() => {
           :aria-label="title"
           tabindex="-1"
           class="pointer-events-auto relative flex h-full w-full flex-col md:shadow-drawer"
+          :class="dragging && 'max-md:touch-pan-y'"
           :style="{ maxWidth: window ? WINDOW_WIDTH : `min(100%, ${width})` }"
+          @pointerdown="pull"
         >
           <!-- Close to the list, where the pointer is; the labelled button in the head does the same. -->
           <button
@@ -503,6 +525,7 @@ onBeforeUnmount(() => {
               ref="body"
               data-motion="body"
               class="scroll-thin-light min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
+              :class="dragging && 'max-md:touch-pan-y'"
             >
               <div
                 v-if="current && sections.length > 1"

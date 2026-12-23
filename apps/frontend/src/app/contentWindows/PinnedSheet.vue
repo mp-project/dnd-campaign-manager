@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * One pinned window on phones: a sheet from the bottom over 80 % of the height. "Minimieren" puts
- * it back into the button, closing unpins it. Inside, its own content is the chain.
+ * it back into the button, as does pulling it down at its head; closing unpins it. Inside, its own content is the chain.
  */
 import { ref, watch } from "vue";
 
@@ -12,6 +12,7 @@ import { provideContentChain } from "@/core/content/contentChain";
 import type { ContentView } from "@/core/content/contentPeek";
 import { type PinnedWindow, usePinnedContent } from "@/core/content/pinnedContent";
 import { useAppI18n } from "@/core/i18n";
+import { useFlow } from "@/core/motion/effects";
 import { useOverlay } from "@/core/ui/overlayStack";
 import { useFramedContent } from "@/modules/content-frame/frame";
 import ContentLanguageToggle from "@/modules/import-export/components/ContentLanguageToggle.vue";
@@ -39,6 +40,12 @@ useOverlay({
   onOutsideClick: () => pins.minimize(props.window.key),
 });
 provideContentChain(() => props.window.assetId);
+
+const dragging = useFlow(() => "drag");
+function pull(event: PointerEvent): void {
+  if (!dragging.value || !sheet.value || (event.target as HTMLElement).closest("button, a, input")) return;
+  dragging.value.drag(event, { panel: sheet.value, axis: "y", toward: 1, onDismiss: () => pins.minimize(props.window.key) });
+}
 const { contentId, gone } = useFramedContent(() => props.campaignId, () => props.window.assetId, () => props.view);
 watch(
   gone,
@@ -59,10 +66,18 @@ watch(
     class="parchment on-parchment fixed inset-x-0 bottom-0 z-70 flex h-[80dvh] flex-col rounded-t-card border-t-2 border-gold shadow-drawer"
   >
     <div
-      class="mx-auto mt-2 h-1.5 w-11 rounded-full bg-line-strong"
+      class="flex justify-center pt-2 pb-1"
+      :class="dragging && 'touch-none'"
       aria-hidden="true"
-    />
-    <div class="border-b border-line px-4 py-2">
+      @pointerdown="pull"
+    >
+      <span class="h-1.5 w-11 rounded-full bg-line-strong" />
+    </div>
+    <div
+      class="border-b border-line px-4 py-2"
+      :class="dragging && 'touch-none'"
+      @pointerdown="pull"
+    >
       <ContentWindowHead
         :icon="icon"
         :kind="kind"

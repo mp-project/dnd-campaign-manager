@@ -33,9 +33,10 @@ import { usePublishAction } from "@/modules/marketplace/publishAction";
 
 import { type CampaignExport, createCampaignExport, deleteCampaignExport, downloadCampaignExport } from "../api";
 import ContentUpdatesCard from "../components/ContentUpdatesCard.vue";
+import ExportProgress from "../components/ExportProgress.vue";
 import ImportsCard from "../components/ImportsCard.vue";
 import { useExportErrorText } from "../errors";
-import { areaCount, EXPORT_AREAS, isUnderWay, progressShare, rememberPendingExport } from "../model";
+import { areaCount, EXPORT_AREAS, isUnderWay, rememberPendingExport } from "../model";
 import { openTranslationFile } from "../translationFileRequest";
 import { campaignExportPreviewQuery, campaignExportsQuery } from "../queries";
 
@@ -57,7 +58,8 @@ const includeMedia = ref(true);
 const downloading = ref<string | null>(null);
 const asking = ref<CampaignExport | null>(null);
 
-const underWay = computed(() => exportsList.data.value?.some(isUnderWay) ?? false);
+const running = computed(() => exportsList.data.value?.find(isUnderWay) ?? null);
+const underWay = computed(() => running.value !== null);
 const nameOf = (userId: string | null) =>
   members.data.value?.data.find((member) => member.userId === userId)?.displayName ?? t("import-export.list.someone");
 
@@ -161,12 +163,15 @@ function facts(row: CampaignExport): string {
       >
         {{ t("import-export.export.start") }}
       </BaseButton>
-      <p
-        v-if="underWay"
-        class="meta mt-2"
+      <div
+        v-if="running"
+        class="mt-3"
       >
-        {{ t("import-export.export.underWay") }}
-      </p>
+        <p class="meta mb-1.5">
+          {{ t("import-export.export.underWay") }}
+        </p>
+        <ExportProgress :row="running" />
+      </div>
       <InfoNote class="mt-4">
         {{ t("import-export.export.importsHint") }}
       </InfoNote>
@@ -283,24 +288,11 @@ function facts(row: CampaignExport): string {
             <p class="meta">
               {{ facts(row) }}
             </p>
-            <template v-if="isUnderWay(row)">
-              <div
-                class="mt-2 h-2 w-full max-w-sm overflow-hidden rounded-full bg-parchment-sunk"
-                role="progressbar"
-                :aria-valuenow="Math.round(progressShare(row) * 100)"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                :aria-label="t('import-export.list.progress')"
-              >
-                <div
-                  class="h-full rounded-full bg-gold transition-[width]"
-                  :style="{ width: `${progressShare(row) * 100}%` }"
-                />
-              </div>
-              <p class="meta mt-1">
-                {{ row.progress.total > 0 ? t("import-export.list.steps", { done: row.progress.done, total: row.progress.total }) : t("import-export.list.waiting") }}
-              </p>
-            </template>
+            <ExportProgress
+              v-if="isUnderWay(row)"
+              :row="row"
+              class="mt-2 max-w-sm"
+            />
             <p
               v-else-if="row.status === 'FAILED'"
               class="mt-1 text-[0.9375rem] text-danger"

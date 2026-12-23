@@ -46,6 +46,20 @@ const pinned = ref(0);
 const wideDialog = ref(false);
 const fullDialog = ref(false);
 const toast = useToast();
+
+function showProgressToast(): void {
+  const id = toast.show("Die Kampagne wird im Hintergrund exportiert.", { tone: "info", progress: 0, duration: null });
+  let done = 0;
+  const step = window.setInterval(() => {
+    done += 0.2;
+    if (done < 1) {
+      toast.update(id, "Die Kampagne wird im Hintergrund exportiert.", { tone: "info", progress: done, duration: null });
+      return;
+    }
+    window.clearInterval(step);
+    toast.update(id, "Der Export der Kampagne ist fertig.", { action: { label: "Herunterladen", run: () => undefined } });
+  }, 700);
+}
 const fullTerm = ref("");
 const busyDialog = ref(false);
 /** Stands in for `useLeaveGuard`, which needs a route. */
@@ -145,7 +159,7 @@ const licenseAttribution = ref("");
 
     <ShowcaseComponent
       name="ToastHost"
-      description="Kurze Rückmeldung nach einer Aktion (useToast): unten mittig, auf Mobil über der Leiste; höflich vorgelesen; Hover/Fokus hält ihn; optional eine Aktion"
+      description="Kurze Rückmeldung nach einer Aktion (useToast): unten mittig, auf Mobil über der Leiste; höflich vorgelesen; Hover/Fokus hält ihn; optional eine Aktion; Arbeit im Hintergrund als ein Toast mit Fortschritt, den update in sein Ergebnis verwandelt"
     >
       <ShowcaseVariant label="Erfolg, mit Aktion, Fehler">
         <BaseButton @click="toast.show('Einladung gesendet.')">
@@ -156,6 +170,11 @@ const licenseAttribution = ref("");
         </BaseButton>
         <BaseButton @click="toast.show('Keine Verbindung zum Server.', { tone: 'danger' })">
           Fehler
+        </BaseButton>
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Fortschritt, danach Ergebnis an derselben Stelle">
+        <BaseButton @click="showProgressToast">
+          Arbeit im Hintergrund
         </BaseButton>
       </ShowcaseVariant>
     </ShowcaseComponent>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The whole navigation as a side panel on mobile; the menu button opens it, the header's campaign chip at the campaign switch. Focus moves into the panel
- * and back to the trigger; Esc closes it.
+ * The whole navigation as a side panel on mobile; the menu button opens it, the header's campaign chip at the campaign switch, and a finger
+ * pulls it in from the left edge. Focus moves into the panel and back to the trigger; Esc closes it.
  */
-import { nextTick, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import CloseButton from "@/components/base/CloseButton.vue";
 import { useAppI18n } from "@/core/i18n";
@@ -27,6 +27,25 @@ function pull(event: PointerEvent): void {
   if (!panel.value) return;
   dragging.value?.drag(event, { panel: panel.value, axis: "x", toward: -1, backdrop: backdrop.value ?? null, onDismiss: shell.closeMobileNav });
 }
+
+/** How close to the left edge a finger has to start to pull the panel in. */
+const EDGE_PX = 24;
+
+function pullFromEdge(event: PointerEvent): void {
+  if (!dragging.value || shell.mobileNavOpen || shell.editorOpen || event.pointerType === "mouse") return;
+  if (event.clientX > EDGE_PX || window.innerWidth >= 768 || document.querySelector('[aria-modal="true"]')) return;
+  dragging.value.pullIn(event, {
+    open: async () => {
+      shell.openMobileNav();
+      await nextTick();
+      return panel.value ?? null;
+    },
+    backdrop: () => backdrop.value ?? null,
+    onCancel: shell.closeMobileNav,
+  });
+}
+onMounted(() => window.addEventListener("pointerdown", pullFromEdge));
+onBeforeUnmount(() => window.removeEventListener("pointerdown", pullFromEdge));
 
 watch(
   () => shell.mobileNavOpen,
@@ -91,7 +110,10 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
           @click="shell.closeMobileNav()"
         />
       </div>
-      <div class="scroll-thin min-h-0 flex-1 overflow-y-auto py-2">
+      <div
+        class="scroll-thin min-h-0 flex-1 overflow-y-auto py-2"
+        :class="dragging && 'touch-pan-y'"
+      >
         <ShellNavigation
           campaign-card
           @navigate="shell.closeMobileNav()"

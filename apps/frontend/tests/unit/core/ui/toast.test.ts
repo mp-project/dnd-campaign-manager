@@ -48,4 +48,37 @@ describe("toasts", () => {
     expect(useToast().toasts.value).toHaveLength(0);
     wrapper.unmount();
   });
+
+  it("keeps a toast under way until an update turns it into its result, which then times out", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { wrapper } = await mountWithApp(ToastHost);
+    const id = useToast().show("Export läuft.", { tone: "info", progress: 0.4, duration: null });
+    await flushPromises();
+
+    expect(document.querySelector('.toast [role="progressbar"]')?.getAttribute("aria-valuenow")).toBe("40");
+    vi.advanceTimersByTime(60_000);
+    await flushPromises();
+    expect(useToast().toasts.value).toHaveLength(1);
+
+    expect(useToast().update(id, "Export fertig.")).toBe(true);
+    await flushPromises();
+    expect(document.querySelectorAll(".toast")).toHaveLength(1);
+    expect(document.querySelector(".toast")?.textContent).toContain("Export fertig.");
+    expect(document.querySelector('.toast [role="progressbar"]')).toBeNull();
+    vi.advanceTimersByTime(TOAST_DURATION_MS + 10);
+    await flushPromises();
+    expect(useToast().toasts.value).toHaveLength(0);
+    expect(useToast().update(id, "Zu spät.")).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("drops the oldest timed toast first, keeping one under way", async () => {
+    const { show, toasts } = useToast();
+    show("Läuft.", { progress: 0, duration: null });
+    show("Eins.");
+    show("Zwei.");
+    show("Drei.");
+
+    expect(toasts.value.map((toast) => toast.message)).toEqual(["Läuft.", "Zwei.", "Drei."]);
+  });
 });

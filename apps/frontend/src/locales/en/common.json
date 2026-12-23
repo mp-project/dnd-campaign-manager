@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Questaria",
-    "tagline": "Your adventures. Organized."
+    "tagline": "Your adventures. Organized.",
+    "version": "Version {version}"
   },
   "actions": {
     "save": "Save",

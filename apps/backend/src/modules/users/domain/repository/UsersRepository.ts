@@ -176,6 +176,14 @@ export class UsersRepository {
     return updated ?? null;
   }
 
+  /** Notes that the account agreed to a version of the terms of use. */
+  async updateTermsAcceptance(db: AppDatabase, params: { userId: string; version: string; at: Date }): Promise<void> {
+    await db
+      .update(users)
+      .set({ termsAcceptedVersion: params.version, termsAcceptedAt: params.at })
+      .where(and(eq(users.id, params.userId), isNull(users.deletedAt)));
+  }
+
   async updateSettings(
     db: AppDatabase,
     params: {

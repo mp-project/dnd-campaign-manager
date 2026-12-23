@@ -795,6 +795,22 @@ export interface paths {
         patch: operations["updateMySettings"];
         trace?: never;
     };
+    "/api/v1/me/terms-acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/campaigns": {
         parameters: {
             query?: never;
@@ -7470,6 +7486,12 @@ export interface operations {
                                 };
                             };
                         };
+                        terms: {
+                            current: string;
+                            acceptedVersion: string | null;
+                            /** Format: date-time */
+                            acceptedAt: string | null;
+                        };
                         effectiveGlobalPermissions: string[];
                     };
                 };
@@ -7558,6 +7580,12 @@ export interface operations {
                                     push: boolean;
                                 };
                             };
+                        };
+                        terms: {
+                            current: string;
+                            acceptedVersion: string | null;
+                            /** Format: date-time */
+                            acceptedAt: string | null;
                         };
                         effectiveGlobalPermissions: string[];
                     };
@@ -7709,6 +7737,12 @@ export interface operations {
                                 };
                             };
                         };
+                        terms: {
+                            current: string;
+                            acceptedVersion: string | null;
+                            /** Format: date-time */
+                            acceptedAt: string | null;
+                        };
                         effectiveGlobalPermissions: string[];
                     };
                 };
@@ -7731,6 +7765,133 @@ export interface operations {
             };
             /** @description Default Response */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    acceptTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: email */
+                        email: string;
+                        displayName: string;
+                        username: string;
+                        userTag: string;
+                        /** @enum {string} */
+                        systemRole: "SYSTEM" | "SYSTEM_MAINTAINER" | "ADMIN" | "USER";
+                        /** @enum {string} */
+                        status: "ACTIVE" | "LOCKED" | "DISABLED";
+                        /** @enum {string|null} */
+                        emailVerificationRequiredCode: "EMAIL_NOT_VERIFIED" | null;
+                        settings: {
+                            locale: string;
+                            timezone: string;
+                            reducedMotion: boolean;
+                            fontScale: number;
+                            sidebarCollapsed: boolean;
+                            seasonalDecor: boolean;
+                            notificationChannels: {
+                                campaignInvitation: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                campaignDeleted: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                sessions: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                reputationTierChanged: {
+                                    push: boolean;
+                                };
+                                marketplace: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                adminMessages: {
+                                    push: boolean;
+                                };
+                            };
+                        };
+                        terms: {
+                            current: string;
+                            acceptedVersion: string | null;
+                            /** Format: date-time */
+                            acceptedAt: string | null;
+                        };
+                        effectiveGlobalPermissions: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

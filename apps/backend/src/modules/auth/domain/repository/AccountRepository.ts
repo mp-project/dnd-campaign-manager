@@ -142,6 +142,8 @@ export class AccountRepository {
       .update(users)
       .set({
         email: `${userId}@deleted.invalid`,
+        termsAcceptedVersion: null,
+        termsAcceptedAt: null,
         retainUntil: null,
         retainReason: null,
         anonymizedAt: now,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { uuidDto } from "#core/http/dto";
+import { isoDateTimeDto, uuidDto } from "#core/http/dto";
+import { TERMS_VERSION } from "#core/legal/terms";
 import {
   UserBaseSchema,
   UserSettingsBaseSchema,
@@ -31,6 +32,12 @@ export const ResponseMeSchema = UserBaseSchema.pick({
 }).extend({
   emailVerificationRequiredCode: z.enum(["EMAIL_NOT_VERIFIED"]).nullable(),
   settings: ResponseUserSettingsSchema,
+  /** The current terms of use and which version the account agreed to. */
+  terms: z.strictObject({
+    current: z.string(),
+    acceptedVersion: z.string().nullable(),
+    acceptedAt: isoDateTimeDto.nullable(),
+  }),
   effectiveGlobalPermissions: z.array(z.string().min(1)),
 });
 
@@ -76,6 +83,7 @@ export function toMeResponse(
     status: user.status,
     emailVerificationRequiredCode: user.emailVerifiedAt ? null : "EMAIL_NOT_VERIFIED",
     settings: toUserSettingsResponse(settings),
+    terms: { current: TERMS_VERSION, acceptedVersion: user.termsAcceptedVersion, acceptedAt: user.termsAcceptedAt?.toISOString() ?? null },
     effectiveGlobalPermissions,
   };
 }

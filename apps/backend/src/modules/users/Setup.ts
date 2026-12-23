@@ -10,6 +10,7 @@ import { GetMeController } from "#src/modules/users/http/controller/GetMeControl
 import { GetMyCampaignOverviewController } from "#src/modules/users/http/controller/GetMyCampaignOverviewController";
 import { UpdateMeController } from "#src/modules/users/http/controller/UpdateMeController";
 import { UpdateSettingsController } from "#src/modules/users/http/controller/UpdateSettingsController";
+import { AcceptTermsController } from "#src/modules/users/http/controller/AcceptTermsController";
 import { registerUsersRoutes } from "#src/modules/users/http/routes/v1/UsersRoutes";
 import { usersPermissionDefinitions } from "#src/modules/users/permissions/UsersPermissions";
 import { UsersService } from "#src/modules/users/service/UsersService";
@@ -18,6 +19,7 @@ import { GetMyCampaignOverviewUseCase } from "#src/modules/users/useCase/GetMyCa
 import { GetOneUserByUseCase } from "#src/modules/users/useCase/GetOneUserByUseCase";
 import { UpdateMeUseCase } from "#src/modules/users/useCase/UpdateMeUseCase";
 import { UpdateSettingsUseCase } from "#src/modules/users/useCase/UpdateSettingsUseCase";
+import { AcceptTermsUseCase } from "#src/modules/users/useCase/AcceptTermsUseCase";
 import { InformLockedAccountHandler } from "#src/modules/users/events/InformLockedAccountHandler";
 import { AccountLockExpiry } from "#src/modules/users/service/AccountLockExpiry";
 
@@ -74,6 +76,7 @@ async function registerUsersModule(
       getMeController: new GetMeController(new GetMeUseCase(service)),
       updateMeController: new UpdateMeController(new UpdateMeUseCase(service)),
       updateSettingsController: new UpdateSettingsController(new UpdateSettingsUseCase(service)),
+      acceptTermsController: new AcceptTermsController(new AcceptTermsUseCase(service)),
       getMyCampaignOverviewController: new GetMyCampaignOverviewController(
         new GetMyCampaignOverviewUseCase(service),
       ),

@@ -46,6 +46,7 @@ import { guidesModule } from "@/modules/guides";
 import { usersModule } from "@/modules/users";
 import AppearanceTab from "@/modules/users/views/AppearanceTab.vue";
 import ProfileTab from "@/modules/users/views/ProfileTab.vue";
+import TermsAgreementLetter from "@/modules/users/components/TermsAgreementLetter.vue";
 import SecurityTab from "@/modules/users/views/SecurityTab.vue";
 
 import { mountWithApp } from "../../helpers/mount";
@@ -61,6 +62,7 @@ const ME: Me = {
   status: "ACTIVE",
   emailVerificationRequiredCode: null,
   settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, seasonalDecor: true, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } } },
+  terms: { current: "2026-12-23", acceptedVersion: null, acceptedAt: null },
   effectiveGlobalPermissions: [],
 };
 
@@ -238,5 +240,59 @@ describe("appearance", () => {
 
     await wrapper.find('input[type="range"]').setValue("121");
     expect(wrapper.find("figure p").attributes("style")).toContain("font-size: 1.1rem");
+  });
+
+  describe("agreement to the terms of use in a team letter", () => {
+    const letter = (termsVersion: string | null) => ({
+      id: "l1",
+      kind: "ADMIN_MESSAGE",
+      campaignId: null,
+      subjectId: null,
+      messageKey: "notifications.letters.adminMessage",
+      params: { subject: "Neue Nutzungsbedingungen", body: "Bitte zustimmen.", termsVersion },
+      createdAt: "2026-12-23T10:00:00.000Z",
+    });
+
+    async function openLetter(termsVersion: string | null, me: Me = ME) {
+      const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, legalModule, guidesModule, usersModule]) });
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      queryClient.setQueryData(["me", "profile"], me);
+      const { wrapper } = await mountWithApp(TermsAgreementLetter, {
+        props: { letter: letter(termsVersion) },
+        router,
+        global: { plugins: [[VueQueryPlugin, { queryClient }]] },
+      });
+      await flushPromises();
+      return { wrapper, queryClient };
+    }
+
+    it("agrees to the current version and then tells when", async () => {
+      const acceptedAt = "2026-12-23T11:00:00.000Z";
+      server.answers["POST /api/v1/me/terms-acceptance"] = {
+        status: 200,
+        body: { ...ME, terms: { current: "2026-12-23", acceptedVersion: "2026-12-23", acceptedAt } },
+      };
+      const { wrapper } = await openLetter("2026-12-23");
+
+      expect(wrapper.find("a[target=_blank]").attributes("href")).toBe("/nutzungsbedingungen");
+      await wrapper.get("[data-track='terms.accept']").trigger("click");
+      await flushPromises();
+
+      expect(server.calls).toContainEqual({ method: "POST", path: "/api/v1/me/terms-acceptance", body: { version: "2026-12-23" } });
+      expect(wrapper.text()).toContain("Du hast den aktuellen Nutzungsbedingungen am");
+      expect(wrapper.find("[data-track='terms.accept']").exists()).toBe(false);
+    });
+
+    it("asks for the current version when the letter names an older one", async () => {
+      const { wrapper } = await openLetter("2026-01-01");
+
+      expect(wrapper.text()).toContain("haben sich seit diesem Brief noch einmal geändert");
+    });
+
+    it("shows nothing for a team letter that asks for no agreement", async () => {
+      const { wrapper } = await openLetter(null);
+
+      expect(wrapper.find("section").exists()).toBe(false);
+    });
   });
 });

@@ -15,6 +15,7 @@ import type { Fold } from "@/core/motion/effects/fold";
 import SeasonalDecor from "@/core/seasonal/SeasonalDecor.vue";
 import { useShellStore } from "@/core/ui/shell";
 
+import AppVersionTag from "./AppVersionTag.vue";
 import BrandMark from "./BrandMark.vue";
 import NavFooter from "./NavFooter.vue";
 import ShellNavigation from "./ShellNavigation.vue";
@@ -100,6 +101,7 @@ watch(
         data-fold="symbol"
       >
     </div>
+    <AppVersionTag :compact="compact" />
     <div class="scroll-thin min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-3">
       <ShellNavigation :compact="compact" />
     </div>

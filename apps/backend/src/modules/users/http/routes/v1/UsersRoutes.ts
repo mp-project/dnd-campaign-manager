@@ -8,17 +8,20 @@ import {
 } from "#src/modules/users/domain/dto/ResponseUsersDto";
 import { UpdateMeSchema } from "#src/modules/users/domain/dto/UpdateMeDto";
 import { UpdateSettingsSchema } from "#src/modules/users/domain/dto/UpdateSettingsDto";
+import { AcceptTermsSchema } from "#src/modules/users/domain/dto/AcceptTermsDto";
 import { USERS_PERMISSIONS } from "#src/modules/users/permissions/UsersPermissions";
 import { GetMeController } from "#src/modules/users/http/controller/GetMeController";
 import { UpdateMeController } from "#src/modules/users/http/controller/UpdateMeController";
 import { UpdateSettingsController } from "#src/modules/users/http/controller/UpdateSettingsController";
 import { GetMyCampaignOverviewController } from "#src/modules/users/http/controller/GetMyCampaignOverviewController";
+import { AcceptTermsController } from "#src/modules/users/http/controller/AcceptTermsController";
 
 type UsersRouteControllers = {
   getMeController: GetMeController;
   updateMeController: UpdateMeController;
   updateSettingsController: UpdateSettingsController;
   getMyCampaignOverviewController: GetMyCampaignOverviewController;
+  acceptTermsController: AcceptTermsController;
 };
 
 const tags = ["Users"];
@@ -89,6 +92,28 @@ export function registerUsersRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.updateSettingsController.handle(request)),
+  );
+
+  app.post(
+    "/me/terms-acceptance",
+    {
+      config: {
+        permission: { key: USERS_PERMISSIONS.updateSelf },
+      },
+      schema: {
+        tags,
+        operationId: "acceptTerms",
+        security,
+        body: AcceptTermsSchema,
+        response: {
+          200: ResponseMeSchema,
+          400: errorResponseDto,
+          401: errorResponseDto,
+          409: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.acceptTermsController.handle(request)),
   );
 
   app.get(

@@ -1,3 +1,5 @@
+import { defineAsyncComponent } from "vue";
+
 import { defineFrontendModule } from "@/core/modules";
 
 /**
@@ -25,6 +27,7 @@ export const usersModule = defineFrontendModule({
       },
     ],
   },
+  letters: [{ kind: "ADMIN_MESSAGE", component: defineAsyncComponent(() => import("./components/TermsAgreementLetter.vue")) }],
   search: [
     { id: "account-profile", kind: "page", label: "users.search.profile", keywords: "users.search.profileKeywords", icon: "nav-benutzer", route: "account-profile", area: "account" },
     { id: "account-security", kind: "page", label: "users.search.security", keywords: "users.search.securityKeywords", icon: "ui-key", route: "account-security", area: "account" },

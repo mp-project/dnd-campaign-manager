@@ -430,6 +430,14 @@ const account = {
   }),
   profileUpdated: defineLogEvent({ type: "account.profileUpdated", category: "change", subject: "account", schema: ACCOUNT }),
   settingsUpdated: defineLogEvent({ type: "account.settingsUpdated", category: "change", subject: "account", schema: ACCOUNT }),
+  /** The account agreed to a version of the terms of use (kept as evidence of the agreement). */
+  termsAccepted: defineLogEvent({
+    type: "account.termsAccepted",
+    category: "change",
+    subject: "account",
+    security: true,
+    schema: z.object({ id, version: z.string() }),
+  }),
   /** Deletion asked for (`by`: the account itself, the identity provider or an administrator); blocked from then on. */
   deletionRequested: defineLogEvent({
     type: "account.deletionRequested",

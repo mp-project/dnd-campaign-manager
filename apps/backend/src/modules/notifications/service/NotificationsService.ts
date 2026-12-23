@@ -113,18 +113,19 @@ export class NotificationsService {
   /**
    * A letter of the Questaria team, written by the admin website inside its transaction (subject and
    * text as typed, shown as they are). Record `ADMIN_MESSAGE_SENT_EVENT` in the same transaction;
-   * its handler announces the letter.
+   * its handler announces the letter. With `termsVersion` the letter asks the account to agree to
+   * that version of the terms of use (a button below the text, `POST /me/terms-acceptance`).
    */
   async writeAdminLetter(
     tx: AppDatabase,
-    input: { userId: string; subject: string; body: string; sourceEventId: string },
+    input: { userId: string; subject: string; body: string; sourceEventId: string; termsVersion?: string | null },
   ): Promise<NotificationRow> {
     const row = await this.repository.create(tx, {
       userId: input.userId,
       campaignId: null,
       kind: "ADMIN_MESSAGE",
       messageKey: "notifications.letters.adminMessage",
-      params: { subject: input.subject, body: input.body },
+      params: { subject: input.subject, body: input.body, ...(input.termsVersion ? { termsVersion: input.termsVersion } : {}) },
       subjectId: null,
       sourceEventId: input.sourceEventId,
     });

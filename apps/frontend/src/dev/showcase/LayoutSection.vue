@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
+import AppVersionTag from "@/components/layout/AppVersionTag.vue";
 import BottomNav from "@/components/layout/BottomNav.vue";
 import BrandMark from "@/components/layout/BrandMark.vue";
 import NavFooter from "@/components/layout/NavFooter.vue";
@@ -356,6 +357,22 @@ const demoPage = ref(0);
       >
         <BrandMark />
         <BrandMark compact />
+      </ShowcaseVariant>
+    </ShowcaseComponent>
+
+    <ShowcaseComponent
+      name="AppVersionTag"
+      description="Version unter dem Logo (Seitenleiste, Handy-Menü), gepflegt in core/appVersion.ts"
+    >
+      <ShowcaseVariant
+        label="Offen / eingeklappt"
+        dark
+      >
+        <AppVersionTag class="w-58" />
+        <AppVersionTag
+          compact
+          class="w-19"
+        />
       </ShowcaseVariant>
     </ShowcaseComponent>
 

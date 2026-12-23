@@ -21,5 +21,5 @@ Deleting accounts. No tables of its own: the marks are columns of `users` (`dele
 
 - Every module with rows naming an account outside the account's own campaigns registers `container.accountErasure.register({ module, erase(tx, accountId) })` (reverse registration order, like `CampaignPurge`).
 - Content of the account in other campaigns (characters by `player_id`, notes by author) is deleted with `accountErasure.removeAssets(tx, assetIds)`; modules with rows hanging off assets register `registerAssetRemoval` (items: carried instances; media: assignments; tags; asset-links; assets last, with the history by root).
-- What stays: the anonymous `users` row, revoked memberships, `created_by`/`updated_by`/history `actor_id` in other campaigns, files other content still shows.
+- What stays: the anonymous `users` row, marketplace reports the account made (`reporter_id` null, kept for their own retention), revoked memberships, `created_by`/`updated_by`/history `actor_id` in other campaigns, files other content still shows.
 - `tests/integration/account-deletion.http.test.ts` scans every uuid column for the account's id; **a new table naming accounts needs its step** or that test fails.

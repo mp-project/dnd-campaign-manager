@@ -33,7 +33,9 @@ import type {
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage, MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import {
+  MARKETPLACE_REPORT_RECEIVED_EVENT,
   MARKETPLACE_VERSION_SUBMITTED_EVENT,
+  type MarketplaceReportReceivedEvent,
   type MarketplaceVersionSubmittedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
@@ -758,17 +760,34 @@ export class MarketplaceService {
     const report = await this.transactionManager.inTransaction(async (tx) => {
       const created = await this.repository.createReport(tx, {
         packageId: row.id,
+        packageTitle: row.title,
         reporterId: actorId,
         reason: input.reason,
         text: input.text || null,
         createdAt: now,
       });
-      if (created) await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+      if (created) {
+        await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+        const received: MarketplaceReportReceivedEvent = {
+          id: randomUUID(),
+          name: MARKETPLACE_REPORT_RECEIVED_EVENT,
+          occurredAt: now,
+          campaignId: null,
+          actorId,
+          payload: { reportId: created.id },
+        };
+        await this.eventBus.record(tx, [received]);
+      }
       return created;
     });
 
     if (!report) throw new ConflictError("The package was reported before", { reason: "alreadyReported" });
     logEvent(LOG_EVENTS.marketplace.reported, { id: row.id, reason: input.reason });
+  }
+
+  /** Deletes decided reports past their retention (`MarketplaceRepository.deleteExpiredReports`). */
+  async deleteExpiredReports(now: Date): Promise<void> {
+    await this.repository.deleteExpiredReports(this.db, now);
   }
 
   /**

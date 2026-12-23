@@ -90,7 +90,7 @@
     "detailsHint": "Optional, at most 2000 characters.",
     "textTooLong": "At most 2000 characters.",
     "send": "Send report",
-    "sent": "Thank you, the review team has your report.",
+    "sent": "Thanks, your report is with the review team. You will find the confirmation and later the decision in your inbox.",
     "done": "Reported by you",
     "reasons": {
       "COPYRIGHT": "Infringes copyright",

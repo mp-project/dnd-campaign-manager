@@ -57,6 +57,17 @@
     "contentUpdatePackage": {
       "title": "Neue Version: {source}",
       "body": "Für „{campaign}“ gibt es „{source}“ in Version {version}. Unter Einstellungen › Daten siehst du, was sich geändert hat, und übernimmst es."
+    },
+    "marketplaceReportReceived": {
+      "title": "Meldung eingegangen: {package}",
+      "body": "Deine Meldung zu „{package}“ (Grund: {reason}) ist bei uns eingegangen. Unser Team prüft sie und teilt dir die Entscheidung hier in deinem Postfach mit."
+    },
+    "marketplaceReportDecided": {
+      "title": "Entscheidung zu deiner Meldung: {package}",
+      "noAction": "Wir haben deine Meldung zu „{package}“ (Grund: {reason}) geprüft und keinen Verstoß gegen das Recht oder unsere Nutzungsbedingungen festgestellt. Das Paket bleibt unverändert.",
+      "actionTaken": "Wir haben deine Meldung zu „{package}“ (Grund: {reason}) geprüft und eine Maßnahme gegen das Paket ergriffen. Danke für deinen Hinweis.",
+      "note": "Anmerkung des Prüfteams: {note}",
+      "redress": "Die Entscheidung hat ein Mensch getroffen, ohne automatisierte Mittel. Bist du nicht einverstanden, kannst du innerhalb von sechs Monaten an info{'@'}questaria.de widersprechen; der Rechtsweg bleibt dir offen."
     }
   },
   "letter": {
@@ -114,6 +125,7 @@
     "marketplace": "Marktplatz",
     "update": "Neue Version",
     "team": "Nachricht vom Team",
-    "other": "Nachricht"
+    "other": "Nachricht",
+    "report": "Meldung"
   }
 }

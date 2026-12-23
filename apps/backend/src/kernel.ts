@@ -53,7 +53,9 @@ export * as schema from "#core/db/schema";
 export * as orm from "drizzle-orm";
 export {
   MARKETPLACE_PACKAGE_DECIDED_EVENT,
+  MARKETPLACE_REPORT_DECIDED_EVENT,
   type MarketplacePackageDecidedEvent,
+  type MarketplaceReportDecidedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
 /** Letters of the Questaria team: written with `writeAdminLetter`, announced after this event. */
 export {

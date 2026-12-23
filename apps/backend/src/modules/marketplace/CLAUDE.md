@@ -24,11 +24,14 @@ Packages others adopt, and the account's library. No content type; untracked tab
 - `GET /marketplace/packages`: keyset pages; `q`, `kind`, `language` (several), `editionYear`, `tag`, `sort` `popular` (by `adoptionCount`, default)/`updated`/`name`; `official=true` filters official packages, `offered=true` official content packages offered to new campaigns (`offeredOnCreate`).
 - `GET /marketplace/packages/:packageId` (404 for packages others can't see).
 - `DELETE …/:packageId` deletes an own package or library entry for good, after commit its files and covers:
-  - versions, reports, adoptions go too, a version in review included;
+  - versions and adoptions go too, a version in review included; reports stay (`package_id` null, `package_title` keeps the reported name);
   - campaigns that took it over keep their copies without updates; imports still reading its file fail;
   - frees its place in the limit; logs `marketplacePackage.deleted`;
   - `withdrawn_at` of older packages is only read, nothing sets it.
 - `POST …/:packageId/reports`: `reason` `COPYRIGHT`/`OFFENSIVE`/`SPAM`/`BROKEN`/`OTHER`, `text`; once per account (409 `alreadyReported`, `ownPackage`); only listed for reviewers, nothing hides by itself.
+  - Reports (DSA notices) keep the package's title (`package_title`) and outlive the package and the reporter's account (`reporter_id` null).
+  - The report records `marketplace.report.received`; the admin website decides it (`decision` `NO_ACTION`/`ACTION_TAKEN`, `resolved_at`) and records `marketplace.report.decided` with an optional `note`. `InformReporterHandler` (durable) writes the reporter a letter for each (`MARKETPLACE_REPORT_RECEIVED`, `MARKETPLACE_REPORT_DECIDED`, channel `marketplace`, no push); the decision letter always names the ways to object (six months, info@questaria.de, courts).
+  - Scheduled task `marketplace.reports.retention` (daily) deletes decided reports a year after the decision, those with a measure at the end of the third year after it (Europe/Berlin); open reports stay.
 - `GET /me/marketplace/packages`: own packages with every version, `usage` of the package limit and `storage` (account bytes used, the library's share, the plan's `media.accountBytes`).
 - Answers carry `official`, versions `publishedBy` (who submitted them), origins `source.official`; list items `contentCount`; list and page `usedIn` (the viewer's campaigns they lead or edit, not archived, holding an install of the package: `ImportExportModuleDependencies.updates.campaignsHolding`, `CampaignsService.listLedBy`).
 - Changes send `marketplace` to the author.

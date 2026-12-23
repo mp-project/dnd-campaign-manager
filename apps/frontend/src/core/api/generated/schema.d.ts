@@ -8117,7 +8117,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                             /** Format: uuid */
                             campaignId: string | null;
                             messageKey: string;
@@ -8502,7 +8502,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8607,7 +8607,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8712,7 +8712,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;

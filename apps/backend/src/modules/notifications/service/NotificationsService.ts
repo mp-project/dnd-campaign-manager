@@ -31,6 +31,8 @@ const PREFERENCE_OF_KIND: Record<NotificationKind, NotificationPreferenceKind> =
   MARKETPLACE_APPROVED: "marketplace",
   MARKETPLACE_REJECTED: "marketplace",
   MARKETPLACE_LOCKED: "marketplace",
+  MARKETPLACE_REPORT_RECEIVED: "marketplace",
+  MARKETPLACE_REPORT_DECIDED: "marketplace",
   CONTENT_UPDATE: "marketplace",
   ADMIN_MESSAGE: "adminMessages",
 };

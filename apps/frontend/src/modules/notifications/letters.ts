@@ -2,6 +2,7 @@ import type { IconName } from "@/components/base/iconNames";
 import { roleMessageKey } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
+import type { MessageKey } from "@/core/i18n/keys";
 
 import type { Letter } from "./api";
 
@@ -23,6 +24,9 @@ export function letterSign(kind: string) {
     case "MARKETPLACE_REJECTED":
     case "MARKETPLACE_LOCKED":
       return { icon: "nav-marketplace", label: "notifications.kinds.marketplace" } as const satisfies Sign;
+    case "MARKETPLACE_REPORT_RECEIVED":
+    case "MARKETPLACE_REPORT_DECIDED":
+      return { icon: "nav-marketplace", label: "notifications.kinds.report" } as const satisfies Sign;
     case "CONTENT_UPDATE":
       return { icon: "ui-refresh", label: "notifications.kinds.update" } as const satisfies Sign;
     case "ADMIN_MESSAGE":
@@ -139,6 +143,34 @@ export function useLetterText() {
           title: t(official ? "notifications.letters.contentUpdateOfficial.title" : "notifications.letters.contentUpdatePackage.title", params),
           body: t(official ? "notifications.letters.contentUpdateOfficial.body" : "notifications.letters.contentUpdatePackage.body", params),
           from: t("notifications.letter.fromQuestaria"),
+        };
+      }
+      case "MARKETPLACE_REPORT_RECEIVED":
+      case "MARKETPLACE_REPORT_DECIDED": {
+        const params = {
+          package: text(letter.params.packageTitle),
+          // i18n-dynamic: marketplace.report.reasons.*
+          reason: t(`marketplace.report.reasons.${text(letter.params.reason) || "OTHER"}` as MessageKey),
+        };
+        if (letter.kind === "MARKETPLACE_REPORT_RECEIVED") {
+          return {
+            title: t("notifications.letters.marketplaceReportReceived.title", params),
+            body: t("notifications.letters.marketplaceReportReceived.body", params),
+            from: t("notifications.letter.fromTeam"),
+          };
+        }
+        const actionTaken = letter.params.decision === "ACTION_TAKEN";
+        const note = text(letter.params.note);
+        return {
+          title: t("notifications.letters.marketplaceReportDecided.title", params),
+          body: [
+            t(actionTaken ? "notifications.letters.marketplaceReportDecided.actionTaken" : "notifications.letters.marketplaceReportDecided.noAction", params),
+            note ? t("notifications.letters.marketplaceReportDecided.note", { note }) : "",
+            t("notifications.letters.marketplaceReportDecided.redress"),
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
+          from: t("notifications.letter.fromTeam"),
         };
       }
       case "ADMIN_MESSAGE":

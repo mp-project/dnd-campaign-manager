@@ -14,6 +14,7 @@ import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies 
 import { MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import { BuildPackageVersionHandler } from "#src/modules/marketplace/events/BuildPackageVersionHandler";
 import { InformPackageAuthorHandler } from "#src/modules/marketplace/events/InformPackageAuthorHandler";
+import { InformReporterHandler } from "#src/modules/marketplace/events/InformReporterHandler";
 import { AdoptMarketplaceCampaignController } from "#src/modules/marketplace/http/controller/AdoptMarketplaceCampaignController";
 import { AdoptMarketplacePackageController } from "#src/modules/marketplace/http/controller/AdoptMarketplacePackageController";
 import { GetMarketplaceCoverController } from "#src/modules/marketplace/http/controller/GetMarketplaceCoverController";
@@ -40,6 +41,9 @@ import { DeleteMarketplacePackageUseCase } from "#src/modules/marketplace/useCas
 import { NOTIFICATIONS_MODULE_DEPENDENCIES, type NotificationsModuleDependencies } from "#src/modules/notifications/index";
 import { RULESET_MODULE_DEPENDENCIES, type RulesetModuleDependencies } from "#src/modules/ruleset/index";
 import { USERS_MODULE_DEPENDENCIES, type UsersModuleDependencies } from "#src/modules/users/index";
+
+/** How often decided reports past their retention are deleted. */
+const REPORT_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 async function registerMarketplaceModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("marketplace", marketplacePermissionDefinitions);
@@ -89,6 +93,12 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
       container.config.FRONTEND_ORIGIN,
     ),
   );
+  container.ports.eventBus.register(new InformReporterHandler(container.db, repository, notifications.service));
+  container.schedules.register({
+    name: "marketplace.reports.retention",
+    intervalMs: REPORT_RETENTION_INTERVAL_MS,
+    run: (now) => service.deleteExpiredReports(now),
+  });
 
   app.register(async (marketplaceApp) => {
     registerMarketplaceRoutes(marketplaceApp, {

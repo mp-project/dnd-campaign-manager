@@ -49,6 +49,10 @@ export const PACKAGE_REPORT_REASONS = ["COPYRIGHT", "OFFENSIVE", "SPAM", "BROKEN
 
 export const marketplaceReportReasonEnum = pgEnum("marketplace_report_reason", PACKAGE_REPORT_REASONS);
 
+/** What a reviewer decided about a report: nothing to do, or a measure against the package. */
+const PACKAGE_REPORT_DECISIONS = ["NO_ACTION", "ACTION_TAKEN"] as const;
+export const marketplaceReportDecisionEnum = pgEnum("marketplace_report_decision", PACKAGE_REPORT_DECISIONS);
+
 /**
  * A package of the marketplace: what others find and adopt. Its listing (title, texts, language,
  * tags, edition) is the one of its newest approved version, copied here when a version is
@@ -176,26 +180,32 @@ export const marketplacePackageVersions = pgTable(
   ],
 );
 
-/** A report of a package by an account (once per account and package), for the reviewers. */
+/**
+ * A report of a package by an account (once per account and package), for the reviewers. Kept
+ * for the retention the DSA asks (one year without a measure, to the end of the third year after a
+ * measure; `marketplace.reports.retention`), also when the package or the reporter's account is
+ * deleted: then `packageId` or `reporterId` becomes null and `packageTitle` still names it.
+ */
 export const marketplaceReports = pgTable(
   "marketplace_reports",
   {
     id: uuid("id").defaultRandom().primaryKey().notNull(),
-    packageId: uuid("package_id")
-      .notNull()
-      .references(() => marketplacePackages.id, { onDelete: "cascade" }),
-    reporterId: uuid("reporter_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    packageId: uuid("package_id").references(() => marketplacePackages.id, { onDelete: "set null" }),
+    /** The package's title when it was reported. */
+    packageTitle: varchar("package_title", { length: 120 }).notNull(),
+    reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
     reason: marketplaceReportReasonEnum("reason").notNull(),
     text: varchar("text", { length: 1000 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /** Looked at by a reviewer. */
+    /** Decided by a reviewer, written by the admin website together with `decision`. */
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    /** Null for reports decided before decisions were recorded; they count as `NO_ACTION`. */
+    decision: marketplaceReportDecisionEnum("decision"),
   },
   (table) => [
     uniqueIndex("marketplace_reports_reporter_idx").on(table.packageId, table.reporterId),
     index("marketplace_reports_open_idx").on(table.resolvedAt, table.createdAt),
+    index("marketplace_reports_reporter_user_idx").on(table.reporterId),
   ],
 );
 

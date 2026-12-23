@@ -57,6 +57,17 @@
     "contentUpdatePackage": {
       "title": "New version: {source}",
       "body": "“{source}” version {version} is out for “{campaign}”. Settings › Data shows what changed and takes it over."
+    },
+    "marketplaceReportReceived": {
+      "title": "Report received: {package}",
+      "body": "Your report about “{package}” (reason: {reason}) has reached us. Our team reviews it and will tell you the decision here in your inbox."
+    },
+    "marketplaceReportDecided": {
+      "title": "Decision on your report: {package}",
+      "noAction": "We reviewed your report about “{package}” (reason: {reason}) and found no violation of the law or our terms of use. The package stays as it is.",
+      "actionTaken": "We reviewed your report about “{package}” (reason: {reason}) and took a measure against the package. Thank you for letting us know.",
+      "note": "Note from the review team: {note}",
+      "redress": "A person made this decision, without automated means. If you disagree, you can object within six months at info{'@'}questaria.de; your right to go to court remains."
     }
   },
   "letter": {
@@ -114,6 +125,7 @@
     "marketplace": "Marketplace",
     "update": "New version",
     "team": "Message from the team",
-    "other": "Message"
+    "other": "Message",
+    "report": "Report"
   }
 }

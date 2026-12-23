@@ -43,6 +43,7 @@ nie Inhaltswerte; `actorId` ist das Konto des Admins.
 | Ereignis | Wann | Was hier folgt |
 | --- | --- | --- |
 | `marketplace.package.decided` (`{ packageId, versionId, news }`, `news` `approved`/`rejected`/`revoked`/`locked`/`unlocked`) | nach einer Entscheidung über eine Version (`versionId`) oder einer Sperre (`versionId` null), in derselben Transaktion wie Status, Grund und Listung bzw. Sperre | `InformPackageAuthorHandler`: Marktplatzseiten der Autorin laden neu; außer bei `unlocked` Brief, Push und Mail mit dem Grund aus der Version bzw. `lock_reason` |
+| `marketplace.report.decided` (`{ reportId, decision, note }`, `decision` `NO_ACTION`/`ACTION_TAKEN`) | nach der Entscheidung über eine Meldung, in derselben Transaktion wie `decision` und `resolved_at` | `InformReporterHandler`: Brief an den Meldenden mit Entscheidung, Anmerkung und Hinweis auf Widerspruch und Rechtsweg (kein Push, keine Mail) |
 | `import-export.version.released` (`{ sourceKind: "PACKAGE", sourceId, versionId }`) | wenn eine Version zur gelisteten wird | `OfferContentUpdateHandler`: Update-Angebote an Kampagnen mit älterer Version |
 | `notifications.adminMessage.sent` (`{ notificationId }`) | mit dem Brief einer Team-Nachricht (`NotificationsModuleDependencies.service.writeAdminLetter`, Ereignis-Id = Quelle des Briefs) | `AnnounceAdminMessageHandler`: Realtime und Push (Einstellung `adminMessages`) |
 

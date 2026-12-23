@@ -90,7 +90,7 @@
     "detailsHint": "Freiwillig, höchstens 2000 Zeichen.",
     "textTooLong": "Höchstens 2000 Zeichen.",
     "send": "Meldung senden",
-    "sent": "Danke, deine Meldung ist beim Prüfteam.",
+    "sent": "Danke, deine Meldung ist beim Prüfteam. Die Bestätigung und später die Entscheidung findest du in deinem Postfach.",
     "done": "Von dir gemeldet",
     "reasons": {
       "COPYRIGHT": "Urheberrecht verletzt",

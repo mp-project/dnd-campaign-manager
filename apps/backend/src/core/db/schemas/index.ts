@@ -283,6 +283,7 @@ export {
   marketplaceReportReasonEnum,
   marketplaceReports,
   marketplaceVersionStatusEnum,
+  marketplaceReportDecisionEnum,
 } from "../../../modules/marketplace/domain/entities/MarketplaceTables.js";
 export {
   feedbackKindEnum,

@@ -14,6 +14,7 @@ import {
   itemInstanceKnowledge,
   itemInstances,
   marketplacePackages,
+  marketplaceReports,
   notes,
   notifications,
   subscriptions,
@@ -173,6 +174,16 @@ describe("deleting an account", () => {
       summary: "Kurz",
       language: "de",
     });
+    const [foreignPackage] = await db
+      .insert(marketplacePackages)
+      .values({ kind: "CONTENT", authorId: ID.gm, title: "Fremdes Paket", summary: "Kurz", language: "de" })
+      .returning();
+    await db.insert(marketplaceReports).values({
+      packageId: foreignPackage!.id,
+      packageTitle: "Fremdes Paket",
+      reporterId: ID.player,
+      reason: "SPAM",
+    });
     await db.insert(accountSignIns).values({ userId: ID.player, session: "abc", signedInAt: new Date() });
     await db.insert(campaignInvitations).values({
       campaignId: ID.foreignCampaign,
@@ -227,6 +238,7 @@ describe("deleting an account", () => {
     expect(await db.select().from(assets).where(eq(assets.id, PLAYER_NOTE_ASSET))).toHaveLength(0);
     expect(await db.select().from(itemInstances).where(eq(itemInstances.id, CARRIED_INSTANCE))).toHaveLength(0);
     expect(await db.select().from(notes).where(eq(notes.id, ID.note))).toHaveLength(1);
+    expect(await db.select({ reporterId: marketplaceReports.reporterId }).from(marketplaceReports)).toEqual([{ reporterId: null }]);
     expect(await db.select().from(campaigns).where(eq(campaigns.id, ID.campaign))).toHaveLength(1);
     expect(
       await db

@@ -791,7 +791,8 @@ export class MarketplaceService {
 
   /** Deletes decided reports past their retention (`MarketplaceRepository.deleteExpiredReports`). */
   async deleteExpiredReports(now: Date): Promise<void> {
-    await this.repository.deleteExpiredReports(this.db, now);
+    const deleted = await this.repository.deleteExpiredReports(this.db, now);
+    if (deleted > 0) logEvent(LOG_EVENTS.job.retentionApplied, { name: "marketplace.reports.retention", deleted });
   }
 
   /**

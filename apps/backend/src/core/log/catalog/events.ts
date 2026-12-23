@@ -542,6 +542,13 @@ const job = {
   failed: defineLogEvent({ type: "job.failed", category: "job", subject: "job", level: "warn", schema: JOB }),
   /** A scheduled job had nothing to do because an integration is missing. */
   skipped: defineLogEvent({ type: "job.skipped", category: "job", subject: "job", schema: z.object({ name: z.string(), reason: z.string() }) }),
+  /** A scheduled retention run deleted rows past their keeping time (`name`: the task). */
+  retentionApplied: defineLogEvent({
+    type: "job.retentionApplied",
+    category: "job",
+    subject: "job",
+    schema: z.object({ name: z.string(), deleted: z.number().int() }),
+  }),
   /** Finished rows of the event outbox were deleted. */
   outboxPruned: defineLogEvent({ type: "job.outboxPruned", category: "job", subject: "outbox", schema: z.object({ deleted: z.number().int() }) }),
 };

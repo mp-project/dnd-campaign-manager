@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { campaignInvitations, campaignMemberships, campaigns, rulesets, users } from "#core/db/schema";
 import type { EmailMessage } from "#core/email/port";
+import { appContainerOf } from "#src/app";
 import { buildTestApp, type TestActor } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -99,6 +100,50 @@ describe("campaign invitations over HTTP", () => {
   afterAll(async () => {
     await app.close();
     await pool.end();
+  });
+
+  it("deletes invitations 30 days after they closed, and keeps open ones", async () => {
+    const DAY = 24 * 3600 * 1000;
+    const now = new Date();
+    const ago = (days: number) => new Date(now.getTime() - days * DAY);
+    const row = async (email: string, values: Partial<typeof campaignInvitations.$inferInsert>) => {
+      const [inserted] = await db
+        .insert(campaignInvitations)
+        .values({
+          campaignId: ID.campaign,
+          email,
+          role: "PLAYER",
+          tokenHash: createHash("sha256").update(email, "utf8").digest("hex"),
+          expiresAt: new Date(now.getTime() + 7 * DAY),
+          invitedBy: ID.gm,
+          createdBy: ID.gm,
+          ...values,
+        })
+        .returning();
+      return inserted!.id;
+    };
+    await row("open@example.test", {});
+    await row("open-long@example.test", { createdAt: ago(60) });
+    await row("expired-old@example.test", { expiresAt: ago(31) });
+    await row("expired-new@example.test", { expiresAt: ago(29) });
+    await row("marked-expired@example.test", { status: "EXPIRED", expiresAt: ago(31) });
+    await row("accepted-old@example.test", { status: "ACCEPTED", acceptedAt: ago(31) });
+    await row("accepted-new@example.test", { status: "ACCEPTED", acceptedAt: ago(29) });
+    await row("revoked-old@example.test", { status: "REVOKED", revokedAt: ago(31) });
+    await row("revoked-new@example.test", { status: "REVOKED", revokedAt: ago(29) });
+
+    await app.ready();
+    const retention = appContainerOf(app).schedules.list().find((task) => task.name === "campaignInvitations.retention")!;
+    await retention.run(now);
+
+    const left = (await db.select({ email: campaignInvitations.email }).from(campaignInvitations)).map(({ email }) => email).sort();
+    expect(left).toEqual([
+      "accepted-new@example.test",
+      "expired-new@example.test",
+      "open-long@example.test",
+      "open@example.test",
+      "revoked-new@example.test",
+    ]);
   });
 
   it("keeps an invitation by email address apart from any account, and shows it to the address's owner", async () => {

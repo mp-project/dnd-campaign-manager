@@ -31,6 +31,10 @@ Invitations to a campaign by user tag or email. Untracked (no history); the resu
 - A read-only campaign (archived or over the plan) closes its invitations: reads count them as closed (409 / preview `reason` `campaignReadOnly`, left out of `GET /me/invitations` and letters).
 - Archiving (durable `CloseInvitationsOfArchivedCampaignHandler` on `history.campaign.changed`) or a plan transition (`campaigns.writableCampaigns.changed`, in-process, `CloseInvitationsOfReadOnlyCampaignsHandler`) revokes them for good and withdraws their letters (`NotificationsService.withdrawLetters`).
 
+## Retention
+
+- `campaignInvitations.retention` (daily, worker) deletes invitations 30 days after they closed: accepted (`acceptedAt`), declined or revoked (`revokedAt`), expired (`expiresAt`, also still `PENDING`), deleted (`deletedAt`). Their letters stay and show the invitation as no longer open; the membership from accepting is its own row. Logs `job.retentionApplied`.
+
 ## Prepared character
 
 - An invitation may offer a prepared character (`characterId`, no foreign key; one open invitation per character, partial unique index).

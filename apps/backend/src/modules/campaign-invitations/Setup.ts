@@ -58,6 +58,8 @@ import {
 
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
 
+const RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
 export type CampaignInvitationsModuleDependencies = {
   service: PublicService<CampaignInvitationsService>;
 };
@@ -94,6 +96,7 @@ async function registerCampaignInvitationsModule(
     () => container.ports.campaignWrites,
   );
 
+  container.schedules.register({ name: "campaignInvitations.retention", intervalMs: RETENTION_INTERVAL_MS, run: (now) => service.deleteClosed(now) });
   container.ports.eventBus.register(new CloseInvitationsOfArchivedCampaignHandler(service));
   container.ports.eventBus.register(new CloseInvitationsOfReadOnlyCampaignsHandler(service));
   container.ports.eventBus.register(

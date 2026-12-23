@@ -25,6 +25,26 @@ type UpdateCampaignInvitationStatusInput =
   | { status: "REVOKED"; campaignId: string; invitationId: string; actorId: string; now: Date };
 
 export class CampaignInvitationsRepository {
+  /**
+   * Deletes invitations closed before `cutoff`: accepted, revoked or declined, expired (also those
+   * still `PENDING` past `expiresAt`) or deleted with their campaign's data. Returns how many.
+   */
+  async deleteClosedBefore(db: AppDatabase, cutoff: Date): Promise<number> {
+    const deleted = await db
+      .delete(campaignInvitations)
+      .where(
+        sql`case
+          when ${campaignInvitations.deletedAt} is not null then ${campaignInvitations.deletedAt}
+          when ${campaignInvitations.status} = 'ACCEPTED' then coalesce(${campaignInvitations.acceptedAt}, ${campaignInvitations.updatedAt})
+          when ${campaignInvitations.status} = 'REVOKED' then coalesce(${campaignInvitations.revokedAt}, ${campaignInvitations.updatedAt})
+          else ${campaignInvitations.expiresAt}
+        end <= ${cutoff}`,
+      )
+      .returning({ id: campaignInvitations.id });
+
+    return deleted.length;
+  }
+
   async findByTokenHashForUpdate(
     db: AppDatabase,
     tokenHash: string,

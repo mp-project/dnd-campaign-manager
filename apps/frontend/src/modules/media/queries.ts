@@ -5,8 +5,10 @@ import { campaignKey, meKey } from "@/core/api/queryClient";
 
 import {
   type AssetCover,
+  type AssetPicture,
   getCampaignPicture,
   listAssetCovers,
+  listAssetPictures,
   listAssetMedia,
   listMyCampaignPictures,
   type MediaLink,
@@ -80,6 +82,24 @@ export function assetCoversQuery(campaignId: string, assetIds: readonly string[]
       const { data } = await listAssetCovers(campaignId, ids, role, PICTURE_VARIANTS[role]);
       keepMediaLinks(client, campaignId, data);
       return new Map<string, AssetCover>(data.map((cover) => [cover.assetId, cover]));
+    },
+    ...cachePolicy("list"),
+  });
+}
+
+/**
+ * Every picture of some pieces of content (cover first, then the further ones), in the order of
+ * `assetIds`, with the links of their thumbnails (an overview's gallery, the game table's pictures).
+ */
+export function assetPicturesQuery(campaignId: string, assetIds: readonly string[]) {
+  const ids = [...new Set(assetIds)];
+  return queryOptions({
+    queryKey: campaignKey(campaignId, "media", "pictures", ...ids),
+    queryFn: async ({ client }): Promise<AssetPicture[]> => {
+      if (ids.length === 0) return [];
+      const { data } = await listAssetPictures(campaignId, ids, "thumbnail");
+      keepMediaLinks(client, campaignId, data);
+      return data;
     },
     ...cachePolicy("list"),
   });

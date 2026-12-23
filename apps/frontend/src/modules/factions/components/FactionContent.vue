@@ -25,6 +25,7 @@ import { useFormat } from "@/core/i18n/format";
 import { useContentCover } from "@/modules/content-frame/frame";
 import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import { orderRelationships, relationshipKey } from "../model";
 import { factionQuery } from "../queries";
@@ -244,6 +245,11 @@ const relationships = computed(() =>
             {{ t("factions.dialog.noDescription") }}
           </p>
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="faction.assetId"
+        />
 
         <section
           v-if="faction.secretHtml"

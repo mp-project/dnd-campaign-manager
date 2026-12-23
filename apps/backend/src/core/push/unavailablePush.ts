@@ -6,6 +6,7 @@ export function createUnavailablePushPort(): PushPort {
   return {
     enabled: false,
     async send() {},
+    async deleteUser() {},
     tokenFor() {
       throw new ServiceUnavailableError("Push notifications are not configured", {
         reason: "pushNotConfigured",

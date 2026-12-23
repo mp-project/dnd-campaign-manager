@@ -186,7 +186,7 @@
       "steps": "Steps",
       "stepsHint": "How the scene unfolds",
       "sceneTextsHint": "Read-aloud text, description, epilogue and notes",
-      "picture": "Picture",
+      "picture": "Pictures",
       "scenePictureHint": "The card's picture strip on the canvas",
       "variants": "Variants",
       "variantsHint": "The same scene told differently, depending on the story so far"

@@ -337,35 +337,6 @@ export class ContentSharesService {
 
     return share;
   }
-
-  /**
-   * Makes sure every player sees the content for good: shares it, or widens the share it has.
-   * Answers what changed for `publishChange` after the commit; null when all see it already. Call
-   * `deleteExpired` before the transaction.
-   */
-  async revealToAll(
-    tx: AppDatabase,
-    params: { actorId: string; campaignId: string },
-    assetId: string,
-  ): Promise<{ shareId: string; change: "created" | "updated" } | null> {
-    const current = (await this.repository.findByAsset(tx, assetId)).find((share) => share.campaignId === params.campaignId);
-
-    if (!current) {
-      const share = await this.createShare(tx, params, { assetId, audience: "ALL_PLAYERS" });
-
-      return { shareId: share.id, change: "created" };
-    }
-    if (current.audience === "ALL_PLAYERS" && current.expiresAt === null) return null;
-
-    await this.updateShare(tx, {
-      ...params,
-      shareId: current.id,
-      command: { audience: "ALL_PLAYERS", recipientMemberIds: [], expiresAt: null, expectedVersion: current.version },
-    });
-
-    return { shareId: current.id, change: "updated" };
-  }
-
   /** Whether any player of the campaign was shown this content. */
   async isShared(campaignId: string, assetId: string, db: AppDatabase = this.db): Promise<boolean> {
     return (await this.repository.findByAsset(db, assetId)).some((share) => share.campaignId === campaignId);
@@ -500,7 +471,8 @@ export class ContentSharesService {
   // Internals
   // ---------------------------------------------------------------------------
 
-  private async assertShareable(asset: AssetRow, db: AppDatabase): Promise<void> {
+  /** Refuses (409) content that can't be shared: not story content, not active, or refused by its type. */
+  async assertShareable(asset: AssetRow, db: AppDatabase): Promise<void> {
     const definition = this.storyType(asset.assetType);
 
     if (!definition) {

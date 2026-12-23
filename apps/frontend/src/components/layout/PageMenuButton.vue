@@ -3,7 +3,7 @@
  * The three dots at the end of the mobile bottom bars: what the open page offers, in a quarter
  * circle. First its sections (tabs) and actions, then the neighbouring pages of the navigation; the
  * pinned windows follow on pages of their own, their number stands at the dots. The whole navigation
- * stays in the menu of the top bar.
+ * stays in the menu of the top bar, which a button above the fan opens too.
  */
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -12,6 +12,7 @@ import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
 import { useNavigation } from "@/core/navigation/navigation";
 import { type PageOption, usePageOptions } from "@/core/ui/pageOptions";
+import { useShellStore } from "@/core/ui/shell";
 
 import { type FanItem, fanPages, type FanTone } from "./quarterFan";
 import QuarterFan from "./QuarterFan.vue";
@@ -22,6 +23,7 @@ const { t } = useAppI18n();
 const route = useRoute();
 const router = useRouter();
 const nav = useNavigation();
+const shell = useShellStore();
 const sections = usePageOptions("section");
 const actions = usePageOptions("action");
 const pinned = usePageOptions("pinned");
@@ -80,6 +82,8 @@ async function pick(item: FanItem): Promise<void> {
     :pages="pages"
     :anchor="button"
     :label="t('common.fan.options')"
+    :menu-label="t('common.shell.menu')"
     @pick="pick"
+    @menu="shell.openMobileNav()"
   />
 </template>

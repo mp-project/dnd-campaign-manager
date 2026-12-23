@@ -11,6 +11,7 @@ import { legalModule } from "@/modules/legal";
 import { guidesModule } from "@/modules/guides";
 import ImprintView from "@/modules/legal/views/ImprintView.vue";
 import PrivacyView from "@/modules/legal/views/PrivacyView.vue";
+import TermsView from "@/modules/legal/views/TermsView.vue";
 
 import { mountWithApp } from "../../helpers/mount";
 
@@ -32,6 +33,19 @@ describe("legal pages", () => {
     expect(wrapper.find("h1").text()).toBe("Impressum");
     expect(wrapper.findAll("h2").map((heading) => heading.text())).toContain("Anbieter");
     expect(wrapper.text()).toContain("info@questaria.de");
+    wrapper.unmount();
+  });
+
+  it("shows the terms of use with the content rules, the points of contact and the trademark note", async () => {
+    const { wrapper } = await open(TermsView, "/nutzungsbedingungen");
+    expect(wrapper.find("h1").text()).toBe("Nutzungsbedingungen");
+    expect(wrapper.findAll("main h2").map((heading) => heading.text())).toEqual(
+      expect.arrayContaining(["Regeln für Inhalte und Verhalten", "Moderation und Maßnahmen", "Inhalte melden und Kontaktstellen"]),
+    );
+    expect(wrapper.text()).toContain("pornografische oder sexuell explizite Inhalte");
+    expect(wrapper.text()).toContain("Er verlängert sich nicht");
+    expect(wrapper.find('main a[href="https://www.questaria.de/kontakt"]').exists()).toBe(true);
+    expect(wrapper.find("footer").text()).toContain("kein offizielles Produkt von Wizards of the Coast");
     wrapper.unmount();
   });
 
@@ -65,9 +79,9 @@ describe("legal pages", () => {
     expect(footerLinks).toContain("/en/warteliste");
     expect(footerLinks).not.toContain("/login");
     const legal = footer.find("nav").findAll("a");
-    expect(legal.map((link) => link.attributes("href"))).toEqual(["/en/features", "/en/tools", "/en/templates", "/en/guides", "/datenschutz", "/impressum"]);
+    expect(legal.map((link) => link.attributes("href"))).toEqual(["/en/features", "/en/tools", "/en/templates", "/en/guides", "/nutzungsbedingungen", "/datenschutz", "/impressum"]);
     // The page shown is marked (underlined) like in the header.
-    expect(legal.map((link) => link.attributes("aria-current"))).toEqual([undefined, undefined, undefined, undefined, "page", undefined]);
+    expect(legal.map((link) => link.attributes("aria-current"))).toEqual([undefined, undefined, undefined, undefined, undefined, "page", undefined]);
     // The header leads to the features, tools, FAQ, roadmap and contact in the active language, but no longer to sign-in.
     const header = wrapper.find("header nav").findAll("a");
     expect(header.map((link) => [link.text(), link.attributes("href")])).toEqual([

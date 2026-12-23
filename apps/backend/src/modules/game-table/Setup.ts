@@ -62,11 +62,12 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
   const { service: contentShares } = require<ContentSharesModuleDependencies>(CONTENT_SHARES_MODULE_DEPENDENCIES);
   const { service: media } = require<MediaModuleDependencies>(MEDIA_MODULE_DEPENDENCIES);
   const history = container.requirePort("history");
+  const repository = new GameTableRepository();
   const { realtime, eventBus } = container.ports;
   const service = new GameTableService(
     container.db,
     container.transactionManager,
-    new GameTableRepository(),
+    repository,
     {
       assets,
       sessions,
@@ -77,10 +78,16 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
       characters: require<CharactersModuleDependencies>(CHARACTERS_MODULE_DEPENDENCIES).service,
       itemInstances: require<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES).instances,
       contentShares,
+      media,
       campaignAccess: campaigns.access,
     },
     eventBus,
   );
+  assets.registerVisibilityProvider({
+    name: "shownOnBoard",
+    listed: false,
+    visibleIds: (input) => repository.shownAssetIds(input.campaignId),
+  });
 
   eventBus.register(new PublishSceneEffectHandler(realtime));
   campaigns.purge.register({ module: "game-table", purge: purgeCampaignGameTable });
@@ -99,7 +106,7 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
       takeSceneBackController: new TakeSceneBackController(new TakeSceneBackUseCase(service, realtime)),
       updateGameTableVisitController: new UpdateGameTableVisitController(new UpdateGameTableVisitUseCase(service, realtime)),
       applySceneEffectController: new ApplySceneEffectController(new ApplySceneEffectUseCase(history, service)),
-      showOnBoardController: new ShowOnBoardController(new ShowOnBoardUseCase(service, realtime, assets, contentShares)),
+      showOnBoardController: new ShowOnBoardController(new ShowOnBoardUseCase(service, realtime, assets)),
       getGameBoardController: new GetGameBoardController(
         new GetGameBoardUseCase(service, { assets, sessions, storylines: storylines.service, contentShares, media }),
       ),

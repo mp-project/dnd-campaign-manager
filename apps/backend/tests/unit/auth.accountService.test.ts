@@ -122,6 +122,7 @@ describe("AccountService", () => {
         findByClerkUserId: jest.fn().mockResolvedValue(account),
         findByEmail: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue(account),
+        updateUnlessErased: jest.fn().mockResolvedValue(undefined),
       } as unknown as AccountRepository;
       const cache = new AccountCache(new MemoryCacheStore());
       const service = new AccountService(

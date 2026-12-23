@@ -26,10 +26,17 @@ const ShownContentSchema = z.strictObject({
   shownAt: isoDateTimeDto,
 });
 
+/** A picture shown by itself; `picture` is null while its variant is being made. */
+const ShownPictureSchema = z.strictObject({
+  kind: z.literal("PICTURE"),
+  picture: z.strictObject({ link: ResponseMediaLinkSchema, altText: z.string().nullable() }).nullable(),
+  shownAt: isoDateTimeDto,
+});
+
 /** The players' board: `session` is null while none runs, `shown` while nothing is shown to the viewer. */
 export const ResponseGameBoardSchema = z.strictObject({
   session: GameBoardSessionSchema.nullable(),
-  shown: z.discriminatedUnion("kind", [ShownSceneSchema, ShownContentSchema]).nullable(),
+  shown: z.discriminatedUnion("kind", [ShownSceneSchema, ShownContentSchema, ShownPictureSchema]).nullable(),
 });
 
 export type ResponseGameBoardDto = z.infer<typeof ResponseGameBoardSchema>;

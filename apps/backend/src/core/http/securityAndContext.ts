@@ -6,6 +6,9 @@ import { logEvent } from "#core/log/events/index";
 import { warnFallback } from "#core/log/warnFallback";
 import { forgetNotedSignIns, noteSignIn } from "#core/auth/signIns";
 import { SUPPORT_EDIT_HEADER, supportEditsOf } from "#core/campaign/supportView";
+import { READS_ONLY } from "#core/campaign/campaignWrites";
+import { VIEW_AS_HEADER, VIEW_AS_PLAYERS, VIEW_AS_PLAYERS_ACTOR_ID, mayViewAs, viewAsTargetOf } from "#core/campaign/viewAs";
+import { ForbiddenError, NotFoundError } from "#core/error/http/index";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AppContainer, CampaignAccessFacts } from "#core/app/container";
@@ -15,7 +18,7 @@ import type { AppEnv } from "#core/env";
 import type { Redis } from "#core/redis/client";
 import { uuidDto } from "#core/http/dto";
 import { ROUTE_RATE_LIMIT, buildRateLimitKey } from "#core/http/rateLimit";
-import { SYSTEM_ROLE } from "#core/permissions/roles";
+import { SYSTEM_ROLE, isSysAdminRole } from "#core/permissions/roles";
 import type { CampaignContext, RequestContext } from "#core/http/requestContext";
 
 function extractBearerToken(request: FastifyRequest): string | null {
@@ -236,8 +239,10 @@ async function resolveCampaignContext(
     return null;
   }
 
-  const baseContext = request.requestContext;
-  const found = await resolveCampaignAccessFacts(container, campaignId, baseContext.actorId);
+  const asked = request.requestContext;
+  const viewed = await viewAsPlayer(request, container, campaignId);
+  const baseContext = viewed?.context ?? asked;
+  const found = viewed?.facts ?? (await resolveCampaignAccessFacts(container, campaignId, baseContext.actorId));
   const accessFacts: CampaignAccessFacts = found ?? {
     campaignId,
     rulesetId: "ruleset-default",
@@ -260,6 +265,7 @@ async function resolveCampaignContext(
   }
 
   const campaignContext: CampaignContext = {
+    ...(baseContext.viewAs ? { viewAs: baseContext.viewAs } : {}),
     actorId: baseContext.actorId,
     systemRole: baseContext.systemRole,
     ...(baseContext.supportEdits ? { supportEdits: baseContext.supportEdits } : {}),
@@ -276,6 +282,51 @@ async function resolveCampaignContext(
     container.ports.permissionService.listEffectivePermissions(campaignContext);
 
   return campaignContext;
+}
+
+/**
+ * The request as a player sees the campaign (`VIEW_AS_HEADER`), only on routes of the campaign
+ * itself and only for reading: game master, editors and administrators name an active player, or
+ * every player at once. Null without the header; refused (403 `viewAsNotAllowed`, `viewAsReadOnly`;
+ * 404 for who is no player there) otherwise.
+ */
+async function viewAsPlayer(
+  request: FastifyRequest,
+  container: AppContainer,
+  campaignId: string,
+): Promise<{ context: RequestContext; facts: CampaignAccessFacts } | null> {
+  const target = viewAsTargetOf(request.headers[VIEW_AS_HEADER]);
+  const params = request.params as Record<string, unknown> | undefined;
+
+  if (!target || typeof params?.campaignId !== "string") return null;
+
+  const asked = request.requestContext;
+  const own = await resolveCampaignAccessFacts(container, campaignId, asked.actorId);
+  const ownRole = own?.membershipActive ? own.campaignRole : null;
+
+  if (!own || (!ownRole && !isSysAdminRole(asked.systemRole))) throw new NotFoundError("Campaign not found");
+  if (!asked.actorId || !mayViewAs(asked.systemRole, ownRole)) {
+    throw new ForbiddenError("Only those who lead the campaign see it as a player", { reason: "viewAsNotAllowed" });
+  }
+
+  const config = request.routeOptions.config as { whileReadOnly?: string } | undefined;
+
+  if (request.method !== "GET" && request.method !== "HEAD" && config?.whileReadOnly !== READS_ONLY) {
+    throw new ForbiddenError("Seeing a campaign as a player changes nothing", { reason: "viewAsReadOnly" });
+  }
+
+  const player = target === VIEW_AS_PLAYERS ? null : await resolveCampaignAccessFacts(container, campaignId, target);
+
+  if (player && (!player.membershipActive || player.campaignRole !== "PLAYER")) throw new NotFoundError("Player not found");
+
+  return {
+    context: {
+      actorId: target === VIEW_AS_PLAYERS ? VIEW_AS_PLAYERS_ACTOR_ID : target,
+      systemRole: SYSTEM_ROLE.USER,
+      viewAs: { actorId: asked.actorId, systemRole: asked.systemRole, campaignRole: ownRole },
+    },
+    facts: player ?? { ...own, campaignMemberId: null, membershipActive: true, campaignRole: "PLAYER" },
+  };
 }
 
 /**

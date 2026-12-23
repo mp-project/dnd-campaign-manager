@@ -122,7 +122,7 @@ describe("the marketplace", () => {
     return session.injectAs(as, {
       method: "POST",
       url: `/api/v1/campaigns/${campaignId}/marketplace/packages`,
-      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, ...payload },
+      payload: { kind: "CONTENT", title: "Test Hafenpaket", summary: "Ein Hafen mit Wirt", language: "de", label: "1.0", license: { code: "QUESTARIA", attribution: null }, rightsConfirmed: true, ...payload },
     });
   }
 
@@ -241,12 +241,16 @@ describe("the marketplace", () => {
     const missing = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: undefined });
     expect(missing.statusCode).toBe(409);
     expect(missing.json()).toMatchObject({ error: { details: { reason: "licenseRequired" } } });
+    const unconfirmed = await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], rightsConfirmed: undefined });
+    expect(unconfirmed.json()).toMatchObject({ error: { details: { reason: "rightsUnconfirmed" } } });
+    expect((await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], rightsConfirmed: false })).statusCode).toBe(400);
     expect((await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], license: { code: "SRD_5_1", attribution: null } })).statusCode).toBe(400);
 
     const own = { code: "CC_BY_4_0", attribution: "Test Autorin" };
     const created = await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId], license: own });
     await runDurableHandlers();
     const [built] = await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, created.id));
+    expect(built?.rightsConfirmedAt).toEqual(built?.submittedAt);
     await review().approve(built?.id as string);
 
     const page = await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` });
@@ -590,8 +594,18 @@ describe("the marketplace", () => {
     expect(again.json()).toMatchObject({ error: { details: { reason: "alreadyReported" } } });
     const ownReport = await session.injectAs(AUTHOR, { method: "POST", url: reportUrl, payload: { reason: "OTHER" } });
     expect(ownReport.json()).toMatchObject({ error: { details: { reason: "ownPackage" } } });
-    expect(await db.select().from(marketplaceReports)).toEqual([
-      expect.objectContaining({ reason: "SPAM", text: "Werbung", packageId: published.id, resolvedAt: null }),
+    const [report] = await db.select().from(marketplaceReports);
+    expect(report).toMatchObject({ reason: "SPAM", text: "Werbung", packageId: published.id, packageTitle: published.title, resolvedAt: null });
+
+    const reporterLetters = () =>
+      db
+        .select({ kind: notifications.kind, params: notifications.params })
+        .from(notifications)
+        .where(eq(notifications.userId, ID.adopter))
+        .orderBy(notifications.createdAt);
+    await runDurableHandlers();
+    expect(await reporterLetters()).toEqual([
+      { kind: "MARKETPLACE_REPORT_RECEIVED", params: { packageTitle: published.title, reason: "SPAM" } },
     ]);
 
     await review().setLocked(published.id, "Wird geprüft");
@@ -619,12 +633,50 @@ describe("the marketplace", () => {
     expect(await browse()).toEqual([]);
     expect(await own()).toMatchObject({ data: [], usage: { used: 0 } });
     expect(await db.select().from(marketplacePackageVersions).where(eq(marketplacePackageVersions.packageId, published.id))).toEqual([]);
-    expect(await db.select().from(marketplaceReports)).toEqual([]);
+    expect(await db.select().from(marketplaceReports)).toEqual([
+      expect.objectContaining({ id: report?.id, packageId: null, packageTitle: published.title }),
+    ]);
     expect(await storage.exists(files[0]?.storageKey as string)).toBe(false);
+
+    // Decided after the package went: the reporter learns it, with the ways to object.
+    await review().decideReport(report!.id, "ACTION_TAKEN", "Gesperrt und gelöscht");
+    await runDurableHandlers();
+    expect((await reporterLetters())[1]).toEqual({
+      kind: "MARKETPLACE_REPORT_DECIDED",
+      params: { packageTitle: published.title, reason: "SPAM", decision: "ACTION_TAKEN", note: "Gesperrt und gelöscht" },
+    });
     expect((await session.injectAs(AUTHOR, { method: "DELETE", url })).statusCode).toBe(404);
 
     // Its place is free again.
     await submitted(AUTHOR, source, { assetIds: [innkeeper.assetId], title: "Test Neues Paket" });
+  });
+
+  it("keeps decided reports one year without a measure and to the end of the third year after one", async () => {
+    const source = await createCampaign(AUTHOR, "Test Quelle");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const published = await publishApproved(source, { assetIds: [innkeeper.assetId] });
+    const rows = await db
+      .insert(marketplaceReports)
+      .values([
+        { packageId: published.id, packageTitle: "A", reporterId: ID.adopter, reason: "SPAM" },
+        { packageId: published.id, packageTitle: "B", reporterId: ID.author, reason: "OTHER" },
+        { packageId: published.id, packageTitle: "C", reporterId: null, reason: "BROKEN" },
+      ])
+      .returning();
+    const decidedAt = new Date("2026-03-10T12:00:00Z");
+    await review().decideReport(rows[0]!.id, "NO_ACTION", null, decidedAt);
+    await review().decideReport(rows[1]!.id, "ACTION_TAKEN", null, decidedAt);
+    const retention = appContainerOf(session.app).schedules.list().find((task) => task.name === "marketplace.reports.retention")!;
+    const left = async () => (await db.select({ title: marketplaceReports.packageTitle }).from(marketplaceReports)).map(({ title }) => title).sort();
+
+    await retention.run(new Date("2027-03-10T11:00:00Z"));
+    expect(await left()).toEqual(["A", "B", "C"]);
+    await retention.run(new Date("2027-03-10T13:00:00Z"));
+    expect(await left()).toEqual(["B", "C"]);
+    await retention.run(new Date("2029-12-31T12:00:00Z"));
+    expect(await left()).toEqual(["B", "C"]);
+    await retention.run(new Date("2030-01-01T12:00:00Z"));
+    expect(await left()).toEqual(["C"]);
   });
 
   it("refuses library entries the account's storage can't hold, before and after building", async () => {

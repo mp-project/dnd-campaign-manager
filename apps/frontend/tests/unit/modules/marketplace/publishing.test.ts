@@ -75,6 +75,18 @@ describe("publishing form", () => {
     expect(bodyOf(form, null, true)).not.toHaveProperty("license");
   });
 
+  it("asks to confirm the rights before publishing, never for a library entry", () => {
+    const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a1"], title: "Hafen", summary: "s", license: "QUESTARIA" as const };
+
+    expect(checkStep("review", form, false)).toEqual({ rightsConfirmed: "rightsMissing" });
+    expect(checkStep("details", form, false)).toEqual({});
+    expect(checkStep("review", form, false, true)).toEqual({});
+    expect(checkStep("review", { ...form, rightsConfirmed: true }, false)).toEqual({});
+    expect(bodyOf({ ...form, rightsConfirmed: true }, null)).toMatchObject({ rightsConfirmed: true });
+    expect(bodyOf(form, null)).not.toHaveProperty("rightsConfirmed");
+    expect(bodyOf({ ...form, rightsConfirmed: true }, null, true)).not.toHaveProperty("rightsConfirmed");
+  });
+
   it("takes title and short description from the campaign, as plain text within the limits", () => {
     const campaign = { kind: "CAMPAIGN" as const, name: "Salzmark", descriptionHtml: "<p>Ein <strong>Hafen</strong>.</p><p>Nebel &amp; Salz.</p>" };
 

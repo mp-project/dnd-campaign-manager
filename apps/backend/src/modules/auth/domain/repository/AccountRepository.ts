@@ -1,13 +1,16 @@
 import { notifyAccountActivity } from "#core/events/adminChanges";
-import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import { toAuditActorId } from "#core/db/auditActor";
 import type { AppDatabase } from "#core/db/pool";
-import type { SystemRole } from "#core/permissions/roles";
+import { SYSTEM_ROLE, type SystemRole } from "#core/permissions/roles";
 import { accountSignIns } from "#src/modules/auth/domain/entities/AccountSignInsTable";
 import { users, userSettings } from "#src/modules/users/domain/entities/UsersTable";
 
 export type AccountRow = typeof users.$inferSelect;
+
+/** What a deleted account is called wherever it still appears (history, revoked memberships). */
+const DELETED_ACCOUNT_NAME = "Gelöschtes Konto";
 
 /**
  * The auth module's writes to `users`: creating and linking local accounts for identities of the
@@ -41,6 +44,111 @@ export class AccountRepository {
       .limit(1);
 
     return row ?? null;
+  }
+
+  /**
+   * Marks an account for deletion (blocked); an earlier request keeps its time. Not after the
+   * erasure: the row is anonymous then.
+   */
+  async updateUnlessErased(
+    db: AppDatabase,
+    userId: string,
+    set: Partial<Pick<AccountRow, "status" | "clerkUserId">>,
+  ): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        ...set,
+        deletionRequestedAt: sql`coalesce(${users.deletionRequestedAt}, now())`,
+        version: sql`${users.version} + 1`,
+        updatedAt: new Date(),
+        updatedBy: toAuditActorId(userId),
+      })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+  }
+
+  /** Accounts asked to be deleted whose content is still there and no administrator keeps (`now`). */
+  async listDueForErasure(db: AppDatabase, now: Date, limit: number): Promise<AccountRow[]> {
+    return db
+      .select()
+      .from(users)
+      .where(
+        and(
+          isNotNull(users.deletionRequestedAt),
+          isNull(users.deletedAt),
+          or(isNull(users.retainUntil), lte(users.retainUntil, now)),
+        ),
+      )
+      .orderBy(asc(users.deletionRequestedAt))
+      .limit(limit);
+  }
+
+  /** Deleted accounts whose retention ended: erased before `erasedBefore` and kept by nobody. */
+  async listDueForAnonymizing(db: AppDatabase, erasedBefore: Date, now: Date, limit: number): Promise<AccountRow[]> {
+    return db
+      .select()
+      .from(users)
+      .where(
+        and(
+          isNotNull(users.deletionRequestedAt),
+          lte(users.deletedAt, erasedBefore),
+          isNull(users.anonymizedAt),
+          or(isNull(users.retainUntil), lte(users.retainUntil, now)),
+        ),
+      )
+      .orderBy(asc(users.deletedAt))
+      .limit(limit);
+  }
+
+  /** Locks the account's row for the erasure and reads it again; null once it was erased. */
+  async lockForErasure(db: AppDatabase, userId: string): Promise<AccountRow | null> {
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), isNotNull(users.deletionRequestedAt), isNull(users.deletedAt)))
+      .for("update");
+
+    return row ?? null;
+  }
+
+  /**
+   * The account's profile after its content went: no name, tag, provider link or role; the address
+   * stays (blocked) until it is anonymized. `deletedAt` frees the address for a new account.
+   */
+  async eraseProfile(db: AppDatabase, userId: string, now: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        displayName: DELETED_ACCOUNT_NAME,
+        username: "deleted",
+        userTag: `deleted#${userId.replaceAll("-", "").slice(0, 24)}`,
+        clerkUserId: null,
+        systemRole: SYSTEM_ROLE.USER,
+        status: "DISABLED",
+        emailVerifiedAt: null,
+        lastLoginAt: null,
+        deletedAt: now,
+        updatedAt: now,
+        updatedBy: toAuditActorId(null),
+        version: sql`${users.version} + 1`,
+      })
+      .where(eq(users.id, userId));
+  }
+
+  /** Removes the address and the sign-ins of a deleted account after its retention period. */
+  async anonymize(db: AppDatabase, userId: string, now: Date): Promise<void> {
+    await db.delete(accountSignIns).where(eq(accountSignIns.userId, userId));
+    await db
+      .update(users)
+      .set({
+        email: `${userId}@deleted.invalid`,
+        retainUntil: null,
+        retainReason: null,
+        anonymizedAt: now,
+        updatedAt: now,
+        version: sql`${users.version} + 1`,
+      })
+      .where(eq(users.id, userId));
   }
 
   async userTagExists(db: AppDatabase, userTag: string): Promise<boolean> {

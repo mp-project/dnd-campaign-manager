@@ -69,6 +69,9 @@ type InvitationCharacterSlot = {
   namesOf(db: AppDatabase, campaignId: string, characterIds: readonly string[]): Promise<Map<string, string>>;
 };
 
+/** How long a closed invitation (and the address it names) is kept. */
+const CLOSED_INVITATION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
  * Shared invitation logic for the use cases: access checks, target resolution, tokens and
  * access to the campaign, membership and user modules.
@@ -90,6 +93,15 @@ export class CampaignInvitationsService {
   ) {}
 
   private characterSlot: InvitationCharacterSlot | null = null;
+
+  /**
+   * Deletes invitations closed for `CLOSED_INVITATION_RETENTION_MS` (`campaignInvitations.retention`,
+   * daily): the invited address is kept only while it serves the invitation.
+   */
+  async deleteClosed(now: Date): Promise<void> {
+    const deleted = await this.repository.deleteClosedBefore(this.db, new Date(now.getTime() - CLOSED_INVITATION_RETENTION_MS));
+    if (deleted > 0) logEvent(LOG_EVENTS.job.retentionApplied, { name: "campaignInvitations.retention", deleted });
+  }
 
   /** The characters module names how an invitation's prepared character is checked and handed over. */
   registerCharacterSlot(slot: InvitationCharacterSlot): void {

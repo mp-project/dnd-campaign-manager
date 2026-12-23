@@ -274,6 +274,7 @@ describe("updates of content a campaign took over", () => {
       payload: {
         kind: "CONTENT",
         license: { code: "QUESTARIA", attribution: null },
+        rightsConfirmed: true,
         title: "Test Hafenpaket",
         summary: "Ein Hafen",
         language: "de",
@@ -340,6 +341,7 @@ describe("updates of content a campaign took over", () => {
       payload: {
         packageId,
         kind: "CONTENT",
+        rightsConfirmed: true,
         license: { code: "QUESTARIA", attribution: null },
         title: "Test Hafenpaket",
         summary: "Ein Hafen",

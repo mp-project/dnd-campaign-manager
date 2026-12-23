@@ -88,9 +88,9 @@ export default [
     },
   },
   {
-    // Deleting a campaign for good removes its history as well, so there is nothing to track
-    // (`CampaignPurge`, one `purge/` folder per module).
-    files: ["apps/backend/src/modules/*/purge/**/*.ts"],
+    // Deleting a campaign or an account for good removes its history as well, so there is nothing
+    // to track (`CampaignPurge`, `AccountErasure`; one `purge/` and `erase/` folder per module).
+    files: ["apps/backend/src/modules/*/purge/**/*.ts", "apps/backend/src/modules/*/erase/**/*.ts"],
     rules: {
       "no-restricted-syntax": "off",
     },

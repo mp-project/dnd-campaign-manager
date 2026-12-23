@@ -59,7 +59,7 @@ Campaigns, their plan limit, the containers of other kinds (workbench, official 
 - Order: steps in reverse registration order, then the history (`HistoryPort.deleteCampaignHistory`), outbox, runtime state, memberships, campaign; cascades take settings, letters, shares.
 - Storage objects go after commit (media step; leftovers swept by `media:cleanup`).
 - Logs `campaign.deleted` (kept like security events).
-- Every other member gets a `CAMPAIGN_DELETED` letter (no `campaignId`, name in `params`), written in the purge transaction because nothing is left to look up afterwards.
+- Every other member gets a `CAMPAIGN_DELETED` letter (no `campaignId`, name in `params`), written in the purge transaction because nothing is left to look up afterwards. Deleted with its owner's account (`discard` with `reason: "accountDeleted"`), the letter, mail and push say so instead of naming the owner (`params.reason`).
 - The event `campaigns.campaign.deleted` (`memberIds`, `letterIds`, recorded after the outbox purge) makes former members leave and reload; durable `InformFormerMembersHandler` claims each letter once (`notifications.announced_at`), then announces, pushes and mails it per `notificationChannels.campaignDeleted` (failures reported, not thrown).
 - The actor and accounts whose invitation letters went with the campaign hear it over realtime as well.
 - `tests/integration/campaigns.purge.http.test.ts` checks that no table with `campaign_id` keeps a row (seed `tests/helpers/fullCampaign.ts`, shared with the history rights test).

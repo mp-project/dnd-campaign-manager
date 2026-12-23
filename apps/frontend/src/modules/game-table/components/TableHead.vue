@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The game table's head on navy: back to the campaign, live or paused, session and current scene, the
- * clock, pausing and ending, and behind the menu taking the last change of scene back, who is there and taking the start back. Then the
+ * clock, pausing and ending, and behind the menu taking the last change of scene back, who is there, the players' board as
+ * a window of its own (second screen), the campaign through a player's eyes and taking the start back. Then the
  * modules' parts of every top bar (search, letters, music). Phones get a second line for clock and parts.
  */
 import { computed, ref } from "vue";
@@ -15,6 +16,8 @@ import WingSeal from "@/components/layout/WingSeal.vue";
 import { campaignHomePath, useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
+import { membersQuery } from "@/modules/campaign-memberships/queries";
+import { useViewAsActions } from "@/modules/campaign-memberships/viewAs";
 import type { SessionListItem } from "@/modules/sessions/api";
 import SessionCloseDialog from "@/modules/sessions/components/SessionCloseDialog.vue";
 import { sessionsQuery } from "@/modules/sessions/queries";
@@ -23,6 +26,7 @@ import { useGameTableActions, useSessionClock } from "../actions";
 import { pauseGameTable, takeSceneBack } from "../api";
 import { clockText } from "../model";
 import { openedGameTableQuery } from "../queries";
+import BoardStatus from "./BoardStatus.vue";
 import PresentDialog from "./PresentDialog.vue";
 import WithdrawStartDialog from "./WithdrawStartDialog.vue";
 
@@ -33,6 +37,9 @@ const { campaign, campaignId } = useCurrentCampaign();
 const actions = useGameTableActions(() => campaignId.value ?? "");
 const table = useCampaignQuery(campaignId, openedGameTableQuery);
 const sessions = useCampaignQuery(campaignId, (id) => sessionsQuery(id));
+const members = useCampaignQuery(campaignId, membersQuery);
+const viewAs = useViewAsActions();
+const players = computed(() => (members.data.value?.data ?? []).filter((member) => member.role === "PLAYER" && !member.isOwner));
 
 const running = computed(() => table.data.value?.session ?? null);
 const scene = computed(() => table.data.value?.visits.find((visit) => visit.id === table.data.value?.scene?.visitId)?.sectionName ?? null);
@@ -54,6 +61,19 @@ const menu = computed<DropdownItem[]>(() => [
     ? [{ label: t("game-table.path.takeBack"), icon: "ui-refresh" as const, action: () => void actions.run((id) => takeSceneBack(id, visitId.value)) }]
     : []),
   { label: t("game-table.present.change"), icon: "nav-gruppe", action: () => (asking.value = "present") },
+  {
+    label: t("game-table.board.presentation"),
+    icon: "aktion-vollbild",
+    track: "game-table.board.present",
+    action: () => campaign.value && viewAs.present(campaign.value),
+  },
+  ...(players.value.length ? [{ heading: t("game-table.board.viewAs") }] : []),
+  ...players.value.map((member) => ({
+    label: member.displayName,
+    icon: "ui-eye" as const,
+    track: "view-as.open",
+    action: () => campaign.value && viewAs.open(campaign.value, member.userId, "player-board"),
+  })),
   { divider: true },
   { label: t("game-table.run.withdraw"), icon: "aktion-zurueck", action: () => (asking.value = "withdraw") },
 ]);
@@ -92,6 +112,11 @@ const menu = computed<DropdownItem[]>(() => [
         v-if="running"
         class="flex shrink-0 items-center gap-2"
       >
+        <BoardStatus
+          class="max-sm:hidden"
+          :board="table.data.value?.board ?? null"
+          :actions="actions"
+        />
         <span
           class="num hidden font-heading text-[1.25rem] font-bold md:inline"
           :aria-label="t('game-table.run.clock')"

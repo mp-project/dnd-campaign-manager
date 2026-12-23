@@ -36,6 +36,8 @@ const TEXT: Record<
     signIn: string;
     signoff: string;
     unexpected: string;
+    /** Where the address came from and what it is used for (Art. 14 GDPR). */
+    reason: string;
     pushTitle: (names: Names) => string;
     pushBody: (names: Names & { role: string }) => string;
   }
@@ -45,19 +47,17 @@ const TEXT: Record<
     roleInText: { PLAYER: "Spieler", EDITOR: "Editor" },
     roleIntro: {
       PLAYER:
-        "Als Spieler erlebst du die Geschichte mit deinem Charakter, entdeckst, was die Spielleitung nach und nach enthüllt, und schreibst mit jedem Wurf an der Legende mit.",
+        "Als Spieler spielst du deinen Charakter und siehst die Inhalte, die die Spielleitung mit dir teilt.",
       EDITOR:
-        "Als Editor stehst du der Spielleitung zur Seite: Du baust Orte, Personen und Abenteuer mit auf und hältst die Welt lebendig, bevor die Würfel rollen.",
+        "Als Editor bearbeitest du die Inhalte der Kampagne gemeinsam mit der Spielleitung.",
     },
     subject: ({ campaign, inviter }) =>
-      inviter
-        ? `${inviter} hält einen Platz am Spieltisch für dich frei`
-        : `Ein Platz in „${campaign}“ wartet auf dich`,
-    preheader: ({ campaign }) => `Ein Platz in „${campaign}“ wartet auf dich.`,
+      inviter ? `${inviter} lädt dich zur Kampagne „${campaign}“ ein` : `Einladung zur Kampagne „${campaign}“`,
+    preheader: ({ campaign }) => `Einladung zur Kampagne „${campaign}“ in Questaria.`,
     eyebrow: "Einladung",
-    heading: "Ein neues Abenteuer ruft dich",
+    heading: "Einladung zu einer Kampagne",
     lead: ({ campaign, inviter }) =>
-      `${inviter ? `${inviter} hat` : "Die Spielleitung hat"} einen Platz an der Tafel von „${campaign}“ für dich freigehalten. Die Karten sind ausgebreitet, die Würfel liegen bereit – jetzt fehlt nur noch deine Zusage.`,
+      `${inviter ? `${inviter} hat` : "Die Spielleitung hat"} dich in Questaria zur Kampagne „${campaign}“ eingeladen. Über den Knopf unten kannst du die Einladung ansehen und annehmen oder ablehnen.`,
     labels: {
       campaign: "Kampagne",
       role: "Deine Rolle",
@@ -67,9 +67,11 @@ const TEXT: Record<
     action: "Einladung ansehen",
     signIn:
       "Melde dich mit dieser E-Mail-Adresse an oder lege ein Konto an – danach kannst du die Einladung annehmen.",
-    signoff: "Wir sehen uns am Spieltisch.",
+    signoff: "Dein Questaria-Team",
     unexpected:
       "Du hast diese Einladung nicht erwartet? Dann kannst du diese E-Mail einfach ignorieren – ohne deine Zusage passiert nichts.",
+    reason:
+      "Du erhältst diese E-Mail, weil ein Mitglied von Questaria deine Adresse für diese Einladung angegeben hat. Wir verwenden sie nur für diese Einladung.",
     pushTitle: ({ campaign }) => `Einladung zur Kampagne „${campaign}“`,
     pushBody: ({ inviter, role }) =>
       inviter ? `${inviter} lädt dich als ${role} ein.` : `Du bist als ${role} eingeladen.`,
@@ -79,19 +81,17 @@ const TEXT: Record<
     roleInText: { PLAYER: "player", EDITOR: "editor" },
     roleIntro: {
       PLAYER:
-        "As a player you live the story through your character, uncover what the game master reveals bit by bit, and add to the legend with every roll.",
+        "As a player you play your character and see the content the game master shares with you.",
       EDITOR:
-        "As an editor you stand by the game master's side: you help build places, people and adventures and keep the world alive before the dice roll.",
+        "As an editor you work on the campaign's content together with the game master.",
     },
     subject: ({ campaign, inviter }) =>
-      inviter
-        ? `${inviter} has saved you a seat at the table`
-        : `A seat in “${campaign}” is waiting for you`,
-    preheader: ({ campaign }) => `A seat in “${campaign}” is waiting for you.`,
+      inviter ? `${inviter} invites you to the campaign “${campaign}”` : `Invitation to the campaign “${campaign}”`,
+    preheader: ({ campaign }) => `Invitation to the campaign “${campaign}” in Questaria.`,
     eyebrow: "Invitation",
-    heading: "A new adventure is calling",
+    heading: "Invitation to a campaign",
     lead: ({ campaign, inviter }) =>
-      `${inviter ?? "The game master"} has saved you a seat at the table of “${campaign}”. The maps are spread out and the dice are ready – all that's missing is your answer.`,
+      `${inviter ?? "The game master"} has invited you to the campaign “${campaign}” in Questaria. Use the button below to view the invitation and accept or decline it.`,
     labels: {
       campaign: "Campaign",
       role: "Your role",
@@ -101,9 +101,11 @@ const TEXT: Record<
     action: "View invitation",
     signIn:
       "Sign in with this email address or create an account – then you can accept the invitation.",
-    signoff: "See you at the table.",
+    signoff: "Your Questaria team",
     unexpected:
       "Weren't expecting this invitation? You can simply ignore this email – nothing happens without your answer.",
+    reason:
+      "You receive this email because a member of Questaria entered your address for this invitation. We use it only for this invitation.",
     pushTitle: ({ campaign }) => `Invitation to the campaign “${campaign}”`,
     pushBody: ({ inviter, role }) =>
       inviter ? `${inviter} invites you as ${role}.` : `You are invited as ${role}.`,
@@ -145,7 +147,7 @@ export function renderCampaignInvitationEmail(
     action: { label: text.action, url: input.acceptUrl },
     actionHint: text.signIn,
     signoff: text.signoff,
-    notes: [text.unexpected],
+    notes: [text.unexpected, text.reason],
   });
 
   return { subject: text.subject(names), ...rendered };

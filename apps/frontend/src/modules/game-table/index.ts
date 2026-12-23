@@ -23,7 +23,8 @@ const RESOURCES = ["game-table", "sessions", "storylines", "campaign-state", "qu
  * `/k/<campaign>/spieltisch`, a page of its own without the app's navigation (`layouts/TableShell`).
  * Sessions are started, followed and ended from here, from the sessions' pages and from the
  * campaign's overview (`SessionRunBar`); while one runs, the top bars lead back to it. Players: the
- * board at `/k/<campaign>/spiel/spielbrett` with what the game master shows.
+ * board at `/k/<campaign>/spiel/spielbrett` with what the game master shows; its presentation
+ * (`…/spielbrett/praesentation`) fills a window of its own, for a second screen at the table.
  */
 export const gameTableModule = defineFrontendModule({
   name: "game-table",
@@ -41,6 +42,12 @@ export const gameTableModule = defineFrontendModule({
     ],
     player: [
       { path: "spielbrett", name: "player-board", component: () => import("./views/BoardView.vue"), meta: { nav: "player-board" } },
+      {
+        path: "spielbrett/praesentation",
+        name: "player-board-presentation",
+        component: () => import("./views/BoardView.vue"),
+        meta: { nav: "player-board", presentation: true },
+      },
     ],
   },
   shell: { header: defineAsyncComponent(() => import("./components/RunningSessionButton.vue")) },

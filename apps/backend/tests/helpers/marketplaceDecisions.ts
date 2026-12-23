@@ -9,9 +9,15 @@ import { CONTENT_VERSION_RELEASED_EVENT } from "#src/modules/import-export/event
 import {
   marketplacePackages,
   marketplacePackageVersions,
+  marketplaceReports,
   type MarketplacePackageVersionRow,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
-import { MARKETPLACE_PACKAGE_DECIDED_EVENT, type MarketplacePackageDecidedEvent } from "#src/modules/marketplace/events/MarketplaceEvents";
+import {
+  MARKETPLACE_PACKAGE_DECIDED_EVENT,
+  MARKETPLACE_REPORT_DECIDED_EVENT,
+  type MarketplacePackageDecidedEvent,
+  type MarketplaceReportDecidedEvent,
+} from "#src/modules/marketplace/events/MarketplaceEvents";
 
 /**
  * Stands in for the admin website's review: writes a decision the way it does (version, package
@@ -117,6 +123,19 @@ export function marketplaceDecisions(app: FastifyInstance) {
           .set({ lockedAt: reason === null ? null : new Date(), lockReason: reason })
           .where(eq(marketplacePackages.id, packageId));
         await decide(packageId, null, reason === null ? "unlocked" : "locked", tx);
+      }),
+    decideReport: (reportId: string, decision: MarketplaceReportDecidedEvent["payload"]["decision"], note: string | null, at = new Date()) =>
+      container.transactionManager.inTransaction(async (tx) => {
+        await tx.update(marketplaceReports).set({ resolvedAt: at, decision }).where(eq(marketplaceReports.id, reportId));
+        const event: MarketplaceReportDecidedEvent = {
+          id: randomUUID(),
+          name: MARKETPLACE_REPORT_DECIDED_EVENT,
+          occurredAt: at,
+          campaignId: null,
+          actorId: null,
+          payload: { reportId, decision, note },
+        };
+        await container.ports.eventBus.record(tx, [event]);
       }),
   };
 }

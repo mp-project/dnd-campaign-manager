@@ -359,6 +359,27 @@ export class MediaRepository {
    * The cover pictures (or maps, `role`) of many assets that can be delivered (file `READY`), the primary one of an
    * asset first, then by order: the first row of an asset is its cover.
    */
+  /** Covers and further pictures (`GALLERY`) of many assets that are ready: cover first, then by order. */
+  async listPicturesOfAssets(db: AppDatabase, assetIds: readonly string[]): Promise<AssetMediaWithFile[]> {
+    if (assetIds.length === 0) return [];
+
+    return db
+      .select({ assignment: assetMedia, file: mediaFiles })
+      .from(assetMedia)
+      .innerJoin(mediaFiles, eq(mediaFiles.id, assetMedia.mediaId))
+      .where(
+        and(
+          inArray(assetMedia.assetId, [...assetIds]),
+          inArray(assetMedia.role, ["COVER", "GALLERY"]),
+          eq(assetMedia.isImage, true),
+          isNull(assetMedia.deletedAt),
+          isNull(mediaFiles.deletedAt),
+          eq(mediaFiles.status, "READY"),
+        ),
+      )
+      .orderBy(asc(assetMedia.assetId), asc(assetMedia.role), desc(assetMedia.isPrimary), asc(assetMedia.displayOrder), asc(assetMedia.id));
+  }
+
   async listCoversOfAssets(
     db: AppDatabase,
     assetIds: readonly string[],

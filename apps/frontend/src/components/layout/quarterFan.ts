@@ -17,8 +17,20 @@ export function fanPages<T>(...groups: T[][]): T[][] {
   );
 }
 
-/** Offset of a place from the centre, the first at the left, the last straight above. */
-export function fanPlace(index: number, radius: number): { x: number; y: number } {
-  const angle = ((FIRST_ANGLE + ((LAST_ANGLE - FIRST_ANGLE) * index) / (FAN_SIZE - 1)) * Math.PI) / 180;
+/**
+ * Offset of a place from the centre: the entries of a page spread over the whole quarter circle,
+ * the first at the left, the last straight above; a single one stands in the middle of the arc.
+ */
+export function fanPlace(index: number, count: number, radius: number): { x: number; y: number } {
+  const share = count > 1 ? index / (count - 1) : 0.5;
+  const angle = ((FIRST_ANGLE + (LAST_ANGLE - FIRST_ANGLE) * share) * Math.PI) / 180;
   return { x: Math.round(-radius * Math.cos(angle)), y: Math.round(-radius * Math.sin(angle)) };
+}
+
+const BUTTON_PX: Record<number, number> = { 1: 64, 2: 64, 3: 60, 4: 54 };
+
+/** Diameter of the entries' buttons in px: the fewer on a page, the larger, with their icon. */
+export function fanButtonSize(count: number): { button: number; icon: number } {
+  const button = BUTTON_PX[count] ?? 48;
+  return { button, icon: Math.round(button * 0.46) };
 }

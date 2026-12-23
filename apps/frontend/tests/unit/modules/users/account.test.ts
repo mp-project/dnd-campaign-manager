@@ -143,6 +143,31 @@ describe("profile", () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
   });
 
+  it("deletes the account only once its name is typed, then signs out to the start page", async () => {
+    server.answers["POST /api/v1/me/deletion"] = { status: 204 };
+    const { wrapper, router } = await open(ProfileTab, "/konto/profil");
+
+    await wrapper.findAll("button").find((button) => button.text() === "Konto löschen")!.trigger("click");
+    await flushPromises();
+    const confirm = () => document.body.querySelector<HTMLButtonElement>("button[form='delete-account']")!;
+    const name = document.body.querySelector<HTMLInputElement>("#delete-account input")!;
+
+    name.value = "Bob";
+    name.dispatchEvent(new Event("input"));
+    await flushPromises();
+    expect(confirm().disabled).toBe(true);
+
+    name.value = "Ada";
+    name.dispatchEvent(new Event("input"));
+    await flushPromises();
+    expect(confirm().disabled).toBe(false);
+    document.body.querySelector<HTMLFormElement>("#delete-account")!.dispatchEvent(new Event("submit"));
+    await flushPromises();
+
+    expect(server.calls).toEqual([{ method: "POST", path: "/api/v1/me/deletion", body: { confirmName: "Ada" } }]);
+    expect(router.currentRoute.value.path).toBe("/");
+  });
+
   it("shows the user tag and email read-only", async () => {
     const { wrapper } = await open(ProfileTab, "/konto/profil");
     const readonly = wrapper.findAll("input[readonly]").map((input) => (input.element as HTMLInputElement).value);

@@ -144,8 +144,8 @@
       "textsHint": "Description and the game master's notes",
       "links": "Links",
       "linksHint": "Places, notes and other content",
-      "picture": "Picture",
-      "pictureHint": "A picture for list and view"
+      "picture": "Pictures",
+      "pictureHint": "Cover and further pictures"
     },
     "name": "Name",
     "namePlaceholder": "e.g. Smuggling at the North Gate",

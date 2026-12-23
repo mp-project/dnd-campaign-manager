@@ -32,6 +32,7 @@ import ContentTranslationButton from "@/modules/import-export/components/Content
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import GalleryPicker from "@/modules/media/components/GalleryPicker.vue";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
 
@@ -202,12 +203,23 @@ const ready = computed(() => !campaign.value?.readOnly && (!monsterId.value || !
           {{ editing.failure.value }}
         </InfoNote>
         <template v-if="current === 'picture'">
-          <CoverPicker
-            v-if="monster"
-            :campaign-id="campaignId"
-            :asset-id="monster.assetId"
-            :default-alt="monster.name"
-          />
+          <template v-if="monster">
+            <CoverPicker
+              :campaign-id="campaignId"
+              :asset-id="monster.assetId"
+              :default-alt="monster.name"
+            />
+            <section class="mt-6 flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("media.gallery.title") }}
+              </h3>
+              <GalleryPicker
+                :campaign-id="campaignId"
+                :asset-id="monster.assetId"
+                :default-alt="monster.name"
+              />
+            </section>
+          </template>
           <InfoNote v-else>
             {{ t("monsters.editor.pictureAfterSave") }}
           </InfoNote>

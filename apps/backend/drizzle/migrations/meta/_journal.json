@@ -813,6 +813,41 @@
       "when": 1797869661240,
       "tag": "0115_easy_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798025218034,
+      "tag": "0116_curly_mentor",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798055442227,
+      "tag": "0117_account_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1798058653562,
+      "tag": "0118_marketplace_report_decisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1798060625884,
+      "tag": "0119_account_locks",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1798061837145,
+      "tag": "0120_marketplace_rights_confirmed",
+      "breakpoints": true
     }
   ]
 }

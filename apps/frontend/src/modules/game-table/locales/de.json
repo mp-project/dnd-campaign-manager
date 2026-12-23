@@ -193,7 +193,8 @@
     "story": "Verlauf",
     "preparation": "Plan",
     "notes": "Notizen",
-    "chronicle": "Chronik"
+    "chronicle": "Chronik",
+    "pictures": "Zeigen"
   },
   "characters": {
     "label": "Charaktere der Spieler",
@@ -232,12 +233,21 @@
   "board": {
     "show": "Am Spielbrett zeigen",
     "hide": "Vom Spielbrett nehmen",
-    "now": "Am Spielbrett: {name}",
     "sceneHint": "Die Spieler sehen nur das Bild und den Vorlesetext, nicht den Namen der Szene.",
     "sceneEmpty": "Die Szene hat weder Bild noch Vorlesetext, den die Spieler sehen könnten.",
-    "revealTitle": "Am Spielbrett zeigen?",
-    "revealText": "„{name}“ wird damit für alle Spieler freigegeben und bleibt in ihren Entdeckungen, auch wenn du es vom Spielbrett nimmst. Was nur die Spielleitung sieht, bleibt verborgen.",
-    "reveal": "Freigeben und zeigen"
+    "presentation": "Spielbrett als Fenster öffnen",
+    "viewAs": "Spielbrett ansehen als",
+    "pictureShow": "Bild am Spielbrett zeigen",
+    "pictureHide": "Bild vom Spielbrett nehmen",
+    "picturePreparing": "Das Bild wird gerade vorbereitet.",
+    "chip": "Spielbrett: {name}",
+    "chipPicture": "Spielbrett: ein Bild",
+    "onBoard": "Am Spielbrett",
+    "showText": "Mit Text",
+    "pictureOnly": "Nur Bild",
+    "coverOnly": "Nur das Bild am Spielbrett zeigen",
+    "takeOff": "Abnehmen",
+    "showTextFull": "Mit Text am Spielbrett zeigen"
   },
   "player": {
     "nothing": "Gerade zeigt die Spielleitung nichts. Sobald sie etwas auf das Spielbrett legt, erscheint es hier.",
@@ -246,5 +256,17 @@
     "session": "Session {number}",
     "discoveries": "Eure Entdeckungen",
     "note": "Notiz"
+  },
+  "pictures": {
+    "hint": "Alles, was du den Spielern zeigen kannst: nur das Bild oder mit Text. Sie sehen es nur, solange es am Spielbrett liegt; aufgedeckt oder freigegeben wird dabei nichts.",
+    "scene": "In der Szene",
+    "linked": "Verknüpft",
+    "prepared": "Vorbereitet",
+    "found": "Gesucht",
+    "search": "Inhalt suchen und zeigen",
+    "none": "Hier liegt noch nichts zum Zeigen. Such einen Inhalt oder bereite welche für die Session vor.",
+    "forget": "Aus der Liste nehmen",
+    "searchPlaceholder": "Name eingeben …",
+    "hits": "Treffer"
   }
 }

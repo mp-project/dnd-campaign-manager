@@ -13,6 +13,22 @@ import { AccountService } from "#src/modules/auth/service/AccountService";
 import { createIdentityPortFromEnv } from "#src/modules/auth/service/identityFromEnv";
 import { HandleClerkWebhookUseCase } from "#src/modules/auth/useCase/HandleClerkWebhookUseCase";
 
+export const AUTH_MODULE_DEPENDENCIES = "auth.module.dependencies";
+
+/** The deletion of accounts (`account-deletion`, the admin website through the kernel). */
+export type AuthModuleDependencies = {
+  accounts: Pick<
+    AccountService,
+    | "requestDeletion"
+    | "listDueForErasure"
+    | "listDueForAnonymizing"
+    | "lockForErasure"
+    | "eraseProfile"
+    | "anonymize"
+    | "forget"
+  >;
+};
+
 /**
  * Connects the app to the identity provider (Clerk): the identity port confirms sessions, the
  * account service maps them to local accounts, the webhook keeps the copies in step. Rights stay
@@ -38,7 +54,11 @@ async function registerAuthModule(app: FastifyInstance, container: AppContainer)
     new AccountRepository(),
     container.ports.identityPort,
     accountCache,
-    { bootstrapMaintainerEmail: config.BOOTSTRAP_MAINTAINER_EMAIL, events: container.ports.eventBus },
+    {
+      bootstrapMaintainerEmail: config.BOOTSTRAP_MAINTAINER_EMAIL,
+      events: container.ports.eventBus,
+      realtime: container.ports.realtime,
+    },
   );
 
   container.memory.register(() => accountService.forgetRefusals());
@@ -48,6 +68,7 @@ async function registerAuthModule(app: FastifyInstance, container: AppContainer)
   container.ports.eventBus.register(new PublishAccountChangesHandler(container.ports.realtime));
 
   container.ports.accountPort ??= accountService;
+  container.dependencies.set<AuthModuleDependencies>(AUTH_MODULE_DEPENDENCIES, { accounts: accountService });
 
   app.register(async (authApp) => {
     registerAuthRoutes(authApp, {

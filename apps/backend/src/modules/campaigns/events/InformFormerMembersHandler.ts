@@ -44,6 +44,7 @@ export class InformFormerMembersHandler extends AbstractEventHandler<CampaignDel
       const names: CampaignDeletedMessageInput = {
         campaignName: text(letter.params.campaignName) ?? "",
         deletedByName: text(letter.params.deletedByName),
+        reason: letter.params.reason === "accountDeleted" ? "accountDeleted" : null,
       };
 
       await this.notifications.announce(letter, (locale) => campaignDeletedPush({ ...names, locale }));

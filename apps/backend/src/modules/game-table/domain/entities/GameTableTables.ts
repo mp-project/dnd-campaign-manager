@@ -3,6 +3,7 @@ import { bigint, boolean, check, index, integer, pgTable, text, timestamp, uniqu
 
 import { assets } from "../../../assets/domain/entities/AssetsTable.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
+import { mediaFiles } from "../../../media/domain/entities/MediaTable.js";
 import { sessions } from "../../../sessions/domain/entities/SessionsTable.js";
 import { storylineSections } from "../../../storylines/domain/entities/StorylinesTable.js";
 
@@ -25,8 +26,10 @@ export const gameTableRuns = pgTable(
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     /** Length of the pauses that are over. */
     pausedMs: bigint("paused_ms", { mode: "number" }).notNull().default(0),
-    /** What the players' board shows: a scene or revealed story content; null: nothing. */
+    /** What the players' board shows: a scene, revealed story content or a character; null: nothing or a picture. */
     shownAssetId: uuid("shown_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    /** A picture of the campaign shown by itself. */
+    shownMediaId: uuid("shown_media_id").references(() => mediaFiles.id, { onDelete: "set null" }),
     /** The variant of the shown scene; null: the scene as it is. */
     shownVariantKey: text("shown_variant_key"),
     shownAt: timestamp("shown_at", { withTimezone: true }),

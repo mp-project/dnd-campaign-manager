@@ -17,6 +17,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { provideContentMentions } from "@/core/content/contentMentions";
 import { useContentPeekPlace } from "@/core/content/contentPeek";
 import { useAppI18n } from "@/core/i18n";
+import { providePictureAction } from "@/core/ui/pictureActions";
 import { settingsQuery } from "@/modules/campaign-settings/queries";
 import { useParticipantNames } from "@/modules/sessions/participants";
 import { sessionQuery } from "@/modules/sessions/queries";
@@ -27,6 +28,8 @@ import TableBook from "../book/TableBook.vue";
 import { useTableChapters } from "../chapters";
 import PlaceDialog from "../components/PlaceDialog.vue";
 import ScenePickerDialog from "../components/ScenePickerDialog.vue";
+import ShowOnBoardButton from "../components/ShowOnBoardButton.vue";
+import ShowPictureButton from "../components/ShowPictureButton.vue";
 import TableSheet from "../components/TableSheet.vue";
 import TableStart from "../components/TableStart.vue";
 import TableApp from "../mobile/TableApp.vue";
@@ -34,6 +37,7 @@ import { openedGameTableQuery } from "../queries";
 import { useTableReferences } from "../references";
 import { useTableCharacters } from "../tableCharacters";
 
+providePictureAction(ShowPictureButton);
 const { t } = useAppI18n();
 const { campaignId } = useCurrentCampaign();
 const names = useParticipantNames(() => campaignId.value);
@@ -161,7 +165,18 @@ async function pick(sectionId: string): Promise<void> {
           v-if="characterProps"
           :key="characterProps.characterId"
           v-bind="characterProps"
-        />
+        >
+          <template #actions>
+            <ShowOnBoardButton
+              compact
+              class="align-middle text-parchment! hover:bg-navy-800!"
+              :campaign-id="campaignId"
+              :asset-id="characters.open.value!.assetId"
+              asset-type="PLAYER_CHARACTER"
+              :name="characters.open.value!.name"
+            />
+          </template>
+        </component>
       </template>
     </TableApp>
     <TableSheet
@@ -184,7 +199,18 @@ async function pick(sectionId: string): Promise<void> {
           v-if="characterProps"
           :key="characterProps.characterId"
           v-bind="characterProps"
-        />
+        >
+          <template #actions>
+            <ShowOnBoardButton
+              compact
+              class="align-middle text-parchment! hover:bg-navy-800!"
+              :campaign-id="campaignId"
+              :asset-id="characters.open.value!.assetId"
+              asset-type="PLAYER_CHARACTER"
+              :name="characters.open.value!.name"
+            />
+          </template>
+        </component>
       </template>
     </TableSheet>
     <TableBook
@@ -207,7 +233,18 @@ async function pick(sectionId: string): Promise<void> {
           :key="characterProps.characterId"
           v-bind="characterProps"
           :double="double"
-        />
+        >
+          <template #actions>
+            <ShowOnBoardButton
+              compact
+              class="align-middle text-parchment! hover:bg-navy-800!"
+              :campaign-id="campaignId"
+              :asset-id="characters.open.value!.assetId"
+              asset-type="PLAYER_CHARACTER"
+              :name="characters.open.value!.name"
+            />
+          </template>
+        </component>
       </template>
     </TableBook>
     <div

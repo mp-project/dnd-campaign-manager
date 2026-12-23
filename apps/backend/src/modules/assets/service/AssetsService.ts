@@ -924,6 +924,7 @@ export class AssetsService {
       rulesetId: campaign.rulesetId,
       campaignRole,
       view: contentViewOf({ isAdmin, campaignRole }),
+      ...(context.viewAs ? { observerId: context.viewAs.actorId } : {}),
     };
   }
 
@@ -966,9 +967,13 @@ export class AssetsService {
     const deps = { db, repository: this.repository };
     // One query for what providers grant and what is private to others, one for what is in use
     // (none while no type uses content); one after the other, so a request holds one connection.
-    const { visibleIds, hiddenIds, ownIds } = await this.repository.listVisibility(db, {
+    const { visibleIds, hiddenIds, ownIds, unlistedIds } = await this.repository.listVisibility(db, {
       visible: viewer.view === "PLAYER" ? this.types.visibilityParts(viewer) : [],
-      hidden: this.types.hiddenParts(viewer),
+      unlisted: viewer.view === "PLAYER" ? this.types.visibilityParts(viewer, false) : [],
+      hidden: [
+        ...this.types.hiddenParts(viewer),
+        ...(viewer.observerId ? this.types.hiddenParts({ campaignId: viewer.campaignId, actorId: viewer.observerId }) : []),
+      ],
       own: viewer.view === "PLAYER" ? this.types.authoredByParts(viewer) : [],
     });
     const uses = await this.repository.listUses(db, viewer.campaignId, [...this.types.usingTypes()]);
@@ -977,6 +982,7 @@ export class AssetsService {
       types: this.types.authoredTypes(),
       ownAssetIds: new Set(ownIds),
       authoredByTypes: this.types.authoredByTypes(),
+      unlistedAssetIds: new Set(unlistedIds),
     };
     const visibleAssetIds = new Set(visibleIds);
     let readableUsers: ReadonlySet<string>;

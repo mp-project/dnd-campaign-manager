@@ -161,6 +161,10 @@ export class ClerkIdentityPort implements IdentityPort {
     await this.call(() => this.client.users.unbanUser(externalUserId), externalUserId);
   }
 
+  async deleteUser(externalUserId: string): Promise<void> {
+    await this.call(() => this.client.users.deleteUser(externalUserId), externalUserId);
+  }
+
   async createSignInToken(externalUserId: string, expiresInSeconds: number): Promise<string> {
     try {
       const created = await this.client.signInTokens.createSignInToken({ userId: externalUserId, expiresInSeconds });

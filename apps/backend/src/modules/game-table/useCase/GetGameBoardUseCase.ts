@@ -1,6 +1,6 @@
 import type { PublicService } from "#core/app/publicService";
 import type { RequestContext } from "#core/http/requestContext";
-import type { AssetsService } from "#src/modules/assets/index";
+import type { AssetRow, AssetsService } from "#src/modules/assets/index";
 import type { ContentSharesModuleDependencies } from "#src/modules/content-shares/index";
 import type { ResponseGameBoardDto } from "#src/modules/game-table/domain/dto/ResponseGameBoardDto";
 import type { GameTableRunRow } from "#src/modules/game-table/domain/repository/GameTableRepository";
@@ -19,7 +19,8 @@ type GameBoardSources = {
 
 /**
  * The board of the running session as the viewer sees it. Game master and editors get it as a
- * preview of the players' board; players only what reached them.
+ * preview of the players' board; players only what reached them (and so does whoever looks through
+ * a player's eyes, `#core/campaign/viewAs`).
  */
 export class GetGameBoardUseCase {
   constructor(
@@ -41,6 +42,7 @@ export class GetGameBoardUseCase {
       access.isFullView
         ? this.sources.contentShares.isShared(campaignId, assetId)
         : (await this.sources.contentShares.listReceived({ campaignId, actorId })).some(({ share }) => share.assetId === assetId);
+    const reads = (asset: AssetRow) => access.allows("READ", asset);
 
     return {
       session: {
@@ -50,19 +52,30 @@ export class GetGameBoardUseCase {
         pausedAt: run.pausedAt?.toISOString() ?? null,
         pausedMs: run.pausedMs,
       },
-      shown: await this.shownOf(run, sees),
+      shown: await this.shownOf(run, sees, reads),
     };
   }
 
-  private async shownOf(run: GameTableRunRow, sees: (assetId: string) => Promise<boolean>): Promise<ResponseGameBoardDto["shown"]> {
-    if (!run.shownAssetId || !run.shownAt) return null;
+  private async shownOf(
+    run: GameTableRunRow,
+    sees: (assetId: string) => Promise<boolean>,
+    reads: (asset: AssetRow) => Promise<boolean>,
+  ): Promise<ResponseGameBoardDto["shown"]> {
+    if (!run.shownAt) return null;
+
+    const shownAt = run.shownAt.toISOString();
+
+    if (run.shownMediaId) {
+      const link = await this.sources.media.shownPictureLink(run.campaignId, run.shownMediaId);
+      return { kind: "PICTURE", picture: link ? { link, altText: null } : null, shownAt };
+    }
+    if (!run.shownAssetId) return null;
 
     const asset = (await this.sources.assets.findMany([run.shownAssetId])).get(run.shownAssetId);
-    const shownAt = run.shownAt.toISOString();
 
     if (!asset) return null;
     if (asset.assetType === SCENE_TYPE) return this.sceneOf(run, asset.id, shownAt, sees);
-    if (asset.status !== "ACTIVE" || !(await sees(asset.id))) return null;
+    if (asset.status !== "ACTIVE" || !(await reads(asset))) return null;
 
     return { kind: "CONTENT", asset: { id: asset.id, assetType: asset.assetType, title: asset.title }, shownAt };
   }

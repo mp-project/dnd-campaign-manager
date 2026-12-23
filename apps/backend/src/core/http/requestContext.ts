@@ -18,6 +18,18 @@ export type RequestContext = {
    * administrator unlocked); the history marks those changes (`entity_change_events.via_support`).
    */
   supportWrites?: readonly string[];
+  /**
+   * Set while the request reads a campaign as one of its players (`#core/campaign/viewAs`):
+   * `actorId` and the campaign role are then the player's, this is who asked.
+   */
+  viewAs?: ViewAsObserver;
+};
+
+/** Who asked to see a campaign as a player; content private to others than them stays hidden. */
+type ViewAsObserver = {
+  actorId: string;
+  systemRole: SystemRole;
+  campaignRole: CampaignRole | null;
 };
 
 /** The campaign of a request and the actor's role in it, resolved once per request. */

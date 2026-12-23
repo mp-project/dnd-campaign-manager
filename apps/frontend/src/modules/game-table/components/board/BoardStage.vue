@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The middle of the board: the scene shown (picture and text read aloud), revealed content with its
- * player view, or the campaign's picture while nothing is shown.
+ * The middle of the board: the scene shown (picture and text read aloud), revealed content or a
+ * character with its player view, a picture by itself, or the campaign's picture while nothing is shown.
  */
 import { computed } from "vue";
 
@@ -24,6 +24,7 @@ const emit = defineEmits<{ pictureFailed: [] }>();
 const { t } = useAppI18n();
 const opener = useContentOpener();
 const scene = computed(() => (props.shown?.kind === "SCENE" ? props.shown : null));
+const picture = computed(() => (props.shown?.kind === "PICTURE" ? props.shown : null));
 const asset = computed(() => (props.shown?.kind === "CONTENT" ? props.shown.asset : null));
 const kind = computed(() => (asset.value ? opener.kindOf(asset.value) : null));
 const view = computed(() => kind.value?.view ?? null);
@@ -52,6 +53,21 @@ const { contentId, gone } = useFramedContent(() => props.campaignId, () => asset
         :html="scene.readAloudHtml"
         class="px-1 font-heading text-[1.125rem] leading-relaxed md:px-2 md:text-[1.25rem]"
       />
+    </template>
+    <template v-else-if="picture">
+      <img
+        v-if="picture.picture"
+        :src="picture.picture.link.url"
+        :alt="picture.picture.altText ?? ''"
+        class="max-h-[80dvh] w-full rounded-control bg-navy-950 object-contain"
+        @error="emit('pictureFailed')"
+      >
+      <p
+        v-else
+        class="px-1 py-12 text-center text-ink-2"
+      >
+        {{ t("game-table.board.picturePreparing") }}
+      </p>
     </template>
     <template v-else-if="asset && !gone">
       <ContentPicture

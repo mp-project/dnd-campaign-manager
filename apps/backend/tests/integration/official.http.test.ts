@@ -424,6 +424,7 @@ describe("official workbenches", () => {
         url: `/api/v1/campaigns/${workbench}/marketplace/packages`,
         payload: {
           kind: "CONTENT",
+          rightsConfirmed: true,
           title: "Test Bestiarium",
           license: { code: "QUESTARIA", attribution: null },
           summary: "Offizielle Monster",

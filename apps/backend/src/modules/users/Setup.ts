@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { eraseAccountSettings } from "#src/modules/users/erase/eraseAccountSettings";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -17,8 +18,12 @@ import { GetMyCampaignOverviewUseCase } from "#src/modules/users/useCase/GetMyCa
 import { GetOneUserByUseCase } from "#src/modules/users/useCase/GetOneUserByUseCase";
 import { UpdateMeUseCase } from "#src/modules/users/useCase/UpdateMeUseCase";
 import { UpdateSettingsUseCase } from "#src/modules/users/useCase/UpdateSettingsUseCase";
+import { InformLockedAccountHandler } from "#src/modules/users/events/InformLockedAccountHandler";
+import { AccountLockExpiry } from "#src/modules/users/service/AccountLockExpiry";
 
 export const USERS_MODULE_DEPENDENCIES = "users.module.dependencies";
+
+const LOCK_EXPIRY_INTERVAL_MS = 60 * 60 * 1000;
 
 export type UsersModuleDependencies = {
   service: PublicService<UsersService>;
@@ -39,6 +44,7 @@ async function registerUsersModule(
   const history = container.requirePort("history");
 
   history.register(trackedUser);
+  container.accountErasure.register({ module: "users", erase: eraseAccountSettings });
 
   const repository = new UsersRepository();
   const service = new UsersService(
@@ -49,6 +55,12 @@ async function registerUsersModule(
   );
 
   container.ports.entitlements.registerUnlimited((accountId) => service.isSystemAccount(accountId));
+
+  container.ports.eventBus.register(
+    new InformLockedAccountHandler(container.db, repository, container.ports.emailPort, container.config.FRONTEND_ORIGIN),
+  );
+  const lockExpiry = new AccountLockExpiry(container.db, repository, history, container.ports.identityPort);
+  container.schedules.register({ name: "accounts.locks", intervalMs: LOCK_EXPIRY_INTERVAL_MS, run: (now) => lockExpiry.run(now) });
 
   container.dependencies.set<UsersModuleDependencies>(USERS_MODULE_DEPENDENCIES, {
     service,

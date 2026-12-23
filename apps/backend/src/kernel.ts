@@ -18,6 +18,14 @@ export { lockForKey } from "#core/db/advisoryLock";
 export { runDatabaseMigrations, createPgPool, createDrizzleDb } from "#core/db/pool";
 /** Users are written through the history with this definition and these action names. */
 export { trackedUser, USER_ACTIONS } from "#src/modules/users/history/TrackedUser";
+/** Locks are written with these fields and announced with these events (the app mails the account). */
+export { USER_LOCK_GROUNDS } from "#src/modules/users/domain/entities/UsersTable";
+export {
+  ACCOUNT_LOCKED_EVENT,
+  ACCOUNT_UNLOCKED_EVENT,
+  type AccountLockedEvent,
+  type AccountUnlockedEvent,
+} from "#src/modules/users/events/AccountLockEvents";
 export {
   SUBSCRIPTIONS_MODULE_DEPENDENCIES,
   type SubscriptionsModuleDependencies,
@@ -53,7 +61,9 @@ export * as schema from "#core/db/schema";
 export * as orm from "drizzle-orm";
 export {
   MARKETPLACE_PACKAGE_DECIDED_EVENT,
+  MARKETPLACE_REPORT_DECIDED_EVENT,
   type MarketplacePackageDecidedEvent,
+  type MarketplaceReportDecidedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
 /** Letters of the Questaria team: written with `writeAdminLetter`, announced after this event. */
 export {

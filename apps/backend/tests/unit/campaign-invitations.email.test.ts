@@ -33,8 +33,8 @@ describe("campaign invitation email template", () => {
   it("writes German with inviter, role, local expiry and the accept link", () => {
     const message = render("de");
 
-    expect(message.subject).toBe("Lea hält einen Platz am Spieltisch für dich frei");
-    expect(message.text).toContain("Lea hat einen Platz an der Tafel von „Northern Reach“ für dich freigehalten.");
+    expect(message.subject).toBe("Lea lädt dich zur Kampagne „Northern Reach“ ein");
+    expect(message.text).toContain("Lea hat dich in Questaria zur Kampagne „Northern Reach“ eingeladen.");
     expect(message.text).toContain("Deine Rolle: Spieler");
     expect(message.text).toContain("Gültig bis: 5. Dezember 2026, 15:32 Uhr (MEZ)");
     expect(message.text).toContain(acceptUrl);
@@ -45,7 +45,7 @@ describe("campaign invitation email template", () => {
   it("writes English for English readers", () => {
     const message = render("en");
 
-    expect(message.subject).toBe("Lea has saved you a seat at the table");
+    expect(message.subject).toBe("Lea invites you to the campaign “Northern Reach”");
     expect(message.text).toContain("Your role: Player");
     expect(message.text).toContain("Valid until: 5 December 2026, 15:32 CET");
     expect(message.html).toContain("View invitation");
@@ -54,9 +54,19 @@ describe("campaign invitation email template", () => {
   it("names no inviter when the account is gone", () => {
     const message = render("de", { inviterName: null });
 
-    expect(message.subject).toBe("Ein Platz in „Northern Reach“ wartet auf dich");
-    expect(message.text).toContain("Die Spielleitung hat einen Platz");
+    expect(message.subject).toBe("Einladung zur Kampagne „Northern Reach“");
+    expect(message.text).toContain("Die Spielleitung hat dich in Questaria");
     expect(message.text).not.toContain("Eingeladen von");
+  });
+
+  it("links the imprint and the privacy policy and says where the address came from", () => {
+    const message = render("de");
+
+    expect(message.text).toContain("Impressum: https://app.example.test/impressum");
+    expect(message.text).toContain("Datenschutz: https://app.example.test/datenschutz");
+    expect(message.html).toContain('href="https://app.example.test/datenschutz"');
+    expect(message.text).toContain("ein Mitglied von Questaria deine Adresse für diese Einladung angegeben hat");
+    expect(message.html).not.toContain("fonts.googleapis.com");
   });
 
   it("says nothing about answering the mail, which comes from a no-reply address", () => {

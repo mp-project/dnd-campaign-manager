@@ -95,5 +95,20 @@
     "appearanceKeywords": "Textgröße Schrift Seitenleiste",
     "notifications": "Konto: Benachrichtigungen",
     "notificationsKeywords": "Push E-Mail Mitteilungen"
+  },
+  "deletion": {
+    "title": "Konto löschen",
+    "intro": "Du kannst dein Konto jederzeit löschen. Es wird sofort gesperrt; innerhalb einer Stunde werden deine Inhalte und Kontodaten gelöscht.",
+    "irreversible": "Das lässt sich nicht rückgängig machen.",
+    "action": "Konto löschen",
+    "confirmTitle": "Konto endgültig löschen?",
+    "warning": "Dein Konto wird sofort gesperrt und du wirst abgemeldet. Wiederherstellen lässt es sich danach nicht.",
+    "campaigns": "Deine eigenen Kampagnen und deine Bibliothek werden mit allen Inhalten, Dateien und dem Verlauf gelöscht. Ihre Mitglieder bekommen einen Brief.",
+    "others": "In Kampagnen anderer werden deine Charaktere und Notizen gelöscht und deine Mitgliedschaft endet. Deine Marktplatz-Pakete werden entfernt; übernommene Kopien bleiben bei den Kampagnen.",
+    "kept": "Deine E-Mail-Adresse und der Verlauf deines Kontos bleiben zum Schutz vor Missbrauch 90 Tage gesperrt gespeichert und werden dann gelöscht.",
+    "typeName": "Gib zur Bestätigung deinen Anzeigenamen ein: {name}",
+    "renamed": "Dein Anzeigename hat sich inzwischen geändert. Gib bitte den aktuellen Namen ein.",
+    "confirm": "Konto endgültig löschen",
+    "done": "Dein Konto ist gesperrt und wird innerhalb einer Stunde gelöscht. Danke, dass du mit Questaria gespielt hast."
   }
 }

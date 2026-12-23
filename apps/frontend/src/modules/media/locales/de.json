@@ -69,5 +69,26 @@
     "COVER": "Titelbild",
     "MAP": "Karte",
     "BATTLEMAP": "Battlemap"
+  },
+  "gallery": {
+    "title": "Weitere Bilder",
+    "hint": "Szenenbilder, Ansichten, Hinweise: in der Übersicht und am Spieltisch zum Zeigen auf dem Spielbrett.",
+    "none": "Noch keine weiteren Bilder.",
+    "upload": "Bilder hochladen",
+    "uploading": "Lädt hoch … {done} von {count}",
+    "types": "PNG, JPEG, WebP oder GIF, mehrere auf einmal.",
+    "caption": "Bildunterschrift",
+    "altText": "Bildbeschreibung",
+    "forPlayers": "Spieler sehen das Bild mit dem Inhalt",
+    "moveUp": "Nach vorn",
+    "moveDown": "Nach hinten",
+    "remove": "Bild entfernen",
+    "item": "Bild {index}",
+    "marked": "Am Spielbrett"
+  },
+  "viewer": {
+    "previous": "Vorheriges Bild",
+    "next": "Nächstes Bild",
+    "position": "{index} von {count}"
   }
 }

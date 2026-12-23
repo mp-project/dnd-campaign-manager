@@ -30,6 +30,7 @@ import ContentTranslationButton from "@/modules/import-export/components/Content
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import { useHistorySection } from "@/modules/history/section";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import GalleryPicker from "@/modules/media/components/GalleryPicker.vue";
 import MusicFields from "@/modules/audio/components/MusicFields.vue";
 import { ENCOUNTER_SOUNDS_MAX } from "@/modules/audio/musicFields";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
@@ -221,12 +222,23 @@ const ready = computed(() => !campaign.value?.readOnly && (!encounterId.value ||
           {{ editing.failure.value }}
         </InfoNote>
         <template v-if="current === 'picture'">
-          <CoverPicker
-            v-if="encounter"
-            :campaign-id="campaignId"
-            :asset-id="encounter.assetId"
-            :default-alt="encounter.name"
-          />
+          <template v-if="encounter">
+            <CoverPicker
+              :campaign-id="campaignId"
+              :asset-id="encounter.assetId"
+              :default-alt="encounter.name"
+            />
+            <section class="mt-6 flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("media.gallery.title") }}
+              </h3>
+              <GalleryPicker
+                :campaign-id="campaignId"
+                :asset-id="encounter.assetId"
+                :default-alt="encounter.name"
+              />
+            </section>
+          </template>
           <InfoNote v-else>
             {{ t("encounters.editor.pictureAfterSave") }}
           </InfoNote>

@@ -24,6 +24,7 @@ export {
 } from "../../../modules/ruleset/domain/entities/RulesetTable.js";
 
 export {
+  userLockGroundEnum,
   userSettings,
   users,
   userStatusEnum,
@@ -283,6 +284,7 @@ export {
   marketplaceReportReasonEnum,
   marketplaceReports,
   marketplaceVersionStatusEnum,
+  marketplaceReportDecisionEnum,
 } from "../../../modules/marketplace/domain/entities/MarketplaceTables.js";
 export {
   feedbackKindEnum,

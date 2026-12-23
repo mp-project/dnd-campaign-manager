@@ -132,8 +132,8 @@
       "textsHint": "Description, secret and notes",
       "ways": "Ways",
       "waysHint": "Connections to other locations",
-      "picture": "Picture and map",
-      "pictureHint": "The place's cover picture and the map the places inside lie on",
+      "picture": "Pictures and map",
+      "pictureHint": "The place's cover, its map and further pictures",
       "links": "Links",
       "linksHint": "Persons, notes and other content"
     },

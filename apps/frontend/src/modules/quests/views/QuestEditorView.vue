@@ -28,6 +28,7 @@ import { contentSharesQuery } from "@/modules/content-shares/queries";
 import ContentTranslationButton from "@/modules/import-export/components/ContentTranslationButton.vue";
 import HistoryPanel from "@/modules/history/components/HistoryPanel.vue";
 import CoverPicker from "@/modules/media/components/CoverPicker.vue";
+import GalleryPicker from "@/modules/media/components/GalleryPicker.vue";
 import { useHistorySection } from "@/modules/history/section";
 import { useLibraryRulesets } from "@/core/campaign/libraryRulesets";
 import AssetPicture from "@/modules/media/components/AssetPicture.vue";
@@ -202,12 +203,23 @@ const ready = computed(() => !campaign.value?.readOnly && (!questId.value || !!q
           {{ editing.failure.value }}
         </InfoNote>
         <template v-if="current === 'picture'">
-          <CoverPicker
-            v-if="quest"
-            :campaign-id="campaignId"
-            :asset-id="quest.assetId"
-            :default-alt="quest.name"
-          />
+          <template v-if="quest">
+            <CoverPicker
+              :campaign-id="campaignId"
+              :asset-id="quest.assetId"
+              :default-alt="quest.name"
+            />
+            <section class="mt-6 flex flex-col gap-3">
+              <h3 class="font-heading text-heading">
+                {{ t("media.gallery.title") }}
+              </h3>
+              <GalleryPicker
+                :campaign-id="campaignId"
+                :asset-id="quest.assetId"
+                :default-alt="quest.name"
+              />
+            </section>
+          </template>
           <InfoNote v-else>
             {{ t("quests.editor.pictureAfterSave") }}
           </InfoNote>

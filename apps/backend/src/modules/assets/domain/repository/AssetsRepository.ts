@@ -495,19 +495,20 @@ export class AssetsRepository {
    */
   async listVisibility(
     db: AppDatabase,
-    parts: { visible: readonly SQL[]; hidden: readonly SQL[]; own?: readonly SQL[] },
-  ): Promise<{ visibleIds: string[]; hiddenIds: string[]; ownIds: string[] }> {
+    parts: { visible: readonly SQL[]; hidden: readonly SQL[]; own?: readonly SQL[]; unlisted?: readonly SQL[] },
+  ): Promise<{ visibleIds: string[]; hiddenIds: string[]; ownIds: string[]; unlistedIds: string[] }> {
     const tagged = [
+      ...(parts.unlisted ?? []).map((part) => sql`select 'unlisted' as kind, part.id::text as id from (${part}) as part(id)`),
       ...parts.visible.map((part) => sql`select 'visible' as kind, part.id::text as id from (${part}) as part(id)`),
       ...parts.hidden.map((part) => sql`select 'hidden' as kind, part.id::text as id from (${part}) as part(id)`),
       ...(parts.own ?? []).map((part) => sql`select 'own' as kind, part.id::text as id from (${part}) as part(id)`),
     ];
 
     if (tagged.length === 0) {
-      return { visibleIds: [], hiddenIds: [], ownIds: [] };
+      return { visibleIds: [], hiddenIds: [], ownIds: [], unlistedIds: [] };
     }
 
-    const rows = await db.execute<{ kind: "visible" | "hidden" | "own"; id: string }>(
+    const rows = await db.execute<{ kind: "visible" | "hidden" | "own" | "unlisted"; id: string }>(
       sql`select distinct kind, id from (${sql.join(tagged, sql` union all `)}) as access`,
     );
 
@@ -515,6 +516,7 @@ export class AssetsRepository {
       visibleIds: rows.rows.filter((row) => row.kind === "visible").map((row) => row.id),
       hiddenIds: rows.rows.filter((row) => row.kind === "hidden").map((row) => row.id),
       ownIds: rows.rows.filter((row) => row.kind === "own").map((row) => row.id),
+      unlistedIds: rows.rows.filter((row) => row.kind === "unlisted").map((row) => row.id),
     };
   }
 

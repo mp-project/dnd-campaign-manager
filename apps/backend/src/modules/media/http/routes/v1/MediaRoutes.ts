@@ -7,6 +7,7 @@ import { errorResponses } from "#core/http/errorResponses";
 import { sendHttpResponse } from "#core/http/httpResponse";
 import { MEDIA_READ_ROUTE_RATE_LIMIT } from "#core/http/rateLimit";
 import { ListAssetCoversSchema, ResponseAssetCoverListSchema } from "#src/modules/media/domain/dto/AssetCoversDto";
+import { ListAssetPicturesSchema, ResponseAssetPictureListSchema } from "#src/modules/media/domain/dto/AssetPicturesDto";
 import {
   ListMediaLinksSchema,
   RequestMediaLinkContentParamsSchema,
@@ -53,6 +54,7 @@ import { GetMediaUploadController } from "#src/modules/media/http/controller/Get
 import { ListAssetMediaController } from "#src/modules/media/http/controller/ListAssetMediaController";
 import { ListMediaController } from "#src/modules/media/http/controller/ListMediaController";
 import { ListAssetCoversController } from "#src/modules/media/http/controller/ListAssetCoversController";
+import { ListAssetPicturesController } from "#src/modules/media/http/controller/ListAssetPicturesController";
 import { ListMediaLinksController } from "#src/modules/media/http/controller/ListMediaLinksController";
 import { UpdateAssetMediaController } from "#src/modules/media/http/controller/UpdateAssetMediaController";
 import { UploadMediaPartController } from "#src/modules/media/http/controller/UploadMediaPartController";
@@ -83,6 +85,7 @@ type MediaRouteControllers = {
   getMediaLinkController: GetMediaLinkController;
   listMediaLinksController: ListMediaLinksController;
   listAssetCoversController: ListAssetCoversController;
+  listAssetPicturesController: ListAssetPicturesController;
   getMediaLinkContentController: GetMediaLinkContentController;
   deleteMediaController: DeleteMediaController;
   listAssetMediaController: ListAssetMediaController;
@@ -425,6 +428,29 @@ export function registerMediaRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.listAssetCoversController.handle(request)),
+  );
+
+  app.post(
+    "/campaigns/:campaignId/assets/pictures",
+    {
+      config: {
+        readsContent: true,
+        whileReadOnly: READS_ONLY,
+        permission: { key: MEDIA_PERMISSIONS.read, hideAsNotFoundForPlayers: true },
+        rateLimit: MEDIA_READ_ROUTE_RATE_LIMIT,
+      },
+      schema: {
+        tags,
+        operationId: "listAssetPictures",
+        description:
+          "Every picture of many assets at once: the cover, then the further pictures (`GALLERY`) in their order, by asset in the order asked. Players get only those shown with the content.",
+        security,
+        params: RequestMediaParamsSchema,
+        body: ListAssetPicturesSchema,
+        response: { 200: ResponseAssetPictureListSchema, 400: errorResponseDto, ...readErrorResponses },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listAssetPicturesController.handle(request)),
   );
 
   app.post(

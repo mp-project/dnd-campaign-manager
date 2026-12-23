@@ -9,7 +9,8 @@ import type { MessageLocale } from "#core/email/locale";
  * (`color-scheme: light only`). Tables and inline styles, because many clients ignore everything
  * else; the colours are the app's tokens (`apps/frontend/src/styles/main.css`), the pictures PNGs
  * in `apps/frontend/public/assets/mail` (many clients show no SVG). Cinzel and Literata only where
- * the client loads web fonts, Georgia elsewhere.
+ * the reader has them installed, Georgia elsewhere: the mails load no fonts from third parties. The
+ * footer links the imprint and the privacy policy, also for invited persons without an account.
  */
 const COLOR = {
   backdrop: "#efe6d6",
@@ -28,22 +29,27 @@ const COLOR = {
 
 const SERIF = "Literata, Georgia, 'Times New Roman', serif";
 const DISPLAY = "Cinzel, 'Trajan Pro', Georgia, 'Times New Roman', serif";
-const FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap";
 
 /** Pictures of the mails, served by the frontend. */
 const EMAIL_ASSETS_PATH = "/assets/mail";
 
-const LAYOUT_TEXT: Record<MessageLocale, { linkFallback: string; footer: string }> = {
+const LAYOUT_TEXT: Record<MessageLocale, { linkFallback: string; footer: string; imprint: string; privacy: string }> = {
   de: {
     linkFallback: "Falls der Knopf nicht funktioniert, kopiere diese Adresse in deinen Browser:",
     footer: "Questaria – Kampagnen und Abenteuer für Pen & Paper",
+    imprint: "Impressum",
+    privacy: "Datenschutz",
   },
   en: {
     linkFallback: "If the button doesn't work, copy this address into your browser:",
     footer: "Questaria – campaigns and adventures for tabletop roleplaying",
+    imprint: "Legal notice",
+    privacy: "Privacy",
   },
 };
+
+/** The legal pages exist in German only, so every language links the same addresses. */
+const LEGAL_PATHS = { imprint: "/impressum", privacy: "/datenschutz" } as const;
 
 type EmailContent = {
   locale: MessageLocale;
@@ -92,7 +98,14 @@ function renderText(content: EmailContent): string {
     lines.push(note);
   }
 
-  lines.push("", "--", layout.footer, siteHost(content.siteOrigin));
+  lines.push(
+    "",
+    "--",
+    layout.footer,
+    siteHost(content.siteOrigin),
+    `${layout.imprint}: ${legalUrl(content.siteOrigin, "imprint")}`,
+    `${layout.privacy}: ${legalUrl(content.siteOrigin, "privacy")}`,
+  );
 
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -177,7 +190,6 @@ function renderHtml(content: EmailContent): string {
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>${escapeHtml(content.heading)}</title>
-<link rel="stylesheet" href="${FONTS_URL}">
 <style>
   :root { color-scheme: light only; supported-color-schemes: light only; }
   body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
@@ -229,7 +241,10 @@ ${smallPrint}
         <tr>
           <td align="center" style="padding:22px 24px 8px;font-family:${SERIF};font-size:12px;line-height:1.6;color:${COLOR.ink3};">
             ${escapeHtml(layout.footer)}<br>
-            <a href="${escapeHtml(content.siteOrigin)}" target="_blank" style="color:${COLOR.ink3};text-decoration:underline;">${escapeHtml(siteHost(content.siteOrigin))}</a>
+            <a href="${escapeHtml(content.siteOrigin)}" target="_blank" style="color:${COLOR.ink3};text-decoration:underline;">${escapeHtml(siteHost(content.siteOrigin))}</a><br>
+            <a href="${escapeHtml(legalUrl(content.siteOrigin, "imprint"))}" target="_blank" style="color:${COLOR.ink3};text-decoration:underline;">${escapeHtml(layout.imprint)}</a>
+            &nbsp;·&nbsp;
+            <a href="${escapeHtml(legalUrl(content.siteOrigin, "privacy"))}" target="_blank" style="color:${COLOR.ink3};text-decoration:underline;">${escapeHtml(layout.privacy)}</a>
           </td>
         </tr>
       </table>
@@ -238,6 +253,10 @@ ${smallPrint}
 </table>
 </body>
 </html>`;
+}
+
+function legalUrl(origin: string, page: keyof typeof LEGAL_PATHS): string {
+  return new URL(LEGAL_PATHS[page], origin).toString();
 }
 
 function siteHost(origin: string): string {

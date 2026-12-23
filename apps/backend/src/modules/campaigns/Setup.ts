@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { accountMembershipsErasure } from "#src/modules/campaigns/erase/eraseAccountMemberships";
 
 import type { AppContainer } from "#core/app/container";
 import type { PublicService } from "#core/app/publicService";
@@ -141,6 +142,8 @@ async function registerCampaignsModule(
   );
 
   const purge = new CampaignPurge();
+
+  container.accountErasure.register({ module: "campaigns", erase: accountMembershipsErasure(container.ports.realtime) });
 
   const currentCampaignFactPort = container.ports.campaignFactPort;
 

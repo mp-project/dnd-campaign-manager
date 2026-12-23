@@ -3,9 +3,12 @@
  * The players' board (`/k/<campaign>/spiel/spielbrett`) while a session runs: in the middle what the
  * game master shows, the latest discoveries as cards at the edges (below it on narrow screens, to
  * swipe), the own character in the bar at the bottom. Without a running session the next one.
+ * As a presentation (`meta.presentation`, a second screen) without the character bar; a picture shown
+ * by itself fills the whole screen there.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import Skeleton from "@/components/base/Skeleton.vue";
@@ -15,6 +18,7 @@ import InfoNote from "@/components/page/InfoNote.vue";
 import { errorMessageKey } from "@/core/api/errors";
 import { useCurrentCampaign } from "@/core/campaign/campaign";
 import { useCampaignQuery } from "@/core/campaign/campaignQuery";
+import { useViewAs } from "@/core/campaign/viewAs";
 import { useContentOpener } from "@/core/content/contentOpener";
 import { useAppI18n } from "@/core/i18n";
 import { useCan } from "@/core/permissions/useCan";
@@ -36,12 +40,17 @@ const TILTS = [-3, 2.5, 3, -2.5, -2, 3] as const;
 // i18n-dynamic: content-shares.discoveries.kind.*
 const { t } = useAppI18n();
 const { can } = useCan();
+const route = useRoute();
+const presentation = computed(() => !!route.meta.presentation);
 const opener = useContentOpener();
 const { campaign, campaignId } = useCurrentCampaign();
+const viewAs = useViewAs(campaignId);
 
 const query = useCampaignQuery(campaignId, gameBoardQuery);
 const session = computed(() => query.data.value?.session ?? null);
 const shown = computed(() => query.data.value?.shown ?? null);
+/** A picture shown by itself fills the whole presentation. */
+const fullPicture = computed(() => (shown.value?.kind === "PICTURE" ? shown.value.picture : null));
 const shownAssetId = computed(() => (shown.value?.kind === "CONTENT" ? shown.value.asset.id : null));
 const elapsed = useSessionClock(() => session.value);
 const picture = useCampaignQuery(campaignId, campaignPictureQuery, () => !!session.value);
@@ -72,7 +81,7 @@ const cards = computed(() =>
 const edges = computed(() => [cards.value.filter((_, index) => index % 2 === 0), cards.value.filter((_, index) => index % 2 === 1)] as const);
 
 const noting = ref(false);
-const canNote = computed(() => can("notes.create") && !campaign.value?.readOnly);
+const canNote = computed(() => can("notes.create") && !campaign.value?.readOnly && !viewAs.player.value);
 </script>
 
 <template>
@@ -108,6 +117,17 @@ const canNote = computed(() => can("notes.create") && !campaign.value?.readOnly)
         :text="t('game-table.player.idleText')"
       />
       <NextSession :campaign-id="campaignId" />
+    </div>
+    <div
+      v-else-if="campaignId && session && presentation && fullPicture"
+      class="fixed inset-0 z-40 flex items-center justify-center bg-navy-950"
+    >
+      <img
+        :src="fullPicture.link.url"
+        :alt="fullPicture.altText ?? ''"
+        class="size-full object-contain"
+        @error="query.refetch()"
+      >
     </div>
     <div
       v-else-if="campaignId && session"
@@ -186,7 +206,10 @@ const canNote = computed(() => can("notes.create") && !campaign.value?.readOnly)
           </ul>
         </section>
       </div>
-      <CharacterDock :campaign-id="campaignId">
+      <CharacterDock
+        v-if="!presentation"
+        :campaign-id="campaignId"
+      >
         <BaseButton
           v-if="canNote"
           variant="outline-gold"

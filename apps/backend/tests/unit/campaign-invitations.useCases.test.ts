@@ -220,7 +220,7 @@ describe("campaign invitation use cases", () => {
     });
 
     const message = emailPort.send.mock.calls[0]?.[0] as { subject: string; html?: string };
-    expect(message.subject).toBe("Mira Falkenstein has saved you a seat at the table");
+    expect(message.subject).toBe("Mira Falkenstein invites you to the campaign “Die Schatten von Elaria”");
     expect(message.html).toContain('lang="en"');
   });
 
@@ -241,7 +241,7 @@ describe("campaign invitation use cases", () => {
     });
 
     expect(emailPort.send.mock.calls[0]?.[0].subject).toBe(
-      "Mira Falkenstein has saved you a seat at the table",
+      "Mira Falkenstein invites you to the campaign “Die Schatten von Elaria”",
     );
   });
 

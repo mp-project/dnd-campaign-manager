@@ -9,7 +9,7 @@ import {
 } from "#core/error/http/index";
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
 import type { MessageLocale } from "#core/email/locale";
-import type { CampaignContext, RequestContext } from "#core/http/requestContext";
+import type { CampaignContext, CampaignRole, RequestContext } from "#core/http/requestContext";
 import { isSysAdminRole } from "#core/permissions/roles";
 import type { PermissionService } from "#core/permissions/service";
 import {
@@ -195,9 +195,15 @@ export class CampaignsService {
     return this.repository.lockCampaign(db, campaignId);
   }
 
+  /** Every campaign and the library an account owns (deleting the account deletes them for good). */
+  listAllOwned(ownerUserId: string): Promise<Array<{ id: string; name: string }>> {
+    return this.repository.listAllOwned(this.db, ownerUserId);
+  }
+
   /**
    * Resolves the authenticated actor through the users module, which uses its own connection.
-   * Call this before opening a transaction.
+   * Call this before opening a transaction. Looking through a player's eyes the one asking is
+   * signed in, and the player looked as may be every player at once, who has no account.
    */
   async requireActorId(context: RequestContext): Promise<string> {
     if (!context.actorId) {
@@ -207,6 +213,8 @@ export class CampaignsService {
     if (!uuidPattern.test(context.actorId)) {
       throw new UnauthenticatedError("Valid actor identity required");
     }
+
+    if (context.viewAs) return context.actorId;
 
     const actor = await this.usersDependencies.useCases.getOneUserBy.execute({
       userId: context.actorId,
@@ -230,7 +238,7 @@ export class CampaignsService {
   ): Promise<LoadedCampaign> {
     const loaded = await this.loadCampaign(actorId, campaignId);
 
-    if (!loaded.membership && !this.isOwnerOrAdmin(context, actorId, loaded.campaign)) {
+    if (!loaded.membership && !this.isOwnerOrAdmin(context, actorId, loaded.campaign) && !viewedRoleOf(context, campaignId)) {
       throw new NotFoundError("Campaign not found");
     }
 
@@ -349,7 +357,7 @@ export class CampaignsService {
     // The membership is loaded active-only, so its role is the current one. Administrators listing
     // another user's campaigns get that user's memberships, which say nothing about their own role.
     const ownMembership = aggregate.membership?.userId === context.actorId ? aggregate.membership : null;
-    const role = campaignRoleOf({ role: ownMembership?.role ?? null, isOwner });
+    const role = campaignRoleOf({ role: ownMembership?.role ?? null, isOwner }) ?? viewedRoleOf(context, aggregate.campaign.id);
 
     if (!this.permissionService) {
       return { ...aggregate, isOwner, role };
@@ -393,4 +401,9 @@ export class CampaignsService {
   ): boolean {
     return campaign.ownerUserId === actorId || isSysAdminRole(context.systemRole);
   }
+}
+
+/** The role a request looks through (`#core/campaign/viewAs`), also for every player at once, who has no membership. */
+function viewedRoleOf(context: RequestContext, campaignId: string): CampaignRole | null {
+  return context.viewAs && context.campaign?.campaignId === campaignId ? context.campaign.campaignRole : null;
 }

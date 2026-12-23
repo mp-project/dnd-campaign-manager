@@ -5,9 +5,11 @@ export type CampaignDeletedMessageInput = {
   campaignName: string;
   /** Display name of whoever deleted it; null when unknown. */
   deletedByName: string | null;
+  /** `accountDeleted`: deleted with the game master's account. */
+  reason?: "accountDeleted" | null;
 };
 
-type Names = { campaign: string; by: string | null };
+type Names = { campaign: string; by: string | null; accountDeleted: boolean };
 
 /** The texts per language; names arrive unescaped, the layout escapes them. */
 const TEXT: Record<
@@ -29,35 +31,48 @@ const TEXT: Record<
     subject: ({ campaign }) => `Die Kampagne „${campaign}“ wurde gelöscht`,
     eyebrow: "Kampagne gelöscht",
     heading: "Ein Kapitel ist geschlossen",
-    lead: ({ campaign, by }) =>
-      `${by ?? "Die Spielleitung"} hat die Kampagne „${campaign}“ gelöscht. Sie ist nicht mehr spielbar.`,
+    lead: ({ campaign, by, accountDeleted }) =>
+      accountDeleted
+        ? `Die Kampagne „${campaign}“ wurde gelöscht, weil das Konto der Spielleitung gelöscht wurde. Sie ist nicht mehr spielbar.`
+        : `${by ?? "Die Spielleitung"} hat die Kampagne „${campaign}“ gelöscht. Sie ist nicht mehr spielbar.`,
     labels: { campaign: "Kampagne", by: "Gelöscht von" },
     action: "Zu deinen Kampagnen",
     signoff: "Auf ein neues Abenteuer.",
     why: "Du bekommst diese E-Mail, weil du Mitglied dieser Kampagne warst. In deinem Konto legst du fest, worüber wir dich per E-Mail informieren.",
     pushTitle: ({ campaign }) => `„${campaign}“ wurde gelöscht`,
-    pushBody: ({ by }) =>
-      by ? `${by} hat die Kampagne gelöscht. Sie ist nicht mehr spielbar.` : "Die Kampagne ist nicht mehr spielbar.",
+    pushBody: ({ by, accountDeleted }) =>
+      accountDeleted
+        ? "Das Konto der Spielleitung wurde gelöscht. Die Kampagne ist nicht mehr spielbar."
+        : by
+          ? `${by} hat die Kampagne gelöscht. Sie ist nicht mehr spielbar.`
+          : "Die Kampagne ist nicht mehr spielbar.",
   },
   en: {
     subject: ({ campaign }) => `The campaign “${campaign}” was deleted`,
     eyebrow: "Campaign deleted",
     heading: "A chapter has closed",
-    lead: ({ campaign, by }) =>
-      `${by ?? "The game master"} has deleted the campaign “${campaign}”. It can no longer be played.`,
+    lead: ({ campaign, by, accountDeleted }) =>
+      accountDeleted
+        ? `The campaign “${campaign}” was deleted because the game master's account was deleted. It can no longer be played.`
+        : `${by ?? "The game master"} has deleted the campaign “${campaign}”. It can no longer be played.`,
     labels: { campaign: "Campaign", by: "Deleted by" },
     action: "To your campaigns",
     signoff: "Here's to a new adventure.",
     why: "You get this email because you were a member of this campaign. Your account settings decide what we email you about.",
     pushTitle: ({ campaign }) => `“${campaign}” was deleted`,
-    pushBody: ({ by }) =>
-      by ? `${by} deleted the campaign. It can no longer be played.` : "The campaign can no longer be played.",
+    pushBody: ({ by, accountDeleted }) =>
+      accountDeleted
+        ? "The game master's account was deleted. The campaign can no longer be played."
+        : by
+          ? `${by} deleted the campaign. It can no longer be played.`
+          : "The campaign can no longer be played.",
   },
 };
 
 const namesOf = (input: CampaignDeletedMessageInput): Names => ({
   campaign: input.campaignName,
   by: input.deletedByName,
+  accountDeleted: input.reason === "accountDeleted",
 });
 
 /** The mail to a former member in the reader's language. */

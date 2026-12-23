@@ -2021,6 +2021,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaignId}/assets/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Every picture of many assets at once: the cover, then the further pictures (`GALLERY`) in their order, by asset in the order asked. Players get only those shown with the content. */
+        post: operations["listAssetPictures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaignId}/assets/{assetId}/media/{assignmentId}": {
         parameters: {
             query?: never;
@@ -6681,6 +6698,23 @@ export interface paths {
         patch: operations["updateOfficialRuleset"];
         trace?: never;
     };
+    "/api/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Deletes the own account: it is blocked at once and its content, campaigns and profile are deleted within the hour. `confirmName` must be the account's current display name (else 400 with `details.reason` `confirmName`). */
+        post: operations["requestAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8100,7 +8134,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             /** @enum {string} */
-                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                            kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                             /** Format: uuid */
                             campaignId: string | null;
                             messageKey: string;
@@ -8485,7 +8519,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8590,7 +8624,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -8695,7 +8729,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
+                        kind: "CAMPAIGN_INVITATION" | "CAMPAIGN_DELETED" | "SESSION_INVITATION" | "SESSION_RESCHEDULED" | "SESSION_CANCELLED" | "SESSION_REMINDER" | "MARKETPLACE_APPROVED" | "MARKETPLACE_REJECTED" | "MARKETPLACE_LOCKED" | "MARKETPLACE_REPORT_RECEIVED" | "MARKETPLACE_REPORT_DECIDED" | "CONTENT_UPDATE" | "ADMIN_MESSAGE";
                         /** Format: uuid */
                         campaignId: string | null;
                         messageKey: string;
@@ -19059,6 +19093,130 @@ export interface operations {
                                 /** @enum {string} */
                                 variant: "thumbnail" | "display";
                             }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    listAssetPictures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    assetIds: string[];
+                    /** @default [] */
+                    variants?: ("thumbnail" | "display")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            assetId: string;
+                            /** Format: uuid */
+                            mediaId: string;
+                            altText: string | null;
+                            crop: {
+                                x: number;
+                                y: number;
+                                width: number;
+                            } | null;
+                            links: {
+                                /** Format: uuid */
+                                mediaId: string;
+                                url: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                expiresInSeconds: number;
+                                mimeType: string;
+                                /** @enum {string} */
+                                variant: "thumbnail" | "display";
+                            }[];
+                            /** Format: uuid */
+                            assignmentId: string;
+                            /** @enum {string} */
+                            role: "COVER" | "GALLERY";
+                            title: string | null;
+                            caption: string | null;
                         }[];
                     };
                 };
@@ -105157,9 +105315,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -105362,9 +105522,11 @@ export interface operations {
                             } | null;
                             board: {
                                 /** Format: uuid */
-                                assetId: string;
-                                assetType: string;
-                                name: string;
+                                assetId: string | null;
+                                assetType: string | null;
+                                name: string | null;
+                                /** Format: uuid */
+                                mediaId: string | null;
                                 variantKey: string | null;
                                 /** Format: date-time */
                                 shownAt: string;
@@ -106024,9 +106186,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106260,9 +106424,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106502,9 +106668,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106744,9 +106912,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106990,9 +107160,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107233,9 +107405,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107480,9 +107654,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107728,9 +107904,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107972,9 +108150,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -108137,6 +108317,11 @@ export interface operations {
                     assetId: string | null;
                     /** @default null */
                     variantKey?: string | null;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    mediaId?: string | null;
                 };
             };
         };
@@ -108217,9 +108402,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -108420,6 +108607,23 @@ export interface operations {
                                 assetType: string;
                                 title: string;
                             };
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "PICTURE";
+                            picture: {
+                                link: {
+                                    /** Format: uuid */
+                                    mediaId: string;
+                                    url: string;
+                                    /** Format: date-time */
+                                    expiresAt: string;
+                                    expiresInSeconds: number;
+                                    mimeType: string;
+                                };
+                                altText: string | null;
+                            } | null;
                             /** Format: date-time */
                             shownAt: string;
                         }) | null;
@@ -109535,6 +109739,8 @@ export interface operations {
                         code: "SRD_5_1" | "SRD_5_2_1" | "CC_BY_4_0" | "CC_BY_SA_4_0" | "CC0_1_0" | "QUESTARIA" | "OTHER";
                         attribution: string | null;
                     };
+                    /** @enum {boolean} */
+                    rightsConfirmed?: true;
                     /** Format: uuid */
                     coverMediaId?: string | null;
                     pictureAssetIds?: string[];
@@ -111902,6 +112108,80 @@ export interface operations {
             };
             /** @description Default Response */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirmName: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": null;
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -138,8 +138,8 @@
       "lootHint": "Gegenstände und Münzen, die das Monster trägt",
       "texts": "Texte",
       "textsHint": "Beschreibung und Notizen der Spielleitung",
-      "picture": "Bild",
-      "pictureHint": "Bild für Liste und Dialog",
+      "picture": "Bilder",
+      "pictureHint": "Bild für Liste und Dialog, dazu weitere Bilder",
       "links": "Verknüpfungen",
       "linksHint": "Orte, Personen und andere Inhalte"
     },

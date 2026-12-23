@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * Entries fanned out over a quarter circle around a button at the bottom right (phones): five per
- * page, with more pages a switch on the inner circle leafs on. Lies over everything with a backdrop;
- * the centre closes it, as do Escape and a tap beside. The names (at most two lines) stand left of
- * the buttons, the topmost one's above it. `anchor` is the button it comes out of.
+ * page, spread over the whole arc and the larger the fewer they are; with more pages a switch on the
+ * inner circle leafs on. Lies over everything with a backdrop; the centre closes it, as do Escape and
+ * a tap beside. The names (at most two lines) stand left of the buttons, the topmost one's above it.
+ * With `menuLabel` a button straight above the fan opens the navigation (`menu`). `anchor` is the
+ * button it comes out of.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
@@ -12,11 +14,11 @@ import { useAppI18n } from "@/core/i18n";
 import MotionPresence from "@/core/motion/MotionPresence.vue";
 import { useOverlay } from "@/core/ui/overlayStack";
 
-import { FAN_SIZE, type FanItem, fanPlace } from "./quarterFan";
+import { type FanItem, fanButtonSize, fanPlace } from "./quarterFan";
 
 const open = defineModel<boolean>("open", { required: true });
-const props = defineProps<{ pages: FanItem[][]; anchor: HTMLElement | null; label: string }>();
-const emit = defineEmits<{ pick: [item: FanItem] }>();
+const props = defineProps<{ pages: FanItem[][]; anchor: HTMLElement | null; label: string; menuLabel?: string }>();
+const emit = defineEmits<{ pick: [item: FanItem]; menu: [] }>();
 const { t } = useAppI18n();
 
 const root = ref<HTMLElement>();
@@ -34,14 +36,25 @@ function place(): void {
 }
 
 const radius = computed(() => Math.min(184, centre.value.width * 0.47));
-const shown = computed(() =>
-  (props.pages[page.value] ?? []).map((item, index) => {
-    const { x, y } = fanPlace(index, radius.value);
-    const above = index === FAN_SIZE - 1;
-    const room = above ? centre.value.width * 0.7 : centre.value.width - centre.value.right + x - 34;
-    return { item, above, raised: index === FAN_SIZE - 2, room, style: { "--fan-x": `${x}px`, "--fan-y": `${y}px` } };
-  }),
-);
+const rem = (px: number) => `${px / 16}rem`;
+const size = computed(() => fanButtonSize(props.pages[page.value]?.length ?? 0));
+const shown = computed(() => {
+  const items = props.pages[page.value] ?? [];
+  return items.map((item, index) => {
+    const { x, y } = fanPlace(index, items.length, radius.value);
+    const above = items.length > 1 && index === items.length - 1;
+    const room = above ? centre.value.width * 0.7 : centre.value.width - centre.value.right + x - size.value.button / 2 - 10;
+    return {
+      item,
+      above,
+      raised: items.length >= 5 && index === items.length - 2,
+      room,
+      style: { "--fan-x": `${x}px`, "--fan-y": `${y}px` },
+    };
+  });
+});
+/** Above the topmost entry and its name (two lines at most). */
+const menuStyle = computed(() => ({ "--fan-x": "0px", "--fan-y": `${-(radius.value + size.value.button / 2 + 76)}px` }));
 
 const TONES: Record<FanItem["tone"], string> = {
   action: "border-gold bg-primary text-parchment-card",
@@ -57,6 +70,11 @@ function close(): void {
 function pick(item: FanItem): void {
   close();
   emit("pick", item);
+}
+
+function openMenu(): void {
+  close();
+  emit("menu");
 }
 
 function focusFirst(): void {
@@ -139,8 +157,9 @@ useOverlay({ element: () => root.value, onEscape: close, open: () => open.value 
               <button
                 type="button"
                 data-fan-item
-                class="relative flex size-12 items-center justify-center rounded-full border-2 text-[1.125rem] font-semibold shadow-drawer"
+                class="relative flex items-center justify-center rounded-full border-2 text-[1.125rem] font-semibold shadow-drawer"
                 :class="item.active ? 'border-parchment-card bg-gold-light text-navy-950' : TONES[item.tone]"
+                :style="{ width: rem(size.button), height: rem(size.button) }"
                 :aria-current="item.active ? 'page' : undefined"
                 :data-track="`fan.${item.tone}`"
                 @click="pick(item)"
@@ -148,7 +167,7 @@ useOverlay({ element: () => root.value, onEscape: close, open: () => open.value 
                 <Icon
                   v-if="item.icon"
                   :name="item.icon"
-                  :size="22"
+                  :size="size.icon"
                 />
                 <span
                   v-else
@@ -162,6 +181,25 @@ useOverlay({ element: () => root.value, onEscape: close, open: () => open.value 
               </button>
             </li>
           </ul>
+          <div
+            v-if="menuLabel"
+            class="fan-place"
+            :style="menuStyle"
+          >
+            <button
+              type="button"
+              class="flex size-12 items-center justify-center rounded-full border-2 border-gold bg-navy-800 text-gold-light shadow-drawer"
+              :aria-label="menuLabel"
+              :title="menuLabel"
+              data-track="fan.menu"
+              @click="openMenu"
+            >
+              <Icon
+                name="aktion-menue"
+                :size="24"
+              />
+            </button>
+          </div>
           <button
             v-if="pages.length > 1"
             type="button"

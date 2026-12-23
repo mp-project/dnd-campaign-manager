@@ -49,6 +49,7 @@ import {
   USERS_MODULE_DEPENDENCIES,
   type UsersModuleDependencies,
 } from "#src/modules/users/index";
+import { eraseAccountInvitations } from "#src/modules/campaign-invitations/erase/eraseAccountInvitations";
 import { purgeCampaignInvitations } from "#src/modules/campaign-invitations/purge/purgeCampaignInvitations";
 import {
   IMPORT_EXPORT_MODULE_DEPENDENCIES,
@@ -56,6 +57,8 @@ import {
 } from "#src/modules/import-export/index";
 
 export const CAMPAIGN_INVITATIONS_MODULE_DEPENDENCIES = "campaignInvitations.module.dependencies";
+
+const RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export type CampaignInvitationsModuleDependencies = {
   service: PublicService<CampaignInvitationsService>;
@@ -93,6 +96,7 @@ async function registerCampaignInvitationsModule(
     () => container.ports.campaignWrites,
   );
 
+  container.schedules.register({ name: "campaignInvitations.retention", intervalMs: RETENTION_INTERVAL_MS, run: (now) => service.deleteClosed(now) });
   container.ports.eventBus.register(new CloseInvitationsOfArchivedCampaignHandler(service));
   container.ports.eventBus.register(new CloseInvitationsOfReadOnlyCampaignsHandler(service));
   container.ports.eventBus.register(
@@ -108,6 +112,7 @@ async function registerCampaignInvitationsModule(
   );
 
   campaignsDependencies.purge.register({ module: "campaign-invitations", purge: purgeCampaignInvitations });
+  container.accountErasure.register({ module: "campaign-invitations", erase: eraseAccountInvitations });
 
   app.register(async (campaignInvitationsApp) => {
     registerCampaignInvitationsRoutes(campaignInvitationsApp, {

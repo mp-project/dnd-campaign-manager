@@ -389,6 +389,32 @@ export class MarketplaceRepository {
     return row ?? null;
   }
 
+  async findReport(db: AppDatabase, reportId: string): Promise<MarketplaceReportRow | null> {
+    const [row] = await db.select().from(marketplaceReports).where(eq(marketplaceReports.id, reportId));
+
+    return row ?? null;
+  }
+
+  /**
+   * Deletes decided reports past their retention: one year after a decision without a measure
+   * (older ones without a decision count so), to the end of the third year after one with a measure.
+   */
+  async deleteExpiredReports(db: AppDatabase, now: Date): Promise<number> {
+    const deleted = await db
+      .delete(marketplaceReports)
+      .where(
+        and(
+          isNotNull(marketplaceReports.resolvedAt),
+          sql`case when ${marketplaceReports.decision} = 'ACTION_TAKEN'
+            then date_trunc('year', ${marketplaceReports.resolvedAt} at time zone 'Europe/Berlin') + interval '4 years' <= ${now} at time zone 'Europe/Berlin'
+            else ${marketplaceReports.resolvedAt} + interval '1 year' <= ${now} end`,
+        ),
+      )
+      .returning({ id: marketplaceReports.id });
+
+    return deleted.length;
+  }
+
   async hasReported(db: AppDatabase, packageId: string, userId: string): Promise<boolean> {
     const [row] = await db
       .select({ id: marketplaceReports.id })

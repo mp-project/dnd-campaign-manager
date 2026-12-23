@@ -23,6 +23,9 @@ export function createBeamsPushPort(config: { instanceId: string; secretKey: str
     tokenFor(userId) {
       return beams.generateToken(userId).token;
     },
+    async deleteUser(userId) {
+      await beams.deleteUser(userId);
+    },
   };
 
   async function sendTo(userId: string, message: Parameters<PushPort["send"]>[1]): Promise<void> {

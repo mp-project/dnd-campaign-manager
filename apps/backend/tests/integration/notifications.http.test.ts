@@ -52,6 +52,7 @@ describe("letters over HTTP", () => {
           pushed.push({ userId, ...message });
         },
         tokenFor: (userId) => `beams-token-for-${userId}`,
+        deleteUser: async () => undefined,
       },
     },
   });
@@ -218,7 +219,7 @@ describe("letters over HTTP", () => {
       },
     ]);
     // The mail follows the same language.
-    expect(sent[0]?.subject).toBe("Mira Falkenstein has saved you a seat at the table");
+    expect(sent[0]?.subject).toBe("Mira Falkenstein invites you to the campaign “North Reach”");
     expect(sent[0]?.html).toContain('lang="en"');
   });
 

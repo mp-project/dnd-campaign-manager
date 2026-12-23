@@ -280,6 +280,16 @@ const reputation = {
 const user = {
   update: defineActionEvent({ type: "user.updated", action: "user.update", subject: "user", security: true }),
   disable: defineActionEvent({ type: "user.disabled", action: "user.disable", subject: "user", security: true }),
+  requestDeletion: defineActionEvent({
+    type: "user.deletionRequested",
+    action: "user.requestDeletion",
+    subject: "user",
+    security: true,
+  }),
+  retain: defineActionEvent({ type: "user.retained", action: "user.retain", subject: "user", security: true }),
+  lock: defineActionEvent({ type: "user.locked", action: "user.lock", subject: "user", security: true }),
+  /** An administrator unlocked the account, or its lock ran out (`accounts.locks`, actor `system`). */
+  unlock: defineActionEvent({ type: "user.unlocked", action: "user.unlock", subject: "user", security: true }),
 };
 
 /** Undoing a change and restoring a version; the subject is the row it was done to. */

@@ -26,6 +26,7 @@ import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
 import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import SubjectReputation from "@/modules/reputation/components/SubjectReputation.vue";
 import { useContentCover } from "@/modules/content-frame/frame";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import { orderRelationships, relationshipKey, speciesNameOf } from "../model";
 import { npcQuery } from "../queries";
@@ -229,6 +230,11 @@ const relationships = computed(() =>
             {{ t("npcs.dialog.noDescription") }}
           </p>
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="npc.assetId"
+        />
 
         <section
           v-if="npc.secretHtml"

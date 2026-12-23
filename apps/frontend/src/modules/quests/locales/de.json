@@ -144,8 +144,8 @@
       "textsHint": "Beschreibung und Notizen der Spielleitung",
       "links": "Verknüpfungen",
       "linksHint": "Orte, Notizen und andere Inhalte",
-      "picture": "Bild",
-      "pictureHint": "Ein Bild für Liste und Ansicht"
+      "picture": "Bilder",
+      "pictureHint": "Titelbild und weitere Bilder"
     },
     "name": "Name",
     "namePlaceholder": "z. B. Schmuggel am Nordtor",

@@ -430,6 +430,24 @@ const account = {
   }),
   profileUpdated: defineLogEvent({ type: "account.profileUpdated", category: "change", subject: "account", schema: ACCOUNT }),
   settingsUpdated: defineLogEvent({ type: "account.settingsUpdated", category: "change", subject: "account", schema: ACCOUNT }),
+  /** Deletion asked for (`by`: the account itself, the identity provider or an administrator); blocked from then on. */
+  deletionRequested: defineLogEvent({
+    type: "account.deletionRequested",
+    category: "auth",
+    subject: "account",
+    security: true,
+    schema: z.object({ id, by: z.enum(["self", "provider", "admin"]) }),
+  }),
+  /** The account's content and profile deleted (`campaigns`: own campaigns deleted with it). */
+  erased: defineLogEvent({
+    type: "account.erased",
+    category: "change",
+    subject: "account",
+    security: true,
+    schema: z.object({ id, campaigns: z.number().int() }),
+  }),
+  /** Address, own history and sign-ins removed after the retention period; the row stays anonymous. */
+  anonymized: defineLogEvent({ type: "account.anonymized", category: "change", subject: "account", security: true, schema: ACCOUNT }),
 };
 
 /** The plan of an account set or ended (by the operators' script, later by the payment provider). */
@@ -524,6 +542,13 @@ const job = {
   failed: defineLogEvent({ type: "job.failed", category: "job", subject: "job", level: "warn", schema: JOB }),
   /** A scheduled job had nothing to do because an integration is missing. */
   skipped: defineLogEvent({ type: "job.skipped", category: "job", subject: "job", schema: z.object({ name: z.string(), reason: z.string() }) }),
+  /** A scheduled retention run deleted rows past their keeping time (`name`: the task). */
+  retentionApplied: defineLogEvent({
+    type: "job.retentionApplied",
+    category: "job",
+    subject: "job",
+    schema: z.object({ name: z.string(), deleted: z.number().int() }),
+  }),
   /** Finished rows of the event outbox were deleted. */
   outboxPruned: defineLogEvent({ type: "job.outboxPruned", category: "job", subject: "outbox", schema: z.object({ deleted: z.number().int() }) }),
 };

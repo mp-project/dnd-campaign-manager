@@ -107,7 +107,7 @@ describe("contact page", () => {
     );
     const topic = wrapper.find("form [role=combobox]");
     expect(topic.text()).toBe("Thema wählen");
-    expect(wrapper.text()).toContain("Ich habe die Datenschutzerklärung gelesen");
+    expect(wrapper.text()).toContain("Ich habe die Datenschutzerklärung zur Kenntnis genommen");
     const hrefs = wrapper.findAll("a").map((link) => link.attributes("href"));
     expect(hrefs).toEqual(expect.arrayContaining(["/faq", "/datenschutz"]));
     // The bot trap is out of sight, out of the tab order and hidden from screen readers.

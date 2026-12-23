@@ -61,11 +61,12 @@ const GameTablePlaceSchema = z.strictObject({
   lastVisitedAt: isoDateTimeDto,
 });
 
-/** What the players' board shows, with the name as game master and editors know it. */
+/** What the players' board shows, with the name as game master and editors know it; a picture by itself has no asset. */
 const GameTableBoardSchema = z.strictObject({
-  assetId: uuidDto,
-  assetType: z.string(),
-  name: nameDto,
+  assetId: uuidDto.nullable(),
+  assetType: z.string().nullable(),
+  name: nameDto.nullable(),
+  mediaId: uuidDto.nullable(),
   variantKey: z.string().nullable(),
   shownAt: isoDateTimeDto,
 });

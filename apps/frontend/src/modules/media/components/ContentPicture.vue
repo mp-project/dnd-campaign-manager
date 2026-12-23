@@ -2,7 +2,8 @@
 /**
  * The picture of a content in a square frame (lists, overviews, editor heads): the part its editors
  * chose, else the whole picture, smaller where it isn't square. Without a picture the default slot
- * or the `icon` takes its place, at the same size. With `zoomable` a click opens the whole picture.
+ * or the `icon` takes its place, at the same size. With `zoomable` a click opens the whole picture,
+ * with the buttons the open page adds to it (`providePictureAction`).
  * Decorative next to the name, unless `alt` names it. Nothing for a picture the frame around shows
  * large already (`provideShownPicture`); that frame's own picture is `framing`.
  */
@@ -12,6 +13,7 @@ import Icon from "@/components/base/Icon.vue";
 import type { IconName } from "@/components/base/iconNames";
 import ModalDialog from "@/components/content/ModalDialog.vue";
 import { useAppI18n } from "@/core/i18n";
+import { usePictureActions } from "@/core/ui/pictureActions";
 
 import type { AssetCover, MediaVariant } from "../api";
 import { useShownPicture } from "../shownPicture";
@@ -38,6 +40,7 @@ defineSlots<{ default?(): unknown }>();
 
 const { t } = useAppI18n();
 const whole = ref(false);
+const pictureActions = usePictureActions();
 const framed = useShownPicture();
 const repeated = computed(() => !props.framing && !!props.cover && props.cover.mediaId === framed.value);
 </script>
@@ -76,6 +79,18 @@ const repeated = computed(() => !props.framing && !!props.cover && props.cover.m
     :title="alt || t('media.picture')"
     width="min(72rem, 100%)"
   >
+    <template
+      v-if="pictureActions.length"
+      #actions
+    >
+      <component
+        :is="action"
+        v-for="(action, index) in pictureActions"
+        :key="index"
+        :campaign-id="campaignId"
+        :media-id="cover.mediaId"
+      />
+    </template>
     <MediaImage
       :campaign-id="campaignId"
       :media-id="cover.mediaId"

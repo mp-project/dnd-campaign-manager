@@ -10,10 +10,13 @@ import DropdownMenu from "@/components/base/DropdownMenu.vue";
 import { useAppI18n } from "@/core/i18n";
 import CharacterPortrait from "@/modules/characters/components/CharacterPortrait.vue";
 
+import { useShownOnBoard } from "../boardShown";
+import ShownMark from "../components/ShownMark.vue";
 import type { TableCharacters } from "../tableCharacters";
 import { usePeekRide } from "./peekRide";
 
 const props = defineProps<{ campaignId: string; characters: TableCharacters; width: number }>();
+const board = useShownOnBoard(() => props.campaignId);
 
 const { t } = useAppI18n();
 const MARK = 54;
@@ -42,6 +45,7 @@ const ride = usePeekRide(marks, -RIGHT / 2, () => [props.width, entries.value.le
         :key="entry.id"
         class="relative h-11 w-12"
       >
+        <ShownMark v-if="board.isShown(entry.assetId)" />
         <button
           type="button"
           class="mark absolute inset-x-0 bottom-0 flex justify-center pt-1.5"

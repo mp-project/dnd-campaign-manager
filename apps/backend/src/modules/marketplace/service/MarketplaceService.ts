@@ -33,7 +33,9 @@ import type {
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage, MarketplaceRepository } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import {
+  MARKETPLACE_REPORT_RECEIVED_EVENT,
   MARKETPLACE_VERSION_SUBMITTED_EVENT,
+  type MarketplaceReportReceivedEvent,
   type MarketplaceVersionSubmittedEvent,
 } from "#src/modules/marketplace/events/MarketplaceEvents";
 import type { RulesetModuleDependencies } from "#src/modules/ruleset/index";
@@ -240,6 +242,9 @@ export class MarketplaceService {
       if (row.visibility === "PUBLIC" && !license) {
         throw new ConflictError("A public package states its licence", { reason: "licenseRequired" });
       }
+      if (row.visibility === "PUBLIC" && !command.rightsConfirmed) {
+        throw new ConflictError("A public version needs the rights confirmed", { reason: "rightsUnconfirmed" });
+      }
       const version = await this.repository.createVersion(tx, {
         packageId: row.id,
         license,
@@ -260,6 +265,7 @@ export class MarketplaceService {
         sourceSequence,
         submittedBy: actorId,
         submittedAt: now,
+        rightsConfirmedAt: row.visibility === "PUBLIC" ? now : null,
       });
       const event: MarketplaceVersionSubmittedEvent = {
         id: randomUUID(),
@@ -661,6 +667,35 @@ export class MarketplaceService {
     if (row.authorId !== actorId) this.announce(actorId);
   }
 
+  /**
+   * Deletes every package of a deleted account in the erasure's transaction (`AccountErasure`), as
+   * `delete` does one; returns the removal of their files once it committed.
+   */
+  async deleteAllOfAuthor(tx: AppDatabase, accountId: string): Promise<() => Promise<void>> {
+    const rows = await this.repository.listOwn(tx, accountId, false);
+    const versions = await this.repository.listVersions(tx, rows.map((row) => row.id));
+
+    for (const row of rows) {
+      await this.repository.deletePackage(tx, row.id);
+      await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+    }
+
+    return async () => {
+      for (const version of versions) {
+        if (version.storageKey) await this.removeObject(version.storageKey);
+        if (version.coverKey) await this.removeObject(version.coverKey);
+        for (const picture of version.pictures ?? []) await this.removeObject(picture.key);
+      }
+      for (const row of rows) {
+        logEvent(LOG_EVENTS.marketplace.deleted, {
+          id: row.id,
+          visibility: row.visibility,
+          versions: versions.filter((version) => version.packageId === row.id).length,
+        });
+      }
+    };
+  }
+
   /** Library entries' versions count towards their author's storage (`media.accountBytes`). */
   registerLibraryStorage(): void {
     this.accountStorage.register((db, accountId) => this.repository.sumLibraryBytes(db, accountId));
@@ -729,17 +764,35 @@ export class MarketplaceService {
     const report = await this.transactionManager.inTransaction(async (tx) => {
       const created = await this.repository.createReport(tx, {
         packageId: row.id,
+        packageTitle: row.title,
         reporterId: actorId,
         reason: input.reason,
         text: input.text || null,
         createdAt: now,
       });
-      if (created) await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+      if (created) {
+        await notifyAdminChange(tx, { resource: "marketplace", packageId: row.id });
+        const received: MarketplaceReportReceivedEvent = {
+          id: randomUUID(),
+          name: MARKETPLACE_REPORT_RECEIVED_EVENT,
+          occurredAt: now,
+          campaignId: null,
+          actorId,
+          payload: { reportId: created.id },
+        };
+        await this.eventBus.record(tx, [received]);
+      }
       return created;
     });
 
     if (!report) throw new ConflictError("The package was reported before", { reason: "alreadyReported" });
     logEvent(LOG_EVENTS.marketplace.reported, { id: row.id, reason: input.reason });
+  }
+
+  /** Deletes decided reports past their retention (`MarketplaceRepository.deleteExpiredReports`). */
+  async deleteExpiredReports(now: Date): Promise<void> {
+    const deleted = await this.repository.deleteExpiredReports(this.db, now);
+    if (deleted > 0) logEvent(LOG_EVENTS.job.retentionApplied, { name: "marketplace.reports.retention", deleted });
   }
 
   /**

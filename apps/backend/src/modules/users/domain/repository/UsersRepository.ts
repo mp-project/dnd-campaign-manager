@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { users, userSettings } from "#src/modules/users/domain/entities/UsersTable";
@@ -47,6 +47,16 @@ export class UsersRepository {
       .limit(1);
 
     return rows[0] ?? null;
+  }
+
+  /** Locked accounts whose lock ran out by `now`, oldest end first. */
+  async listExpiredLocks(db: AppDatabase, now: Date, limit: number): Promise<Pick<UserRow, "id" | "clerkUserId">[]> {
+    return db
+      .select({ id: users.id, clerkUserId: users.clerkUserId })
+      .from(users)
+      .where(and(eq(users.status, "LOCKED"), lte(users.lockedUntil, now), isNull(users.deletedAt)))
+      .orderBy(asc(users.lockedUntil))
+      .limit(limit);
   }
 
   async findByEmail(db: AppDatabase, email: string): Promise<UserRow | null> {

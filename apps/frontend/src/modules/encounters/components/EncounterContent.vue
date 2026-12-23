@@ -30,6 +30,7 @@ import { useContentCover } from "@/modules/content-frame/frame";
 import { monstersQuery } from "@/modules/monsters/queries";
 import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import ContentMusic from "@/modules/audio/components/ContentMusic.vue";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import type { EncounterSide } from "../api";
 import { useEncounterFormat } from "../format";
@@ -480,6 +481,11 @@ const hasReward = computed(() => {
             {{ t("encounters.dialog.noDescription") }}
           </p>
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="encounter.assetId"
+        />
 
         <BattlemapView
           :campaign-id="campaignId"

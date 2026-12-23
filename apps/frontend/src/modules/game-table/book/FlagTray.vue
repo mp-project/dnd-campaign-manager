@@ -14,6 +14,8 @@ import { initialsOf } from "@/core/ui/initials";
 import { assetCoversQuery } from "@/modules/media/queries";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 
+import { useShownOnBoard } from "../boardShown";
+import ShownMark from "../components/ShownMark.vue";
 import type { TableReference } from "../references";
 
 const props = defineProps<{ campaignId: string; entries: readonly TableReference[]; openId: string | null }>();
@@ -29,6 +31,7 @@ const open = ref(false);
 const used = ref(false);
 const lift = ref(0);
 const first = computed(() => props.entries[0]!);
+const board = useShownOnBoard(() => props.campaignId);
 const parts = computed(() =>
   [
     { id: "scene", label: t("game-table.flags.inScene"), entries: props.entries.filter((entry) => entry.inScene) },
@@ -107,6 +110,7 @@ onBeforeUnmount(() => {
       data-track="game-table.flag.group"
       @click="press"
     >
+      <ShownMark v-if="entries.some((entry) => board.isShown(entry.assetId))" />
       <Icon
         :name="first.icon"
         :size="20"
@@ -152,6 +156,10 @@ onBeforeUnmount(() => {
                 data-track="game-table.flag.open"
                 @click="choose(entry)"
               >
+                <span
+                  v-if="board.isShown(entry.assetId)"
+                  class="relative -mb-1 self-end"
+                ><ShownMark /></span>
                 <span class="face-picture flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gold/60 bg-parchment-sunk text-brand">
                   <MediaImage
                     v-if="covers.data.value?.get(entry.assetId)"

@@ -28,6 +28,7 @@ import StatBlockView from "@/modules/actors/components/StatBlockView.vue";
 import ContentAppearances from "@/modules/content-frame/components/ContentAppearances.vue";
 import { useStatBlockFormat } from "@/modules/actors/format";
 import { useContentCover } from "@/modules/content-frame/frame";
+import ContentGallery from "@/modules/media/components/ContentGallery.vue";
 
 import { useMonsterFormat } from "../format";
 import { REVEALED_SECTIONS } from "../model";
@@ -289,6 +290,11 @@ const hiddenSections = computed(() => {
             {{ t("monsters.dialog.noDescription") }}
           </p>
         </section>
+
+        <ContentGallery
+          :campaign-id="campaignId"
+          :asset-id="monster.assetId"
+        />
 
         <section
           v-if="monster.view === 'FULL' && (monster.loot.items.length || monster.loot.coins.length)"

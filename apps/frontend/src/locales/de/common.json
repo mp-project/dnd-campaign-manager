@@ -342,6 +342,7 @@
   "legal": {
     "privacy": "Datenschutz",
     "imprint": "Impressum",
+    "terms": "Nutzungsbedingungen",
     "readPrivacy": "Datenschutzerklärung lesen"
   },
   "list": {
@@ -381,7 +382,8 @@
     "text": "Sieh dir die Demo an oder registriere dich vorab – wir melden uns, sobald dein Zugang bereit ist.",
     "demo": "Demo ansehen",
     "navLabel": "Rechtliches",
-    "cookieSettings": "Cookie-Einstellungen"
+    "cookieSettings": "Cookie-Einstellungen",
+    "trademark": "Questaria ist kein offizielles Produkt von Wizards of the Coast und steht in keiner Verbindung zu Wizards of the Coast LLC. Dungeons & Dragons und D&D sind Marken von Wizards of the Coast LLC."
   },
   "publicNav": {
     "label": "Hauptnavigation",
@@ -806,8 +808,8 @@
       "OTHER": "Es gelten die Bedingungen der genannten Lizenz."
     },
     "srd": {
-      "SRD_5_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.1 („SRD 5.1”) von Wizards of the Coast LLC, das unter https://dnd.wizards.com/de/resources/systems-reference-document verfügbar ist. Das SRD 5.1 ist lizenziert gemäß der Lizenz Creative Commons Namensnennung 4.0 International, die unter https://creativecommons.org/licenses/by/4.0/legalcode.de verfügbar ist.",
-      "SRD_5_2_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International Public License (verfügbar unter https://creativecommons.org/licenses/by/4.0/legalcode.de)."
+      "SRD_5_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.1 („SRD 5.1”) von Wizards of the Coast LLC, das unter https://dnd.wizards.com/de/resources/systems-reference-document verfügbar ist. Das SRD 5.1 ist lizenziert gemäß der Lizenz Creative Commons Namensnennung 4.0 International, die unter https://creativecommons.org/licenses/by/4.0/legalcode.de verfügbar ist. Das Material wurde für Questaria angepasst und teilweise übersetzt.",
+      "SRD_5_2_1": "Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International Public License (verfügbar unter https://creativecommons.org/licenses/by/4.0/legalcode.de). Das Material wurde für Questaria angepasst und teilweise übersetzt."
     },
     "problems": {
       "codeMissing": "Wähle eine Lizenz.",

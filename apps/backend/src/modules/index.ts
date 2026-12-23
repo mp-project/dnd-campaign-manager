@@ -53,6 +53,7 @@ import { officialModule } from "#src/modules/official/index";
 import { notificationsModule } from "#src/modules/notifications/index";
 import { subscriptionsModule } from "#src/modules/subscriptions/index";
 import { seasonalThemesModule } from "#src/modules/seasonal-themes/index";
+import { accountDeletionModule } from "#src/modules/account-deletion/index";
 
 export const systemModule: AppModule = {
   name: "system",
@@ -111,6 +112,7 @@ export const defaultAppModules: readonly AppModule[] = [
   gameTableModule,
   marketplaceModule,
   officialModule,
+  accountDeletionModule,
 ];
 
 export async function registerAppModules(

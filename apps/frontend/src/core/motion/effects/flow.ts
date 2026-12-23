@@ -1,5 +1,5 @@
 import { page, publicPage, section, showSkeleton, swapSkeleton, tab } from "./contents";
-import { drag } from "./drag";
+import { drag, pullIn } from "./drag";
 import { fold } from "./fold";
 import { captureList, count, dropLetters, reflow, shimmer } from "./lists";
 import { moveMarker } from "./marker";
@@ -30,6 +30,7 @@ export function createFlowEngine() {
     count,
     moveMarker,
     drag,
+    pullIn,
     fold,
   };
 }

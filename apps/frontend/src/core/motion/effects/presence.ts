@@ -27,6 +27,12 @@ type Entry = {
 
 /** Closing runs faster than opening. */
 const CLOSE_RATE = 1.5;
+/** Phones: panels covering the screen open quickly and stand there with their contents at once. */
+const PHONE_OPEN_S = 0.3;
+/** Panels sliding away close in a movement of their own that starts at full speed. */
+const CLOSE_S = 0.26;
+const PHONE_CLOSE_S = 0.2;
+const CLOSE_EASE = "power1.out";
 /** A spring stands still long before its end; closing starts where the movement is visible. */
 const CLOSE_FROM = 0.8;
 
@@ -61,7 +67,7 @@ function popover(element: HTMLElement): gsap.core.Timeline {
 }
 
 function sheet(element: HTMLElement): gsap.core.Timeline {
-  return paused().fromTo(element, { yPercent: 100 }, { yPercent: 0, duration: 0.5, ease: spring(0.1) }, 0);
+  return paused().fromTo(element, { yPercent: 100 }, { yPercent: 0, duration: isPhone() ? PHONE_OPEN_S : 0.5, ease: spring(0.1) }, 0);
 }
 
 /**
@@ -75,7 +81,7 @@ function dialog(element: HTMLElement, { leaving }: PresenceContext): gsap.core.T
   const timeline = paused();
   if (backdrop) timeline.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, 0);
   if (isPhone() && !panel.hasAttribute("data-motion-full")) {
-    return timeline.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: 0.5, ease: spring(0.1) }, 0);
+    return timeline.fromTo(panel, { yPercent: 100 }, { yPercent: 0, duration: PHONE_OPEN_S, ease: spring(0.1) }, 0);
   }
 
   const known = origins.get(element);
@@ -107,16 +113,17 @@ function dialog(element: HTMLElement, { leaving }: PresenceContext): gsap.core.T
 
 /** The editor slides in while the page behind it gives way a little. */
 function drawer(element: HTMLElement): gsap.core.Timeline {
-  const timeline = paused().fromTo(part(element, "panel"), { xPercent: 102 }, { xPercent: 0, duration: 0.52, ease: spring(0) }, 0);
+  const duration = isPhone() ? PHONE_OPEN_S : 0.52;
+  const timeline = paused().fromTo(part(element, "panel"), { xPercent: 102 }, { xPercent: 0, duration, ease: spring(0) }, 0);
   const backdrop = element.querySelector("[data-overlay-backdrop]");
   if (backdrop) timeline.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, 0);
   const page = backdrop && !isPhone() && element.closest("#overlay-host") ? document.querySelector("#main > .parchment-frame") : null;
-  if (page) timeline.fromTo(page, { x: 0 }, { x: -36, duration: 0.52, ease: spring(0) }, 0);
+  if (page) timeline.fromTo(page, { x: 0 }, { x: -36, duration, ease: spring(0) }, 0);
   return timeline;
 }
 
 function navPanel(element: HTMLElement): gsap.core.Timeline {
-  return paused().fromTo(element, { xPercent: -102 }, { xPercent: 0, duration: 0.5, ease: spring(0) }, 0);
+  return paused().fromTo(element, { xPercent: -102 }, { xPercent: 0, duration: isPhone() ? PHONE_OPEN_S : 0.5, ease: spring(0) }, 0);
 }
 
 /** Opens and closes by height: what stands below moves along (no transform can do that). */
@@ -160,8 +167,9 @@ const BUILD: Record<PresenceEffect, (element: HTMLElement, context: PresenceCont
   note,
 };
 
-/** What comes in after the thing itself, once; it plays no part in closing. */
+/** What comes in after the thing itself, once; it plays no part in closing. Not on phones, where the panel fills the screen. */
 function enterContents(effect: PresenceEffect, element: HTMLElement): void {
+  if ((effect === "drawer" || effect === "navPanel") && isPhone()) return;
   if (effect === "drawer") {
     const body = part(element, "body");
     const parts = body ? partsOf(body.children).slice(0, 8) : [];
@@ -183,6 +191,25 @@ function enterContents(effect: PresenceEffect, element: HTMLElement): void {
       timeline.fromTo(items, { x: -12, opacity: 0 }, { x: 0, opacity: 1, duration: 0.36, ease: spring(0.1), stagger: 0.028 }, 0.02);
     });
   }
+}
+
+/**
+ * The way out of a panel that slides away, once it stood open: a movement of its own, since the
+ * opening's spring, played backwards, would stand nearly still at first. Null: play the opening back.
+ */
+function slideAway(effect: PresenceEffect, element: HTMLElement): gsap.core.Timeline | null {
+  const duration = isPhone() ? PHONE_CLOSE_S : CLOSE_S;
+  const panel = part(element, "panel");
+  const backdrop = element.querySelector<HTMLElement>('[data-overlay-backdrop], [data-motion="backdrop"]');
+  const timeline = paused();
+  if (backdrop) timeline.to(backdrop, { opacity: 0, duration, ease: "none" }, 0);
+  if (effect === "drawer" && panel) return timeline.to(panel, { xPercent: 102, duration, ease: CLOSE_EASE }, 0);
+  if (effect === "navPanel") return timeline.to(element, { xPercent: -102, duration, ease: CLOSE_EASE }, 0);
+  if (effect === "sheet") return timeline.to(element, { yPercent: 100, duration, ease: CLOSE_EASE }, 0);
+  if (effect === "dialog" && panel && isPhone() && !panel.hasAttribute("data-motion-full")) {
+    return timeline.to(panel, { yPercent: 100, duration, ease: CLOSE_EASE }, 0);
+  }
+  return null;
 }
 
 /** The way out of something pulled away by the finger: on in the same direction. */
@@ -247,7 +274,8 @@ export function leave(effect: PresenceEffect, element: HTMLElement, context: Pre
   before?.finish();
   element.setAttribute("data-motion-leaving", "");
 
-  const away = letGo(element) ?? (effect === "toast" ? leaveToast(element) : null);
+  const stoodOpen = !before || before.leaving;
+  const away = letGo(element) ?? (effect === "toast" ? leaveToast(element) : stoodOpen ? slideAway(effect, element) : null);
   const timeline = away ?? BUILD[effect](element, { ...context, leaving: true });
   if (effect === "drawer" && element.hasAttribute("data-motion-saved")) confirmSaved(element);
   const entry = start(element, timeline, true, done);

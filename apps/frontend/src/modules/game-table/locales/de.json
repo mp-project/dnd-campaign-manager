@@ -237,7 +237,13 @@
     "sceneEmpty": "Die Szene hat weder Bild noch Vorlesetext, den die Spieler sehen könnten.",
     "revealTitle": "Am Spielbrett zeigen?",
     "revealText": "„{name}“ wird damit für alle Spieler freigegeben und bleibt in ihren Entdeckungen, auch wenn du es vom Spielbrett nimmst. Was nur die Spielleitung sieht, bleibt verborgen.",
-    "reveal": "Freigeben und zeigen"
+    "reveal": "Freigeben und zeigen",
+    "presentation": "Spielbrett als Fenster öffnen",
+    "viewAs": "Spielbrett ansehen als",
+    "pictureShow": "Bild am Spielbrett zeigen",
+    "pictureHide": "Bild vom Spielbrett nehmen",
+    "picturePreparing": "Das Bild wird gerade vorbereitet.",
+    "nowPicture": "Am Spielbrett: ein Bild"
   },
   "player": {
     "nothing": "Gerade zeigt die Spielleitung nichts. Sobald sie etwas auf das Spielbrett legt, erscheint es hier.",

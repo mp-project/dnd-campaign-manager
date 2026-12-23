@@ -32,11 +32,13 @@ import RoleBadge from "@/modules/campaigns/components/RoleBadge.vue";
 import { type CampaignMember, changeMemberRole, isManagedMember, type MemberRole, removeMember } from "../api";
 import SharingHeader from "../components/SharingHeader.vue";
 import { membersQuery } from "../queries";
+import { useViewAsActions } from "../viewAs";
 
 const { t } = useAppI18n();
 const { date } = useFormat();
 const { can } = useCan();
-const { campaignId } = useCurrentCampaign();
+const { campaign, campaignId } = useCurrentCampaign();
+const viewAs = useViewAsActions();
 const queryClient = useQueryClient();
 const me = useQuery(meQuery);
 
@@ -101,6 +103,17 @@ const changeable = (member: CampaignMember) => canChangeRoles.value && !member.i
 
 function menu(member: CampaignMember): DropdownItem[] {
   return [
+    ...(canChangeRoles.value && member.role === "PLAYER" && !member.isOwner && campaign.value
+      ? [
+          {
+            label: t("campaign-memberships.viewAs.open"),
+            icon: "ui-eye" as const,
+            track: "view-as.open",
+            action: () => campaign.value && viewAs.open(campaign.value, member.userId),
+          },
+          { divider: true as const },
+        ]
+      : []),
     ...(changeable(member)
       ? [{ label: t("campaign-memberships.members.changeRole"), icon: "aktion-bearbeiten" as const, action: (anchor: HTMLElement) => editRole(member, anchor) }]
       : []),

@@ -77,6 +77,7 @@ async function registerGameTableModule(app: FastifyInstance, container: AppConta
       characters: require<CharactersModuleDependencies>(CHARACTERS_MODULE_DEPENDENCIES).service,
       itemInstances: require<ItemsModuleDependencies>(ITEMS_MODULE_DEPENDENCIES).instances,
       contentShares,
+      media,
       campaignAccess: campaigns.access,
     },
     eventBus,

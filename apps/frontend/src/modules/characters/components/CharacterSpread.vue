@@ -86,6 +86,7 @@ const spellsTo = computed(() => sheetTo("build", { schritt: "spells" }));
             :to="sheetTo()"
             data-track="characters.spread.sheet"
           />
+          <slot name="actions" />
         </template>
       </CharacterBanner>
       <InfoNote

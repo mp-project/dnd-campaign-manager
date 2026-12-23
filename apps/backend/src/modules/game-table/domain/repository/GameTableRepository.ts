@@ -24,14 +24,14 @@ export class GameTableRepository {
       .values(row)
       .onConflictDoUpdate({
         target: gameTableRuns.sessionId,
-        set: { presentUserIds: row.presentUserIds, pausedAt: null, pausedMs: 0, shownAssetId: null, shownVariantKey: null, shownAt: null },
+        set: { presentUserIds: row.presentUserIds, pausedAt: null, pausedMs: 0, shownAssetId: null, shownMediaId: null, shownVariantKey: null, shownAt: null },
       });
   }
 
   async updateRun(
     db: AppDatabase,
     sessionId: string,
-    set: Partial<Pick<GameTableRunRow, "presentUserIds" | "pausedAt" | "pausedMs" | "shownAssetId" | "shownVariantKey" | "shownAt">>,
+    set: Partial<Pick<GameTableRunRow, "presentUserIds" | "pausedAt" | "pausedMs" | "shownAssetId" | "shownMediaId" | "shownVariantKey" | "shownAt">>,
   ): Promise<void> {
     await db.update(gameTableRuns).set(set).where(eq(gameTableRuns.sessionId, sessionId));
   }

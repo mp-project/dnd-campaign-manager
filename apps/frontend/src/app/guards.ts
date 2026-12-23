@@ -3,11 +3,12 @@ import type { QueryClient } from "@tanstack/vue-query";
 import type { RouteLocationNormalized, RouteLocationRaw, Router } from "vue-router";
 
 import { isApiError } from "@/core/api/errors";
-import { clearSessionCache } from "@/core/api/queryClient";
+import { campaignKey, clearSessionCache } from "@/core/api/queryClient";
 import { loadClerk } from "@/core/auth/clerk";
 import { isAdministrator, type Me, meQuery } from "@/core/auth/session";
 import { campaignQuery, campaignSegment, isOwnLibrary, isPlayedCampaign, lastCampaignId, rememberCampaign } from "@/core/campaign/campaign";
 import { LIBRARY_SEGMENT, libraryId, libraryQuery } from "@/core/campaign/library";
+import { VIEW_AS_QUERY, startViewAs, viewAsOfQuery } from "@/core/campaign/viewAs";
 
 type GuardResult = true | RouteLocationRaw;
 
@@ -36,6 +37,7 @@ function signIn(to: RouteLocationNormalized): RouteLocationRaw {
  * Pages in a campaign: the short id must be valid and the account must see the campaign (else the
  * not-found page, like the API's 404). A wrong or old slug is corrected in place; players asking
  * for the game master's area get the player view (administrators see everything, also as players).
+ * `?ansicht=` opens the tab in a player's view (`@/core/campaign/viewAs`) and is taken off the address.
  * A network or server error lets the page show its own state.
  */
 async function resolveCampaign(
@@ -58,6 +60,14 @@ async function resolveCampaign(
     }
   }
   if (!ref) return notFound(to);
+
+  const viewAs = viewAsOfQuery(to.query[VIEW_AS_QUERY]);
+  if (viewAs) {
+    if (startViewAs(ref.id, viewAs)) await queryClient.resetQueries({ queryKey: campaignKey(ref.id) });
+    const query = { ...to.query };
+    delete query[VIEW_AS_QUERY];
+    return { path: to.path, query, hash: to.hash, replace: true };
+  }
 
   let campaign;
   try {

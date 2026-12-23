@@ -38,6 +38,8 @@ export class CampaignMembershipsService {
 
   /**
    * Resolves the actor's access to a campaign; non-members get a 404 so the campaign stays hidden.
+   * A campaign the request hook found the actor's role in (also every player at once, looked
+   * through by `#core/campaign/viewAs`) counts as theirs.
    */
   async resolveMemberAccess(
     context: RequestContext,
@@ -49,7 +51,8 @@ export class CampaignMembershipsService {
     if (
       !isSysAdminRole(context.systemRole) &&
       campaign.ownerUserId !== actorId &&
-      !membership
+      !membership &&
+      !(context.campaign?.campaignId === campaignId && context.campaign.campaignRole)
     ) {
       throw new NotFoundError("Campaign not found");
     }
@@ -67,12 +70,14 @@ export class CampaignMembershipsService {
   /**
    * Resolves the authenticated actor through the users module, which uses its own connection.
    * Call this before opening a transaction: waiting for a second connection while holding the
-   * campaign lock can exhaust the pool and block every request.
+   * campaign lock can exhaust the pool and block every request. Looking through a player's eyes
+   * the one asking is signed in, and every player at once has no account.
    */
   async requireActorId(context: RequestContext): Promise<string> {
     if (!context.actorId) {
       throw new UnauthenticatedError("Authentication required");
     }
+    if (context.viewAs) return context.actorId;
 
     const actor = await this.usersDependencies.useCases.getOneUserBy.execute({
       userId: context.actorId,

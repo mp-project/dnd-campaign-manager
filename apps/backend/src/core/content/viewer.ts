@@ -25,6 +25,11 @@ export type ContentViewer = {
   campaignRole: CampaignRole | null;
   /** Derived with `contentViewOf`; kept on the viewer because every read needs it. */
   view: ContentView;
+  /**
+   * Who looks through this player's eyes (`#core/campaign/viewAs`): what is private to others than
+   * them stays hidden too, so the player's own private content never reaches them.
+   */
+  observerId?: string;
 };
 
 /** Owner, editors and administrators get the full view, players the player view. */

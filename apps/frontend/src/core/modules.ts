@@ -162,6 +162,8 @@ declare module "vue-router" {
     page?: string;
     /** The page brings its own padding (canvas, board). */
     fullBleed?: boolean;
+    /** The page fills the window alone, without the shell's bars (the board on a second screen). */
+    presentation?: boolean;
     /** Public pages with the language in the address (`localizedRoutes`): the page's language. */
     locale?: Locale;
     /** Public pages: the route name without language, to address the page in another language. */

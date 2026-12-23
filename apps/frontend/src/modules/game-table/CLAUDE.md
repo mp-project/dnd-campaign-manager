@@ -26,6 +26,8 @@ The game table ("Spieltisch"): the running session for game master and editors, 
 - `/k/<campaign>/spiel/spielbrett` (`BoardView`, nav `player-board`): `BoardStage` in the middle (a scene's picture and text read aloud, revealed content with its player view, else the campaign's picture), the six latest discoveries as tilted cards (`BoardCard`; at both edges from `xl`, else below to swipe), `CharacterDock` of `characters` in `#player-dock` with a private quick note. Without a running session the next one.
 - `gameBoardQuery` (`live`), reloaded by `board`, `sessions`, `content-shares`.
 - `ShowOnBoardButton` shows or takes off: at the current scene (in the variant looked at) and in the head of every content window at the table (`PeekActions`). Content not shared with all players for good asks first, since showing reveals it. `BoardStatus` says above the scene when something else is shown.
+- Characters are offered too (`CharacterSpread` slot `actions` at the table) and shown without asking. Pictures shown whole (`ContentPicture` zoom) get `ShowPictureButton` while the table is open (`providePictureAction` of `@/core/ui/pictureActions`, so media knows no game table).
+- Presentation for a second screen: `/k/<campaign>/spiel/spielbrett/praesentation` (`player-board-presentation`, `meta.presentation`: PlayerShell without navigation and bars, no dock), opened from the table's menu as a popup seen as every player (`?ansicht=alle`); the menu also opens the board as each player in a new tab (view as player, see `campaign-memberships`).
 - No fight, dice, music or map with tokens yet.
 
 ## Phones (`mobile/`)

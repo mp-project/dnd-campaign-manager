@@ -77,10 +77,17 @@ export function getGameBoard(campaignId: string) {
   return unwrap(api.GET("/api/v1/campaigns/{campaignId}/board", { params: { path: { campaignId } } }));
 }
 
-/** Shows a scene (in a variant) or content on the players' board; null takes off what it shows. */
+/** Shows a scene (in a variant), content or a character on the players' board; null takes off what it shows. */
 export function showOnBoard(campaignId: string, assetId: string | null, variantKey: string | null = null) {
   return unwrap(
     api.PUT("/api/v1/campaigns/{campaignId}/game-table/board", { params: { path: { campaignId } }, body: { assetId, variantKey } }),
+  );
+}
+
+/** Shows one of the campaign's pictures by itself on the players' board; null takes off what it shows. */
+export function showPictureOnBoard(campaignId: string, mediaId: string | null) {
+  return unwrap(
+    api.PUT("/api/v1/campaigns/{campaignId}/game-table/board", { params: { path: { campaignId } }, body: { assetId: null, mediaId } }),
   );
 }
 

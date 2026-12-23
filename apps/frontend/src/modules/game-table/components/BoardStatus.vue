@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** What the players' board shows right now, with the way to take it off; nothing while it is empty. */
+/** What the players' board shows right now (content by name, a picture by itself), with the way to take it off; nothing while it is empty. */
 import BaseButton from "@/components/base/BaseButton.vue";
 import Icon from "@/components/base/Icon.vue";
 import { useAppI18n } from "@/core/i18n";
@@ -22,7 +22,7 @@ const { t } = useAppI18n();
       class="shrink-0 text-brand"
     />
     <p class="min-w-0 flex-1">
-      {{ t("game-table.board.now", { name: board.name }) }}
+      {{ board.name ? t("game-table.board.now", { name: board.name }) : t("game-table.board.nowPicture") }}
     </p>
     <BaseButton
       size="sm"

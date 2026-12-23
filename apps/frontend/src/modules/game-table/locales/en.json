@@ -237,7 +237,13 @@
     "sceneEmpty": "The scene has neither a picture nor a text to read aloud that players could see.",
     "revealTitle": "Show on the board?",
     "revealText": "This reveals “{name}” to all players. It stays in their discoveries, even after you take it off the board. What only the game master sees stays hidden.",
-    "reveal": "Reveal and show"
+    "reveal": "Reveal and show",
+    "presentation": "Open the board in a window",
+    "viewAs": "See the board as",
+    "pictureShow": "Show picture on the board",
+    "pictureHide": "Take picture off the board",
+    "picturePreparing": "The picture is being prepared.",
+    "nowPicture": "On the board: a picture"
   },
   "player": {
     "nothing": "The game master is showing nothing right now. Whatever they put on the board appears here.",

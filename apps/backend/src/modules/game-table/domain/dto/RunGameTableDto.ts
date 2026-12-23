@@ -48,13 +48,18 @@ export const MoveCharactersSchema = z.strictObject({
 });
 
 /**
- * What the players' board shows: story content, which all players see for good from then on, or a
- * scene (`variantKey`: its variant), of which they see picture and text to read aloud. Null: nothing.
+ * What the players' board shows: story content, which all players see for good from then on, a
+ * scene (`variantKey`: its variant), of which they see picture and text to read aloud, a character
+ * (for whoever reads it), or one of the campaign's pictures (`mediaId`, only while it is shown).
+ * Neither: nothing.
  */
-export const ShowOnBoardSchema = z.strictObject({
-  assetId: uuidDto.nullable(),
-  variantKey: GameTableVisitBaseSchema.shape.outcomeKey.default(null),
-});
+export const ShowOnBoardSchema = z
+  .strictObject({
+    assetId: uuidDto.nullable(),
+    variantKey: GameTableVisitBaseSchema.shape.outcomeKey.default(null),
+    mediaId: uuidDto.nullable().default(null),
+  })
+  .refine((value) => !(value.assetId && value.mediaId), { message: "Content or a picture, not both", path: ["mediaId"] });
 
 /** Takes over one effect of a scene played; an item goes to the character named here. */
 export const ApplySceneEffectSchema = z.strictObject({ characterAssetId: uuidDto.nullable().default(null) });

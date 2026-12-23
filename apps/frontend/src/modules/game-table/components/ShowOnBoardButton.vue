@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Shows a scene or story content on the players' board, or takes it off again. Content not every
- * player sees yet is revealed to them for good with it, which a dialog says first. Nothing outside a
- * running session, for who doesn't run it, or for content that can't be shared.
+ * Shows a scene, story content or a character on the players' board, or takes it off again.
+ * Content not every player sees yet is revealed to them for good with it, which a dialog says first;
+ * a character is shown to whoever reads it, without a share. Nothing outside a running session, for
+ * who doesn't run it, or for content that can't be shared.
  */
 import { computed, ref } from "vue";
 
@@ -35,8 +36,9 @@ const { t } = useAppI18n();
 const { can } = useCan();
 const actions = useGameTableActions(() => props.campaignId);
 const scene = computed(() => props.assetType === "STORYLINE_SECTION");
+const character = computed(() => props.assetType === "PLAYER_CHARACTER");
 const shareable = computed(() => DISCOVERY_KINDS.some((kind) => kind.assetType === props.assetType));
-const offered = computed(() => can("gameTable.run") && (scene.value || shareable.value));
+const offered = computed(() => can("gameTable.run") && (scene.value || character.value || shareable.value));
 const table = useCampaignQuery(() => props.campaignId, (id) => gameTableQuery(id), () => offered.value);
 const shares = useCampaignQuery(() => props.campaignId, (id) => contentSharesQuery(id), () => offered.value && shareable.value);
 const board = computed(() => table.data.value?.board ?? null);
@@ -53,7 +55,7 @@ async function show(): Promise<void> {
 }
 function toggle(): void {
   if (shown.value) void actions.run((id) => showOnBoard(id, null));
-  else if (scene.value || released.value) void show();
+  else if (scene.value || character.value || released.value) void show();
   else asking.value = true;
 }
 </script>

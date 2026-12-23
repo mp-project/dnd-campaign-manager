@@ -34,5 +34,14 @@
     "removeSelfText": "You leave this campaign and lose access to it. The game master can invite you again.",
     "removeConfirm": "Remove",
     "ownerHint": "The game master owns the campaign; their role can't be changed."
+  },
+  "viewAs": {
+    "label": "Viewing as {name}",
+    "everyPlayer": "Every player",
+    "somePlayer": "Player",
+    "switch": "Switch view",
+    "leave": "Back to your own view",
+    "open": "View as player",
+    "labelEvery": "Viewing as every player"
   }
 }

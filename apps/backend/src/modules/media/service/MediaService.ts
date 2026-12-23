@@ -194,15 +194,35 @@ export class MediaService {
    * campaign is 404; one that isn't an image or was blocked by the scan is 409 `notPicture`.
    */
   async setCampaignPicture(campaignId: string, mediaId: string | null, actorId: string): Promise<void> {
-    if (mediaId !== null) {
-      const file = await this.repository.findFileById(this.db, mediaId);
-
-      if (!file || file.scope !== "CAMPAIGN" || file.campaignId !== campaignId) throw new NotFoundError("Media not found");
-      if (!file.mimeType.startsWith("image/") || file.status === "QUARANTINED" || file.status === "FAILED") {
-        throw new ConflictError("Only an image of the campaign can be its picture", { reason: "notPicture" });
-      }
-    }
+    if (mediaId !== null) await this.requireCampaignPicture(campaignId, mediaId);
     await this.repository.setCampaignPicture(this.db, campaignId, mediaId, actorId);
+  }
+
+  /**
+   * One of the campaign's own image files: 404 for a file of another campaign, 409 `notPicture`
+   * for one that isn't an image or was blocked by the scan.
+   */
+  async requireCampaignPicture(campaignId: string, mediaId: string, db: AppDatabase = this.db): Promise<MediaFileRow> {
+    const file = await this.repository.findFileById(db, mediaId);
+
+    if (!file || file.scope !== "CAMPAIGN" || file.campaignId !== campaignId) throw new NotFoundError("Media not found");
+    if (!file.mimeType.startsWith("image/") || file.status === "QUARANTINED" || file.status === "FAILED") {
+      throw new ConflictError("Only an image of the campaign can be its picture", { reason: "notPicture" });
+    }
+    return file;
+  }
+
+  /**
+   * A link to the display variant of one of the campaign's pictures for whoever it is shown to,
+   * whatever its assignments allow; null while its variant isn't ready or the file is gone.
+   */
+  async shownPictureLink(campaignId: string, mediaId: string): Promise<ResponseMediaLinkDto | null> {
+    const file = await this.repository.findFileById(this.db, mediaId);
+
+    if (!file || file.scope !== "CAMPAIGN" || file.campaignId !== campaignId || !file.mimeType.startsWith("image/")) return null;
+    const target = (await this.resolveContentTargets([file], "DISPLAY", { variantsOnly: true })).get(file.id);
+
+    return target ? toMediaLinkResponse({ mediaId: file.id, mimeType: target.mimeType, ...(await this.createContentLink(target)) }) : null;
   }
 
   /**

@@ -5,6 +5,7 @@ import { networkError, toApiError } from "@/core/api/errors";
 import { sessionToken } from "@/core/auth/clerk";
 import { chosenContentLanguage } from "@/core/content/languageChoice";
 import { supportEditHeaders } from "@/core/campaign/supportEdit";
+import { viewAsHeaders } from "@/core/campaign/viewAs";
 import { noteRecent } from "@/core/log/recentLog";
 import { trackApiAction } from "@/core/telemetry/analytics";
 import type { operations, paths } from "@/core/api/generated/schema";
@@ -55,6 +56,8 @@ export function createApiClient(options: {
   headers?: () => Record<string, string>;
   /** The language content of a campaign is asked for in; none leaves it to the campaign. */
   contentLanguage?: (campaignId: string) => string | null;
+  /** Headers for the requests of one campaign (a player's view of it). */
+  campaignHeaders?: (campaignId: string) => Record<string, string>;
 }): ApiClient {
   const authFetch = createAuthFetch({
     sessionToken: options.sessionToken,
@@ -70,9 +73,12 @@ export function createApiClient(options: {
   client.use({
     onRequest({ request, params }) {
       const campaignId = (params.path as { campaignId?: unknown } | undefined)?.campaignId;
-      const language = typeof campaignId === "string" ? options.contentLanguage?.(campaignId) : null;
-      if (!language) return undefined;
-      request.headers.set(CONTENT_LANGUAGE_HEADER, language);
+      if (typeof campaignId !== "string") return undefined;
+      const language = options.contentLanguage?.(campaignId);
+      const headers = options.campaignHeaders?.(campaignId) ?? {};
+      if (!language && Object.keys(headers).length === 0) return undefined;
+      if (language) request.headers.set(CONTENT_LANGUAGE_HEADER, language);
+      for (const [name, value] of Object.entries(headers)) request.headers.set(name, value);
       return request;
     },
     async onResponse({ request, response, schemaPath }) {
@@ -102,6 +108,7 @@ export const api: ApiClient = createApiClient({
   sessionToken,
   headers: supportEditHeaders,
   contentLanguage: chosenContentLanguage,
+  campaignHeaders: viewAsHeaders,
 });
 
 /**
@@ -113,6 +120,7 @@ export const originalApi: ApiClient = createApiClient({
   sessionToken,
   headers: supportEditHeaders,
   contentLanguage: () => "original",
+  campaignHeaders: viewAsHeaders,
 });
 
 type ClientResult<T> = { data?: T; error?: unknown; response: Response };

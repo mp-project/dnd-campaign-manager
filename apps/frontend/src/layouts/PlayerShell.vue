@@ -3,7 +3,7 @@
  * The player view of a campaign: the same sidebar as the app with only what players see, a narrow
  * top bar (campaign, ruleset, role, account) and on mobile a bottom bar with the player targets.
  * `#player-dock` holds the character bar (pages teleport it there); it sits above the bottom bar
- * instead of floating over the content.
+ * instead of floating over the content. A page with `meta.presentation` fills the window alone.
  */
 import { ref } from "vue";
 import { useRoute } from "vue-router";
@@ -43,7 +43,27 @@ usePageMotion(() => scroller.value?.querySelector<HTMLElement>(":scope > .parchm
 </script>
 
 <template>
-  <div class="flex h-dvh overflow-hidden bg-navy-950">
+  <div
+    v-if="route.meta.presentation"
+    class="relative h-dvh overflow-hidden bg-backdrop"
+  >
+    <main
+      id="main"
+      class="scroll-thin-light h-full overflow-y-auto p-1.5 md:p-1"
+    >
+      <ParchmentFrame class="min-h-full px-4 py-4 md:px-8 md:py-6">
+        <RouterView />
+      </ParchmentFrame>
+    </main>
+    <div
+      id="overlay-host"
+      class="pointer-events-none absolute inset-0 z-45 overflow-hidden *:pointer-events-auto"
+    />
+  </div>
+  <div
+    v-else
+    class="flex h-dvh overflow-hidden bg-navy-950"
+  >
     <AppSidebar :header-height="64" />
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="relative shrink-0 border-b border-navy-line bg-navy-900 text-parchment">

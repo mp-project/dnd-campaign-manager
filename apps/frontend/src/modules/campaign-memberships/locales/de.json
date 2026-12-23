@@ -34,5 +34,14 @@
     "removeSelfText": "Du verlässt diese Kampagne und verlierst den Zugang. Die Spielleitung kann dich wieder einladen.",
     "removeConfirm": "Entfernen",
     "ownerHint": "Die Spielleitung besitzt die Kampagne; ihre Rolle lässt sich nicht ändern."
+  },
+  "viewAs": {
+    "label": "Ansicht als {name}",
+    "everyPlayer": "Alle Spieler",
+    "somePlayer": "Spieler",
+    "switch": "Ansicht wechseln",
+    "leave": "Zur eigenen Ansicht",
+    "open": "Als Spieler ansehen",
+    "labelEvery": "Ansicht für alle Spieler"
   }
 }

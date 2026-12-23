@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { campaignMemberships, campaigns, eventOutbox, itemInstances, rulesets, users } from "#core/db/schema";
+import { campaignMemberships, campaigns, eventOutbox, itemInstances, mediaFiles, rulesets, users } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import type { PushMessage } from "#core/push/index";
 import { appContainerOf } from "#src/app";
@@ -510,6 +510,59 @@ describe("game table", () => {
       expect((await table()).board).toBeNull();
       expect((await show(storyline.assetId)).statusCode).toBe(409);
       expect((await show(ID.stranger)).statusCode).toBe(404);
+    });
+
+    it("shows a character to whoever reads it, without sharing it", async () => {
+      const aria = await create("characters", { name: "Aria", playerId: ID.player, abilities: { str: 10, dex: 14, con: 12, int: 10, wis: 13, cha: 8 } });
+
+      await start(await planSession());
+      expect((await ok<ResponseGameTableDto>(await show(aria.assetId))).board).toMatchObject({ assetId: aria.assetId, assetType: "PLAYER_CHARACTER", mediaId: null });
+      expect((await board()).shown).toMatchObject({ kind: "CONTENT", asset: { id: aria.assetId, title: "Aria" } });
+      expect(await sharesOf()).toHaveLength(0);
+    });
+
+    it("shows one of the campaign's pictures by itself while it is shown, and nothing else", async () => {
+      const file = (mimeType: string, campaignId: string = ID.campaign) => ({
+        campaignId,
+        scope: "CAMPAIGN" as const,
+        storageKey: `media/${campaignId}/${mimeType.replace("/", ".")}`,
+        originalName: "handout",
+        mimeType,
+        sizeBytes: 4,
+        sha256: "c".repeat(64),
+        status: "READY" as const,
+        uploadedBy: ID.gm,
+      });
+      const [picture, letter] = await db
+        .insert(mediaFiles)
+        .values([file("image/png"), file("application/pdf")])
+        .returning({ id: mediaFiles.id });
+      const showPicture = (mediaId: string) => request(GM, "PUT", `${tableUrl}/board`, { assetId: null, mediaId });
+
+      await start(await planSession());
+      expect((await ok<ResponseGameTableDto>(await showPicture(picture!.id))).board).toMatchObject({ assetId: null, mediaId: picture!.id });
+      expect((await board()).shown).toMatchObject({ kind: "PICTURE", picture: null });
+      expect(await sharesOf()).toHaveLength(0);
+
+      expectRefused(await showPicture(letter!.id), "notPicture");
+      expect((await showPicture(ID.stranger)).statusCode).toBe(404);
+      expect((await ok<ResponseGameTableDto>(await show(null))).board).toBeNull();
+    });
+
+    it("answers whoever looks through a player's eyes as that player", async () => {
+      const harbor = await create("locations", { name: "Hafen", type: "CITY" });
+      const [member] = await db.select().from(campaignMemberships).where(eq(campaignMemberships.userId, ID.player));
+
+      await ok(
+        await request(GM, "POST", `${base}/shares`, { assetId: harbor.assetId, audience: "SELECTED_PLAYERS", recipientMemberIds: [member?.id] }),
+        201,
+      );
+      await start(await planSession({ participantIds: [] }));
+      const asPlayer = async (who: string) =>
+        ok<ResponseGameBoardDto>(await session.injectAs(GM, { method: "GET", url: `${base}/board`, headers: { "x-view-as": who } }));
+
+      expect((await asPlayer(ID.player)).session?.name).toBeNull();
+      expect((await board(GM)).session?.name).toBe("Der Überfall");
     });
   });
 });

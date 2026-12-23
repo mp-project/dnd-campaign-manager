@@ -105157,9 +105157,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -105362,9 +105364,11 @@ export interface operations {
                             } | null;
                             board: {
                                 /** Format: uuid */
-                                assetId: string;
-                                assetType: string;
-                                name: string;
+                                assetId: string | null;
+                                assetType: string | null;
+                                name: string | null;
+                                /** Format: uuid */
+                                mediaId: string | null;
                                 variantKey: string | null;
                                 /** Format: date-time */
                                 shownAt: string;
@@ -106024,9 +106028,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106260,9 +106266,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106502,9 +106510,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106744,9 +106754,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -106990,9 +107002,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107233,9 +107247,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107480,9 +107496,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107728,9 +107746,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -107972,9 +107992,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -108137,6 +108159,11 @@ export interface operations {
                     assetId: string | null;
                     /** @default null */
                     variantKey?: string | null;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    mediaId?: string | null;
                 };
             };
         };
@@ -108217,9 +108244,11 @@ export interface operations {
                         } | null;
                         board: {
                             /** Format: uuid */
-                            assetId: string;
-                            assetType: string;
-                            name: string;
+                            assetId: string | null;
+                            assetType: string | null;
+                            name: string | null;
+                            /** Format: uuid */
+                            mediaId: string | null;
                             variantKey: string | null;
                             /** Format: date-time */
                             shownAt: string;
@@ -108420,6 +108449,23 @@ export interface operations {
                                 assetType: string;
                                 title: string;
                             };
+                            /** Format: date-time */
+                            shownAt: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "PICTURE";
+                            picture: {
+                                link: {
+                                    /** Format: uuid */
+                                    mediaId: string;
+                                    url: string;
+                                    /** Format: date-time */
+                                    expiresAt: string;
+                                    expiresInSeconds: number;
+                                    mimeType: string;
+                                };
+                                altText: string | null;
+                            } | null;
                             /** Format: date-time */
                             shownAt: string;
                         }) | null;

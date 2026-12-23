@@ -68,6 +68,11 @@ function extractCampaignId(request: FastifyRequest): string | null {
   return campaignId && uuidDto.safeParse(campaignId).success ? campaignId : null;
 }
 
+/** Every method the API's routes take; the plugin's default allows only GET, HEAD and POST across origins. */
+const CORS_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
+/** Response headers the frontend reads beyond the ones every browser shares (the wait after a 429). */
+const CORS_EXPOSED_HEADERS = ["Retry-After"];
+
 /**
  * Registers global rate limiting and CORS policies.
  *
@@ -107,6 +112,8 @@ export function registerSecurityPlugins(
         ? true
         : env.CORS_ORIGIN.split(",").map((value) => value.trim()),
     credentials: true,
+    methods: CORS_METHODS,
+    exposedHeaders: CORS_EXPOSED_HEADERS,
   });
 }
 

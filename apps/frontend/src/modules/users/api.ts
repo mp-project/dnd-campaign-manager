@@ -20,6 +20,11 @@ export function updateSettings(body: {
   return unwrap(api.PATCH("/api/v1/me/settings", { body }));
 }
 
+/** Agrees to the terms of use in the version given (the current one; 409 `termsOutdated` otherwise). */
+export function acceptTerms(version: string) {
+  return unwrap(api.POST("/api/v1/me/terms-acceptance", { body: { version } }));
+}
+
 /**
  * Deletes the own account: blocked at once, its content and campaigns go within the hour.
  * `confirmName` must be the current display name.

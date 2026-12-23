@@ -63,6 +63,9 @@ export const users = pgTable(
     lockReason: varchar("lock_reason", { length: 1000 }),
     lockGround: userLockGroundEnum("lock_ground"),
     lockReported: boolean("lock_reported"),
+    /** The version of the terms of use the account agreed to (`TERMS_VERSION`) and when; null: none yet. */
+    termsAcceptedVersion: varchar("terms_accepted_version", { length: 32 }),
+    termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("users_email_active_unique_idx")

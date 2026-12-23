@@ -110,5 +110,13 @@
     "renamed": "Your display name has changed in the meantime. Please type the current name.",
     "confirm": "Delete account for good",
     "done": "Your account is blocked and will be deleted within an hour. Thank you for playing with Questaria."
+  },
+  "terms": {
+    "title": "Terms of use",
+    "ask": "Take your time to read the terms of use. If you agree, confirm it here.",
+    "outdated": "The terms of use have changed again since this letter. Read the current version and agree to it here.",
+    "accept": "I agree to the terms of use",
+    "read": "Read the terms of use",
+    "agreed": "You agreed to the current terms of use on {when}."
   }
 }

@@ -110,5 +110,13 @@
     "renamed": "Dein Anzeigename hat sich inzwischen geändert. Gib bitte den aktuellen Namen ein.",
     "confirm": "Konto endgültig löschen",
     "done": "Dein Konto ist gesperrt und wird innerhalb einer Stunde gelöscht. Danke, dass du mit Questaria gespielt hast."
+  },
+  "terms": {
+    "title": "Nutzungsbedingungen",
+    "ask": "Lies die Nutzungsbedingungen in Ruhe durch. Wenn du einverstanden bist, stimme hier zu.",
+    "outdated": "Die Nutzungsbedingungen haben sich seit diesem Brief noch einmal geändert. Lies die aktuelle Fassung und stimme ihr hier zu.",
+    "accept": "Ich stimme den Nutzungsbedingungen zu",
+    "read": "Nutzungsbedingungen lesen",
+    "agreed": "Du hast den aktuellen Nutzungsbedingungen am {when} zugestimmt."
   }
 }

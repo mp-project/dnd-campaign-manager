@@ -70,6 +70,8 @@ export {
   NOTIFICATIONS_MODULE_DEPENDENCIES,
   type NotificationsModuleDependencies,
 } from "#src/modules/notifications/index";
+/** The current version of the terms of use; team letters may ask for agreement to it (`termsVersion`). */
+export { TERMS_VERSION } from "#core/legal/terms";
 export { ADMIN_MESSAGE_SENT_EVENT, type AdminMessageSentEvent } from "#src/modules/notifications/events/AdminMessageEvents";
 export { renderAdminMessageEmail, renderSignInLinkEmail } from "#src/modules/notifications/email/AdminMessages";
 /** Address, language and time zone of an account, for mails (`recipientOf`). */

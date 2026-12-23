@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import { userSettings, users } from "#core/db/schema";
 import type { SystemRole } from "#core/permissions/roles";
+import { TERMS_VERSION } from "#core/legal/terms";
 import { buildTestApp } from "#test/helpers/buildTestApp";
 
 const TEST_DB_URL =
@@ -117,6 +118,29 @@ describe("users HTTP routes", () => {
     );
 
     expect(removed.statusCode).toBe(400);
+  });
+
+  it("notes agreement to the current terms of use once and refuses an older version", async () => {
+    const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const actor = { actorId: userId, systemRole: "USER" as const };
+
+    await seedUser({ id: userId, email: "terms@example.test", displayName: "Terms", systemRole: "USER" });
+
+    const before = await injectAs(actor, { method: "GET", url: "/api/v1/me" });
+    expect(before.json().terms).toEqual({ current: TERMS_VERSION, acceptedVersion: null, acceptedAt: null });
+
+    const outdated = await injectAs(actor, { method: "POST", url: "/api/v1/me/terms-acceptance", payload: { version: "2000-01-01" } });
+    expect(outdated.statusCode).toBe(409);
+    expect(outdated.json()).toMatchObject({ error: { details: { reason: "termsOutdated" } } });
+
+    const accepted = await injectAs(actor, { method: "POST", url: "/api/v1/me/terms-acceptance", payload: { version: TERMS_VERSION } });
+    expect(accepted.statusCode).toBe(200);
+    const first = accepted.json().terms;
+    expect(first).toMatchObject({ current: TERMS_VERSION, acceptedVersion: TERMS_VERSION });
+    expect(first.acceptedAt).toEqual(expect.any(String));
+
+    const again = await injectAs(actor, { method: "POST", url: "/api/v1/me/terms-acceptance", payload: { version: TERMS_VERSION } });
+    expect(again.json().terms).toEqual(first);
   });
 
   it("does not change the email through the profile patch", async () => {

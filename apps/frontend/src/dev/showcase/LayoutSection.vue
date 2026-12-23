@@ -87,6 +87,14 @@ const playerBottom: NavLink[] = [
 ];
 const fanButton = ref<HTMLElement | null>(null);
 const fanOpen = ref(false);
+const fewButton = ref<HTMLElement | null>(null);
+const fewOpen = ref(false);
+const fewFan: FanItem[][] = [
+  [
+    { id: "liste", label: "Liste", icon: "ui-list", tone: "section", active: true },
+    { id: "neu", label: "Ort erstellen", icon: "aktion-hinzufuegen", tone: "action" },
+  ],
+];
 const fan: FanItem[][] = fanPages([
   { id: "liste", label: "Liste", icon: "ui-list", tone: "section", active: true },
   { id: "atlas", label: "Atlas", icon: "ui-map", tone: "section" },
@@ -190,7 +198,7 @@ const demoPage = ref(0);
 
     <ShowcaseComponent
       name="QuarterFan"
-      description="Mobil hinter den drei Punkten: fünf Einträge je Seite, ein Schalter blättert weiter"
+      description="Mobil hinter den drei Punkten: fünf Einträge je Seite über den ganzen Bogen, größer je weniger es sind, ein Schalter blättert weiter; mit menuLabel ein Button zur Navigation darüber"
     >
       <ShowcaseVariant label="Bereiche, Aktion, Nachbarseiten">
         <button
@@ -206,6 +214,24 @@ const demoPage = ref(0);
           :pages="fan"
           :anchor="fanButton"
           label="Weitere Optionen"
+          menu-label="Navigation"
+        />
+      </ShowcaseVariant>
+      <ShowcaseVariant label="Zwei Einträge">
+        <button
+          ref="fewButton"
+          type="button"
+          class="btn btn-secondary ml-auto"
+          @click="fewOpen = true"
+        >
+          Fächer öffnen
+        </button>
+        <QuarterFan
+          v-model:open="fewOpen"
+          :pages="fewFan"
+          :anchor="fewButton"
+          label="Weitere Optionen"
+          menu-label="Navigation"
         />
       </ShowcaseVariant>
     </ShowcaseComponent>

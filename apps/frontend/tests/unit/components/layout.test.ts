@@ -90,6 +90,22 @@ describe("quarter fan", () => {
     expect(wrapper.emitted("update:open")).toEqual([[false]]);
     wrapper.unmount();
   });
+
+  it("opens the navigation from the button above the fan, only where it is asked for", async () => {
+    const { wrapper } = await mountWithApp(QuarterFan, {
+      props: { open: true, pages: fanPages(entries.slice(0, 2)), anchor: null, label: "Weitere Optionen", menuLabel: "Navigation" },
+    });
+    await flushPromises();
+    document.querySelector<HTMLElement>('[data-track="fan.menu"]')!.click();
+    expect(wrapper.emitted("menu")).toHaveLength(1);
+    expect(wrapper.emitted("update:open")).toEqual([[false]]);
+    wrapper.unmount();
+
+    const without = await mountWithApp(QuarterFan, { props: { open: true, pages: fanPages(entries), anchor: null, label: "Weitere Optionen" } });
+    await flushPromises();
+    expect(document.querySelector('[data-track="fan.menu"]')).toBeNull();
+    without.wrapper.unmount();
+  });
 });
 
 describe("page options", () => {

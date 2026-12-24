@@ -67,15 +67,21 @@ function paragraphsOf(body: string): string[] {
     .filter(Boolean);
 }
 
+function letterUrl(siteOrigin: string, letterId: string): string {
+  const url = new URL(INBOX_PATH, siteOrigin);
+  url.searchParams.set("brief", letterId);
+  return url.toString();
+}
+
 /**
  * A message of the Questaria team as mail: the admin's subject and text in the app's look, the
  * reminder that the team never asks for passwords or personal data in the small print. With
- * `inInbox` it leads to the letter of the same message.
+ * `letterId` (the letter of the same message) it leads to that letter in the inbox.
  */
 export function renderAdminMessageEmail(input: {
   subject: string;
   body: string;
-  inInbox: boolean;
+  letterId: string | null;
   locale: MessageLocale;
   siteOrigin: string;
 }): { subject: string; text: string; html: string } {
@@ -88,9 +94,7 @@ export function renderAdminMessageEmail(input: {
     eyebrow: text.eyebrow,
     heading: input.subject,
     lead: paragraphs,
-    ...(input.inInbox
-      ? { action: { label: text.inbox, url: new URL(INBOX_PATH, input.siteOrigin).toString() }, actionHint: text.inboxHint }
-      : {}),
+    ...(input.letterId ? { action: { label: text.inbox, url: letterUrl(input.siteOrigin, input.letterId) }, actionHint: text.inboxHint } : {}),
     signoff: text.team,
     notes: [text.safety, text.why],
   });

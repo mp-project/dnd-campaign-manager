@@ -283,6 +283,7 @@ describe("appearance", () => {
       expect(server.calls).toContainEqual({ method: "POST", path: "/api/v1/me/terms-acceptance", body: { version: "2026-12-23" } });
       expect(wrapper.text()).toContain("Du hast den aktuellen Nutzungsbedingungen am");
       expect(wrapper.find("[data-track='terms.accept']").exists()).toBe(false);
+      expect(wrapper.find("a[target=_blank]").attributes("href")).toBe("/nutzungsbedingungen");
     });
 
     it("asks for the current version when the letter names an older one", async () => {

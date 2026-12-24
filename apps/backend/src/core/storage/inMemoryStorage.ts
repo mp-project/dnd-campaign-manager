@@ -144,6 +144,16 @@ export class InMemoryStorage implements StoragePort {
     return Readable.from(object.content);
   }
 
+  async getRange(key: string, start: number, end: number): Promise<Readable> {
+    const object = this.objects.get(key);
+
+    if (!object) {
+      throw new Error(`Object not found: ${key}`);
+    }
+
+    return Readable.from([object.content.subarray(start, Math.max(start, end))]);
+  }
+
   async delete(key: string): Promise<void> {
     this.objects.delete(key);
   }

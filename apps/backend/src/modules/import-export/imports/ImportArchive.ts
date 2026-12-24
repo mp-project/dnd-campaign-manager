@@ -1,9 +1,5 @@
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
+import { createReadStream } from "node:fs";
+import { PassThrough, type Readable } from "node:stream";
 
 import yauzl, { type Entry, type ZipFile } from "yauzl";
 
@@ -104,7 +100,8 @@ export type ImportArchive = {
 /**
  * Opens an import file of the storage. A JSON file is the template's format (`format`,
  * `formatVersion`, `files` with records per data file); a ZIP is an export (`manifest.json`,
- * `data/<file>.json`, `media/…`), copied to a temporary file first, since a ZIP is read from its end.
+ * `data/<file>.json`, `media/…`), read where it lies in pieces (`StoredZipReader`), so neither
+ * memory nor the disk of the worker ever holds the whole file.
  */
 export async function openImportArchive(
   storage: StoragePort,
@@ -114,17 +111,103 @@ export async function openImportArchive(
 ): Promise<ImportArchive> {
   if (mimeType === "application/json") return readJsonArchive(await storage.getStream(key), isDataFile);
 
-  const directory = await mkdtemp(join(tmpdir(), "questaria-import-"));
+  const size = (await storage.stat(key)).contentLength;
+
+  if (!size) throw new ImportFileError("format", "The file is no ZIP file");
+  const zip = await zipOf(yauzl.fromRandomAccessReaderPromise(new StoredZipReader(storage, key, size), size, ZIP_OPTIONS));
 
   try {
-    const path = join(directory, "import.zip");
-
-    await pipeline(await storage.getStream(key), createWriteStream(path));
-
-    return await openZipArchive(path, isDataFile, () => rm(directory, { recursive: true, force: true }));
+    return await readZip(zip, isDataFile, async () => zip.close());
   } catch (error) {
-    await rm(directory, { recursive: true, force: true });
+    zip.close();
     throw error;
+  }
+}
+
+const ZIP_OPTIONS = { lazyEntries: true, autoClose: false, strictFileNames: false } as const;
+
+/** Reads of this size or less (the directory, the header before each file) come from cached blocks of 64 KiB. */
+const SMALL_READ_BYTES = 16 * 1024;
+const BLOCK_BYTES = 64 * 1024;
+const CACHED_BLOCKS = 16;
+
+/**
+ * A ZIP in the storage as yauzl reads it: by ranges. The directory and the small header before
+ * each file come from small blocks kept for a while (one request instead of thousands), every
+ * file's own bytes from a range of their own, streamed through.
+ */
+class StoredZipReader extends yauzl.RandomAccessReader {
+  private readonly blocks = new Map<number, Promise<Buffer>>();
+
+  constructor(
+    private readonly storage: StoragePort,
+    private readonly key: string,
+    private readonly size: number,
+  ) {
+    super();
+  }
+
+  override _readStreamForRange(start: number, end: number): Readable {
+    const out = new PassThrough();
+    const fill =
+      end - start <= SMALL_READ_BYTES
+        ? this.cached(start, end).then((bytes) => {
+            out.end(bytes);
+          })
+        : this.storage.getRange(this.key, start, end).then((stream) => {
+            stream.once("error", (error) => out.destroy(error));
+            stream.pipe(out);
+          });
+
+    fill.catch((error: unknown) => out.destroy(error instanceof Error ? error : new Error(String(error))));
+    return out;
+  }
+
+  private async cached(start: number, end: number): Promise<Buffer> {
+    const first = Math.floor(start / BLOCK_BYTES);
+    const last = Math.floor((end - 1) / BLOCK_BYTES);
+    const parts: Buffer[] = [];
+
+    for (let block = first; block <= last; block += 1) parts.push(await this.block(block));
+    const joined = Buffer.concat(parts);
+
+    return joined.subarray(start - first * BLOCK_BYTES, end - first * BLOCK_BYTES);
+  }
+
+  private block(index: number): Promise<Buffer> {
+    const known = this.blocks.get(index);
+
+    if (known) {
+      this.blocks.delete(index);
+      this.blocks.set(index, known);
+      return known;
+    }
+    const start = index * BLOCK_BYTES;
+    const loading = this.storage.getRange(this.key, start, Math.min(this.size, start + BLOCK_BYTES)).then(readBytes);
+
+    loading.catch(() => this.blocks.delete(index));
+    this.blocks.set(index, loading);
+    for (const oldest of this.blocks.keys()) {
+      if (this.blocks.size <= CACHED_BLOCKS) break;
+      this.blocks.delete(oldest);
+    }
+    return loading;
+  }
+}
+
+async function readBytes(stream: Readable): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string));
+  return Buffer.concat(chunks);
+}
+
+/** A ZIP that yauzl can't open is the person's wrong file, not our failure. */
+async function zipOf(opening: Promise<ZipFile>): Promise<ZipFile> {
+  try {
+    return await opening;
+  } catch {
+    throw new ImportFileError("format", "The file is no ZIP file");
   }
 }
 
@@ -167,12 +250,7 @@ async function openZipArchive(path: string, isDataFile: (name: string) => boolea
 }
 
 function openZip(path: string): Promise<ZipFile> {
-  return new Promise((resolve, reject) => {
-    yauzl.open(path, { lazyEntries: true, autoClose: false, strictFileNames: false }, (error, zip) => {
-      if (error) reject(new ImportFileError("format", "The file is no ZIP file"));
-      else resolve(zip);
-    });
-  });
+  return zipOf(yauzl.openPromise(path, ZIP_OPTIONS));
 }
 
 async function readZip(zip: ZipFile, isDataFile: (name: string) => boolean, close: () => Promise<void>): Promise<ImportArchive> {

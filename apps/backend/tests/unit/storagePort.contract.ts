@@ -50,6 +50,18 @@ export function runStoragePortContract(name: string, createStorage: StorageFacto
       await expect(storage.exists(key)).resolves.toBe(true);
     });
 
+    it("reads a range of the content and its size", async () => {
+      const key = `contract/${randomUUID()}.bin`;
+      const payload = Buffer.from("0123456789abcdef");
+
+      await storage.put({ key, stream: Readable.from(payload), contentType: "application/octet-stream" });
+
+      await expect(readStream(await storage.getRange(key, 3, 9))).resolves.toEqual(Buffer.from("345678"));
+      await expect(readStream(await storage.getRange(key, 10, 16))).resolves.toEqual(Buffer.from("abcdef"));
+      await expect(readStream(await storage.getRange(key, 5, 5))).resolves.toEqual(Buffer.alloc(0));
+      await expect(storage.stat(key)).resolves.toMatchObject({ contentLength: payload.length });
+    });
+
     it("deletes existing content", async () => {
       const key = `contract/${randomUUID()}.txt`;
 

@@ -9,6 +9,7 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 - The export card shows the running export's progress below its button (`ExportProgress`, also in the list). The exports of the last week: live progress (realtime `exports`), size, who, until when, download (`downloadCampaignExport`: signed link, else the file through the API), retry of failed ones, delete after asking.
 - Below them the imports of the last week (`ImportsCard`): kind, file, who, status, result in short; "Öffnen"/"Weiter" opens the import in its list's drawer; delete when not checking or writing.
 - The imports card starts „Inhalte importieren“ (`importRoute("content")` below `campaign-settings-data`): every kind of one file; the check step then filters by kind and names each entry's kind.
+- In a workbench or the official library administrators also get „Datensatz einspielen“ (drawer `campaign-settings-data-dataset`, `…/daten/datensatz`, `importRoute("dataset")`; kinds name their drawer through `importRouteName`): file step without guide, check step `DatasetSummary` (new, written again, kept with reason and fields, refused, notes) with the checkbox to overwrite what was changed or deleted here, write step the same summary of what was done.
 - Reasons `exportRunning`/`exportNotReady`/`importRunning`/`importNotChecked`/`noOfficialContent` in `errors.ts`.
 
 ## Ready notes

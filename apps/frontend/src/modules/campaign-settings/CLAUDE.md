@@ -11,7 +11,7 @@ The settings page of a campaign. Settings pages save choices at once (see Conven
 
 ## Tabs described elsewhere
 
-- „Daten“ `/k/<campaign>/einstellungen/daten` (route `campaign-settings-data` here, content in `import-export`; its import drawer is the child route `campaign-settings-data-import`).
+- „Daten“ `/k/<campaign>/einstellungen/daten` (route `campaign-settings-data` here, content in `import-export`; its import drawers are the child routes `campaign-settings-data-import` and, for datasets into official content, `campaign-settings-data-dataset`).
 - „Ruf“ `/k/<campaign>/einstellungen/ruf`: `reputation`.
 - „Gruppe“ (`PartyTab`): `encounters`. „Fortschritt“ (`ProgressionTab`) and the player rights for live state and inventory: `characters`.
 

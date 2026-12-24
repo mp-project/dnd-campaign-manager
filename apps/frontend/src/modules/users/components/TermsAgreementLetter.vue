@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Below a team letter that asks for agreement to the terms of use (`params.termsVersion`): the way
- * to the terms and the button to agree, or when the account agreed. A letter asking for an older
+ * to the terms, and the button to agree or when the account agreed. A letter asking for an older
  * version than the current one says so and offers the current terms instead.
  */
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
@@ -63,36 +63,38 @@ async function agree(): Promise<void> {
     >
       {{ t("users.terms.agreed", { when: date(terms.acceptedAt, "dateTime") }) }}
     </InfoNote>
-    <template v-else>
-      <p class="text-ink-2">
-        {{ t(outdated ? "users.terms.outdated" : "users.terms.ask") }}
-      </p>
-      <div class="flex flex-wrap items-center gap-3">
-        <BaseButton
-          variant="primary"
-          icon="ui-check"
-          data-track="terms.accept"
-          :loading="mutation.isPending.value"
-          @click="agree"
-        >
-          {{ t("users.terms.accept") }}
-        </BaseButton>
-        <RouterLink
-          :to="termsPage"
-          target="_blank"
-          rel="noopener"
-          class="underline"
-        >
-          {{ t("users.terms.read") }}
-        </RouterLink>
-      </div>
-      <InfoNote
-        v-if="failure"
-        tone="danger"
-        announce
+    <p
+      v-else
+      class="text-ink-2"
+    >
+      {{ t(outdated ? "users.terms.outdated" : "users.terms.ask") }}
+    </p>
+    <div class="flex flex-wrap items-center gap-3">
+      <BaseButton
+        v-if="!agreed"
+        variant="primary"
+        icon="ui-check"
+        data-track="terms.accept"
+        :loading="mutation.isPending.value"
+        @click="agree"
       >
-        {{ failure }}
-      </InfoNote>
-    </template>
+        {{ t("users.terms.accept") }}
+      </BaseButton>
+      <RouterLink
+        :to="termsPage"
+        target="_blank"
+        rel="noopener"
+        class="underline"
+      >
+        {{ t("users.terms.read") }}
+      </RouterLink>
+    </div>
+    <InfoNote
+      v-if="failure"
+      tone="danger"
+      announce
+    >
+      {{ failure }}
+    </InfoNote>
   </section>
 </template>

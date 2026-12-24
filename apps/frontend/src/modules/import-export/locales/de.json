@@ -129,7 +129,8 @@
     "subclasses": "Unterklassen",
     "species": "Völker und Spezies",
     "species-variants": "Varianten",
-    "features": "Merkmale"
+    "features": "Merkmale",
+    "dataset": "Datensatz"
   },
   "import": {
     "title": "{kind} importieren",
@@ -623,5 +624,33 @@
     "title": "Import „{name}“: was nicht geklappt hat",
     "summary": "Nicht übernommen: {failed}. Mit Hinweisen übernommen: {noted}.",
     "hide": "Ausblenden"
+  },
+  "dataset": {
+    "start": "Datensatz einspielen",
+    "hint": "Datensatz einspielen bringt eine ZIP-Datei im Exportformat hierher, wie content:import: Einträge werden an ihrer Id wiedererkannt, Neues angelegt, Geändertes neu geschrieben. Was hier von Hand geändert wurde, bleibt, bis du Überschreiben wählst.",
+    "intro": "Wähle den Datensatz (ZIP im Exportformat oder JSON). Die Datei wird in Teilen in den Speicher geladen und dort geprüft; nichts wird geschrieben, bevor du die Prüfung bestätigst.",
+    "checking": "Der Datensatz wird geprüft …",
+    "counts": {
+      "created": "Neu",
+      "updated": "Neu geschrieben",
+      "unchanged": "Unverändert",
+      "kept": "Behalten",
+      "failed": "Abgelehnt"
+    },
+    "picturesComing": "{count} Bild kommt mit | {count} Bilder kommen mit",
+    "keptTitle": "Behalten",
+    "keptHint": "Diese Inhalte bleiben, wie sie hier sind. Archivierte bleiben immer; die anderen schreibt Überschreiben neu.",
+    "reasons": {
+      "CHANGED": "Hier geändert",
+      "ARCHIVED": "Archiviert",
+      "DELETED": "Hier gelöscht",
+      "UNKNOWN": "Ohne Stand des letzten Einspielens"
+    },
+    "failedTitle": "Abgelehnt",
+    "notesTitle": "Mit Hinweisen übernommen",
+    "more": "… und {count} weitere",
+    "overwrite": "Auch {count} hier geänderte oder gelöschte Inhalte überschreiben",
+    "overwriteHint": "Schreibt sie so, wie die Datei sie enthält; Änderungen hier gehen dabei verloren (im Verlauf bleiben sie).",
+    "nothing": "Die Datei bringt nichts Neues: Alles ist schon so, wie sie es enthält."
   }
 }

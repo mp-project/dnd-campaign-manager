@@ -336,6 +336,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
         ).length,
     },
     updates,
+    datasets,
   );
   campaigns.registerCreateStep((tx, created) => importsService.startOfficialPackage(tx, created));
   // Campaigns an import is building are read-only until it is done.

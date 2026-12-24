@@ -75,6 +75,37 @@ const ImportCampaignSchema = z.strictObject({
   files: z.array(z.strictObject({ file: z.string(), records: z.number().int().min(0) })),
 });
 
+const DatasetEntrySchema = z.strictObject({ file: z.string(), name: z.string() });
+
+/** At most this many entries of a list are kept in a dataset's summary; `total` counts all. */
+export const DATASET_LISTED_ENTRIES = 500;
+
+function datasetList<T extends z.ZodType>(entry: T) {
+  return z.strictObject({ total: z.number().int().min(0), entries: z.array(entry).max(DATASET_LISTED_ENTRIES) });
+}
+
+/**
+ * What an import of a dataset into official content found (the check) or did (the write):
+ * counts of what is created, written again and already as the file says, and the entries needing a
+ * look, named: content kept because it was changed, archived or deleted here, or came without a
+ * note of its last run (`UNKNOWN`); entries refused; entries written with something missing.
+ */
+const DatasetSummarySchema = z.strictObject({
+  created: z.number().int().min(0),
+  updated: z.number().int().min(0),
+  /** Only after writing: entries that were as the file says already. */
+  unchanged: z.number().int().min(0),
+  kept: datasetList(
+    DatasetEntrySchema.extend({ reason: z.enum(["CHANGED", "ARCHIVED", "DELETED", "UNKNOWN"]), fields: z.array(z.string()) }),
+  ),
+  /** Kept entries that overwriting would write (all but archived ones). */
+  overwritable: z.number().int().min(0),
+  failed: datasetList(DatasetEntrySchema.extend({ error: z.string(), issues: z.array(ImportIssueSchema) })),
+  notes: datasetList(DatasetEntrySchema.extend({ issues: z.array(ImportIssueSchema) })),
+  mediaFiles: z.number().int().min(0),
+});
+export type DatasetSummary = z.infer<typeof DatasetSummarySchema>;
+
 export const ImportPreviewSchema = z.strictObject({
   /** Per entry; empty for a whole campaign (everything in it is new). */
   entries: z.array(ImportPreviewEntrySchema),
@@ -87,12 +118,17 @@ export const ImportPreviewSchema = z.strictObject({
   update: z.strictObject({ installId: z.uuid(), from: z.string().nullable(), to: z.string() }).optional(),
   /** For an update: copies whose entry the new version no longer holds; they stay as they are. */
   dropped: z.array(z.strictObject({ assetId: z.uuid(), name: z.string(), file: z.string() })).optional(),
+  /** For a dataset (official content): what writing it would do; `entries` stays empty. */
+  dataset: DatasetSummarySchema.optional(),
 });
 export type ImportPreview = z.infer<typeof ImportPreviewSchema>;
 
 export const ImportOptionsSchema = z.strictObject({
   strategy: ImportStrategySchema,
-  /** Choices per entry (`key`), over the entry's `suggested` action and the strategy; new entries take `CREATE` or `SKIP`. */
+  /**
+   * Choices per entry (`key`), over the entry's `suggested` action and the strategy; new entries take `CREATE` or `SKIP`.
+   * A dataset takes no choices: `OVERWRITE` writes over content changed or deleted here too, `SKIP` keeps it.
+   */
   actions: z.record(z.uuid(), ImportEntryActionSchema),
   /** For a whole campaign: the name and ruleset it was created with. */
   campaign: z.strictObject({ name: z.string(), rulesetId: z.uuid() }).optional(),
@@ -119,6 +155,8 @@ export const ImportResultSchema = z.strictObject({
   /** For a whole campaign: per data file how its entries went. */
   files: z.array(z.strictObject({ file: z.string(), written: z.number().int().min(0), skipped: z.number().int().min(0), failed: z.number().int().min(0) })).optional(),
   mediaFiles: z.number().int().min(0),
+  /** For a dataset (official content): what writing it did; `entries` stays empty. */
+  dataset: DatasetSummarySchema.optional(),
 });
 export type ImportResult = z.infer<typeof ImportResultSchema>;
 

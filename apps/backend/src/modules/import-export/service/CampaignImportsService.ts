@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 
 import type { AppDatabase, TransactionManager } from "#core/db/pool";
-import { ConflictError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "#core/error/http/index";
+import { isSysAdminRole } from "#core/permissions/roles";
 import type { EventBus } from "#core/events/EventBus";
 import type { RequestContext } from "#core/http/requestContext";
 import { LOG_EVENTS } from "#core/log/catalog/index";
@@ -12,13 +13,14 @@ import type { RealtimeBroker } from "#core/realtime/broker";
 import { StorageError } from "#core/storage/errors";
 import type { StoragePort } from "#core/storage/port";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
-import type { ImportOptions, ImportPreview, ImportResult } from "#src/modules/import-export/domain/CampaignImport";
+import type { DatasetSummary, ImportOptions, ImportPreview, ImportResult } from "#src/modules/import-export/domain/CampaignImport";
 import { lockForKey } from "#core/db/advisoryLock";
 import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
 import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
 import {
   CAMPAIGN_IMPORT_TYPE,
   type CampaignImportRow,
+  DATASET_IMPORT_TYPE,
   MIXED_IMPORT_TYPE,
   OFFICIAL_IMPORT_TYPE,
   isOfficialPackage,
@@ -43,6 +45,7 @@ import {
   openImportArchive,
 } from "#src/modules/import-export/imports/ImportArchive";
 import type { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
+import { type DatasetImportService, datasetSummaryOf } from "#src/modules/import-export/service/DatasetImportService";
 import { withOnlyKind } from "#src/modules/import-export/imports/contentClosure";
 import { PACKAGE_CONTENT_FILES, PACKAGE_PART_FILES } from "#src/modules/import-export/service/PackageSnapshots";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
@@ -105,6 +108,7 @@ export class CampaignImportsService {
       count: (db: AppDatabase, rulesetId: string, campaignId: string) => Promise<number>;
     },
     private readonly updates: ContentUpdatesService,
+    private readonly datasets: DatasetImportService,
   ) {}
 
   /**
@@ -274,7 +278,10 @@ export class CampaignImportsService {
   }): Promise<CampaignImportRow> {
     const wholeCampaign = input.campaignId === null;
 
-    const known = input.contentType === MIXED_IMPORT_TYPE || (this.imports.find(input.contentType) && !this.imports.find(input.contentType)?.campaignOnly);
+    const known =
+      input.contentType === MIXED_IMPORT_TYPE ||
+      input.contentType === DATASET_IMPORT_TYPE ||
+      (this.imports.find(input.contentType) && !this.imports.find(input.contentType)?.campaignOnly);
 
     if (wholeCampaign ? input.contentType !== CAMPAIGN_IMPORT_TYPE : !known) {
       throw new ValidationError("No such kind of content", { reason: "contentType" });
@@ -452,13 +459,16 @@ export class CampaignImportsService {
 
     if (unknown.length > 0) throw new ValidationError("Choices for entries the import doesn't have", { keys: unknown });
 
-    const media = this.runner.mediaToStore(row.preview, options);
+    const dataset = row.preview.dataset;
 
-    await this.imports.parts().media.assertRoomFor({
-      campaignId: row.campaignId,
-      viewer,
-      totalBytes: media.bytes,
-    });
+    if (dataset && options.strategy === "COPY") throw new ValidationError("A dataset is written over or kept, never copied", { reason: "strategy" });
+    if (!dataset) {
+      await this.imports.parts().media.assertRoomFor({
+        campaignId: row.campaignId,
+        viewer,
+        totalBytes: this.runner.mediaToStore(row.preview, options).bytes,
+      });
+    }
 
     const updated = await this.transactionManager.inTransaction(async (tx) => {
       const changed = await this.repository.updateFrom(tx, row.id, ["CHECKED"], {
@@ -466,7 +476,7 @@ export class CampaignImportsService {
         options,
         requestedBy: viewer.actorId,
         progressDone: 0,
-        progressTotal: row.preview?.entries.length ?? 0,
+        progressTotal: dataset ? datasetTotal(dataset) : (row.preview?.entries.length ?? 0),
         startedAt: now,
         expiresAt: new Date(now.getTime() + OPEN_KEEP_MS),
       });
@@ -577,7 +587,9 @@ export class CampaignImportsService {
 
       try {
         const preview =
-          row.contentType === CAMPAIGN_IMPORT_TYPE
+          row.contentType === DATASET_IMPORT_TYPE
+            ? await this.checkDataset(row, archive)
+            : row.contentType === CAMPAIGN_IMPORT_TYPE
             ? this.runner.checkCampaign(archive)
             : row.contentType === UPDATE_IMPORT_TYPE
               ? await this.updates.describeUpdate(
@@ -602,9 +614,13 @@ export class CampaignImportsService {
             LOG_EVENTS.campaignImport.checked,
             {
               id: row.id,
-              entries: preview.campaign ? preview.campaign.files.reduce((sum, file) => sum + file.records, 0) : preview.entries.length,
-              duplicates: preview.entries.filter((entry) => entry.status === "DUPLICATE").length,
-              invalid: preview.entries.filter((entry) => entry.invalid).length,
+              entries: preview.dataset
+                ? datasetTotal(preview.dataset)
+                : preview.campaign
+                  ? preview.campaign.files.reduce((sum, file) => sum + file.records, 0)
+                  : preview.entries.length,
+              duplicates: preview.dataset ? preview.dataset.updated + preview.dataset.kept.total : preview.entries.filter((entry) => entry.status === "DUPLICATE").length,
+              invalid: preview.dataset ? preview.dataset.failed.total : preview.entries.filter((entry) => entry.invalid).length,
               durationMs: Date.now() - startedAt,
             },
             { campaignId: row.campaignId },
@@ -665,7 +681,9 @@ export class CampaignImportsService {
           rulesetIds: campaignId ? await this.libraryRulesets(this.db, campaignId, archive.campaign?.ruleset ?? null) : undefined,
         };
         const result =
-          row.contentType === CAMPAIGN_IMPORT_TYPE || official
+          row.contentType === DATASET_IMPORT_TYPE
+            ? await this.applyDataset(row, writer.context, archive, options, progress.report)
+            : row.contentType === CAMPAIGN_IMPORT_TYPE || official
             ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
             : row.contentType === MIXED_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE || row.contentType === UPDATE_IMPORT_TYPE
               ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report, files: this.packageFilesOf(row) })
@@ -682,7 +700,17 @@ export class CampaignImportsService {
         await progress.flush();
         const finishedAt = new Date();
         const count = (outcome: string) =>
-          result.files
+          result.dataset
+            ? outcome === "CREATED"
+              ? result.dataset.created
+              : outcome === "UPDATED"
+                ? result.dataset.updated
+                : outcome === "SKIPPED"
+                  ? result.dataset.kept.total + result.dataset.unchanged
+                  : outcome === "FAILED"
+                    ? result.dataset.failed.total
+                    : 0
+            : result.files
             ? result.files.reduce((sum, file) => sum + (outcome === "CREATED" ? file.written : outcome === "SKIPPED" ? file.skipped : outcome === "FAILED" ? file.failed : 0), 0)
             : result.entries.filter((entry) => entry.outcome === outcome).length;
 
@@ -763,6 +791,79 @@ export class CampaignImportsService {
       );
     }
     for (const row of expired) this.announce(row);
+  }
+
+  /**
+   * The check of a dataset: what writing it would do, as the account that uploaded it (only an
+   * administrator into official content). Content changed here is reported, overwriting is chosen
+   * when confirming.
+   */
+  private async checkDataset(row: CampaignImportRow, archive: ImportArchive): Promise<ImportPreview> {
+    const context = await this.datasetContext(row);
+    const report = await this.datasets.importArchive({
+      context,
+      campaignId: row.campaignId,
+      archive,
+      overwrite: false,
+      check: true,
+      progress: () => undefined,
+    });
+    const dataset = datasetSummaryOf(report);
+
+    return { entries: [], mediaFiles: dataset.mediaFiles, mediaBytes: 0, dataset };
+  }
+
+  private async applyDataset(
+    row: CampaignImportRow,
+    context: RequestContext & { actorId: string },
+    archive: ImportArchive,
+    options: ImportOptions,
+    progress: (done: number, total: number) => Promise<void>,
+  ): Promise<ImportResult> {
+    await this.assertDatasetPlace(row.campaignId, context);
+    try {
+      const report = await this.datasets.importArchive({
+        context,
+        campaignId: row.campaignId,
+        archive,
+        overwrite: options.strategy === "OVERWRITE",
+        check: false,
+        progress: (done, total) => void progress(done, total),
+      });
+      const dataset = datasetSummaryOf(report);
+
+      return { entries: [], mediaFiles: dataset.mediaFiles, dataset };
+    } catch (error) {
+      if (error instanceof StorageError && error.code === "STORAGE_QUOTA_EXCEEDED") {
+        throw new ImportFileError("storageFull", "The dataset's files don't fit the space");
+      }
+      throw error;
+    }
+  }
+
+  /** Who brings a dataset in: the account that uploaded it, still an active administrator. */
+  private async datasetContext(row: CampaignImportRow): Promise<RequestContext & { actorId: string }> {
+    const user = row.requestedBy ? await this.users.getOneBy({ userId: row.requestedBy }) : null;
+
+    if (!user || user.status !== "ACTIVE") throw new ImportFileError("unexpected", "The person who uploaded the dataset is gone");
+    const context = { actorId: user.id, systemRole: user.systemRole };
+
+    await this.assertDatasetPlace(row.campaignId, context);
+    return context;
+  }
+
+  /**
+   * A dataset goes only into official content (a ruleset's workbench, the official library) and
+   * only by an administrator; anything else is refused before the upload starts (403) and again
+   * when the worker reads it.
+   */
+  async assertDatasetPlace(campaignId: string | null, context: RequestContext): Promise<void> {
+    if (!isSysAdminRole(context.systemRole)) throw new ForbiddenError("Only administrators bring datasets in", { reason: "datasetNotAllowed" });
+    const campaign = campaignId ? await this.campaigns.findExportedCampaign(this.db, campaignId) : null;
+
+    if (!campaign?.official || campaign.kind === "OFFICIAL") {
+      throw new ForbiddenError("Datasets go into a workbench or the official library only", { reason: "datasetNotAllowed" });
+    }
   }
 
   /** Whether the ruleset has official content a campaign could take over without a released version. */
@@ -1041,4 +1142,9 @@ export class CampaignImportsService {
       this.realtime.invalidate({ kind: "campaignEditors", campaignId: row.campaignId }, message);
     }
   }
+}
+
+/** Every entry a dataset's check found, for the progress of its write. */
+function datasetTotal(dataset: DatasetSummary): number {
+  return dataset.created + dataset.updated + dataset.kept.total + dataset.failed.total;
 }

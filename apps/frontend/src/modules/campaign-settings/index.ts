@@ -51,8 +51,8 @@ export const campaignSettingsModule = defineFrontendModule({
             path: "daten",
             name: "campaign-settings-data",
             component: () => import("@/modules/import-export/views/ExportsTab.vue"),
-            // „Inhalte importieren“: every kind a file holds, in a drawer over the tab.
-            children: [importRoute("content")],
+            // „Inhalte importieren“: every kind a file holds, in a drawer over the tab; „Datensatz einspielen“ for official content.
+            children: [importRoute("content"), importRoute("dataset")],
           },
         ],
       },

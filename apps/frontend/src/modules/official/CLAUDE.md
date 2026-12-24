@@ -24,7 +24,7 @@ Official content for administrators: account area, nav „Offizielle Inhalte“ 
 - Navigation (`core/navigation`): in a workbench the campaign navigation shows overview, compendium, monsters and settings (`inWorkbench`); in an official campaign or the official library every content section and the settings, nothing of play or sharing (`inOfficialContainer`). None has a player view.
 - The official library is a library the viewer doesn't own (`isOwnLibrary` in `@/core/campaign/campaign`: only the own library has the address `/bibliothek`, the official one is `/k/<ref>` with an overview); its list menus offer only publishing.
 - Their overview is `WorkbenchOverview`: what it is for, its parts, the way to the ruleset's page, the official campaigns and publishing, or the official content.
-- Settings: a workbench's and the library's only the Daten tab, an official campaign's all but player rights.
+- Settings: a workbench's and the library's only the Daten tab, an official campaign's all but player rights. The Daten tab of a workbench and the official library brings datasets (ZIP in the export format) through „Datensatz einspielen“ (`import-export`), the app's way to `content:import`.
 - Each is current only where its address is open (never remembered as the last campaign, `isPlayedCampaign`).
 - The top bar carries the chip „Offizielle Werkbank“/„Offizielle Kampagne“/„Offizielle Bibliothek“ (`WorkbenchNotice`, shell `header` part).
 - Publishing from one says the package is listed at once without review.

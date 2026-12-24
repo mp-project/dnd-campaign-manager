@@ -26,6 +26,7 @@ import {
   forgetPendingExport,
   forgetPendingImport,
   importKindOf,
+  importRouteName,
   importsChanged,
   isUnderWay,
   outcomeCounts,
@@ -215,7 +216,7 @@ async function checkImports(): Promise<void> {
           ? {
               label: t("import-export.ready.view"),
               run: () =>
-                router.push({ name: `${kind.list}-import`, params: { campaign: toRefSegment(campaignId) }, query: { import: row.id } }),
+                router.push({ name: importRouteName(kind), params: { campaign: toRefSegment(campaignId) }, query: { import: row.id } }),
             }
           : undefined;
 

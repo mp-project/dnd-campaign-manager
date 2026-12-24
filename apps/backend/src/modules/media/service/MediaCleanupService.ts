@@ -105,8 +105,8 @@ export class MediaCleanupService {
 
   /** Without a way to know the age, the object could belong to a running upload, so it stays. */
   private async isRecent(key: string, staleBefore: Date): Promise<boolean> {
-    const stat = await this.storage.stat?.(key);
+    const stat = await this.storage.stat(key);
 
-    return !stat?.lastModified || stat.lastModified >= staleBefore;
+    return !stat.lastModified || stat.lastModified >= staleBefore;
   }
 }

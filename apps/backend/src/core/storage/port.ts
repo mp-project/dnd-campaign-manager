@@ -55,6 +55,8 @@ export type StoragePort = {
   abortMultipartUpload(key: string, uploadId: string): Promise<void>;
   put(input: StoragePutInput): Promise<StorageObjectMetadata>;
   getStream(key: string): Promise<Readable>;
+  /** The bytes from `start` up to (not including) `end`, so a large file is read in pieces. */
+  getRange(key: string, start: number, end: number): Promise<Readable>;
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
   /** The URL stays valid for at least `ttlSeconds`. */
@@ -67,5 +69,5 @@ export type StoragePort = {
   listKeys?(prefix?: string): Promise<string[]>;
   /** Every object with its size, in batches, so a large storage is never held at once. */
   listObjects?(prefix?: string): AsyncIterable<StorageObjectEntry[]>;
-  stat?(key: string): Promise<StorageObjectMetadata>;
+  stat(key: string): Promise<StorageObjectMetadata>;
 };

@@ -3,7 +3,7 @@ import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 
 import { StorageError } from "#core/storage/errors";
 import {
@@ -214,6 +214,20 @@ export class LocalStorage implements StoragePort {
         cause: error,
       });
     }
+  }
+
+  async getRange(key: string, start: number, end: number): Promise<Readable> {
+    const absolutePath = this.resolveKeyPath(key);
+
+    try {
+      await stat(absolutePath);
+    } catch (error) {
+      throw new StorageError("NOT_FOUND", `Object not found: ${key}`, {
+        statusCode: 404,
+        cause: error,
+      });
+    }
+    return end <= start ? Readable.from([]) : createReadStream(absolutePath, { start, end: end - 1 });
   }
 
   async delete(key: string): Promise<void> {

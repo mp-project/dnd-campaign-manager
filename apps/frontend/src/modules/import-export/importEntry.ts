@@ -12,7 +12,7 @@ import { useToast } from "@/core/ui/toast";
 
 import { type OfficialContentKind, startOfficialContent, type TranslatableAssetType } from "./api";
 import { useImportErrorText } from "./errors";
-import { type ImportContentType, importKindOf } from "./model";
+import { type ImportContentType, importKindOf, importRouteName } from "./model";
 import { openTranslationFile, type TranslationFileRequest } from "./translationFileRequest";
 
 const drawer = () => import("./views/ImportDrawerPage.vue");
@@ -52,7 +52,12 @@ const OFFICIAL_KINDS = [
 export function importRoute(contentType: ImportContentType): RouteRecordRaw {
   const kind = importKindOf(contentType);
 
-  return { path: "importieren", name: `${kind?.list ?? contentType}-import`, component: drawer, props: { contentType } };
+  return {
+    path: kind && "path" in kind ? kind.path : "importieren",
+    name: kind ? importRouteName(kind) : `${contentType}-import`,
+    component: drawer,
+    props: { contentType },
+  };
 }
 
 /**
@@ -121,7 +126,7 @@ export function useImportMenu(contentType: ImportContentType | OfficialContentKi
         {
           label: t("import-export.menu.import"),
           icon: "aktion-import",
-          to: { name: `${kind.list}-import`, params: route.params },
+          to: { name: importRouteName(kind), params: route.params },
           track: `import-export.open.${contentType}`,
         },
         ...more(),

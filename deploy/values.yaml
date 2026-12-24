@@ -2,7 +2,7 @@
 images:
   backend: ghcr.io/mp-project/dnd-campaign-manager-backend
   frontend: ghcr.io/mp-project/dnd-campaign-manager-frontend
-  tag: 2ca8df74df6ec1f6dbc1e6d4cbd8e2aeb2c58260
+  tag: 4d62450a7e2aadcf78ee64b28728796aac7bf7b7
 # Written by the workflow: changes when a secret changes, so the pods reading them restart.
 secretsChecksum: "1eae7cc855258c8b"
 # Public host names (without https://). Routes, origins, CORS, Clerk's authorized party and the

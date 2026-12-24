@@ -94,7 +94,7 @@ const brandLogo = `${import.meta.env.BASE_URL}assets/brand/questaria-logo-hell.s
       @pointerdown="pull"
       @dragstart.prevent
     >
-      <div class="flex h-16 shrink-0 items-center gap-2 border-b border-navy-line px-4 text-parchment">
+      <div class="flex h-16 shrink-0 items-center gap-2 px-4 text-parchment">
         <span class="relative">
           <img
             :src="brandLogo"

@@ -56,6 +56,14 @@ export class UnavailableStorage implements StoragePort {
     return this.unavailable();
   }
 
+  getRange(): Promise<Readable> {
+    return this.unavailable();
+  }
+
+  stat(): Promise<StorageObjectMetadata> {
+    return this.unavailable();
+  }
+
   delete(): Promise<void> {
     return this.unavailable();
   }

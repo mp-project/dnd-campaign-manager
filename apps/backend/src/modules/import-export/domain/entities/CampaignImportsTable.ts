@@ -67,6 +67,13 @@ export const PACKAGE_IMPORT_TYPE = "package";
 export const UPDATE_IMPORT_TYPE = "update";
 
 /**
+ * `content_type` of a dataset brought into official content (a ruleset's workbench, the official
+ * library) by an administrator: imported again and again like `content:import`, entries known by
+ * their ids only, content changed here kept unless overwriting is chosen.
+ */
+export const DATASET_IMPORT_TYPE = "dataset";
+
+/**
  * Imports of one kind of content into a campaign: the file is uploaded in parts, checked by the
  * worker (a preview per entry), and after the decision written by the worker through the modules'
  * use cases, each entry its own action with its own history. Job state, no history; the file is

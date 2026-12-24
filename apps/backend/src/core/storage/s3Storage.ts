@@ -470,6 +470,25 @@ export class S3CompatibleStorage implements StoragePort {
     return asNodeReadableStream(response.Body);
   }
 
+  async getRange(key: string, start: number, end: number): Promise<Readable> {
+    if (end <= start) return NodeReadable.from([]);
+    const response = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Range: `bytes=${start}-${end - 1}`,
+      }),
+    );
+
+    if (!response.Body) {
+      throw new StorageError("NOT_FOUND", `Object not found: ${key}`, {
+        statusCode: 404,
+      });
+    }
+
+    return asNodeReadableStream(response.Body);
+  }
+
   async delete(key: string): Promise<void> {
     await this.client.send(
       new DeleteObjectCommand({

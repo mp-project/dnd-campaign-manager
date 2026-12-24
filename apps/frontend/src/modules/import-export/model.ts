@@ -92,7 +92,9 @@ const IMPORT_KINDS = [
   { contentType: "package", list: "campaign-settings-data", icon: "nav-marketplace" },
   // A newer version of a package the campaign holds: started from the list of updates, shown in the same drawer.
   { contentType: "update", list: "campaign-settings-data", icon: "ui-refresh" },
-] as const satisfies readonly { contentType: string; list: string; icon: IconName }[];
+  // A dataset into official content (workbench, official library), administrators only: a drawer of its own beside `content`.
+  { contentType: "dataset", list: "campaign-settings-data", route: "campaign-settings-data-dataset", path: "datensatz", icon: "nav-regelwerk" },
+] as const satisfies readonly { contentType: string; list: string; route?: string; path?: string; icon: IconName }[];
 
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 export type ImportContentType = ImportKind["contentType"];
@@ -107,6 +109,11 @@ export function drawerShows(contentType: string, rowContentType: string): boolea
 
 export function importKindOf(contentType: string): ImportKind | undefined {
   return IMPORT_KINDS.find((kind) => kind.contentType === contentType);
+}
+
+/** The route of a kind's drawer: `<list>-import`, unless the kind names its own (a second drawer below the same list). */
+export function importRouteName(kind: ImportKind): string {
+  return "route" in kind ? kind.route : `${kind.list}-import`;
 }
 
 /**
@@ -142,7 +149,8 @@ export function importUnderWay(row: Pick<CampaignImport, "status">): boolean {
 
 /**
  * Entries of a finished import per outcome. Imports built like a whole campaign (the official package)
- * name no entries, only counts per file: their written records count as created.
+ * name no entries, only counts per file: their written records count as created. A dataset counts
+ * what it kept and what was as the file says already as skipped.
  */
 export function outcomeCounts(row: Pick<CampaignImport, "result">): Record<string, number> {
   const counts: Record<string, number> = {};
@@ -150,6 +158,15 @@ export function outcomeCounts(row: Pick<CampaignImport, "result">): Record<strin
     if (amount > 0) counts[outcome] = (counts[outcome] ?? 0) + amount;
   };
 
+  const dataset = row.result?.dataset;
+
+  if (dataset) {
+    add("CREATED", dataset.created);
+    add("UPDATED", dataset.updated);
+    add("SKIPPED", dataset.kept.total + dataset.unchanged);
+    add("FAILED", dataset.failed.total);
+    return counts;
+  }
   for (const entry of row.result?.entries ?? []) add(entry.outcome, 1);
   if (!row.result?.entries.length) {
     for (const file of row.result?.files ?? []) {

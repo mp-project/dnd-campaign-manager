@@ -133,8 +133,8 @@ export class FeedbackService {
 
   /** An upload stores the picture before its row names it, so young ones stay. */
   private async isRecent(key: string, now: Date): Promise<boolean> {
-    const stat = await this.storage.stat?.(key);
+    const stat = await this.storage.stat(key);
 
-    return !stat?.lastModified || now.getTime() - stat.lastModified.getTime() < ORPHAN_AGE_MS;
+    return !stat.lastModified || now.getTime() - stat.lastModified.getTime() < ORPHAN_AGE_MS;
   }
 }

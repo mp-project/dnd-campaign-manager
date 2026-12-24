@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto";
 import type { AppDatabase } from "#core/db/pool";
 import type { HistoryPort } from "#core/history/types";
 import type { RequestContext } from "#core/http/requestContext";
-import type {
-  ImportEntryAction,
-  ImportIssue,
-  ImportPreview,
-  ImportPreviewEntry,
-  ImportResultEntry,
+import {
+  DATASET_LISTED_ENTRIES,
+  type DatasetSummary,
+  type ImportEntryAction,
+  type ImportIssue,
+  type ImportPreview,
+  type ImportPreviewEntry,
+  type ImportResultEntry,
 } from "#src/modules/import-export/domain/CampaignImport";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import type { ContentUpdatesRepository } from "#src/modules/import-export/domain/repository/ContentUpdatesRepository";
@@ -40,8 +42,6 @@ export type DatasetImportReport = {
 };
 
 type DatasetImportInput = {
-  /** The file on this machine: an export's ZIP or a JSON file. */
-  path: string;
   context: RequestContext & { actorId: string };
   /** Where the content goes; null (only with `check`) while that place doesn't exist yet. */
   campaignId: string | null;
@@ -76,26 +76,33 @@ export class DatasetImportService {
     private readonly isDataFile: (name: string) => boolean,
   ) {}
 
-  async import(input: DatasetImportInput): Promise<DatasetImportReport> {
-    const { context, campaignId } = input;
+  /** A file on this machine (`content:import`): an export's ZIP or a JSON file. */
+  async import(input: DatasetImportInput & { path: string }): Promise<DatasetImportReport> {
     const archive = await openLocalImportArchive(input.path, this.isDataFile);
 
     try {
-      if (campaignId) await this.imports.parts().content.assertCanWrite(context, campaignId, this.db);
-      const preview = await this.runner.checkMixed({
-        campaignId: campaignId ?? randomUUID(),
-        archive,
-        files: PACKAGE_CONTENT_FILES,
-        dataset: true,
-      });
-      const plan = await this.plan(campaignId, archive, preview, input.overwrite);
-
-      if (input.check || !campaignId) return planned(plan);
-
-      return await this.write({ ...input, campaignId }, archive, preview, plan);
+      return await this.importArchive({ ...input, archive });
     } finally {
       await archive.close();
     }
+  }
+
+  /** An archive already open (an import uploaded in the app); the caller closes it. */
+  async importArchive(input: DatasetImportInput & { archive: ImportArchive }): Promise<DatasetImportReport> {
+    const { context, campaignId, archive } = input;
+
+    if (campaignId) await this.imports.parts().content.assertCanWrite(context, campaignId, this.db);
+    const preview = await this.runner.checkMixed({
+      campaignId: campaignId ?? randomUUID(),
+      archive,
+      files: PACKAGE_CONTENT_FILES,
+      dataset: true,
+    });
+    const plan = await this.plan(campaignId, archive, preview, input.overwrite);
+
+    if (input.check || !campaignId) return planned(plan);
+
+    return this.write({ ...input, campaignId }, archive, preview, plan);
   }
 
   private async write(
@@ -190,6 +197,22 @@ export class DatasetImportService {
       return { entry, action: "OVERWRITE", kept: null };
     });
   }
+}
+
+/** A report as an import stores it: counts, and the entries needing a look up to a limit. */
+export function datasetSummaryOf(report: DatasetImportReport): DatasetSummary {
+  const listed = <T>(entries: readonly T[]) => ({ total: entries.length, entries: entries.slice(0, DATASET_LISTED_ENTRIES) });
+
+  return {
+    created: report.created.length,
+    updated: report.updated.length,
+    unchanged: report.unchanged.length,
+    kept: listed(report.kept),
+    overwritable: report.kept.filter((entry) => entry.reason !== "ARCHIVED").length,
+    failed: listed(report.failed),
+    notes: listed(report.notes),
+    mediaFiles: report.mediaFiles,
+  };
 }
 
 /** The origin of each entry that isn't its own key (a file built from an export). */

@@ -11647,6 +11647,48 @@ export interface operations {
                                     name: string;
                                     file: string;
                                 }[];
+                                dataset?: {
+                                    created: number;
+                                    updated: number;
+                                    unchanged: number;
+                                    kept: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            /** @enum {string} */
+                                            reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                            fields: string[];
+                                        }[];
+                                    };
+                                    overwritable: number;
+                                    failed: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            error: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    notes: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    mediaFiles: number;
+                                };
                             } | null;
                             options: {
                                 /** @enum {string} */
@@ -11687,6 +11729,48 @@ export interface operations {
                                     failed: number;
                                 }[];
                                 mediaFiles: number;
+                                dataset?: {
+                                    created: number;
+                                    updated: number;
+                                    unchanged: number;
+                                    kept: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            /** @enum {string} */
+                                            reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                            fields: string[];
+                                        }[];
+                                    };
+                                    overwritable: number;
+                                    failed: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            error: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    notes: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    mediaFiles: number;
+                                };
                             } | null;
                             failure: string | null;
                             /** Format: uuid */
@@ -11875,6 +11959,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -11915,6 +12041,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -12126,6 +12294,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -12166,6 +12376,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -12555,6 +12807,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -12595,6 +12889,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -12805,6 +13141,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -12845,6 +13223,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -13174,6 +13594,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -13214,6 +13676,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -13415,6 +13919,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -13455,6 +14001,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -13756,6 +14344,48 @@ export interface operations {
                                     name: string;
                                     file: string;
                                 }[];
+                                dataset?: {
+                                    created: number;
+                                    updated: number;
+                                    unchanged: number;
+                                    kept: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            /** @enum {string} */
+                                            reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                            fields: string[];
+                                        }[];
+                                    };
+                                    overwritable: number;
+                                    failed: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            error: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    notes: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    mediaFiles: number;
+                                };
                             } | null;
                             options: {
                                 /** @enum {string} */
@@ -13796,6 +14426,48 @@ export interface operations {
                                     failed: number;
                                 }[];
                                 mediaFiles: number;
+                                dataset?: {
+                                    created: number;
+                                    updated: number;
+                                    unchanged: number;
+                                    kept: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            /** @enum {string} */
+                                            reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                            fields: string[];
+                                        }[];
+                                    };
+                                    overwritable: number;
+                                    failed: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            error: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    notes: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    mediaFiles: number;
+                                };
                             } | null;
                             failure: string | null;
                             /** Format: uuid */
@@ -13949,6 +14621,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -13989,6 +14703,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -14183,6 +14939,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -14223,6 +15021,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -14609,6 +15449,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -14649,6 +15531,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -14851,6 +15775,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -14891,6 +15857,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -109602,6 +110610,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -109642,6 +110692,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -110284,6 +111376,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -110324,6 +111458,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */
@@ -110531,6 +111707,48 @@ export interface operations {
                                     name: string;
                                     file: string;
                                 }[];
+                                dataset?: {
+                                    created: number;
+                                    updated: number;
+                                    unchanged: number;
+                                    kept: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            /** @enum {string} */
+                                            reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                            fields: string[];
+                                        }[];
+                                    };
+                                    overwritable: number;
+                                    failed: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            error: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    notes: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    mediaFiles: number;
+                                };
                             } | null;
                             options: {
                                 /** @enum {string} */
@@ -110571,6 +111789,48 @@ export interface operations {
                                     failed: number;
                                 }[];
                                 mediaFiles: number;
+                                dataset?: {
+                                    created: number;
+                                    updated: number;
+                                    unchanged: number;
+                                    kept: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            /** @enum {string} */
+                                            reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                            fields: string[];
+                                        }[];
+                                    };
+                                    overwritable: number;
+                                    failed: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            error: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    notes: {
+                                        total: number;
+                                        entries: {
+                                            file: string;
+                                            name: string;
+                                            issues: {
+                                                path: string;
+                                                /** @enum {string} */
+                                                code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                            }[];
+                                        }[];
+                                    };
+                                    mediaFiles: number;
+                                };
                             } | null;
                             failure: string | null;
                             /** Format: uuid */
@@ -110772,6 +112032,48 @@ export interface operations {
                                 name: string;
                                 file: string;
                             }[];
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         options: {
                             /** @enum {string} */
@@ -110812,6 +112114,48 @@ export interface operations {
                                 failed: number;
                             }[];
                             mediaFiles: number;
+                            dataset?: {
+                                created: number;
+                                updated: number;
+                                unchanged: number;
+                                kept: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        /** @enum {string} */
+                                        reason: "CHANGED" | "ARCHIVED" | "DELETED" | "UNKNOWN";
+                                        fields: string[];
+                                    }[];
+                                };
+                                overwritable: number;
+                                failed: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        error: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                notes: {
+                                    total: number;
+                                    entries: {
+                                        file: string;
+                                        name: string;
+                                        issues: {
+                                            path: string;
+                                            /** @enum {string} */
+                                            code: "REFERENCE_MISSING" | "REFERENCE_MISFIT" | "MEDIA_MISSING" | "INVALID" | "ANSWERS_DROPPED";
+                                        }[];
+                                    }[];
+                                };
+                                mediaFiles: number;
+                            };
                         } | null;
                         failure: string | null;
                         /** Format: uuid */

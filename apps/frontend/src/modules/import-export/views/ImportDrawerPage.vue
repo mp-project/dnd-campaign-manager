@@ -30,6 +30,9 @@ import {
   type ImportStrategy,
   uploadCampaignImport,
 } from "../api";
+import CheckBox from "@/components/base/CheckBox.vue";
+
+import DatasetSummary from "../components/DatasetSummary.vue";
 import ImportCheckStep from "../components/ImportCheckStep.vue";
 import ImportFileStep from "../components/ImportFileStep.vue";
 import ImportWriteStep from "../components/ImportWriteStep.vue";
@@ -132,7 +135,19 @@ watch(row, (value) => {
 });
 
 const busy = computed(() => upload.isPending.value || confirm.isPending.value || discard.isPending.value);
-const importable = computed(() => row.value?.preview?.entries.filter((entry) => !entry.invalid).length ?? 0);
+const dataset = computed(() => row.value?.preview?.dataset ?? null);
+const importable = computed(() =>
+  dataset.value
+    ? dataset.value.created + dataset.value.updated + (strategy.value === "OVERWRITE" ? dataset.value.overwritable : 0)
+    : (row.value?.preview?.entries.filter((entry) => !entry.invalid).length ?? 0),
+);
+/** A dataset writes over content changed or deleted here only when asked to. */
+const overwrite = computed({
+  get: () => strategy.value === "OVERWRITE",
+  set: (value: boolean) => {
+    strategy.value = value ? "OVERWRITE" : "SKIP";
+  },
+});
 </script>
 
 <template>
@@ -182,6 +197,35 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
         :discarding="discard.isPending.value"
         @discard="discard.mutate($event)"
       />
+      <div
+        v-else-if="step === 'check' && row && row.contentType === 'dataset'"
+        class="flex flex-col gap-4"
+      >
+        <InfoNote
+          v-if="row.status === 'CHECKING'"
+          icon="ui-hourglass"
+        >
+          {{ t("import-export.dataset.checking") }}
+        </InfoNote>
+        <template v-else-if="dataset">
+          <DatasetSummary
+            :summary="dataset"
+            :written="false"
+          />
+          <CheckBox
+            v-if="dataset.overwritable > 0"
+            v-model="overwrite"
+            :label="t('import-export.dataset.overwrite', { count: dataset.overwritable })"
+            :description="t('import-export.dataset.overwriteHint')"
+          />
+          <InfoNote
+            v-if="importable === 0"
+            icon="ui-check-circle"
+          >
+            {{ t("import-export.dataset.nothing") }}
+          </InfoNote>
+        </template>
+      </div>
       <ImportCheckStep
         v-else-if="step === 'check' && row"
         v-model:strategy="strategy"
@@ -250,14 +294,14 @@ const importable = computed(() => row.value?.preview?.entries.filter((entry) => 
         </BaseButton>
         <BaseButton
           variant="primary"
-          :icon="row.status === 'APPLYING' ? 'ui-play' : contentType === 'content' ? undefined : kind?.icon"
+          :icon="row.status === 'APPLYING' ? 'ui-play' : contentType === 'content' || contentType === 'dataset' ? undefined : kind?.icon"
           class="min-w-0 flex-1 md:ms-auto md:flex-none"
           @click="close"
         >
           {{
             row.status === "APPLYING"
               ? t("import-export.import.inBackground")
-              : contentType === "content"
+              : contentType === "content" || contentType === "dataset"
                 ? t("common.actions.close")
                 : t("import-export.import.toList", { kind: t(importKindKey(contentType)) })
           }}

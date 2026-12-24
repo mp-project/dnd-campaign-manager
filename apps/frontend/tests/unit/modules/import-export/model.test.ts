@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { importFailureKey, importKindKey, importKindOf, importProblems, OFFICIAL_IMPORT, outcomeCounts } from "@/modules/import-export/model";
+import { importFailureKey, importKindKey, importKindOf, importProblems, importRouteName, OFFICIAL_IMPORT, outcomeCounts } from "@/modules/import-export/model";
 
 describe("import kinds", () => {
   it("names the official content the server copies in, without a list to open it from", () => {
@@ -15,7 +15,22 @@ describe("import kinds", () => {
   });
 });
 
+describe("importRouteName", () => {
+  it("gives the dataset a drawer of its own beside the one for every kind of a file", () => {
+    expect(importRouteName(importKindOf("content") as never)).toBe("campaign-settings-data-import");
+    expect(importRouteName(importKindOf("dataset") as never)).toBe("campaign-settings-data-dataset");
+    expect(importRouteName(importKindOf("spells") as never)).toBe("campaign-spells-import");
+  });
+});
+
 describe("outcomeCounts", () => {
+  it("counts a dataset's summary, kept and unchanged content as skipped", () => {
+    const list = (total: number) => ({ total, entries: [] });
+    const dataset = { created: 3, updated: 2, unchanged: 5, kept: list(1), overwritable: 1, failed: list(0), notes: list(0), mediaFiles: 0 };
+
+    expect(outcomeCounts({ result: { entries: [], mediaFiles: 0, dataset } } as never)).toEqual({ CREATED: 3, UPDATED: 2, SKIPPED: 6 });
+  });
+
   it("counts entries by outcome", () => {
     const result = { entries: [{ outcome: "CREATED" }, { outcome: "SKIPPED" }, { outcome: "CREATED" }], files: [] };
     expect(outcomeCounts({ result } as never)).toEqual({ CREATED: 2, SKIPPED: 1 });

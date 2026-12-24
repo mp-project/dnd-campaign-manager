@@ -16,7 +16,7 @@ import { useCampaignQuery } from "@/core/campaign/campaignQuery";
 import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
-import { type ImportContentType, importKindOf, importUnderWay, importKindKey, OFFICIAL_IMPORT } from "../model";
+import { type ImportContentType, importKindOf, importRouteName, importUnderWay, importKindKey, OFFICIAL_IMPORT } from "../model";
 import { campaignImportsQuery } from "../queries";
 import ImportGuidePanel from "./ImportGuidePanel.vue";
 
@@ -70,7 +70,7 @@ function onDrop(event: DragEvent): void {
           v-if="openKind"
           size="sm"
           icon="aktion-ansehen"
-          :to="{ name: `${openKind.list}-import`, params: route.params, query: { import: open.id } }"
+          :to="{ name: importRouteName(openKind), params: route.params, query: { import: open.id } }"
         >
           {{ t("import-export.import.openIt") }}
         </BaseButton>
@@ -87,7 +87,13 @@ function onDrop(event: DragEvent): void {
     </InfoNote>
 
     <p class="text-ink-2">
-      {{ contentType === "content" ? t("import-export.import.introMixed") : t("import-export.import.intro", { kind: t(importKindKey(contentType)) }) }}
+      {{
+        contentType === "dataset"
+          ? t("import-export.dataset.intro")
+          : contentType === "content"
+            ? t("import-export.import.introMixed")
+            : t("import-export.import.intro", { kind: t(importKindKey(contentType)) })
+      }}
     </p>
 
     <button
@@ -169,7 +175,10 @@ function onDrop(event: DragEvent): void {
       />
     </div>
 
-    <ImportGuidePanel :content-type="contentType" />
+    <ImportGuidePanel
+      v-if="contentType !== 'dataset'"
+      :content-type="contentType"
+    />
     <InfoNote>
       {{ t("import-export.import.checkedFirst") }}
     </InfoNote>

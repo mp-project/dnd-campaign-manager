@@ -31,20 +31,30 @@ import { membersQuery } from "@/modules/campaign-memberships/queries";
 
 import { type CampaignImport, deleteCampaignImport } from "../api";
 import { useImportErrorText } from "../errors";
-import { forgetPendingImport, importKindOf, importUnderWay, outcomeCounts, importKindKey, OFFICIAL_IMPORT } from "../model";
+import { forgetPendingImport, importKindOf, importRouteName, importUnderWay, outcomeCounts, importKindKey, OFFICIAL_IMPORT } from "../model";
 import { campaignImportsQuery } from "../queries";
 
 const { t } = useAppI18n();
 const format = useFormat();
 const toast = useToast();
 const route = useRoute();
-const { can } = useCan();
+const { can, isAdministrator } = useCan();
 const errorText = useErrorText();
 const importErrorText = useImportErrorText();
 const queryClient = useQueryClient();
 const { campaign, campaignId } = useCurrentCampaign();
 /** Starting an import of several kinds, like the lists' „Importieren …“: game master and editors of a writable campaign. */
 const canImport = computed(() => can("importExport.import") && !!campaign.value && !campaign.value.readOnly);
+/**
+ * Bringing a dataset into official content: administrators in a workbench or the official library
+ * (a library the viewer doesn't own; the API refuses any other).
+ */
+const canBringDataset = computed(
+  () =>
+    canImport.value &&
+    isAdministrator.value &&
+    (campaign.value?.kind === "WORKBENCH" || (campaign.value?.kind === "LIBRARY" && campaign.value.isOwner === false)),
+);
 const imports = useCampaignQuery(campaignId, campaignImportsQuery);
 const members = useCampaignQuery(campaignId, membersQuery);
 const asking = ref<CampaignImport | null>(null);
@@ -87,7 +97,7 @@ function resultLine(row: CampaignImport): string {
 
 function openTo(row: CampaignImport) {
   const kind = importKindOf(row.contentType);
-  return kind ? { name: `${kind.list}-import`, params: route.params, query: { import: row.id } } : undefined;
+  return kind ? { name: importRouteName(kind), params: route.params, query: { import: row.id } } : undefined;
 }
 </script>
 
@@ -102,20 +112,37 @@ function openTo(row: CampaignImport) {
       v-if="canImport"
       #header-actions
     >
-      <BaseButton
-        size="sm"
-        icon="aktion-import"
-        :to="{ name: 'campaign-settings-data-import', params: route.params }"
-        data-track="import-export.import.mixed"
-      >
-        {{ t("import-export.imports.startMixed") }}
-      </BaseButton>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          v-if="canBringDataset"
+          size="sm"
+          icon="nav-regelwerk"
+          :to="{ name: 'campaign-settings-data-dataset', params: route.params }"
+          data-track="import-export.import.dataset"
+        >
+          {{ t("import-export.dataset.start") }}
+        </BaseButton>
+        <BaseButton
+          size="sm"
+          icon="aktion-import"
+          :to="{ name: 'campaign-settings-data-import', params: route.params }"
+          data-track="import-export.import.mixed"
+        >
+          {{ t("import-export.imports.startMixed") }}
+        </BaseButton>
+      </div>
     </template>
     <p
       v-if="canImport"
       class="meta mb-3"
     >
       {{ t("import-export.imports.startMixedHint") }}
+    </p>
+    <p
+      v-if="canBringDataset"
+      class="meta mb-3"
+    >
+      {{ t("import-export.dataset.hint") }}
     </p>
     <SkeletonSwitch :loading="imports.isPending.value">
       <template #skeleton>

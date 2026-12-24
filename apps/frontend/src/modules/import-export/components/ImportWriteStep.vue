@@ -3,7 +3,8 @@
  * Last step of an import: the worker's progress while it writes (live over realtime; it goes on
  * when the drawer closes), then the outcome per kind (created, overwritten, copied, skipped, failed),
  * the entries that failed with the content's reason and those that came with notes. A failed import
- * names why (file not readable, other version, nothing of the kind, storage, stopped).
+ * names why (file not readable, other version, nothing of the kind, storage, stopped). A dataset
+ * shows its summary instead (`DatasetSummary`).
  */
 import { computed } from "vue";
 
@@ -14,6 +15,7 @@ import { useAppI18n } from "@/core/i18n";
 
 import type { CampaignImport } from "../api";
 import { importFailureKey, outcomeCounts } from "../model";
+import DatasetSummary from "./DatasetSummary.vue";
 import ImportProblemList from "./ImportProblemList.vue";
 
 const props = defineProps<{ row: CampaignImport }>();
@@ -85,6 +87,16 @@ const shownOutcomes = computed(() => OUTCOMES.filter((outcome) => (counts.value[
     >
       {{ t(importFailureKey(row.failure)) }}
     </InfoNote>
+
+    <template v-else-if="row.result?.dataset">
+      <h3 class="section-title">
+        {{ t("import-export.import.done") }}
+      </h3>
+      <DatasetSummary
+        :summary="row.result.dataset"
+        written
+      />
+    </template>
 
     <template v-else>
       <h3 class="section-title">

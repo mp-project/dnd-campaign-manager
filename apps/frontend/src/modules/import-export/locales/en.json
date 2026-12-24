@@ -129,7 +129,8 @@
     "subclasses": "Subclasses",
     "species": "Races and species",
     "species-variants": "Variants",
-    "features": "Features"
+    "features": "Features",
+    "dataset": "Dataset"
   },
   "import": {
     "title": "Import {kind}",
@@ -623,5 +624,33 @@
     "title": "Import “{name}”: what didn't work",
     "summary": "Not taken over: {failed}. Taken over with notes: {noted}.",
     "hide": "Hide"
+  },
+  "dataset": {
+    "start": "Bring in dataset",
+    "hint": "Bring in dataset takes a ZIP file in the export format, like content:import: entries are recognised by their id, new ones created, changed ones written again. What was changed here by hand stays until you choose to overwrite.",
+    "intro": "Choose the dataset (ZIP in the export format, or JSON). The file is uploaded to storage in parts and checked there; nothing is written before you confirm the check.",
+    "checking": "Checking the dataset …",
+    "counts": {
+      "created": "New",
+      "updated": "Written again",
+      "unchanged": "Unchanged",
+      "kept": "Kept",
+      "failed": "Refused"
+    },
+    "picturesComing": "{count} picture comes along | {count} pictures come along",
+    "keptTitle": "Kept",
+    "keptHint": "This content stays as it is here. Archived content always stays; overwriting writes the rest again.",
+    "reasons": {
+      "CHANGED": "Changed here",
+      "ARCHIVED": "Archived",
+      "DELETED": "Deleted here",
+      "UNKNOWN": "No record of the last run"
+    },
+    "failedTitle": "Refused",
+    "notesTitle": "Taken over with notes",
+    "more": "… and {count} more",
+    "overwrite": "Also overwrite {count} entries changed or deleted here",
+    "overwriteHint": "Writes them as the file holds them; the changes made here are lost (the history keeps them).",
+    "nothing": "The file brings nothing new: everything is as it holds it already."
   }
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
@@ -8,7 +8,23 @@ import sharp from "sharp";
 import { ZipFile } from "yazl";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
-import { assetMedia, assets, assetTranslations, entityChangeEvents, features, mediaFiles, rulesets, spellLists, spells, tags, users } from "#core/db/schema";
+import {
+  assetMedia,
+  assets,
+  assetTranslations,
+  campaigns,
+  entityChangeEvents,
+  eventOutbox,
+  features,
+  mediaFiles,
+  rulesets,
+  spellLists,
+  spells,
+  tags,
+  users,
+} from "#core/db/schema";
+import type { DomainEvent } from "#core/events/DomainEvent";
+import { appContainerOf } from "#src/app";
 import type { DatasetImportReport } from "#src/modules/import-export/index";
 import { defaultAppModules } from "#src/modules/index";
 import { type ContentImporter, type ContentImportRequest, createContentImportModule } from "#src/modules/official/contentImport";
@@ -317,6 +333,131 @@ describe("importing content from files as an account", () => {
     expect(reports.map((report) => report.failed)).toEqual([[], []]);
     expect(namesOf(reports[0]?.created ?? [])).toEqual(["Drow", "Elf", "Guard", "Warden", "Wizard"]);
     expect(reports[1]).toMatchObject({ created: [], updated: [], kept: [] });
+  });
+
+  describe("uploaded in the app", () => {
+    type DatasetAnswer = {
+      id: string;
+      status: string;
+      partSizeBytes: number;
+      preview: { dataset?: { created: number; updated: number; kept: { total: number; entries: { name: string; reason: string }[] }; overwritable: number } } | null;
+      result: { dataset?: { created: number; updated: number; unchanged: number; kept: { total: number } } } | null;
+      failure: string | null;
+    };
+
+    async function runDurableHandlers(): Promise<void> {
+      const bus = appContainerOf(session.app).ports.eventBus;
+
+      for (const row of await db.select().from(eventOutbox)) {
+        const event: DomainEvent = {
+          id: row.eventId,
+          name: row.name,
+          occurredAt: row.occurredAt,
+          campaignId: row.campaignId,
+          actorId: row.actorId,
+          payload: row.payload,
+        };
+
+        for (const handler of bus.durableHandlersFor(row.name)) await bus.handleDurable(event, handler);
+      }
+      await db.delete(eventOutbox);
+    }
+
+    const importsUrl = (campaignId: string) => `/api/v1/campaigns/${campaignId}/imports`;
+
+    async function workbenchId(): Promise<string> {
+      const [workbench] = await db.select({ id: campaigns.id }).from(campaigns).where(eq(campaigns.kind, "WORKBENCH"));
+
+      return workbench?.id as string;
+    }
+
+    async function announce(actor: TestActor, campaignId: string, file: Buffer) {
+      return session.injectAs(actor, {
+        method: "POST",
+        url: importsUrl(campaignId),
+        payload: { contentType: "dataset", fileName: "srd.zip", mimeType: "application/zip", sizeBytes: file.length },
+      });
+    }
+
+    async function upload(campaignId: string, file: Buffer): Promise<DatasetAnswer> {
+      const created = await announce(ADMIN, campaignId, file);
+
+      expect(created.statusCode).toBe(201);
+      const { id, partSizeBytes } = created.json<DatasetAnswer>();
+
+      for (let part = 0; part * partSizeBytes < file.length; part += 1) {
+        const sent = await session.injectAs(ADMIN, {
+          method: "PUT",
+          url: `${importsUrl(campaignId)}/${id}/parts/${part + 1}`,
+          headers: { "content-type": "application/octet-stream" },
+          payload: file.subarray(part * partSizeBytes, (part + 1) * partSizeBytes),
+        });
+
+        expect(sent.statusCode).toBe(200);
+      }
+      expect((await session.injectAs(ADMIN, { method: "POST", url: `${importsUrl(campaignId)}/${id}/complete` })).statusCode).toBe(202);
+      await runDurableHandlers();
+      return answer(campaignId, id);
+    }
+
+    async function answer(campaignId: string, id: string): Promise<DatasetAnswer> {
+      return (await session.injectAs(ADMIN, { method: "GET", url: `${importsUrl(campaignId)}/${id}` })).json<DatasetAnswer>();
+    }
+
+    async function confirm(campaignId: string, id: string, strategy: "SKIP" | "OVERWRITE"): Promise<DatasetAnswer> {
+      const confirmed = await session.injectAs(ADMIN, { method: "POST", url: `${importsUrl(campaignId)}/${id}/confirm`, payload: { strategy, actions: {} } });
+
+      expect(confirmed.statusCode).toBe(202);
+      await runDurableHandlers();
+      return answer(campaignId, id);
+    }
+
+    it("checks a ZIP read from the storage, keeps content changed here unless overwriting, and drops the file", async () => {
+      await run(BOTH);
+      const campaignId = await workbenchId();
+      const light = await spellRow("Light");
+      const changed = await session.injectAs(ADMIN, {
+        method: "PATCH",
+        url: `/api/v1/campaigns/${campaignId}/spells/${light?.spell.id}`,
+        payload: { level: 9, expectedVersion: light?.spell.version, expectedAssetVersion: light?.asset.version },
+      });
+
+      expect(changed.statusCode).toBe(200);
+      const file = await readFile(await dataset([...BOTH, { id: "srd-en-new", name: "New", picture: "0000ff" }]));
+      const checked = await upload(campaignId, file);
+
+      expect(checked).toMatchObject({ status: "CHECKED", failure: null });
+      expect(checked.preview?.dataset).toMatchObject({ created: 1, overwritable: 1, kept: { total: 1, entries: [{ name: "Light", reason: "CHANGED" }] } });
+      expect(await spellRow("New")).toBeUndefined();
+
+      const done = await confirm(campaignId, checked.id, "SKIP");
+
+      expect(done).toMatchObject({ status: "DONE", result: { dataset: { created: 1, kept: { total: 1 } } } });
+      expect((await spellRow("New"))?.asset.createdBy).toBe(ID.admin);
+      expect((await spellRow("Light"))?.spell.level).toBe(9);
+      expect(await appContainerOf(session.app).ports.storagePort.listKeys?.("imports/")).toEqual([]);
+
+      const again = await upload(campaignId, file);
+      const overwritten = await confirm(campaignId, again.id, "OVERWRITE");
+
+      expect(overwritten.result?.dataset).toMatchObject({ created: 0, updated: 1, kept: { total: 0 } });
+      expect((await spellRow("Light"))?.spell.level).toBe(1);
+    });
+
+    it("takes datasets only from administrators and only into official content", async () => {
+      await run(BOTH);
+      const file = await readFile(await dataset(BOTH));
+      const workbench = await workbenchId();
+
+      expect((await announce({ actorId: ID.player, systemRole: "USER" }, workbench, file)).statusCode).toBe(404);
+      const created = await session.injectAs(ADMIN, { method: "POST", url: "/api/v1/campaigns", payload: { name: "Test Kampagne", rulesetId: ID.ruleset, officialContent: false } });
+
+      expect(created.statusCode).toBe(201);
+      const refused = await announce(ADMIN, created.json<{ id: string }>().id, file);
+
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json()).toMatchObject({ error: { code: "FORBIDDEN", details: { reason: "datasetNotAllowed" } } });
+    });
   });
 
   it("refuses official places to everybody but administrators, and unknown accounts", async () => {

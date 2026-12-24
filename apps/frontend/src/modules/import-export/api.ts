@@ -73,6 +73,8 @@ export type CampaignImport = ApiData<"getCampaignImport">;
 export type ImportPreviewEntry = NonNullable<CampaignImport["preview"]>["entries"][number];
 export type ImportResultEntry = NonNullable<CampaignImport["result"]>["entries"][number];
 export type ImportStrategy = NonNullable<CampaignImport["options"]>["strategy"];
+/** What a dataset into official content does (check) or did (write). */
+export type DatasetSummary = NonNullable<NonNullable<CampaignImport["preview"]>["dataset"]>;
 export type ImportEntryAction = NonNullable<CampaignImport["options"]>["actions"][string];
 
 /** The campaign's imports of the last week, newest first. */

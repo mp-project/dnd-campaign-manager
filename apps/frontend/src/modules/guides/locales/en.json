@@ -15,7 +15,6 @@
     "faq": "FAQ",
     "bridgeTitle": "More of this in Questaria",
     "demo": "View the demo",
-    "waitlist": "Pre-register",
     "related": "More tools",
     "source": "Source of the rules values",
     "edition": "Rules",
@@ -73,8 +72,8 @@
         "ratingOption": "CR {rating} ({experience} XP)"
       },
       "how": {
-        "2024": "2024 rules: Every party has an XP budget for low, moderate and high difficulty, per character and level. Add up the XP of all monsters and compare: the encounter takes the lowest difficulty whose budget it stays within.",
         "2014": "2014 rules: The monsters' XP is multiplied by a factor for how many there are – lots of weak monsters are more dangerous than their XP suggests. Small parties count one step higher, large parties one step lower. The result is compared with the party's thresholds.",
+        "2024": "2024 rules: Every party has an XP budget for low, moderate and high difficulty, per character and level. Add up the XP of all monsters and compare: the encounter takes the lowest difficulty whose budget it stays within.",
         "limits": "What the calculator doesn't know: terrain, surprise, the party's spells and magic items, the monsters' tactics. The difficulty is a starting point, not a verdict."
       },
       "faq": {

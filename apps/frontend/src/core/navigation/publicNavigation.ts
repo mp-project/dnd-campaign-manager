@@ -4,6 +4,8 @@ import { computed, inject } from "vue";
 import { type RouteLocationRaw, useRoute } from "vue-router";
 
 import { meQuery } from "@/core/auth/session";
+import { useSignUpLink } from "@/core/auth/signUpLink";
+import { SIGN_UP_MODE } from "@/core/auth/signUpMode";
 import { demoUrl } from "@/core/demo";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
@@ -15,9 +17,12 @@ import { NAV_ITEMS, type NavLink } from "./navigation";
 /**
  * Navigation of the public pages (start page, FAQ, roadmap, contact, legal pages, sign-in): the
  * modules' entries of the area `public` as links, plus the two actions on the right, the demo and
- * the pre-registration (or the app for a profile this tab already knows). Header, phone menu and
- * the pages read it from here. Like those pages it asks the API nothing.
+ * the sign-in or pre-registration (`SIGN_UP_MODE`; the app for a profile this tab already knows),
+ * and the pages' call to an account. Header, phone menu and the pages read it from here. Like those pages it asks the API nothing.
  */
+
+/** A button of the public pages: where it leads, its label and its tracking detail. */
+type PublicAction = { to: RouteLocationRaw; label: string; track: string };
 
 /** A link of the public navigation; `active` marks the page shown (in any language). */
 export type PublicNavLink = NavLink & { active: boolean };
@@ -46,6 +51,8 @@ export function usePublicNavigation() {
   const me = useQuery({ ...meQuery, enabled: false });
   const signedIn = computed(() => !!me.data.value);
   const language = computed(() => matchLocale(String(locale.value)) ?? DEFAULT_LOCALE);
+  const signUp = useSignUpLink();
+  const toApp = (): PublicAction => ({ to: "/dashboard", label: t("common.publicNav.toApp"), track: "app" });
   const current = computed(() => route.meta.localizedName ?? (typeof route.name === "string" ? route.name : undefined));
 
   return {
@@ -53,11 +60,19 @@ export function usePublicNavigation() {
     /** The demo's address; null hides it. */
     demo: demoUrl(),
     signedIn,
-    /** Pre-registration, or the app for a profile already loaded in this tab. */
-    primary: computed<{ to: RouteLocationRaw; label: string }>(() =>
-      signedIn.value
-        ? { to: "/dashboard", label: t("common.publicNav.toApp") }
-        : { to: { name: localizedRouteName("auth-waitlist", language.value) }, label: t("common.publicNav.preregister") },
+    /**
+     * The action of header and phone menu: the app for a profile already loaded in this tab, else
+     * the sign-in while sign-up is open (it links the registration) or the pre-registration.
+     * `track` is the tracking detail.
+     */
+    primary: computed<PublicAction>(() => {
+      if (signedIn.value) return toApp();
+      if (SIGN_UP_MODE === "open") return { to: { name: "auth-login" }, label: t("common.publicNav.signIn"), track: "signIn" };
+      return { to: signUp.value.to, label: signUp.value.label, track: signUp.value.mode };
+    }),
+    /** The call to action of the pages: the app for a known profile, else the way to an account. */
+    call: computed<PublicAction>(() =>
+      signedIn.value ? toApp() : { to: signUp.value.to, label: signUp.value.label, track: signUp.value.mode },
     ),
   };
 }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Registration through Clerk. While the waitlist is on, only people Clerk invited can register
- * (the invitation link carries its ticket here); everybody else is sent to the waitlist. The new
- * account takes this browser's language and time zone along (`unsafeMetadata`; the backend checks
- * them when it creates the local account).
+ * Registration through Clerk. With the waitlist on (`SIGN_UP_MODE`), only people Clerk invited can
+ * register (the invitation link carries its ticket here). The new account takes this browser's
+ * language and time zone along (`unsafeMetadata`; the backend checks them when it creates the local
+ * account).
  */
 import { SignUp } from "@clerk/vue";
 import { computed } from "vue";

@@ -16,6 +16,7 @@ import PublicPageHead from "@/components/layout/PublicPageHead.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import TornEdge from "@/components/layout/TornEdge.vue";
 import { demoUrl } from "@/core/demo";
+import { useSignUpLink } from "@/core/auth/signUpLink";
 import { useAppI18n } from "@/core/i18n";
 import { useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { vReveal } from "@/core/motion/reveal";
@@ -40,7 +41,7 @@ const { t, locale } = useAppI18n();
 const route = useRoute();
 const homePath = useHomePath();
 const hub = useLocalizedPage("landing-features");
-const waitlist = useLocalizedPage("auth-waitlist");
+const signUp = useSignUpLink();
 const demo = demoUrl();
 const { articleLinks, templateLinks, toolLinks } = useGuideLinks();
 const language = computed<Locale>(() => (route.meta.locale as Locale | undefined) ?? DEFAULT_LOCALE);
@@ -160,12 +161,12 @@ usePageMeta({
             {{ t("landing.featurePages.demo") }}
           </BaseButton>
           <BaseButton
-            data-track="features.head.waitlist"
+            data-track="features.head.signUp"
             :data-track-detail="feature"
-            :to="waitlist"
+            :to="signUp.to"
             :variant="demo ? (page.head.variant === 'night' || page.head.variant === 'candle' ? 'outline-gold' : 'secondary') : 'primary'"
           >
-            {{ t("landing.featurePages.waitlist") }}
+            {{ signUp.label }}
           </BaseButton>
         </template>
       </PublicPageHead>

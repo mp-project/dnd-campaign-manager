@@ -36,6 +36,7 @@ import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import { buildRoutes } from "@/app/router";
+import { SIGN_UP_MODE } from "@/core/auth/signUpMode";
 import UserMenu from "@/components/layout/UserMenu.vue";
 import { timeZone } from "@/core/i18n/settings";
 import { defineFrontendModule } from "@/core/modules";
@@ -155,7 +156,7 @@ describe("registration", () => {
 });
 
 describe("waitlist", () => {
-  it("shows Clerk's waitlist with the privacy note, in every language", async () => {
+  it.runIf(SIGN_UP_MODE === "waitlist")("shows Clerk's waitlist with the privacy note, in every language", async () => {
     signedIn({ session: null });
     const german = await open(WaitlistView, "/warteliste");
 
@@ -165,6 +166,15 @@ describe("waitlist", () => {
     const english = await open(WaitlistView, "/en/warteliste");
 
     expect(english.router.currentRoute.value.name).toBe("auth-waitlist.en");
+  });
+
+  it.runIf(SIGN_UP_MODE === "open")("leads to the registration while sign-up is open, in every language", async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: buildRoutes([authModule, pages]) });
+
+    for (const path of ["/warteliste", "/en/warteliste"]) {
+      await router.push(path);
+      expect(router.currentRoute.value.name, path).toBe("auth-register");
+    }
   });
 });
 

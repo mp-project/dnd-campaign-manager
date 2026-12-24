@@ -15,7 +15,6 @@
     "faq": "Häufige Fragen",
     "bridgeTitle": "Mehr davon in Questaria",
     "demo": "Demo ansehen",
-    "waitlist": "Vorab registrieren",
     "related": "Weitere Werkzeuge",
     "source": "Quelle der Regelwerte",
     "edition": "Regeln",
@@ -73,8 +72,8 @@
         "ratingOption": "HG {rating} ({experience} XP)"
       },
       "how": {
-        "2024": "Regeln von 2024: Jede Gruppe hat ein XP-Budget für niedrige, moderate und hohe Schwierigkeit, je Charakter und Stufe. Zähl die XP aller Gegner zusammen und vergleiche: Der Encounter hat die niedrigste Stufe, deren Budget er nicht überschreitet.",
         "2014": "Regeln von 2014: Die XP der Gegner werden mit einem Faktor für ihre Anzahl multipliziert – viele schwache Gegner sind gefährlicher, als ihre XP vermuten lassen. Kleine Gruppen rechnen eine Stufe höher, große eine tiefer. Das Ergebnis wird mit den Schwellen der Gruppe verglichen.",
+        "2024": "Regeln von 2024: Jede Gruppe hat ein XP-Budget für niedrige, moderate und hohe Schwierigkeit, je Charakter und Stufe. Zähl die XP aller Gegner zusammen und vergleiche: Der Encounter hat die niedrigste Stufe, deren Budget er nicht überschreitet.",
         "limits": "Was der Rechner nicht weiß: Gelände, Überraschung, Zauber und Gegenstände der Gruppe, die Taktik der Gegner. Die Schwierigkeit ist ein Startpunkt, kein Urteil."
       },
       "faq": {

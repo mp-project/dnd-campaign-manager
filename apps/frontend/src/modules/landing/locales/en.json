@@ -20,7 +20,6 @@
     "eyebrowWinter": "Merry Yule, adventurers – campaign manager for D&D 5E",
     "title": "Your campaign. Your world. In one place.",
     "lead": "Questaria is the tool for game masters and their groups: plan campaigns, weave storylines, manage characters and invite to game sessions – from the first sketch of your world to the final encounter.",
-    "register": "Pre-register",
     "demo": "Try the demo",
     "demoHint": "The demo shows an example campaign and needs no account.",
     "toApp": "Go to my campaigns"
@@ -440,7 +439,6 @@
     },
     "links": {
       "demo": "Try the demo",
-      "register": "Pre-register",
       "privacy": "Read the privacy policy",
       "guideCampaign": "Guide: Plan a campaign",
       "guideSessionZero": "Guide: Session zero",
@@ -671,7 +669,6 @@
     "faq": "Questions",
     "bridgeTitle": "See it yourself",
     "demo": "Open the demo",
-    "waitlist": "Pre-register",
     "readOn": "Read on",
     "articles": "Guides",
     "templates": "Templates",

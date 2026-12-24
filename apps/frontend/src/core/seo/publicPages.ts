@@ -1,6 +1,8 @@
 import { DEFAULT_LOCALE, type Locale, localizedPath, SUPPORTED_LOCALES } from "@dnd/i18n";
 import type { RouteLocationNormalizedLoaded } from "vue-router";
 
+import { SIGN_UP_MODE } from "../auth/signUpMode.ts";
+
 /**
  * The public pages: the one list for search engines (indexing, sitemap, prerendering) and the page
  * transition of the public area. A route that is not listed here is app or utility: it gets
@@ -67,7 +69,9 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   // Only the frame is prerendered; the form needs the browser.
   { name: "auth-login", path: "login", locales: GERMAN_ONLY, index: true, prerender: true, pageTransition: false },
   { name: "auth-register", path: "registrieren", locales: GERMAN_ONLY, index: false, prerender: true, pageTransition: false },
-  { name: "auth-waitlist", path: "warteliste", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: false },
+  ...(SIGN_UP_MODE === "waitlist"
+    ? [{ name: "auth-waitlist", path: "warteliste", locales: SUPPORTED_LOCALES, index: true, prerender: true, pageTransition: false }]
+    : []),
 ];
 
 /** The listed page a route shows, if any. */

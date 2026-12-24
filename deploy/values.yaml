@@ -36,10 +36,10 @@ backend:
     # region fsn1). Signed links contain the public endpoint; it must not be the app's origin.
     # Without bucket and keys (GitHub secrets) the app runs and only file operations answer 503.
     STORAGE_DRIVER: s3
-    STORAGE_S3_ENDPOINT: ""
-    STORAGE_S3_PUBLIC_ENDPOINT: ""
-    STORAGE_S3_REGION: ""
-    STORAGE_S3_BUCKET: ""
+    STORAGE_S3_ENDPOINT: https://nbg1.your-objectstorage.com
+    STORAGE_S3_PUBLIC_ENDPOINT: https://nbg1.your-objectstorage.com
+    STORAGE_S3_REGION: nbg1
+    STORAGE_S3_BUCKET: questaria
     STORAGE_S3_FORCE_PATH_STYLE: "false"
     # true: the API creates the bucket and its CORS rule (frontend origin) on its first start; after
     # that a marker in the bucket stops it, so a later change of hosts.frontend needs the CORS rule

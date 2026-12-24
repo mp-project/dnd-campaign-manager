@@ -380,7 +380,6 @@
   },
   "siteFooter": {
     "title": "Bereit für das nächste Abenteuer?",
-    "text": "Sieh dir die Demo an oder registriere dich vorab – wir melden uns, sobald dein Zugang bereit ist.",
     "demo": "Demo ansehen",
     "navLabel": "Rechtliches",
     "cookieSettings": "Cookie-Einstellungen",
@@ -395,7 +394,7 @@
     "roadmap": "Roadmap",
     "contact": "Kontakt",
     "demo": "Demo",
-    "preregister": "Vorab registrieren",
+    "signIn": "Anmelden",
     "toApp": "Zur App",
     "language": "Sprache wählen",
     "home": "Startseite",
@@ -815,6 +814,14 @@
     "problems": {
       "codeMissing": "Wähle eine Lizenz.",
       "attributionMissing": "Gib an, wer genannt wird."
+    }
+  },
+  "signUp": {
+    "waitlist": "Vorab registrieren",
+    "open": "Registrieren",
+    "invitation": {
+      "waitlist": "Sieh dir die Demo an oder registriere dich vorab – wir melden uns, sobald dein Zugang bereit ist.",
+      "open": "Sieh dir die Demo an oder erstelle dein Konto und leg deine erste Kampagne an."
     }
   }
 }

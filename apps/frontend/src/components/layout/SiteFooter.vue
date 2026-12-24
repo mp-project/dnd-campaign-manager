@@ -4,13 +4,14 @@
  * ruins under a golden circle whose mountain ridge rises into the section above, the wing seal and
  * the page's closing content on them, a bar with the links to the features, tools, templates, guides, terms, privacy and imprint and, with Cookiebot, the cookie settings (FAQ, roadmap
  * and contact are in the header), and the note that Questaria is no product of Wizards of the Coast. The content is the default slot; without one it is the call to action of the start
- * page (pre-registration or into the app, the demo). The section above must not clip vertically,
+ * page (the way to an account or into the app, the demo). The section above must not clip vertically,
  * so the ridge can stand on it. `headingId` names the call's heading for `aria-labelledby`.
  */
 import { useRoute } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import { hasConsentManager, openConsentSettings } from "@/core/consent/consent";
+import { useSignUpLink } from "@/core/auth/signUpLink";
 import { useAppI18n } from "@/core/i18n";
 import { useLocalizedPage } from "@/core/i18n/localizedRoutes";
 import { vReveal } from "@/core/motion/reveal";
@@ -27,7 +28,8 @@ defineSlots<{ default?(): unknown }>();
 const { t } = useAppI18n();
 const route = useRoute();
 const art = useSeasonalArt();
-const { demo, signedIn, primary } = usePublicNavigation();
+const { demo, signedIn, call } = usePublicNavigation();
+const signUp = useSignUpLink();
 const LEGAL = [
   { name: "legal-terms", label: "common.legal.terms" },
   { name: "legal-privacy", label: "common.legal.privacy" },
@@ -71,17 +73,17 @@ const consentManager = hasConsentManager();
             {{ t("common.siteFooter.title") }}
           </h2>
           <p class="mt-3 max-w-150 text-[1.0625rem] text-parchment/85">
-            {{ t("common.siteFooter.text") }}
+            {{ signUp.invitation }}
           </p>
           <div class="mt-8 flex flex-wrap justify-center gap-3">
             <BaseButton
               data-track="footer.primary"
-              :data-track-detail="signedIn ? 'app' : 'waitlist'"
-              :to="primary.to"
+              :data-track-detail="call.track"
+              :to="call.to"
               variant="primary"
               :icon-right="signedIn ? 'aktion-weiter' : undefined"
             >
-              {{ primary.label }}
+              {{ call.label }}
             </BaseButton>
             <BaseButton
               v-if="demo"

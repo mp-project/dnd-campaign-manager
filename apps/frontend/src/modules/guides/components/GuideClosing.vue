@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
  * The end of a public content page (tool, template, guide, feature): its questions, the way into
- * Questaria (demo, pre-registration and, where one fits, the feature page) and the related pages,
+ * Questaria (demo, registration and, where one fits, the feature page) and the related pages,
  * each list under its own heading. Tracking marks read `<area>.bridge.*` and `<area>.related`.
  */
 import type { RouteLocationRaw } from "vue-router";
 
 import BaseButton from "@/components/base/BaseButton.vue";
 import { demoUrl } from "@/core/demo";
+import { useSignUpLink } from "@/core/auth/signUpLink";
 import { useAppI18n } from "@/core/i18n";
-import { useLocalizedPage } from "@/core/i18n/localizedRoutes";
 
 import type { GuideContent, GuideLinks } from "../guidePages";
 import GuideLinkCard from "./GuideLinkCard.vue";
@@ -29,7 +29,7 @@ defineProps<{
 }>();
 
 const { t } = useAppI18n();
-const waitlist = useLocalizedPage("auth-waitlist");
+const signUp = useSignUpLink();
 const demo = demoUrl();
 </script>
 
@@ -80,12 +80,12 @@ const demo = demoUrl();
         {{ t("guides.page.demo") }}
       </BaseButton>
       <BaseButton
-        :data-track="`${area}.bridge.waitlist`"
+        :data-track="`${area}.bridge.signUp`"
         :data-track-detail="id"
-        :to="waitlist"
+        :to="signUp.to"
         :variant="demo ? 'secondary' : 'primary'"
       >
-        {{ t("guides.page.waitlist") }}
+        {{ signUp.label }}
       </BaseButton>
       <BaseButton
         v-if="feature"

@@ -3,7 +3,6 @@ import type { MessageKey } from "@/core/i18n/keys";
 
 /** The pages of the site answers lead on to, by their base route name. */
 export const FAQ_PAGES = {
-  register: "auth-waitlist",
   privacy: "legal-privacy",
   guideCampaign: "guides-article-campaign",
   guideSessionZero: "guides-article-session-zero",
@@ -21,8 +20,8 @@ export const FAQ_PAGES = {
   featureSessions: "landing-feature-sessions",
 } as const;
 
-/** Where an answer leads on: another page of the site or, for the demo, its own address. */
-export type FaqLink = "demo" | keyof typeof FAQ_PAGES;
+/** Where an answer leads on: another page of the site, the way to an account (`useSignUpLink`) or the demo's own address. */
+export type FaqLink = "demo" | "register" | keyof typeof FAQ_PAGES;
 
 type FaqQuestion = { id: string; question: MessageKey; answer: MessageKey; links?: readonly FaqLink[] };
 export type FaqGroup = { id: string; icon: IconName; title: MessageKey; hint: MessageKey; questions: readonly FaqQuestion[] };

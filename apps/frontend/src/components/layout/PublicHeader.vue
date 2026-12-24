@@ -25,7 +25,7 @@ withDefaults(defineProps<{ chapters?: readonly MenuChapter[]; condensed?: boolea
 
 const { t } = useAppI18n();
 const route = useRoute();
-const { links, demo, primary, signedIn } = usePublicNavigation();
+const { links, demo, primary } = usePublicNavigation();
 /** Only pages made with `localizedRoutes` exist in more than one language. */
 const multilingual = computed(() => !!route.meta.localizedName);
 </script>
@@ -63,7 +63,7 @@ const multilingual = computed(() => !!route.meta.localizedName);
       </BaseButton>
       <BaseButton
         data-track="header.primary"
-        :data-track-detail="signedIn ? 'app' : 'waitlist'"
+        :data-track-detail="primary.track"
         :to="primary.to"
         variant="primary"
         size="md"

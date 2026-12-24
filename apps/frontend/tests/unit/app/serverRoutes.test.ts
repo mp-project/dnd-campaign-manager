@@ -42,6 +42,7 @@ describe("server routes (nginx.conf)", () => {
   it("keeps public pages out of the app's areas, so unknown addresses beside them answer 404", () => {
     for (const address of files) {
       if (address === "/login" || address === "/registrieren") continue; // sign-in steps live below them
+      if (address === "/warteliste" || address === "/en/warteliste") continue; // the app leads it on while sign-up is open
       expect(appArea.test(address), address).toBe(false);
     }
   });

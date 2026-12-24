@@ -6,6 +6,7 @@ import { createAppI18n, setLocale } from "@/core/i18n";
 import { localizedPath, localizedRouteName } from "@/core/i18n/localizedRoutes";
 import { demoScreenUrl, demoUrl } from "@/core/demo";
 
+import { SIGN_UP } from "../../helpers/signUp";
 import { landingRouter, open } from "./landingApp";
 
 const hrefs = (wrapper: Awaited<ReturnType<typeof open>>["wrapper"]) =>
@@ -58,7 +59,7 @@ describe("landing page", () => {
     expect(i18n.global.locale.value).toBe("de");
   });
 
-  it("presents the app, its main features and the way to pre-register", async () => {
+  it("presents the app, its main features and the way to an account", async () => {
     const { wrapper, fetchSpy } = await open();
     expect(wrapper.find("h1").text()).toBe("Deine Kampagne. Deine Welt. An einem Ort.");
     const headings = wrapper.findAll("h3").map((heading) => heading.text());
@@ -72,11 +73,9 @@ describe("landing page", () => {
       ]),
     );
     expect(wrapper.find("#landing-marketplace").text()).toBe("Inhalte teilen und entdecken");
-    expect(hrefs(wrapper)).toEqual(expect.arrayContaining(["/warteliste", "/datenschutz", "/impressum", "/faq", "/roadmap", "/kontakt"]));
-    // Sign-in is not offered while access goes through pre-registration.
-    expect(hrefs(wrapper)).not.toContain("/login");
+    expect(hrefs(wrapper)).toEqual(expect.arrayContaining([SIGN_UP.de, "/datenschutz", "/impressum", "/faq", "/roadmap", "/kontakt"]));
     // The header leads to the features, tools, FAQ, roadmap and contact (none of them the page shown),
-    // with the pre-registration as a button on the right; the footer to the features, tools,
+    // with the sign-in or pre-registration as a button on the right; the footer to the features, tools,
     // templates, guides, privacy and imprint.
     const header = wrapper.find("header");
     expect(header.find("nav").findAll("a").map((link) => [link.text(), link.attributes("href"), link.attributes("aria-current")])).toEqual([
@@ -86,9 +85,9 @@ describe("landing page", () => {
       ["Roadmap", "/roadmap", undefined],
       ["Kontakt", "/kontakt", undefined],
     ]);
-    const register = header.findAll("a.btn").find((link) => link.attributes("href") === "/warteliste");
-    expect(register?.text()).toBe("Vorab registrieren");
-    expect(register?.classes()).toContain("btn-primary");
+    const action = header.findAll("a.btn").find((link) => link.attributes("href") === SIGN_UP.header.de);
+    expect(action?.text()).toBe(SIGN_UP.header.label);
+    expect(action?.classes()).toContain("btn-primary");
     expect(wrapper.find("footer nav").findAll("a").map((link) => link.attributes("href"))).toEqual(["/funktionen", "/werkzeuge", "/vorlagen", "/anleitungen", "/nutzungsbedingungen", "/datenschutz", "/impressum"]);
     expect(hrefs(wrapper)).not.toContain("/dashboard");
     // Visitors without a session cost the API nothing.
@@ -215,9 +214,8 @@ describe("landing page", () => {
       "Kapitel V | Ruf-System | Haltungen, die mit der Geschichte wachsen",
     ]);
     expect([...menu.querySelectorAll("a")].map((link) => link.textContent?.trim())).toEqual(
-      expect.arrayContaining(["FAQ", "Roadmap", "Kontakt", "Vorab registrieren"]),
+      expect.arrayContaining(["FAQ", "Roadmap", "Kontakt", SIGN_UP.header.label]),
     );
-    expect([...menu.querySelectorAll("a")].map((link) => link.textContent?.trim())).not.toContain("Anmelden");
     // A chapter closes the menu and moves the page to its section.
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     menu.querySelector<HTMLAnchorElement>(".chapter-link")!.click();
@@ -310,7 +308,7 @@ describe("landing page", () => {
     const { wrapper } = await open({ signedIn: true });
     expect(hrefs(wrapper)).toContain("/dashboard");
     expect(hrefs(wrapper)).not.toContain("/login");
-    expect(hrefs(wrapper)).not.toContain("/warteliste");
+    expect(hrefs(wrapper)).not.toContain(SIGN_UP.de);
     wrapper.unmount();
   });
 

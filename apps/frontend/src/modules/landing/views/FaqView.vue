@@ -16,6 +16,7 @@ import PublicHeader from "@/components/layout/PublicHeader.vue";
 import type { MenuChapter } from "@/components/layout/PublicMenu.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { demoUrl } from "@/core/demo";
+import { useSignUpLink } from "@/core/auth/signUpLink";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { localizedPath, localizedRouteName, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
@@ -93,12 +94,14 @@ function toggleAll(): void {
   opened.value = allOpen.value ? new Set() : new Set(matches.value);
 }
 
+const signUp = useSignUpLink();
 // i18n-dynamic: landing.faq.links.*
-const labelOf = (link: FaqLink) => t(`landing.faq.links.${link}`);
+const labelOf = (link: FaqLink) => (link === "register" ? signUp.value.label : t(`landing.faq.links.${link}`));
 /** A page in the open page's language; the privacy policy exists in German only. */
-const pageOf = (link: Exclude<FaqLink, "demo">) => ({
-  name: link === "privacy" ? FAQ_PAGES[link] : localizedRouteName(FAQ_PAGES[link], route.meta.locale ?? "de"),
-});
+function pageOf(link: Exclude<FaqLink, "demo">) {
+  if (link === "register") return signUp.value.to;
+  return { name: link === "privacy" ? FAQ_PAGES[link] : localizedRouteName(FAQ_PAGES[link], route.meta.locale ?? "de") };
+}
 /** The links below an answer; the demo only when there is one. */
 function linksOf(links: readonly FaqLink[] | undefined): FaqLink[] {
   return (links ?? []).filter((link) => link !== "demo" || demo);

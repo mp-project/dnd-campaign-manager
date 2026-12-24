@@ -380,7 +380,6 @@
   },
   "siteFooter": {
     "title": "Ready for the next adventure?",
-    "text": "Try the demo or pre-register – we'll get in touch as soon as your access is ready.",
     "demo": "Try the demo",
     "navLabel": "Legal",
     "cookieSettings": "Cookie settings",
@@ -395,7 +394,7 @@
     "roadmap": "Roadmap",
     "contact": "Contact",
     "demo": "Demo",
-    "preregister": "Pre-register",
+    "signIn": "Sign in",
     "toApp": "Open the app",
     "language": "Choose language",
     "home": "Home",
@@ -815,6 +814,14 @@
     "problems": {
       "codeMissing": "Choose a licence.",
       "attributionMissing": "State whom to name."
+    }
+  },
+  "signUp": {
+    "waitlist": "Pre-register",
+    "open": "Sign up",
+    "invitation": {
+      "waitlist": "Try the demo or pre-register – we'll get in touch as soon as your access is ready.",
+      "open": "Try the demo or create your account and set up your first campaign."
     }
   }
 }

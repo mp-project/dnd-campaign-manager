@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{ chapters?: readonly MenuChapter[] }>(),
 
 const { t } = useAppI18n();
 const route = useRoute();
-const { links, demo, primary, signedIn } = usePublicNavigation();
+const { links, demo, primary } = usePublicNavigation();
 
 const open = ref(false);
 const top = ref(0);
@@ -257,7 +257,7 @@ const after = computed(() => chapters.value.length);
             >
               <BaseButton
                 data-track="publicMenu.primary"
-                :data-track-detail="signedIn ? 'app' : 'waitlist'"
+                :data-track-detail="primary.track"
                 :to="primary.to"
                 variant="primary"
                 block

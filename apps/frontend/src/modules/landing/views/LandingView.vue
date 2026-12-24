@@ -20,6 +20,7 @@ import type { MenuChapter } from "@/components/layout/PublicMenu.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { meQuery } from "@/core/auth/session";
 import { demoScreenUrl, demoUrl } from "@/core/demo";
+import { useSignUpLink } from "@/core/auth/signUpLink";
 import { useAppI18n } from "@/core/i18n";
 import type { MessageKey } from "@/core/i18n/keys";
 import { localizedPath, localizedRouteName, useLocalizedPage } from "@/core/i18n/localizedRoutes";
@@ -65,7 +66,7 @@ const { t } = useAppI18n();
 const season = useSeason();
 const art = useSeasonalArt();
 const demo = demoUrl();
-const waitlist = useLocalizedPage("auth-waitlist");
+const signUp = useSignUpLink();
 const marketplaceDemo = demoScreenUrl(SCREENS.marketplace.demoPath);
 
 // Only what this tab already knows: never fetched here.
@@ -306,11 +307,11 @@ const reputationPoints: MessageKey[] = [
               </BaseButton>
               <BaseButton
                 v-else
-                data-track="landing.hero.waitlist"
-                :to="waitlist"
+                data-track="landing.hero.signUp"
+                :to="signUp.to"
                 variant="primary"
               >
-                {{ t("landing.hero.register") }}
+                {{ signUp.label }}
               </BaseButton>
               <BaseButton
                 v-if="demo"

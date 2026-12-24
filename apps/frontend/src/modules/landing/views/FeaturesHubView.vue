@@ -14,8 +14,9 @@ import PublicHeader from "@/components/layout/PublicHeader.vue";
 import PublicPageHead, { type HeadVariant } from "@/components/layout/PublicPageHead.vue";
 import SiteFooter from "@/components/layout/SiteFooter.vue";
 import { demoUrl } from "@/core/demo";
+import { useSignUpLink } from "@/core/auth/signUpLink";
 import { useAppI18n } from "@/core/i18n";
-import { localizedRouteName, useHomePath, useLocalizedPage } from "@/core/i18n/localizedRoutes";
+import { localizedRouteName, useHomePath } from "@/core/i18n/localizedRoutes";
 import { vReveal } from "@/core/motion/reveal";
 import { useSeasonalArt } from "@/core/seasonal/art";
 import { usePageMeta } from "@/core/seo/pageMeta";
@@ -28,7 +29,7 @@ import { FEATURE_PAGES, FEATURES_ALSO, FEATURES_HUB, featureKey } from "../featu
 const { t } = useAppI18n();
 const route = useRoute();
 const homePath = useHomePath();
-const waitlist = useLocalizedPage("auth-waitlist");
+const signUp = useSignUpLink();
 const demo = demoUrl();
 const language = computed<Locale>(() => (route.meta.locale as Locale | undefined) ?? DEFAULT_LOCALE);
 const addressOf = (name: string) => absoluteUrl(pageAddress(PUBLIC_PAGES.find((entry) => entry.name === name)!, language.value));
@@ -115,11 +116,11 @@ usePageMeta({
             {{ t("landing.featurePages.demo") }}
           </BaseButton>
           <BaseButton
-            data-track="features.hub.waitlist"
-            :to="waitlist"
+            data-track="features.hub.signUp"
+            :to="signUp.to"
             :variant="demo ? 'secondary' : 'primary'"
           >
-            {{ t("landing.featurePages.waitlist") }}
+            {{ signUp.label }}
           </BaseButton>
         </template>
       </PublicPageHead>

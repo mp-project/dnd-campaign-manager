@@ -13,6 +13,7 @@ import ImprintView from "@/modules/legal/views/ImprintView.vue";
 import PrivacyView from "@/modules/legal/views/PrivacyView.vue";
 import TermsView from "@/modules/legal/views/TermsView.vue";
 
+import { SIGN_UP } from "../../helpers/signUp";
 import { mountWithApp } from "../../helpers/mount";
 
 const pages = defineFrontendModule({
@@ -76,8 +77,7 @@ describe("legal pages", () => {
     const footer = wrapper.find("footer");
     expect(footer.find("h2").text()).toBe("Ready for the next adventure?");
     const footerLinks = footer.findAll("a").map((link) => link.attributes("href"));
-    expect(footerLinks).toContain("/en/warteliste");
-    expect(footerLinks).not.toContain("/login");
+    expect(footerLinks).toContain(SIGN_UP.en);
     const legal = footer.find("nav").findAll("a");
     expect(legal.map((link) => link.attributes("href"))).toEqual(["/en/features", "/en/tools", "/en/templates", "/en/guides", "/nutzungsbedingungen", "/datenschutz", "/impressum"]);
     // The page shown is marked (underlined) like in the header.
@@ -91,7 +91,7 @@ describe("legal pages", () => {
       ["Roadmap", "/en/roadmap"],
       ["Contact", "/en/kontakt"],
     ]);
-    expect(wrapper.find("header").findAll("a").map((link) => link.attributes("href"))).not.toContain("/login");
+    expect(wrapper.find("header").findAll("a").map((link) => link.attributes("href"))).toContain(SIGN_UP.header.en);
     wrapper.unmount();
   });
 

@@ -13,6 +13,7 @@ import FaqView from "@/modules/landing/views/FaqView.vue";
 import { legalModule } from "@/modules/legal";
 import { guidesModule } from "@/modules/guides";
 
+import { SIGN_UP } from "../../helpers/signUp";
 import { mountWithApp } from "../../helpers/mount";
 
 const pages = defineFrontendModule({
@@ -172,7 +173,7 @@ describe("FAQ page", () => {
     const demo = wrapper.find("#faq-demo-answer");
     expect(demo.findAll("a").map((link) => [link.text(), link.attributes("href")])).toEqual([
       ["Demo ansehen", "https://demo.example.com/"],
-      ["Vorab registrieren", "/warteliste"],
+      [SIGN_UP.label, SIGN_UP.de],
     ]);
     expect(wrapper.find("#faq-start-answer").findAll("a").map((link) => [link.text(), link.attributes("href")])).toEqual([
       ["Anleitung: Die erste Session leiten", "/anleitungen/erste-session-leiten"],
@@ -188,7 +189,7 @@ describe("FAQ page", () => {
   it("leaves the demo link out without a demo address", async () => {
     vi.stubEnv("VITE_DEMO_URL", "");
     const { wrapper } = await open();
-    expect(wrapper.find("#faq-demo-answer").findAll("a").map((link) => link.text())).toEqual(["Vorab registrieren"]);
+    expect(wrapper.find("#faq-demo-answer").findAll("a").map((link) => link.text())).toEqual([SIGN_UP.label]);
     wrapper.unmount();
   });
 

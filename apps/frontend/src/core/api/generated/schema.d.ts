@@ -811,6 +811,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/beta-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["seeBetaNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/campaigns": {
         parameters: {
             query?: never;
@@ -7492,6 +7508,8 @@ export interface operations {
                             /** Format: date-time */
                             acceptedAt: string | null;
                         };
+                        /** Format: date-time */
+                        betaNoticeSeenAt: string | null;
                         effectiveGlobalPermissions: string[];
                     };
                 };
@@ -7587,6 +7605,8 @@ export interface operations {
                             /** Format: date-time */
                             acceptedAt: string | null;
                         };
+                        /** Format: date-time */
+                        betaNoticeSeenAt: string | null;
                         effectiveGlobalPermissions: string[];
                     };
                 };
@@ -7743,6 +7763,8 @@ export interface operations {
                             /** Format: date-time */
                             acceptedAt: string | null;
                         };
+                        /** Format: date-time */
+                        betaNoticeSeenAt: string | null;
                         effectiveGlobalPermissions: string[];
                     };
                 };
@@ -7854,6 +7876,8 @@ export interface operations {
                             /** Format: date-time */
                             acceptedAt: string | null;
                         };
+                        /** Format: date-time */
+                        betaNoticeSeenAt: string | null;
                         effectiveGlobalPermissions: string[];
                     };
                 };
@@ -7892,6 +7916,97 @@ export interface operations {
             };
             /** @description Default Response */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: unknown;
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    seeBetaNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: email */
+                        email: string;
+                        displayName: string;
+                        username: string;
+                        userTag: string;
+                        /** @enum {string} */
+                        systemRole: "SYSTEM" | "SYSTEM_MAINTAINER" | "ADMIN" | "USER";
+                        /** @enum {string} */
+                        status: "ACTIVE" | "LOCKED" | "DISABLED";
+                        /** @enum {string|null} */
+                        emailVerificationRequiredCode: "EMAIL_NOT_VERIFIED" | null;
+                        settings: {
+                            locale: string;
+                            timezone: string;
+                            reducedMotion: boolean;
+                            fontScale: number;
+                            sidebarCollapsed: boolean;
+                            seasonalDecor: boolean;
+                            notificationChannels: {
+                                campaignInvitation: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                campaignDeleted: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                sessions: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                reputationTierChanged: {
+                                    push: boolean;
+                                };
+                                marketplace: {
+                                    email: boolean;
+                                    push: boolean;
+                                };
+                                adminMessages: {
+                                    push: boolean;
+                                };
+                            };
+                        };
+                        terms: {
+                            current: string;
+                            acceptedVersion: string | null;
+                            /** Format: date-time */
+                            acceptedAt: string | null;
+                        };
+                        /** Format: date-time */
+                        betaNoticeSeenAt: string | null;
+                        effectiveGlobalPermissions: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

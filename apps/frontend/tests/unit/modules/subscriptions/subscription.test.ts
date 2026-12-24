@@ -109,12 +109,14 @@ describe("own plan", () => {
     expect(storage!.findAll("td").map((cell) => spaced(cell.text()))).toEqual(["10 GB", "30 GB", "75 GB"]);
   });
 
-  it("offers no change of plan yet", async () => {
+  it("offers no change of plan in the test phase and greys the comparison out", async () => {
     const wrapper = await open(subscription("FREE"));
 
     const change = wrapper.findAll("button").find((button) => button.text() === "Abo ändern");
     expect(change!.attributes("disabled")).toBeDefined();
-    expect(wrapper.text()).toContain("Abos lassen sich bald hier wechseln.");
+    expect(wrapper.text()).toContain("In der Testphase vergibt das Team die Abos.");
+    expect(wrapper.text()).toContain("größere vergibt das Team an ausgewählte Testpersonen");
+    expect(wrapper.find(".is-test-phase").text()).toContain("Abos im Vergleich");
     // No billing terms are promised before paid plans exist.
     expect(wrapper.text()).not.toContain("abgerechnet");
   });

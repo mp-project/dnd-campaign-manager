@@ -65,7 +65,7 @@ watch(
     :aria-label="t('common.shell.sidebar')"
   >
     <div
-      class="flex shrink-0 items-center border-b border-navy-line"
+      class="flex shrink-0 items-center"
       :style="{ height: `${headerHeight / 16}rem` }"
       :class="compact ? 'justify-center' : 'px-4'"
     >

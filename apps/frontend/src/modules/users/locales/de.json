@@ -118,5 +118,11 @@
     "accept": "Ich stimme den Nutzungsbedingungen zu",
     "read": "Nutzungsbedingungen lesen",
     "agreed": "Du hast den aktuellen Nutzungsbedingungen am {when} zugestimmt."
+  },
+  "betaNotice": {
+    "title": "Willkommen in der Beta",
+    "intro": "Schön, dass du dabei bist! Questaria ist noch in der Testphase. Vieles läuft schon, aber noch nicht alles rund: Es können Fehler auftreten, und manches ändert sich noch.",
+    "report": "Wenn dir etwas auffällt oder etwas nicht klappt, sag uns Bescheid. Über den Knopf mit der Sprechblase oben in der Leiste meldest du Fehler, gibst Feedback oder bittest um Hilfe.",
+    "confirm": "Verstanden"
   }
 }

@@ -38,6 +38,8 @@ export const ResponseMeSchema = UserBaseSchema.pick({
     acceptedVersion: z.string().nullable(),
     acceptedAt: isoDateTimeDto.nullable(),
   }),
+  /** When the account closed the test-phase note shown after its first sign-in; null: still to show. */
+  betaNoticeSeenAt: isoDateTimeDto.nullable(),
   effectiveGlobalPermissions: z.array(z.string().min(1)),
 });
 
@@ -84,6 +86,7 @@ export function toMeResponse(
     emailVerificationRequiredCode: user.emailVerifiedAt ? null : "EMAIL_NOT_VERIFIED",
     settings: toUserSettingsResponse(settings),
     terms: { current: TERMS_VERSION, acceptedVersion: user.termsAcceptedVersion, acceptedAt: user.termsAcceptedAt?.toISOString() ?? null },
+    betaNoticeSeenAt: user.betaNoticeSeenAt?.toISOString() ?? null,
     effectiveGlobalPermissions,
   };
 }

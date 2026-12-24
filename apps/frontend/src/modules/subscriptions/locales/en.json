@@ -23,7 +23,9 @@
       "save": "Save choice",
       "saved": "Your choice is saved.",
       "none": "Choose at least one campaign."
-    }
+    },
+    "testPhase": "During the test phase plans can't be chosen or bought: everyone starts with the free plan, and the team gives larger ones to selected testers.",
+    "changeTestPhase": "In the test phase the team gives out the plans."
   },
   "plans": {
     "FREE": "Free",

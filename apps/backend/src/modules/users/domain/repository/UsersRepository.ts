@@ -184,6 +184,17 @@ export class UsersRepository {
       .where(and(eq(users.id, params.userId), isNull(users.deletedAt)));
   }
 
+  /** Notes when the account closed the test-phase note, the first time only. */
+  async updateBetaNoticeSeen(db: AppDatabase, params: { userId: string; at: Date }): Promise<boolean> {
+    const updated = await db
+      .update(users)
+      .set({ betaNoticeSeenAt: params.at })
+      .where(and(eq(users.id, params.userId), isNull(users.deletedAt), isNull(users.betaNoticeSeenAt)))
+      .returning({ id: users.id });
+
+    return updated.length > 0;
+  }
+
   async updateSettings(
     db: AppDatabase,
     params: {

@@ -11,6 +11,7 @@ import { GetMyCampaignOverviewController } from "#src/modules/users/http/control
 import { UpdateMeController } from "#src/modules/users/http/controller/UpdateMeController";
 import { UpdateSettingsController } from "#src/modules/users/http/controller/UpdateSettingsController";
 import { AcceptTermsController } from "#src/modules/users/http/controller/AcceptTermsController";
+import { SeeBetaNoticeController } from "#src/modules/users/http/controller/SeeBetaNoticeController";
 import { registerUsersRoutes } from "#src/modules/users/http/routes/v1/UsersRoutes";
 import { usersPermissionDefinitions } from "#src/modules/users/permissions/UsersPermissions";
 import { UsersService } from "#src/modules/users/service/UsersService";
@@ -20,6 +21,7 @@ import { GetOneUserByUseCase } from "#src/modules/users/useCase/GetOneUserByUseC
 import { UpdateMeUseCase } from "#src/modules/users/useCase/UpdateMeUseCase";
 import { UpdateSettingsUseCase } from "#src/modules/users/useCase/UpdateSettingsUseCase";
 import { AcceptTermsUseCase } from "#src/modules/users/useCase/AcceptTermsUseCase";
+import { SeeBetaNoticeUseCase } from "#src/modules/users/useCase/SeeBetaNoticeUseCase";
 import { InformLockedAccountHandler } from "#src/modules/users/events/InformLockedAccountHandler";
 import { AccountLockExpiry } from "#src/modules/users/service/AccountLockExpiry";
 
@@ -77,6 +79,7 @@ async function registerUsersModule(
       updateMeController: new UpdateMeController(new UpdateMeUseCase(service)),
       updateSettingsController: new UpdateSettingsController(new UpdateSettingsUseCase(service)),
       acceptTermsController: new AcceptTermsController(new AcceptTermsUseCase(service)),
+      seeBetaNoticeController: new SeeBetaNoticeController(new SeeBetaNoticeUseCase(service)),
       getMyCampaignOverviewController: new GetMyCampaignOverviewController(
         new GetMyCampaignOverviewUseCase(service),
       ),

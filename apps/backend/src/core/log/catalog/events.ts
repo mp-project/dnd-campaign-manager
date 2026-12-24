@@ -438,6 +438,8 @@ const account = {
     security: true,
     schema: z.object({ id, version: z.string() }),
   }),
+  /** The account closed the test-phase note after its first sign-in. */
+  betaNoticeSeen: defineLogEvent({ type: "account.betaNoticeSeen", category: "change", subject: "account", schema: ACCOUNT }),
   /** Deletion asked for (`by`: the account itself, the identity provider or an administrator); blocked from then on. */
   deletionRequested: defineLogEvent({
     type: "account.deletionRequested",

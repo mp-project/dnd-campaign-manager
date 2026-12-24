@@ -41,5 +41,6 @@ export const trackedUser = defineTrackedEntity({
     lockReported: field.value({ addedLater: true }),
     termsAcceptedVersion: field.ignore(),
     termsAcceptedAt: field.ignore(),
+    betaNoticeSeenAt: field.ignore(),
   },
 });

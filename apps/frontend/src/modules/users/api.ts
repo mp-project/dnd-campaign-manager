@@ -25,6 +25,11 @@ export function acceptTerms(version: string) {
   return unwrap(api.POST("/api/v1/me/terms-acceptance", { body: { version } }));
 }
 
+/** Notes that the account closed the test-phase note (only the first time counts). */
+export function seeBetaNotice() {
+  return unwrap(api.POST("/api/v1/me/beta-notice"));
+}
+
 /**
  * Deletes the own account: blocked at once, its content and campaigns go within the hour.
  * `confirmName` must be the current display name.

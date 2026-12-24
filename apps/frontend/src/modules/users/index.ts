@@ -6,7 +6,7 @@ import { defineFrontendModule } from "@/core/modules";
  * The own account (`/konto/:tab`): profile and settings, sign-in and security (Clerk's account
  * view with devices and sessions), appearance (text size, collapsed sidebar) and notifications
  * (mail and push per kind, push on this device) and the plan (`subscriptions`). Reached through the
- * user menu.
+ * user menu. In the test phase the first sign-in shows a note on it (`BetaNoticeDialog`).
  */
 export const usersModule = defineFrontendModule({
   name: "users",
@@ -27,6 +27,7 @@ export const usersModule = defineFrontendModule({
       },
     ],
   },
+  shell: { surface: defineAsyncComponent(() => import("./components/BetaNoticeDialog.vue")) },
   letters: [{ kind: "ADMIN_MESSAGE", component: defineAsyncComponent(() => import("./components/TermsAgreementLetter.vue")) }],
   search: [
     { id: "account-profile", kind: "page", label: "users.search.profile", keywords: "users.search.profileKeywords", icon: "nav-benutzer", route: "account-profile", area: "account" },

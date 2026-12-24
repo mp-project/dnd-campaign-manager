@@ -46,6 +46,7 @@ import { guidesModule } from "@/modules/guides";
 import { usersModule } from "@/modules/users";
 import AppearanceTab from "@/modules/users/views/AppearanceTab.vue";
 import ProfileTab from "@/modules/users/views/ProfileTab.vue";
+import BetaNoticeDialog from "@/modules/users/components/BetaNoticeDialog.vue";
 import TermsAgreementLetter from "@/modules/users/components/TermsAgreementLetter.vue";
 import SecurityTab from "@/modules/users/views/SecurityTab.vue";
 
@@ -63,6 +64,7 @@ const ME: Me = {
   emailVerificationRequiredCode: null,
   settings: { locale: "de", timezone: "Europe/Berlin", reducedMotion: false, fontScale: 100, sidebarCollapsed: false, seasonalDecor: true, notificationChannels: { campaignInvitation: { email: true, push: true }, campaignDeleted: { email: true, push: true }, sessions: { email: true, push: true }, reputationTierChanged: { push: true }, marketplace: { email: true, push: true }, adminMessages: { push: true } } },
   terms: { current: "2026-12-23", acceptedVersion: null, acceptedAt: null },
+  betaNoticeSeenAt: "2026-12-01T10:00:00.000Z",
   effectiveGlobalPermissions: [],
 };
 
@@ -294,5 +296,31 @@ describe("appearance", () => {
 
       expect(wrapper.find("section").exists()).toBe(false);
     });
+  });
+});
+
+describe("beta notice", () => {
+  it("shows once after the first sign-in and notes the close", async () => {
+    const seenAt = "2026-12-24T12:00:00.000Z";
+    server.answers["POST /api/v1/me/beta-notice"] = { status: 200, body: { ...ME, betaNoticeSeenAt: seenAt } };
+    const { queryClient } = await open(BetaNoticeDialog, "/konto/profil", { ...ME, betaNoticeSeenAt: null });
+
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain("Willkommen in der Beta");
+    expect(dialog?.textContent).toContain("Fehler");
+
+    const confirm = [...document.body.querySelectorAll("button")].find((button) => button.textContent?.includes("Verstanden"));
+    confirm!.click();
+    await flushPromises();
+
+    expect(server.calls).toEqual([{ method: "POST", path: "/api/v1/me/beta-notice", body: null }]);
+    expect((queryClient.getQueryData(["me", "profile"]) as Me).betaNoticeSeenAt).toBe(seenAt);
+  });
+
+  it("stays away once seen", async () => {
+    await open(BetaNoticeDialog, "/konto/profil");
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(server.calls).toEqual([]);
   });
 });

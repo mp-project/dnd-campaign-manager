@@ -143,6 +143,24 @@ describe("users HTTP routes", () => {
     expect(again.json().terms).toEqual(first);
   });
 
+  it("notes the first close of the test-phase note and keeps that time", async () => {
+    const userId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const actor = { actorId: userId, systemRole: "USER" as const };
+
+    await seedUser({ id: userId, email: "beta@example.test", displayName: "Beta", systemRole: "USER" });
+
+    const before = await injectAs(actor, { method: "GET", url: "/api/v1/me" });
+    expect(before.json().betaNoticeSeenAt).toBeNull();
+
+    const seen = await injectAs(actor, { method: "POST", url: "/api/v1/me/beta-notice" });
+    expect(seen.statusCode).toBe(200);
+    const first = seen.json().betaNoticeSeenAt;
+    expect(first).toEqual(expect.any(String));
+
+    const again = await injectAs(actor, { method: "POST", url: "/api/v1/me/beta-notice" });
+    expect(again.json().betaNoticeSeenAt).toBe(first);
+  });
+
   it("does not change the email through the profile patch", async () => {
     const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 

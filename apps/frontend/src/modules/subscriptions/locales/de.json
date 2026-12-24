@@ -23,7 +23,9 @@
       "save": "Auswahl speichern",
       "saved": "Deine Auswahl ist gespeichert.",
       "none": "Wähle mindestens eine Kampagne."
-    }
+    },
+    "testPhase": "Während der Testphase lassen sich Abos nicht wählen oder kaufen: Alle starten mit dem kostenlosen Abo, größere vergibt das Team an ausgewählte Testpersonen.",
+    "changeTestPhase": "In der Testphase vergibt das Team die Abos."
   },
   "plans": {
     "FREE": "Free",

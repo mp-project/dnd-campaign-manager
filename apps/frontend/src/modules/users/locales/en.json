@@ -118,5 +118,11 @@
     "accept": "I agree to the terms of use",
     "read": "Read the terms of use",
     "agreed": "You agreed to the current terms of use on {when}."
+  },
+  "betaNotice": {
+    "title": "Welcome to the beta",
+    "intro": "Glad to have you here! Questaria is still in its test phase. Much already works, but not everything runs smoothly yet: errors can occur, and some things will still change.",
+    "report": "If you notice something or something doesn't work, let us know. The speech bubble button in the top bar lets you report a bug, give feedback or ask for help.",
+    "confirm": "Got it"
   }
 }

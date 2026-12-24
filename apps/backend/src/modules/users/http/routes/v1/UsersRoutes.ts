@@ -15,6 +15,7 @@ import { UpdateMeController } from "#src/modules/users/http/controller/UpdateMeC
 import { UpdateSettingsController } from "#src/modules/users/http/controller/UpdateSettingsController";
 import { GetMyCampaignOverviewController } from "#src/modules/users/http/controller/GetMyCampaignOverviewController";
 import { AcceptTermsController } from "#src/modules/users/http/controller/AcceptTermsController";
+import { SeeBetaNoticeController } from "#src/modules/users/http/controller/SeeBetaNoticeController";
 
 type UsersRouteControllers = {
   getMeController: GetMeController;
@@ -22,6 +23,7 @@ type UsersRouteControllers = {
   updateSettingsController: UpdateSettingsController;
   getMyCampaignOverviewController: GetMyCampaignOverviewController;
   acceptTermsController: AcceptTermsController;
+  seeBetaNoticeController: SeeBetaNoticeController;
 };
 
 const tags = ["Users"];
@@ -114,6 +116,25 @@ export function registerUsersRoutes(
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.acceptTermsController.handle(request)),
+  );
+
+  app.post(
+    "/me/beta-notice",
+    {
+      config: {
+        permission: { key: USERS_PERMISSIONS.updateSelf },
+      },
+      schema: {
+        tags,
+        operationId: "seeBetaNotice",
+        security,
+        response: {
+          200: ResponseMeSchema,
+          401: errorResponseDto,
+        },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.seeBetaNoticeController.handle(request)),
   );
 
   app.get(

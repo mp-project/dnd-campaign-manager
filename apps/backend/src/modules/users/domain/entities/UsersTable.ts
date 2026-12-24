@@ -66,6 +66,8 @@ export const users = pgTable(
     /** The version of the terms of use the account agreed to (`TERMS_VERSION`) and when; null: none yet. */
     termsAcceptedVersion: varchar("terms_accepted_version", { length: 32 }),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+    /** When the account closed the note on the test phase shown after its first sign-in; null: not yet. */
+    betaNoticeSeenAt: timestamp("beta_notice_seen_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("users_email_active_unique_idx")

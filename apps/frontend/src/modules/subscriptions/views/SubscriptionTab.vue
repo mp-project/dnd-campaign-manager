@@ -4,7 +4,8 @@
  * campaign, archived ones included) and every plan compared. All numbers come from the API (the
  * catalog lives in the backend); only the account itself gets here. Over the plan's campaign limit
  * the owner chooses which campaigns stay writable. Changing plans comes with payments, so its
- * button is a placeholder.
+ * button is a placeholder. In the test phase (`inTestPhase`) the team gives out the plans: a note
+ * says so, and the comparison is greyed out.
  */
 import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
@@ -16,6 +17,7 @@ import UsageMeter from "@/components/data/UsageMeter.vue";
 import FormSkeleton from "@/components/page/FormSkeleton.vue";
 import InfoNote from "@/components/page/InfoNote.vue";
 import SectionCard from "@/components/page/SectionCard.vue";
+import { inTestPhase } from "@/core/appVersion";
 import { useFormat } from "@/core/i18n/format";
 import { useAppI18n } from "@/core/i18n";
 
@@ -67,6 +69,12 @@ const compareRows = computed(() =>
       v-else
       class="grid gap-5 md:gap-6"
     >
+      <InfoNote
+        v-if="inTestPhase"
+        icon="ui-info"
+      >
+        {{ t("subscriptions.page.testPhase") }}
+      </InfoNote>
       <SectionCard
         :title="t('subscriptions.page.current')"
         icon="ui-credit-card"
@@ -89,7 +97,6 @@ const compareRows = computed(() =>
             </p>
           </div>
           <div class="grid justify-items-start gap-1 md:justify-items-end">
-            <!-- Placeholder until payments: changing plans can't be done here yet. -->
             <BaseButton
               variant="secondary"
               disabled
@@ -101,7 +108,7 @@ const compareRows = computed(() =>
             <span
               id="subscription-change-soon"
               class="text-[0.875rem] text-ink-2"
-            >{{ t("subscriptions.page.changeSoon") }}</span>
+            >{{ t(inTestPhase ? "subscriptions.page.changeTestPhase" : "subscriptions.page.changeSoon") }}</span>
           </div>
         </div>
       </SectionCard>
@@ -162,6 +169,7 @@ const compareRows = computed(() =>
       <SectionCard
         :title="t('subscriptions.page.compare')"
         icon="ui-scale"
+        :class="inTestPhase && 'is-test-phase'"
       >
         <div class="overflow-x-auto">
           <table class="table w-full">
@@ -219,5 +227,10 @@ const compareRows = computed(() =>
 <style scoped>
 .is-own {
   background: var(--color-parchment-sunk);
+}
+
+.is-test-phase {
+  opacity: 0.6;
+  filter: grayscale(1);
 }
 </style>

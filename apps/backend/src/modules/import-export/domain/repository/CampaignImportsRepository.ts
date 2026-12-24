@@ -1,11 +1,13 @@
 import { notifyAccountActivity } from "#core/events/adminChanges";
-import { and, desc, eq, inArray, isNull, lt, ne, notExists, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 
 import type { AppDatabase } from "#core/db/pool";
 import { assets } from "#src/modules/assets/domain/entities/AssetsTable";
 import {
   assetOrigins,
   CAMPAIGN_IMPORT_TYPE,
+  campaignImportJournal,
+  type CampaignImportJournalRow,
   contentInstalls,
   OFFICIAL_IMPORT_TYPE,
   type CampaignImportRow,
@@ -19,7 +21,7 @@ type CampaignImportChange = Partial<Omit<NewCampaignImport, "id">>;
 const LIST_LIMIT = 10;
 
 /** States in which an import holds the campaign: one at a time. */
-const OPEN_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING"] as const;
+const OPEN_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING", "PAUSED"] as const;
 
 export class CampaignImportsRepository {
   /**
@@ -108,7 +110,7 @@ export class CampaignImportsRepository {
       .for("update");
 
     // An abandoned upload or preview past its day no longer holds the campaign; the worker's own
-    // steps do until they end (or the stale check ends them).
+    // steps do until they end (or the stale check ends them), a paused write until its time is up.
     return rows.find((row) => row.status === "CHECKING" || row.status === "APPLYING" || row.expiresAt > now) ?? null;
   }
 
@@ -158,9 +160,9 @@ export class CampaignImportsRepository {
       .where(
         and(
           or(
-            and(inArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE, OFFICIAL_IMPORT_TYPE]), eq(campaignImports.status, "APPLYING")),
+            and(inArray(campaignImports.contentType, [CAMPAIGN_IMPORT_TYPE, OFFICIAL_IMPORT_TYPE]), inArray(campaignImports.status, ["APPLYING", "PAUSED"])),
             // Packages chosen with the campaign, built one after another.
-            and(eq(campaignImports.autoConfirm, true), inArray(campaignImports.status, ["CHECKING", "APPLYING"])),
+            and(eq(campaignImports.autoConfirm, true), inArray(campaignImports.status, ["CHECKING", "APPLYING", "PAUSED"])),
           ),
           inArray(campaignImports.campaignId, [...new Set(campaignIds)]),
         ),
@@ -179,37 +181,94 @@ export class CampaignImportsRepository {
       .limit(LIST_LIMIT);
   }
 
-  /** Imports whose time is up: their file and row go. */
-  /** Imports past their time; the worker's own steps are left to the stale check. */
+  /** Imports past their time; the worker's own steps and paused writes are left to the stale check. */
   async listExpired(db: AppDatabase, now: Date): Promise<CampaignImportRow[]> {
     return db
       .select()
       .from(campaignImports)
-      .where(and(lt(campaignImports.expiresAt, now), notInArray(campaignImports.status, ["CHECKING", "APPLYING"])))
-      .limit(200);
-  }
-
-  /** Checks and writes the worker began before `before` and never finished (by when the step began). */
-  async listStale(db: AppDatabase, before: Date): Promise<CampaignImportRow[]> {
-    return db
-      .select()
-      .from(campaignImports)
-      .where(and(inArray(campaignImports.status, ["CHECKING", "APPLYING"]), lt(campaignImports.startedAt, before)))
+      .where(and(lt(campaignImports.expiresAt, now), notInArray(campaignImports.status, ["CHECKING", "APPLYING", "PAUSED"])))
       .limit(200);
   }
 
   /**
-   * Marks a confirmed import as being written; null when it is no longer `APPLYING` or a run
-   * began before (the caller fails it as interrupted).
+   * Checks and writes the worker began before `before` and never finished (by when the step
+   * began), and paused writes nobody went on with in their time.
+   */
+  async listStale(db: AppDatabase, before: Date, now: Date): Promise<CampaignImportRow[]> {
+    return db
+      .select()
+      .from(campaignImports)
+      .where(
+        or(
+          and(inArray(campaignImports.status, ["CHECKING", "APPLYING"]), lt(campaignImports.startedAt, before)),
+          and(eq(campaignImports.status, "PAUSED"), lt(campaignImports.expiresAt, now)),
+        ),
+      )
+      .limit(200);
+  }
+
+  /**
+   * Notes that a worker begins writing a confirmed import (the first time or again after a run
+   * that was cut off); null when it is no longer `APPLYING`.
    */
   async claimWrite(db: AppDatabase, id: string, now: Date): Promise<CampaignImportRow | null> {
     const [row] = await db
       .update(campaignImports)
-      .set({ writeStartedAt: now })
-      .where(and(eq(campaignImports.id, id), eq(campaignImports.status, "APPLYING"), isNull(campaignImports.writeStartedAt)))
+      .set({ writeStartedAt: sql`coalesce(${campaignImports.writeStartedAt}, ${now})`, writeRuns: sql`${campaignImports.writeRuns} + 1`, heartbeatAt: now })
+      .where(and(eq(campaignImports.id, id), eq(campaignImports.status, "APPLYING")))
       .returning();
 
     return row ?? null;
+  }
+
+  /** Renews the sign that a worker is writing the import. */
+  async beat(db: AppDatabase, id: string, now: Date): Promise<void> {
+    await db.update(campaignImports).set({ heartbeatAt: now }).where(and(eq(campaignImports.id, id), eq(campaignImports.status, "APPLYING")));
+  }
+
+  /** Writes begun whose worker gave no sign since `before` (cut off and not taken up again). */
+  async listSilent(db: AppDatabase, before: Date): Promise<CampaignImportRow[]> {
+    return db
+      .select()
+      .from(campaignImports)
+      .where(
+        and(
+          eq(campaignImports.status, "APPLYING"),
+          isNotNull(campaignImports.writeStartedAt),
+          or(isNull(campaignImports.heartbeatAt), lt(campaignImports.heartbeatAt, before)),
+        ),
+      )
+      .limit(200);
+  }
+
+  // Journal
+
+  /** What the write of an import did so far. */
+  async listJournal(db: AppDatabase, importId: string): Promise<CampaignImportJournalRow[]> {
+    return db.select().from(campaignImportJournal).where(eq(campaignImportJournal.importId, importId));
+  }
+
+  /** Notes a step of the write (again: what it holds now). */
+  async noteJournal(
+    db: AppDatabase,
+    values: {
+      importId: string;
+      kind: CampaignImportJournalRow["kind"];
+      file: string;
+      key: string;
+      assetId?: string | null;
+      targetId?: string | null;
+      result?: CampaignImportJournalRow["result"];
+      complete?: boolean;
+      later?: boolean;
+    },
+  ): Promise<void> {
+    const { assetId, targetId, result, complete, later } = values;
+
+    await db
+      .insert(campaignImportJournal)
+      .values(values)
+      .onConflictDoUpdate({ target: [campaignImportJournal.importId, campaignImportJournal.kind, campaignImportJournal.file, campaignImportJournal.key], set: { assetId, targetId, result, complete, later } });
   }
 
   /** Lets go of the campaign an import was tied to, only while it is still that campaign. */

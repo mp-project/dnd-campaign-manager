@@ -19,7 +19,7 @@ import { ProcessShutdown, shutdownDeadlineMs } from "#core/runtime/shutdown";
 import { createStoragePortFromEnv } from "#core/storage/index";
 import { appContainerOf, buildApp } from "#src/app";
 import { MediaRepository } from "#src/modules/media/domain/repository/MediaRepository";
-import { MediaVariantService } from "#src/modules/media/service/MediaVariantService";
+import { limitImageLibrary, MediaVariantService } from "#src/modules/media/service/MediaVariantService";
 import { MediaScanService } from "#src/modules/media/service/MediaScanService";
 import type { RealtimeBroker } from "#core/realtime/index";
 import { createMalwareScannerFromEnv } from "#core/scanner/index";
@@ -174,6 +174,7 @@ async function runWorker(): Promise<void> {
   const announce = (campaignId: string | null) => {
     if (campaignId) events?.realtime.invalidate({ kind: "campaignMembers", campaignId }, { resource: "media", campaignId });
   };
+  limitImageLibrary();
   const variants = new MediaVariantService(db, repository, storage, logger, announce);
   // Without a scanner new files are READY at once (the API decides by the same setting).
   const scans = scanner ? new MediaScanService(db, repository, storage, scanner, logger, undefined, announce) : undefined;

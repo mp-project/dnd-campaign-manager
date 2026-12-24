@@ -2,7 +2,8 @@
 /**
  * The account's imports of whole campaigns that aren't done or came with problems, on the dashboard: being checked, waiting
  * for a decision („Weiter“ opens the dialog again), being built (with how far the worker got; the
- * campaign itself is on the dashboard as „Wird importiert“), failed (why, and „Verwerfen“) or built
+ * campaign itself is on the dashboard as „Wird importiert“), paused after being cut off too often
+ * („Weitermachen“ goes on where it stopped), failed (why, and „Verwerfen“) or built
  * with entries left out or noted („Details“, gone with „Ausblenden“ or after a week). A
  * finished build reloads the campaigns, so the new one is writable there at once.
  */
@@ -15,7 +16,7 @@ import { myCampaignsQuery } from "@/core/campaign/campaign";
 import { useAppI18n } from "@/core/i18n";
 import { useToast } from "@/core/ui/toast";
 
-import { deleteOwnCampaignImport, type OwnCampaignImport } from "../api";
+import { deleteOwnCampaignImport, type OwnCampaignImport, resumeOwnCampaignImport } from "../api";
 import { useImportErrorText } from "../errors";
 import { openImportDetails } from "../importDetails";
 import { campaignImportStage, importProblems, importProgressShare } from "../model";
@@ -47,6 +48,11 @@ watch(building, (now, before) => {
 });
 
 const discard = useMutation({ mutationFn: (id: string) => deleteOwnCampaignImport(id) });
+const goOn = useMutation({
+  mutationFn: (id: string) => resumeOwnCampaignImport(id),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ownCampaignImportsQuery.queryKey }),
+  onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
+});
 
 async function drop(id: string): Promise<void> {
   try {
@@ -121,6 +127,17 @@ async function drop(id: string): Promise<void> {
           {{ t("import-export.campaignImport.resume") }}
         </BaseButton>
         <BaseButton
+          v-if="stage === 'paused'"
+          size="sm"
+          icon="ui-play"
+          :loading="goOn.isPending.value && goOn.variables.value === row.id"
+          :disabled="discard.isPending.value"
+          data-track="import-export.campaignImport.goOn"
+          @click="goOn.mutate(row.id)"
+        >
+          {{ t("import-export.import.resume") }}
+        </BaseButton>
+        <BaseButton
           v-if="stage === 'done'"
           size="sm"
           icon="aktion-ansehen"
@@ -130,11 +147,11 @@ async function drop(id: string): Promise<void> {
           {{ t("import-export.ready.details") }}
         </BaseButton>
         <BaseButton
-          v-if="stage === 'decide' || stage === 'failed' || stage === 'upload' || stage === 'done'"
+          v-if="stage === 'decide' || stage === 'paused' || stage === 'failed' || stage === 'upload' || stage === 'done'"
           size="sm"
           :icon="stage === 'done' ? 'aktion-schliessen' : 'aktion-loeschen'"
           :loading="discard.isPending.value && discard.variables.value === row.id"
-          :disabled="discard.isPending.value && discard.variables.value !== row.id"
+          :disabled="goOn.isPending.value || (discard.isPending.value && discard.variables.value !== row.id)"
           data-track="import-export.campaignImport.discard"
           @click="drop(row.id)"
         >

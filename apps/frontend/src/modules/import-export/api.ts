@@ -205,6 +205,16 @@ export async function uploadOwnCampaignImport(file: File, onProgress?: (sentByte
   }
 }
 
+/** Goes on with a paused import from where its write stopped. */
+export function resumeCampaignImport(campaignId: string, importId: string): Promise<CampaignImport> {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/imports/{importId}/resume", { params: { path: { campaignId, importId } } }));
+}
+
+/** Goes on building the campaign of a paused import from where it stopped. */
+export function resumeOwnCampaignImport(importId: string): Promise<OwnCampaignImport> {
+  return unwrap(api.POST("/api/v1/me/campaign-imports/{importId}/resume", { params: { path: { importId } } }));
+}
+
 /** Creates the campaign (read-only while it is built) and hands the checked file to the worker. */
 export function confirmOwnCampaignImport(importId: string, body: { name: string; rulesetId: string }): Promise<OwnCampaignImport> {
   return unwrap(api.POST("/api/v1/me/campaign-imports/{importId}/confirm", { params: { path: { importId } }, body }));

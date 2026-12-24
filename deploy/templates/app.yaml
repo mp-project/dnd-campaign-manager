@@ -108,6 +108,10 @@ spec:
             {{- include "app.backendEnv" . | nindent 12 }}
             - name: OTEL_SERVICE_NAME
               value: questaria-media-worker
+            # The image library's threads would each get glibc arenas of their own, which keep the
+            # memory of decoded pictures and push the pod past its limit during long imports.
+            - name: MALLOC_ARENA_MAX
+              value: "2"
           envFrom:
             - secretRef:
                 name: app-secrets

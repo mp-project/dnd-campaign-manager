@@ -82,6 +82,22 @@ const campaignImport = {
     level: "warn",
     schema: z.object({ id, failure: z.string() }),
   }),
+  /** A write cut off (its worker killed or restarted) goes on from its journal. */
+  resumed: defineLogEvent({
+    type: "campaignImport.resumed",
+    category: "change",
+    subject: "campaignImport",
+    level: "warn",
+    schema: z.object({ id }),
+  }),
+  /** A write cut off more often than it starts again by itself waits for the person to go on. */
+  paused: defineLogEvent({
+    type: "campaignImport.paused",
+    category: "change",
+    subject: "campaignImport",
+    level: "warn",
+    schema: z.object({ id, runs: z.number().int() }),
+  }),
   deleted: defineLogEvent({ type: "campaignImport.deleted", category: "change", subject: "campaignImport", schema: z.object({ ids }) }),
 };
 

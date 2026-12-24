@@ -5,6 +5,7 @@ import { strToU8, zipSync } from "fflate";
 
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
+  assetLinks,
   assets,
   backgrounds,
   campaignExports,
@@ -19,6 +20,7 @@ import {
   features,
   itemInstances,
   items,
+  locationMarkers,
   reputationAccounts,
   reputationEntries,
   sessions,
@@ -501,6 +503,49 @@ describe("a campaign from an export", () => {
     expect(await db.select({ id: campaigns.id }).from(campaigns)).toHaveLength(before.length);
     expect(await get(GM, checked.id)).toMatchObject({ status: "CHECKED", campaignId: null });
   });
+
+  it(
+    "goes on with a build cut off at its very end without writing any entry, part or file twice",
+    async () => {
+      await seedEndedSessions();
+      const file = await exportZip();
+      const checked = await upload(EDITOR, file);
+      const confirmed = await session.injectAs(EDITOR, { method: "POST", url: `${URL}/${checked.id}/confirm`, payload: { name: "Test Fortgesetzt", rulesetId: ID.ruleset } });
+      const campaignId = confirmed.json<CampaignImportAnswer>().campaignId as string;
+      const [row] = await db.select().from(campaignImports).where(eq(campaignImports.id, checked.id));
+
+      await runDurableHandlers();
+      expect(await get(EDITOR, checked.id)).toMatchObject({ status: "DONE" });
+      const count = async () => ({
+        assets: await assetTypesOf(campaignId),
+        links: (await db.select().from(assetLinks).where(eq(assetLinks.campaignId, campaignId))).length,
+        flags: (await db.select().from(campaignFlags).where(eq(campaignFlags.campaignId, campaignId))).length,
+        markers: (await db.select().from(locationMarkers).where(eq(locationMarkers.campaignId, campaignId))).length,
+        instances: (await db.select().from(itemInstances).where(eq(itemInstances.campaignId, campaignId))).length,
+        accounts: (await db.select().from(reputationAccounts).where(eq(reputationAccounts.campaignId, campaignId))).length,
+        entries: (await db.select().from(reputationEntries).where(eq(reputationEntries.campaignId, campaignId))).length,
+        chronicle: (await db.select().from(chronicleEntries).where(eq(chronicleEntries.campaignId, campaignId))).length,
+      });
+      const before = await count();
+
+      // The worker died after the last entry, before it noted the import done: its job comes again.
+      await storage.put({ key: row?.storageKey ?? "", stream: Readable.from([file]), contentType: "application/zip", contentLength: file.length });
+      await db
+        .update(campaignImports)
+        .set({ status: "APPLYING", result: null, finishedAt: null, writeRuns: 1, heartbeatAt: new Date(Date.now() - 60 * 60 * 1000) })
+        .where(eq(campaignImports.id, checked.id));
+      await appContainerOf(session.app).schedules.list().find((task) => task.name === "import-export.imports.watch")?.run(new Date());
+      await runDurableHandlers();
+
+      const done = await get(EDITOR, checked.id);
+
+      expect(done.status).toBe("DONE");
+      expect(done.result?.entries.filter((entry) => entry.outcome === "FAILED")).toEqual([]);
+      expect(await count()).toEqual(before);
+      await expectGameState(campaignId);
+    },
+    BUILD_MS,
+  );
 
   it("deletes the campaign again when building it fails", async () => {
     const checked = await upload(EDITOR, await exportZip());

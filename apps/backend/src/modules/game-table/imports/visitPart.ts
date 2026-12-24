@@ -32,7 +32,7 @@ export function registerVisitPart(importExport: ImportExportModuleDependencies, 
       { path: "sessionId", names: "ROW", file: "sessions" },
     ],
     async write(writer, records, refs) {
-      const written = new Map<unknown, string>();
+      let written = 0;
       let failed = 0;
       let current = await repository.findCurrentVisit(writer.db, writer.campaignId);
 
@@ -59,21 +59,21 @@ export function registerVisitPart(importExport: ImportExportModuleDependencies, 
             doneStepKeys: keysOf(record.doneStepKeys),
             appliedEffectKeys: keysOf(record.appliedEffectKeys),
             offPlan: record.offPlan === true,
-            previousVisitId: written.get(record.previousVisitId) ?? null,
+            previousVisitId: refs.row("game-table-visits", record.previousVisitId),
             enteredAt,
             leftAt: dateOf(record.leftAt) ?? (current ? enteredAt : null),
           });
 
           if (!visit.leftAt) current = visit;
-          if (record.id) written.set(record.id, visit.id);
-          else written.set(visit.id, visit.id);
+          await refs.remember("game-table-visits", record.id, visit.id);
+          written += 1;
         } catch (error) {
           warnFallback(error, "A scene of a campaign import's playthrough was refused", { campaignId: writer.campaignId });
           failed += 1;
         }
       }
 
-      return { written: written.size, failed };
+      return { written, failed };
     },
   });
 }

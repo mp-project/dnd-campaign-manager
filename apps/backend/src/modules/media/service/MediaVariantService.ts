@@ -29,6 +29,16 @@ const STALE_AFTER_MS = 15 * 60 * 1000;
  */
 const SHARP_INPUT = { limitInputPixels: 200_000_000, pages: 1 } as const;
 
+/**
+ * Lets the image library work on one thread without its cache: variants are background work, and
+ * a thread per core of the node (each with its buffers) plus a cache of decoded pictures took more
+ * memory than the worker's pod has while an import stored hundreds of pictures at once.
+ */
+export function limitImageLibrary(): void {
+  sharp.concurrency(1);
+  sharp.cache(false);
+}
+
 const VARIANT_PROFILES: Record<MediaVariantRow["kind"], { maxEdge: number; quality: number }> = {
   /** For lists and galleries. */
   THUMBNAIL: { maxEdge: 480, quality: 70 },

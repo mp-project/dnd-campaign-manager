@@ -121,8 +121,17 @@ export type CampaignPartRefs = {
   record(file: string, rowId: unknown): ImportRecord | undefined;
   /** The name the export gives the content of an asset id. */
   nameOf(assetId: unknown): string | null;
-  /** Notes the row a part wrote for a row of its file, for parts and kinds written later. */
-  remember(file: string, rowId: unknown, newRowId: string): void;
+  /**
+   * Notes the row a part wrote for a row of its file, for parts and kinds written later; it also
+   * counts as written (`written`) when the file is the part's own.
+   */
+  remember(file: string, rowId: unknown, newRowId: string): Promise<void>;
+  /**
+   * Notes a record of the part's file as written (by its row id): a run going on after one that was
+   * cut off doesn't write it again. Parts writing record by record call it after each; a part
+   * writing all its records at once needs nothing (the run notes the part when it is through).
+   */
+  written(rowId: unknown): Promise<void>;
   /**
    * Whether this import created the asset (an asset id of the export): a part brought into an
    * existing campaign leaves what joins two pieces of content it already had to the campaign.

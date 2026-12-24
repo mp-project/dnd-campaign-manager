@@ -1,6 +1,6 @@
 # import-export (backend module)
 
-Exports of a whole campaign as a ZIP file, imports of content and of whole campaigns, the official package of a new campaign, and content updates. No content type; all tables untracked (`campaign_exports`, `campaign_imports`, `asset_origins`, `official_releases`, `content_installs`).
+Exports of a whole campaign as a ZIP file, imports of content and of whole campaigns, the official package of a new campaign, and content updates. No content type; all tables untracked (`campaign_exports`, `campaign_imports`, `campaign_import_journal`, `asset_origins`, `official_releases`, `content_installs`).
 
 ## Exports
 
@@ -49,6 +49,7 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
   - parts like media uploads: `PUT /:importId/parts/:n` (8 MiB, octet-stream unread), `POST /:importId/complete` (409 with `missingParts`);
   - `GET`, `GET /:importId` (`uploadedParts` while uploading);
   - `POST /:importId/confirm`: `strategy` `SKIP`/`OVERWRITE`/`COPY` for duplicates, `actions` per entry key; only `CHECKED`, else 409 `importNotChecked`; the files it brings must fit the campaign's space, 413;
+  - `POST /:importId/resume`: goes on with a `PAUSED` import (else 409 `importNotPaused`); 202, allowed read-only;
   - `DELETE /:importId`: not while `CHECKING`/`APPLYING` (409 `importRunning`; the status is judged in the delete itself); allowed read-only.
 - Status flow:
   - `UPLOADING` → `CHECKING`: durable `CheckCampaignImportHandler` on `import-export.import.uploaded`. `ImportArchive` reads the JSON, or the ZIP through `yauzl` straight from the storage in ranges (`StoragePort.getRange`: the directory and file headers from cached 64 KiB blocks, each file's bytes streamed as a range of their own; no temporary copy, neither disk nor memory holds the file); `CampaignImportRunner.check` writes `preview`.
@@ -56,12 +57,17 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
   - Issues: `REFERENCE_MISSING` (content it names is neither an entry, nor in the campaign by id/origin/name: the field is emptied), `MEDIA_MISSING`, `REFERENCE_MISFIT` (`refs.misfit`: the content exists but can't stand there, e.g. a place's parent of the same level: the field is emptied), `INVALID` (the module's create schema refuses, with path; in a result also the fields a refused write names).
   - → `CHECKED` → `APPLYING`: durable `ApplyCampaignImportHandler` on `.confirmed`, as the confirming account (must still be active). Entries go in reference order, each through the module's own create/update use case (its own action, rules, history); entries named by one written later are written again after.
   - Created entries get tags by name, their pictures (stored as media files of the campaign, `PENDING` while scanned, in action `asset.completeImport`) and an `asset_origins` row (not copies). A refused entry fails alone with the module's `code`/`reason`.
-  - → `DONE` (`result` per entry `CREATED`/`UPDATED`/`COPIED`/`SKIPPED`/`FAILED`; file deleted) or `FAILED` (`failure` `format`/`version`/`empty`/`ids`/`tooLarge`/`storage`/`unexpected`/`stale`/`interrupted`).
+  - → `DONE` (`result` per entry `CREATED`/`UPDATED`/`COPIED`/`SKIPPED`/`FAILED`; file deleted) or `FAILED` (`failure` `format`/`version`/`empty`/`ids`/`tooLarge`/`storage`/`unexpected`/`stale`; `interrupted` only on older rows), or `PAUSED` (below).
 - Limits and safety:
   - The worker reads only data files an export writes, at most 24 MiB of data and 250 000 objects/lists per import (counted before parsing, else `tooLarge`; pictures don't count), and checks or writes one import at a time per process.
-  - Writing marks `write_started_at` atomically; a job run again finds it set and fails the import as `interrupted` (a whole campaign is discarded) instead of writing twice.
+  - **A write cut off goes on where it stopped** (every kind: content, mixed, package, update, official, whole campaign, dataset):
+    - the worker holds a session advisory lock `campaign-import-write:<id>` on its own pool connection while writing (a second run finds it taken and leaves); `claim_write` counts `write_runs` and beats `heartbeat_at` every 30 s;
+    - `campaign_import_journal` (PK import, kind `ENTRY`/`ROW`/`MEDIA`, file, key) notes what was written: each entry with asset and row id as soon as it is created (`complete` false) and again with its result once done (`later` while it waits for a rewrite), each part row (`refs.remember`/`refs.written`) and a finished part's counts (key `""`), each stored media file;
+    - a run again (`ImportJournal`, `loadImportJournal`) restores noted results, completes an entry created but not finished (tags, pictures, origin), skips written part rows and media, and writes the rest;
+    - from the 4th run (`MAX_WRITE_RUNS` 3: the first and two restarts) the import becomes `PAUSED` instead (kept 7 days, logs `campaignImport.paused`, a built campaign stays read-only `IMPORTING`); the person goes on with `resume` (`import-export.import.resumed`, runs counted anew) or drops it (a whole campaign is then discarded).
+    - Scheduled `import-export.imports.watch` (every minute) finds writes whose heartbeat is older than 10 min and whose lock is free (job gone, BullMQ gave up): it records `resumed` again, or pauses beyond the limit.
   - Open imports are dropped after a day, finished ones after a week; scheduled `import-export.imports.cleanup` (hourly) also fails checks/writes begun over a day ago (`stale`).
-- Logs `campaignImport.requested|checked|completed|failed|deleted`; changes send `imports` to GMs/editors and the importing account (so the frontend's "ready" note reaches it on any page).
+- Logs `campaignImport.requested|checked|completed|failed|resumed|paused|deleted`; changes send `imports` to GMs/editors and the importing account (so the frontend's "ready" note reaches it on any page).
 - Assets, tags and media provide their part of every import (`imports.provide`; they sit above import-export).
 - Links, shares and states of the game don't come along (a package's links do, see marketplace).
 - Mentions in every imported text name where the content is now (`withMentions` in the runner; an entry naming one written later is written again); what didn't come along becomes its plain name, people's mentions stay.
@@ -134,6 +140,7 @@ Exports of a whole campaign as a ZIP file, imports of content and of whole campa
 - **In the app** (`content_type` `dataset`, `DATASET_IMPORT_TYPE`): the same import of a ZIP or JSON uploaded through the campaign import routes (parts into storage, S3 multipart where configured). Only administrators, only into a workbench or the official library (`CampaignImportsService.assertDatasetPlace`: 403 `datasetNotAllowed` when announcing, checked again by the worker as the uploading account).
   - The check runs `DatasetImportService.importArchive` with `check` and stores `preview.dataset` (`DatasetSummary`: counts of created/updated, kept entries with reason and fields, `overwritable`, refused entries, notes; lists cut at 500 with `total`); `preview.entries` stays empty.
   - Confirming takes `strategy` `SKIP` or `OVERWRITE` (= `--overwrite`; `COPY` 400), no `actions`; the write stores `result.dataset` (with `unchanged`), marks `synced_seq` and deletes the file. A full space is `storageFull`.
+  - Before its first entry the write stores its plan as `options.actions`. A run again goes on with that plan and the journal (see Limits and safety): entries it was to create and that are there now are overwritten, so what the cut-off run left half done is completed; what it skipped stays skipped.
 
 ## Updates
 

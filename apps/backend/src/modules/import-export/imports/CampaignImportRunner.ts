@@ -165,6 +165,39 @@ type Placement = (key: string) => { assetId: string; rowId: string | null } | "p
 
 type ImportProgress = (done: number, total: number) => Promise<void>;
 
+/** An entry the write did already: where its content is, its result, and what is still to come. */
+export type NotedEntry = {
+  assetId: string | null;
+  rowId: string | null;
+  result: ImportResultEntry;
+  /** False while the created entry's tags and pictures are still to come. */
+  complete: boolean;
+  /** Names content written later: written again at the end. */
+  later: boolean;
+};
+
+/** How a part of a whole campaign went, noted once it is written. */
+export type NotedPart = { written: number; skipped: number; failed: number };
+
+/**
+ * What the write of an import did so far, noted as it goes: a run following one that was cut off
+ * reads it and goes on, so nothing is written twice. Without one (a check, a dataset run on the
+ * machine) nothing is noted.
+ */
+export type ImportJournal = {
+  entry(file: string, key: string): NotedEntry | undefined;
+  /** Rows parts wrote, by `<file>:<row id in the file>` (the row here, null when none is named). */
+  rows(): ReadonlyMap<string, string | null>;
+  part(file: string): NotedPart | undefined;
+  /** Media files stored, by the export's file id. */
+  media(): ReadonlyMap<string, string>;
+  noteEntry(file: string, key: string, entry: NotedEntry): Promise<void>;
+  noteRewritten(file: string, key: string): Promise<void>;
+  noteRow(file: string, rowId: string, targetId: string | null): Promise<void>;
+  notePart(file: string, outcome: NotedPart): Promise<void>;
+  noteMedia(exportId: string, storedId: string): Promise<void>;
+};
+
 /**
  * Reads an import file for one kind of content and either describes what it would do (`check`: a
  * preview per entry) or does it (`apply`). Entries are written through the module's use cases one
@@ -229,6 +262,7 @@ export class CampaignImportRunner {
     progress: ImportProgress;
     files?: ReadonlySet<string> | undefined;
     dataset?: boolean;
+    journal?: ImportJournal | undefined;
   }): Promise<ImportResult> {
     const previewOf = new Map(params.preview.entries.map((entry) => [entry.key, entry]));
     const built = await this.build({
@@ -238,8 +272,9 @@ export class CampaignImportRunner {
       progress: params.progress,
       actionOf: (entry) => actionOf(previewOf.get(entry.key), params.options),
       previewOf: (entry) => previewOf.get(entry.key),
-      storedMedia: new Map(),
+      storedMedia: new Map(params.journal?.media()),
       dataset: params.dataset,
+      journal: params.journal,
     });
 
     return { entries: built.results, mediaFiles: built.mediaStored };
@@ -324,8 +359,9 @@ export class CampaignImportRunner {
     options: ImportOptions;
     writer: ImportWriter;
     progress: ImportProgress;
+    journal?: ImportJournal | undefined;
   }): Promise<ImportResult> {
-    const { archive, options, writer } = params;
+    const { archive, options, writer, journal } = params;
     const prepared = await this.prepare(params.campaignId, params.contentType, archive);
     const previewOf = new Map(params.preview.entries.map((entry) => [entry.key, entry]));
     const total = prepared.entries.length;
@@ -334,7 +370,8 @@ export class CampaignImportRunner {
     const written = await this.write(prepared, archive, writer, {
       actionOf: (entry) => actionOf(previewOf.get(entry.key), options),
       previewOf: (entry) => previewOf.get(entry.key),
-      storedMedia: new Map(),
+      storedMedia: new Map(journal?.media()),
+      journal,
       progress: async (deferred) => {
         done += 1;
         extra = deferred;
@@ -347,6 +384,7 @@ export class CampaignImportRunner {
       const result = written.results.get(entry.key) as ImportResultEntry;
 
       if (result.assetId) await this.rewrite(prepared, writer, entry, result, written.placement, written.matchRows);
+      await journal?.noteRewritten(prepared.definition.file, entry.key);
       done += 1;
       await params.progress(done, total + written.later.length);
     }
@@ -392,8 +430,13 @@ export class CampaignImportRunner {
    * waits and is created as soon as it is there); media files no content uses are stored
    * too. The result keeps only entries that failed or came with notes, and counts per kind.
    */
-  async applyCampaign(params: { archive: ImportArchive; writer: ImportWriter; progress: ImportProgress }): Promise<ImportResult> {
-    const storedMedia = new Map<string, string>();
+  async applyCampaign(params: {
+    archive: ImportArchive;
+    writer: ImportWriter;
+    progress: ImportProgress;
+    journal?: ImportJournal | undefined;
+  }): Promise<ImportResult> {
+    const storedMedia = new Map(params.journal?.media());
     const built = await this.build({
       archive: params.archive,
       writer: params.writer,
@@ -402,8 +445,9 @@ export class CampaignImportRunner {
       actionOf: () => "CREATE",
       previewOf: () => undefined,
       storedMedia,
+      journal: params.journal,
     });
-    const mediaStored = built.mediaStored + (await this.storeUnusedMedia(params.archive, params.writer, storedMedia));
+    const mediaStored = built.mediaStored + (await this.storeUnusedMedia(params.archive, params.writer, storedMedia, params.journal));
 
     return { entries: built.reported, files: built.files, mediaFiles: mediaStored };
   }
@@ -422,14 +466,17 @@ export class CampaignImportRunner {
     previewOf(entry: Entry): ImportPreviewEntry | undefined;
     storedMedia: Map<string, string>;
     dataset?: boolean | undefined;
+    journal?: ImportJournal | undefined;
   }) {
-    const { archive, writer, steps, storedMedia } = params;
+    const { archive, writer, steps, storedMedia, journal } = params;
     const run: CampaignRun = {
       pendingFiles: new Set(steps.map((step) => step.file)),
-      rows: new Map(),
+      rows: new Map([...(journal?.rows() ?? [])].flatMap(([key, rowId]) => (rowId ? [[key, rowId] as const] : []))),
       built: new Map(),
       dataset: params.dataset,
     };
+    /** The part being written, whose records `written` notes. */
+    let partFile = "";
     /** Asset ids of the export → assets built here (or the campaign's copy of global content it names). */
     const assets = await this.copiesOf(writer.db, writer.campaignId, archive.systemReferences);
     /** Asset ids of the export this run created content for (not matched, skipped or overwritten). */
@@ -447,8 +494,13 @@ export class CampaignImportRunner {
       asset: (assetId) => (typeof assetId === "string" ? (assets.get(referenceKey(assetId)) ?? null) : null),
       row: (file, rowId) => (typeof rowId === "string" ? (run.rows.get(`${file}:${rowId}`) ?? null) : null),
       record: (file, rowId) => (archive.files.get(file) ?? []).find((record) => record.id === rowId),
-      remember: (file, rowId, newRowId) => {
-        if (typeof rowId === "string") run.rows.set(`${file}:${rowId}`, newRowId);
+      remember: async (file, rowId, newRowId) => {
+        if (typeof rowId !== "string") return;
+        run.rows.set(`${file}:${rowId}`, newRowId);
+        await journal?.noteRow(file, rowId, newRowId);
+      },
+      written: async (rowId) => {
+        if (typeof rowId === "string") await journal?.noteRow(partFile, rowId, null);
       },
       nameOf: (assetId) => {
         if (typeof assetId !== "string") return null;
@@ -477,6 +529,7 @@ export class CampaignImportRunner {
           actionOf: params.actionOf,
           previewOf: params.previewOf,
           storedMedia,
+          journal,
           progress: async () => {},
           mayWait: !final,
         });
@@ -509,9 +562,22 @@ export class CampaignImportRunner {
     for (const step of steps) {
       await createWaiting(false);
       if (step.part) {
-        const records = archive.files.get(step.file) ?? [];
+        const all = archive.files.get(step.file) ?? [];
+        const noted = journal?.part(step.file);
+
+        if (noted) {
+          run.pendingFiles.delete(step.file);
+          files.push({ file: step.file, ...noted });
+          done += all.length;
+          await params.progress(done, total + deferred);
+          continue;
+        }
+        const rows = journal?.rows();
+        const records = all.filter((record) => typeof record.id !== "string" || !rows?.has(`${step.file}:${record.id}`));
+        const before = all.length - records.length;
         let outcome: Awaited<ReturnType<CampaignPartDefinition["write"]>> = { written: 0, failed: records.length };
 
+        partFile = step.file;
         try {
           outcome = await step.part.write(writer, records, partRefs);
         } catch (error) {
@@ -533,8 +599,11 @@ export class CampaignImportRunner {
           });
         }
         run.pendingFiles.delete(step.file);
-        files.push({ file: step.file, written: outcome.written, skipped: records.length - outcome.written - outcome.failed, failed: outcome.failed });
-        done += records.length;
+        const summary = { written: before + outcome.written, skipped: records.length - outcome.written - outcome.failed, failed: outcome.failed };
+
+        await journal?.notePart(step.file, summary);
+        files.push({ file: step.file, ...summary });
+        done += all.length;
         await params.progress(done, total + deferred);
         continue;
       }
@@ -544,6 +613,7 @@ export class CampaignImportRunner {
         actionOf: params.actionOf,
         previewOf: params.previewOf,
         storedMedia,
+        journal,
         mayWait: true,
         progress: async (laterCount) => {
           done += 1;
@@ -591,6 +661,7 @@ export class CampaignImportRunner {
 
       for (const item of later.filter((candidate) => candidate.file === file)) {
         if (item.result.assetId) await this.rewrite(prepared, writer, item.entry, item.result, () => undefined, matchRows);
+        await journal?.noteRewritten(file, item.entry.key);
         done += 1;
         await params.progress(done, total + deferred);
       }
@@ -635,14 +706,22 @@ export class CampaignImportRunner {
   }
 
   /** Media files of the export no content uses (a music library): stored as files of the campaign. */
-  private async storeUnusedMedia(archive: ImportArchive, writer: ImportWriter, stored: Map<string, string>): Promise<number> {
+  private async storeUnusedMedia(
+    archive: ImportArchive,
+    writer: ImportWriter,
+    stored: Map<string, string>,
+    journal: ImportJournal | undefined,
+  ): Promise<number> {
     let count = 0;
     const shared = await this.sharedMediaOf(archive);
 
     for (const file of this.campaignMedia(archive)) {
       if (stored.has(file.id) || shared.has(file.id)) continue;
       try {
-        stored.set(file.id, await this.media.store({ campaignId: writer.campaignId, viewer: writer.context, file: mediaFileOf(file.record, file) }));
+        const mediaId = await this.media.store({ campaignId: writer.campaignId, viewer: writer.context, file: mediaFileOf(file.record, file) });
+
+        stored.set(file.id, mediaId);
+        await journal?.noteMedia(file.id, mediaId);
         count += 1;
       } catch (error) {
         // A file that can't be stored is missing in the library; the campaign stands without it.
@@ -712,9 +791,12 @@ export class CampaignImportRunner {
       progress(deferred: number): Promise<void>;
       /** Building a whole campaign: an entry refused for want of later content waits for the end. */
       mayWait?: boolean;
+      journal?: ImportJournal | undefined;
     },
   ) {
     const { definition } = prepared;
+    const { journal } = how;
+    const file = definition.file;
     /** Where each entry's content is in the campaign once it was written or matched. */
     const placed = new Map<string, { assetId: string; rowId: string | null }>();
     const pending = new Set<string>();
@@ -723,9 +805,12 @@ export class CampaignImportRunner {
     for (const entry of prepared.entries) {
       const action = how.actionOf(entry);
       const match = prepared.matches.get(entry.key);
+      const noted = journal?.entry(file, entry.key);
 
       actions.set(entry.key, action);
-      if ((action === "SKIP" || action === "OVERWRITE") && match) {
+      if (noted?.assetId) {
+        placed.set(entry.key, { assetId: noted.assetId, rowId: noted.rowId });
+      } else if ((action === "SKIP" || action === "OVERWRITE") && match) {
         placed.set(entry.key, { assetId: match.assetId, rowId: null });
       } else if (createsContent(action)) {
         pending.add(entry.key);
@@ -734,7 +819,7 @@ export class CampaignImportRunner {
     // Rows of content already in the campaign, for references to rows (a place's parent).
     const matchRows = await this.matchRowsOf(prepared);
 
-    for (const place of placed.values()) place.rowId = matchRows.get(place.assetId) ?? null;
+    for (const place of placed.values()) place.rowId = matchRows.get(place.assetId) ?? place.rowId;
 
     const results = new Map<string, ImportResultEntry>();
     const later: Entry[] = [];
@@ -744,6 +829,29 @@ export class CampaignImportRunner {
     const placement: Placement = (key) => placed.get(key) ?? (pending.has(key) ? "pending" : undefined);
 
     for (const entry of ordered(prepared.entries)) {
+      const noted = journal?.entry(file, entry.key);
+
+      if (noted) {
+        const result: ImportResultEntry = { ...noted.result, issues: [...noted.result.issues] };
+
+        results.set(entry.key, result);
+        if (!noted.complete && noted.assetId) {
+          // Created by a run that was cut off before its tags and pictures: they come now.
+          const refs = this.refs(prepared, [], placement, matchRows);
+          const stated = statedOf(refs.withMentions(entry.record), refs);
+
+          try {
+            mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, noted.assetId, how.storedMedia, result.issues, journal, true);
+          } catch (error) {
+            result.error = errorOf(error, writer.campaignId);
+            result.issues.push({ path: "media", code: "MEDIA_MISSING" });
+          }
+          await journal?.noteEntry(file, entry.key, { ...noted, result, complete: true });
+        }
+        if (noted.later) later.push(entry);
+        await how.progress(later.length);
+        continue;
+      }
       const action = actions.get(entry.key) as ImportEntryAction;
       const preview = how.previewOf(entry);
       const match = prepared.matches.get(entry.key);
@@ -781,7 +889,7 @@ export class CampaignImportRunner {
             await definition.update(writer, match.assetId, command);
 
             if (prepared.run?.dataset) {
-              mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, match.assetId, how.storedMedia, issues);
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, match.assetId, how.storedMedia, issues, journal);
             } else if (Object.keys(stated).length > 0) {
               await this.complete.execute(writer.context, { campaignId: writer.campaignId, assetId: match.assetId, tagNames: [], ...stated, media: [] });
             }
@@ -799,8 +907,9 @@ export class CampaignImportRunner {
 
               await this.repository.createOrigin(this.db, { assetId: created.assetId, campaignId: writer.campaignId, originAssetId: origin });
             }
+            await journal?.noteEntry(file, entry.key, { assetId: created.assetId, rowId: created.id, result, complete: false, later: deferred });
             try {
-              mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, created.assetId, how.storedMedia, issues);
+              mediaStored += await this.completeEntry(prepared, archive, writer, entry, stated, created.assetId, how.storedMedia, issues, journal);
             } catch (error) {
               // The entry exists; only its tags or pictures are missing, said with the reason.
               result.error = errorOf(error, writer.campaignId);
@@ -808,6 +917,11 @@ export class CampaignImportRunner {
             }
           }
           if (deferred) later.push(entry);
+          if (journal && writes(result.outcome)) {
+            const place = placed.get(entry.key);
+
+            await journal.noteEntry(file, entry.key, { assetId: result.assetId, rowId: place?.rowId ?? null, result, complete: true, later: deferred });
+          }
         }
       } catch (error) {
         result.outcome = "FAILED";
@@ -831,6 +945,9 @@ export class CampaignImportRunner {
     assetId: string,
     stored: Map<string, string>,
     issues: ImportIssue[],
+    journal?: ImportJournal | undefined,
+    /** Completing an entry a run that was cut off created: only what isn't there yet is added. */
+    resumed = false,
   ): Promise<number> {
     const tagNames = Array.isArray(entry.record.tags) ? entry.record.tags.filter((name): name is string => typeof name === "string") : [];
     const media: ImportMediaAssignment[] = [];
@@ -854,6 +971,7 @@ export class CampaignImportRunner {
           file: mediaFileOf(file.record, { mimeType: file.mimeType, sizeBytes: file.sizeBytes, open: file.open, path: file.path }),
         });
         stored.set(file.mediaId, mediaId);
+        await journal?.noteMedia(file.mediaId, mediaId);
         count += 1;
       }
 
@@ -873,7 +991,7 @@ export class CampaignImportRunner {
       const written = (entry.record.asset as Record<string, unknown> | undefined)?.[name];
       if (written !== undefined && stated[name] === undefined) issues.push({ path: `asset.${name}`, code: "INVALID" });
     }
-    if (prepared.run?.dataset) {
+    if (prepared.run?.dataset || resumed) {
       const whole = Array.isArray(entry.record.media) && media.length === entry.record.media.length;
       const changed = await this.changedMedia(writer.db, assetId, media);
       const refused = await this.complete.execute(writer.context, {

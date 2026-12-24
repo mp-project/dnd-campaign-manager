@@ -25,6 +25,7 @@ import { useToast } from "@/core/ui/toast";
 import {
   type CampaignImport,
   confirmCampaignImport,
+  resumeCampaignImport,
   deleteCampaignImport,
   type ImportEntryAction,
   type ImportStrategy,
@@ -108,6 +109,15 @@ const confirm = useMutation({
   onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
 });
 
+const resume = useMutation({
+  mutationFn: () => resumeCampaignImport(campaignId.value as string, importId.value as string),
+  onSuccess: (resumed) => {
+    rememberPendingImport({ campaignId: campaignId.value as string, importId: resumed.id, contentType: props.contentType });
+    show(resumed);
+  },
+  onError: (error) => toast.show(importErrorText(error), { tone: "danger" }),
+});
+
 /** Drops the import shown (or another open one) and starts over with a file. */
 const discard = useMutation({
   mutationFn: (id: string) => deleteCampaignImport(campaignId.value as string, id),
@@ -134,7 +144,7 @@ watch(row, (value) => {
   if (value && (value.status === "DONE" || value.status === "FAILED")) forgetPendingImport(value.id);
 });
 
-const busy = computed(() => upload.isPending.value || confirm.isPending.value || discard.isPending.value);
+const busy = computed(() => upload.isPending.value || confirm.isPending.value || resume.isPending.value || discard.isPending.value);
 const dataset = computed(() => row.value?.preview?.dataset ?? null);
 const importable = computed(() =>
   dataset.value
@@ -280,6 +290,28 @@ const overwrite = computed({
           @click="confirm.mutate()"
         >
           {{ t("import-export.import.start") }}
+        </BaseButton>
+      </template>
+      <template v-else-if="row?.status === 'PAUSED'">
+        <BaseButton
+          class="shrink-0 md:min-w-36"
+          icon="aktion-loeschen"
+          :loading="discard.isPending.value"
+          :disabled="busy"
+          @click="discard.mutate(row.id)"
+        >
+          {{ t("import-export.import.discard") }}
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          icon="ui-play"
+          class="min-w-0 flex-1 md:ms-auto md:flex-none"
+          :loading="resume.isPending.value"
+          :disabled="busy"
+          data-track="import-export.import.resume"
+          @click="resume.mutate()"
+        >
+          {{ t("import-export.import.resume") }}
         </BaseButton>
       </template>
       <template v-else-if="row">

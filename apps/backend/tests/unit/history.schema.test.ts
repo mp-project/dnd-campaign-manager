@@ -43,6 +43,7 @@ const UNTRACKED_TABLES: Record<string, string> = {
   session_reminders: "Which automatic reminders went out, a mark for the worker; no content",
   campaign_exports: "Export jobs and where their file lies; job state, no content",
   campaign_imports: "Import jobs, their file, preview and result; job state, no content",
+  campaign_import_journal: "What an import wrote so far, so a run after a crash goes on; job state, gone with the import",
   asset_origins: "Where imported content came from first and which package's copy it is; bookkeeping of imports and updates",
   official_releases: "Frozen versions of a ruleset's official package, released by maintainers",
   content_installs: "Which packages a campaign took over and in which version; bookkeeping of imports and updates",

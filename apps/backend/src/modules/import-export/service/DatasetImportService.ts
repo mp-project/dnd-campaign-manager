@@ -14,7 +14,7 @@ import {
 } from "#src/modules/import-export/domain/CampaignImport";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import type { ContentUpdatesRepository } from "#src/modules/import-export/domain/repository/ContentUpdatesRepository";
-import type { CampaignImportRunner } from "#src/modules/import-export/imports/CampaignImportRunner";
+import type { CampaignImportRunner, ImportJournal } from "#src/modules/import-export/imports/CampaignImportRunner";
 import type { CampaignImports } from "#src/modules/import-export/imports/CampaignImports";
 import { type ImportArchive, openLocalImportArchive } from "#src/modules/import-export/imports/ImportArchive";
 import { originOf } from "#src/modules/import-export/service/ContentUpdatesService";
@@ -50,6 +50,15 @@ type DatasetImportInput = {
   /** Only says what would happen. */
   check: boolean;
   progress(done: number, total: number): void;
+  /**
+   * What an earlier run of the same import decided per entry, when that run was cut off: entries
+   * it was to create and that are there now are written over, everything else keeps its action.
+   */
+  decided?: Readonly<Record<string, ImportEntryAction>> | undefined;
+  /** Told what every entry will get before the first one is written, so a later run can go on with it. */
+  onPlanned?(actions: Record<string, ImportEntryAction>): Promise<void>;
+  /** What earlier runs of the same import wrote (an import in the app). */
+  journal?: ImportJournal | undefined;
 };
 
 type Planned = { entry: ImportPreviewEntry; action: ImportEntryAction; kept: { reason: KeptReason; fields: string[] } | null };
@@ -98,9 +107,10 @@ export class DatasetImportService {
       files: PACKAGE_CONTENT_FILES,
       dataset: true,
     });
-    const plan = await this.plan(campaignId, archive, preview, input.overwrite);
+    const plan = await this.plan(campaignId, archive, preview, input.overwrite, input.decided);
 
     if (input.check || !campaignId) return planned(plan);
+    await input.onPlanned?.(Object.fromEntries(plan.map(({ entry, action }) => [entry.key, action])));
 
     return this.write({ ...input, campaignId }, archive, preview, plan);
   }
@@ -138,6 +148,7 @@ export class DatasetImportService {
         progress: async (done, total) => input.progress(done, total),
         files: PACKAGE_CONTENT_FILES,
         dataset: true,
+        journal: input.journal,
       });
       const after = await this.history.latestAssetSequences(this.db, overwritten);
 
@@ -166,6 +177,7 @@ export class DatasetImportService {
     archive: ImportArchive,
     preview: ImportPreview,
     overwrite: boolean,
+    decided?: Readonly<Record<string, ImportEntryAction>>,
   ): Promise<Planned[]> {
     const origins = originsOf(archive);
     const matched = preview.entries.flatMap((entry) => (entry.match ? [entry.match.assetId] : []));
@@ -179,24 +191,49 @@ export class DatasetImportService {
       campaignId ? (await this.repository.findByOrigins(this.db, campaignId, newOrigins)).map((copy) => copy.originAssetId) : [],
     );
 
-    return preview.entries.map((entry): Planned => {
-      const assetId = entry.match?.assetId;
-      const keep = (reason: KeptReason, fields: string[] = []): Planned => ({ entry, action: "SKIP", kept: { reason, fields } });
-
-      if (!assetId) {
-        return !overwrite && deleted.has(origins.get(entry.key) ?? entry.key) ? keep("DELETED") : { entry, action: "CREATE", kept: null };
-      }
-      if (assets.get(assetId)?.status === "ARCHIVED") return keep("ARCHIVED");
-      const at = synced.get(assetId);
-
-      if (!overwrite && at === undefined) return keep("UNKNOWN");
-      if (!overwrite && (latest.get(assetId) ?? 0) > (at as number)) {
-        return keep("CHANGED", (changed.get(assetId) ?? []).map(({ entityType, field }) => `${entityType}.${field}`));
-      }
-
-      return { entry, action: "OVERWRITE", kept: null };
-    });
+    return preview.entries.map((entry) =>
+      continuedPlan(planEntry(entry, { origins, synced, latest, assets, changed, deleted, overwrite }), decided?.[entry.key]),
+    );
   }
+}
+
+type PlanFacts = {
+  origins: ReadonlyMap<string, string>;
+  synced: ReadonlyMap<string, number>;
+  latest: ReadonlyMap<string, number>;
+  assets: ReadonlyMap<string, { status: string }>;
+  changed: ReadonlyMap<string, readonly { entityType: string; field: string }[]>;
+  deleted: ReadonlySet<string>;
+  overwrite: boolean;
+};
+
+function planEntry(entry: ImportPreviewEntry, facts: PlanFacts): Planned {
+  const { origins, synced, latest, assets, changed, deleted, overwrite } = facts;
+  const assetId = entry.match?.assetId;
+  const keep = (reason: KeptReason, fields: string[] = []): Planned => ({ entry, action: "SKIP", kept: { reason, fields } });
+
+  if (!assetId) {
+    return !overwrite && deleted.has(origins.get(entry.key) ?? entry.key) ? keep("DELETED") : { entry, action: "CREATE", kept: null };
+  }
+  if (assets.get(assetId)?.status === "ARCHIVED") return keep("ARCHIVED");
+  const at = synced.get(assetId);
+
+  if (!overwrite && at === undefined) return keep("UNKNOWN");
+  if (!overwrite && (latest.get(assetId) ?? 0) > (at as number)) {
+    return keep("CHANGED", (changed.get(assetId) ?? []).map(({ entityType, field }) => `${entityType}.${field}`));
+  }
+
+  return { entry, action: "OVERWRITE", kept: null };
+}
+
+/**
+ * The plan of a run going on after one that was cut off: that run's decisions stand, and what it
+ * was to create and created already is written over (it may lack its pictures or later names).
+ */
+function continuedPlan(fresh: Planned, decided: ImportEntryAction | undefined): Planned {
+  if (!decided || decided === fresh.action) return fresh;
+  if (decided === "SKIP") return { ...fresh, action: "SKIP", kept: fresh.kept ?? { reason: "UNKNOWN", fields: [] } };
+  return { entry: fresh.entry, action: fresh.entry.match ? "OVERWRITE" : decided, kept: null };
 }
 
 /** A report as an import stores it: counts, and the entries needing a look up to a limit. */

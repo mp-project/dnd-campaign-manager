@@ -30,7 +30,7 @@ export function registerFlagPart(importExport: ImportExportModuleDependencies, c
             },
           });
 
-          refs.remember("flags", record.id, flag.id);
+          await refs.remember("flags", record.id, flag.id);
           written += 1;
         } catch (error) {
           // A flag its rules refuse stays out; storylines naming it lose that test or effect.

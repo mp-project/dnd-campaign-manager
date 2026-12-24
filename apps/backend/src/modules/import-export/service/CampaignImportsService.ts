@@ -14,7 +14,7 @@ import { StorageError } from "#core/storage/errors";
 import type { StoragePort } from "#core/storage/port";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { DatasetSummary, ImportOptions, ImportPreview, ImportResult } from "#src/modules/import-export/domain/CampaignImport";
-import { lockForKey } from "#core/db/advisoryLock";
+import { type HeldLock, lockForKey } from "#core/db/advisoryLock";
 import { CreateCampaignSchema } from "#src/modules/campaigns/domain/dto/CreateCampaignDto";
 import { EXAMPLE_ADVENTURE } from "#src/modules/import-export/imports/exampleAdventure";
 import {
@@ -31,10 +31,14 @@ import {
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import {
   CAMPAIGN_IMPORT_CONFIRMED_EVENT,
+  CAMPAIGN_IMPORT_RESUMED_EVENT,
   CAMPAIGN_IMPORT_UPLOADED_EVENT,
   type CampaignImportConfirmedEvent,
+  type CampaignImportResumedEvent,
   type CampaignImportUploadedEvent,
 } from "#src/modules/import-export/events/CampaignImportEvents";
+import type { ImportJournal } from "#src/modules/import-export/imports/CampaignImportRunner";
+import { loadImportJournal } from "#src/modules/import-export/service/CampaignImportJournal";
 import type { CampaignImportRunner } from "#src/modules/import-export/imports/CampaignImportRunner";
 import type { CampaignImports } from "#src/modules/import-export/imports/CampaignImports";
 import {
@@ -57,6 +61,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_KEEP_MS = DAY_MS;
 const DONE_KEEP_MS = 7 * DAY_MS;
 const PROGRESS_INTERVAL_MS = 2000;
+/** How often a writing worker renews its sign of life. */
+const HEARTBEAT_MS = 30_000;
+/** A write without a sign of life this long was cut off and wasn't taken up again (the job is gone). */
+const SILENT_MS = 10 * 60 * 1000;
+/** The first run and two that go on after it was cut off; the next one pauses the import. */
+const MAX_WRITE_RUNS = 3;
+/** A paused import waits this long for the person to go on, then it is ended as `stale`. */
+const PAUSED_KEEP_MS = 7 * DAY_MS;
 
 /** A ZIP of a whole campaign with its media; a JSON file is a template filled in by hand. */
 const IMPORT_FILE_TYPES = {
@@ -109,6 +121,8 @@ export class CampaignImportsService {
     },
     private readonly updates: ContentUpdatesService,
     private readonly datasets: DatasetImportService,
+    /** A lock on a connection of its own while an import is written: free means nobody writes it. */
+    private readonly holdLock: (key: string) => Promise<HeldLock | null>,
   ) {}
 
   /**
@@ -567,7 +581,89 @@ export class CampaignImportsService {
     }
     await this.removeFile(row);
     logEvent(LOG_EVENTS.campaignImport.deleted, { ids: [row.id] }, { campaignId: row.campaignId });
+    if (row.status === "PAUSED") await this.discardBuilt(row);
     this.announce(row);
+  }
+
+  /**
+   * Goes on with a paused import from where its last run stopped (the journal); the worker writes
+   * the rest (`ApplyCampaignImportHandler`), with its automatic restarts counted afresh.
+   */
+  async resume(row: CampaignImportRow, actorId: string, now: Date): Promise<CampaignImportRow> {
+    if (row.status !== "PAUSED") throw new ConflictError("The import is not paused", { reason: "importNotPaused" });
+
+    const updated = await this.transactionManager.inTransaction(async (tx) => {
+      const changed = await this.repository.updateFrom(tx, row.id, ["PAUSED"], {
+        status: "APPLYING",
+        writeRuns: 0,
+        heartbeatAt: null,
+        startedAt: now,
+        expiresAt: new Date(now.getTime() + OPEN_KEEP_MS),
+      });
+
+      if (!changed) throw new ConflictError("The import is not paused", { reason: "importNotPaused" });
+      await this.recordResumed(tx, changed, actorId, now);
+      return changed;
+    });
+
+    logEvent(LOG_EVENTS.campaignImport.resumed, { id: row.id }, { campaignId: row.campaignId });
+    this.announce(updated);
+    return updated;
+  }
+
+  private async recordResumed(tx: AppDatabase, row: CampaignImportRow, actorId: string | null, now: Date): Promise<void> {
+    const event: CampaignImportResumedEvent = {
+      id: randomUUID(),
+      name: CAMPAIGN_IMPORT_RESUMED_EVENT,
+      occurredAt: now,
+      campaignId: row.campaignId,
+      actorId,
+      payload: { importId: row.id },
+    };
+
+    await this.eventBus.record(tx, [event]);
+  }
+
+  /**
+   * Looks after writes whose worker went silent (killed, restarted, its job lost or given up): one
+   * nobody holds starts again from its journal, unless it was cut off as often as it may be, then
+   * it is paused for the person to go on.
+   */
+  async watch(now: Date): Promise<void> {
+    for (const row of await this.repository.listSilent(this.db, new Date(now.getTime() - SILENT_MS))) {
+      const lock = await this.holdLock(writeLockKey(row.id));
+
+      if (!lock) continue;
+      try {
+        if (row.writeRuns >= MAX_WRITE_RUNS) {
+          await this.pause(row, now);
+          continue;
+        }
+        const restarted = await this.transactionManager.inTransaction(async (tx) => {
+          const changed = await this.repository.updateFrom(tx, row.id, ["APPLYING"], { heartbeatAt: now });
+
+          if (changed) await this.recordResumed(tx, changed, null, now);
+          return changed;
+        });
+
+        if (restarted) logEvent(LOG_EVENTS.campaignImport.resumed, { id: row.id }, { campaignId: row.campaignId });
+      } finally {
+        await lock.release();
+      }
+    }
+  }
+
+  /** Stops a write cut off too often: it waits for the person to go on or to drop it. */
+  private async pause(row: CampaignImportRow, now: Date): Promise<void> {
+    const paused = await this.repository.updateFrom(this.db, row.id, ["APPLYING"], {
+      status: "PAUSED",
+      heartbeatAt: null,
+      expiresAt: new Date(now.getTime() + PAUSED_KEEP_MS),
+    });
+
+    if (!paused) return;
+    logEvent(LOG_EVENTS.campaignImport.paused, { id: row.id, runs: row.writeRuns }, { campaignId: row.campaignId });
+    this.announce(paused);
   }
 
   /** The worker reads the file and writes what it would do; a file that isn't ours fails here. */
@@ -640,20 +736,46 @@ export class CampaignImportsService {
     await this.oneAtATime(() => this.applyNow(importId));
   }
 
+  /**
+   * Writes under the import's lock, so two workers never write it at once; a job finding it held
+   * leaves it to the worker at it. A run after one that was cut off goes on from the journal.
+   */
   private async applyNow(importId: string): Promise<void> {
     const found = await this.repository.findAnyById(this.db, importId);
 
     if (!found || found.status !== "APPLYING" || !found.preview || !found.options || !found.campaignId) return;
+    const lock = await this.holdLock(writeLockKey(found.id));
 
-    // Writing isn't repeatable (entries would be created twice): a run that finds another one began
-    // before (the job run again after a worker died) ends the import as interrupted.
-    const row = await this.repository.claimWrite(this.db, found.id, new Date());
+    if (!lock) return;
+    try {
+      const row = await this.repository.claimWrite(this.db, found.id, new Date());
 
-    if (!row) {
-      await this.fail(found, new ImportFileError("interrupted", "Writing the import began before and was interrupted"), "A campaign import was interrupted");
-      this.announce(found);
-      return;
+      if (!row) return;
+      if (row.writeRuns > MAX_WRITE_RUNS) {
+        await this.pause(row, new Date());
+        return;
+      }
+      if (row.writeRuns > 1) logEvent(LOG_EVENTS.campaignImport.resumed, { id: row.id }, { campaignId: row.campaignId });
+      const heartbeat = setInterval(() => {
+        this.repository.beat(this.db, row.id, new Date()).catch((error: unknown) => {
+          reportErrorInContext(error, "Could not renew the sign of life of an import", { task: "import-export.import", campaignId: row.campaignId });
+        });
+      }, HEARTBEAT_MS);
+
+      try {
+        await this.write(found, row, await loadImportJournal(this.db, this.repository, row.id));
+      } finally {
+        clearInterval(heartbeat);
+      }
+    } finally {
+      await lock.release().catch((error: unknown) => {
+        reportErrorInContext(error, "Could not let go of the lock of an import", { task: "import-export.import", campaignId: found.campaignId });
+      });
     }
+  }
+
+  private async write(found: CampaignImportRow, row: CampaignImportRow, journal: ImportJournal): Promise<void> {
+    if (!found.preview || !found.options || !found.campaignId) return;
     const campaignId = found.campaignId;
 
     const startedAt = Date.now();
@@ -682,11 +804,11 @@ export class CampaignImportsService {
         };
         const result =
           row.contentType === DATASET_IMPORT_TYPE
-            ? await this.applyDataset(row, writer.context, archive, options, progress.report)
+            ? await this.applyDataset(row, writer.context, archive, options, progress.report, journal)
             : row.contentType === CAMPAIGN_IMPORT_TYPE || official
-            ? await this.runner.applyCampaign({ archive, writer, progress: progress.report })
+            ? await this.runner.applyCampaign({ archive, writer, progress: progress.report, journal })
             : row.contentType === MIXED_IMPORT_TYPE || row.contentType === PACKAGE_IMPORT_TYPE || row.contentType === UPDATE_IMPORT_TYPE
-              ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report, files: this.packageFilesOf(row) })
+              ? await this.runner.applyMixed({ archive, preview, options, writer, progress: progress.report, files: this.packageFilesOf(row), journal })
               : await this.runner.apply({
                 campaignId,
                 contentType: row.contentType,
@@ -695,6 +817,7 @@ export class CampaignImportsService {
                 options,
                 writer,
                 progress: progress.report,
+                journal,
               });
 
         await progress.flush();
@@ -757,9 +880,9 @@ export class CampaignImportsService {
    * finished within a day (`stale`).
    */
   async cleanup(now: Date): Promise<void> {
-    for (const row of await this.repository.listStale(this.db, new Date(now.getTime() - DAY_MS))) {
+    for (const row of await this.repository.listStale(this.db, new Date(now.getTime() - DAY_MS), now)) {
       const failed = await this.transactionManager.inTransaction(async (tx) => {
-        const changed = await this.repository.updateFrom(tx, row.id, ["CHECKING", "APPLYING"], {
+        const changed = await this.repository.updateFrom(tx, row.id, ["CHECKING", "APPLYING", "PAUSED"], {
           status: "FAILED",
           failure: "stale",
           finishedAt: now,
@@ -819,6 +942,7 @@ export class CampaignImportsService {
     archive: ImportArchive,
     options: ImportOptions,
     progress: (done: number, total: number) => Promise<void>,
+    journal: ImportJournal,
   ): Promise<ImportResult> {
     await this.assertDatasetPlace(row.campaignId, context);
     try {
@@ -829,6 +953,9 @@ export class CampaignImportsService {
         overwrite: options.strategy === "OVERWRITE",
         check: false,
         progress: (done, total) => void progress(done, total),
+        decided: Object.keys(options.actions).length > 0 ? options.actions : undefined,
+        onPlanned: (actions) => this.repository.update(this.db, row.id, { options: { ...options, actions } }).then(() => undefined),
+        journal,
       });
       const dataset = datasetSummaryOf(report);
 
@@ -1147,4 +1274,9 @@ export class CampaignImportsService {
 /** Every entry a dataset's check found, for the progress of its write. */
 function datasetTotal(dataset: DatasetSummary): number {
   return dataset.created + dataset.updated + dataset.kept.total + dataset.failed.total;
+}
+
+/** The lock a worker holds while it writes an import. */
+function writeLockKey(importId: string): string {
+  return `campaign-import-write:${importId}`;
 }

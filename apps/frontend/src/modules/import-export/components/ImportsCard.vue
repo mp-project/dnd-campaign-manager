@@ -202,7 +202,7 @@ function openTo(row: CampaignImport) {
               icon="aktion-ansehen"
               data-track="import-export.imports.open"
             >
-              {{ row.status === "CHECKED" ? t("import-export.imports.continue") : t("import-export.imports.open") }}
+              {{ row.status === "CHECKED" || row.status === "PAUSED" ? t("import-export.imports.continue") : t("import-export.imports.open") }}
             </BaseButton>
             <span v-if="!importUnderWay(row)">
               <DropdownMenu

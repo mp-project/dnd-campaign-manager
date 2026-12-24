@@ -3,6 +3,7 @@ import { accountImportsErasure } from "#src/modules/import-export/erase/eraseAcc
 
 import type { AppContainer } from "#core/app/container";
 import type { AppModule } from "#core/app/moduleSystem";
+import { holdLockForKey } from "#core/db/advisoryLock";
 import type { AppDatabase } from "#core/db/pool";
 import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
 import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from "#src/modules/campaigns/index";
@@ -55,6 +56,10 @@ import { CampaignImportsService } from "#src/modules/import-export/service/Campa
 import { CompleteCampaignImportUploadUseCase } from "#src/modules/import-export/useCase/CompleteCampaignImportUploadUseCase";
 import { CompleteImportedContentUseCase } from "#src/modules/import-export/useCase/CompleteImportedContentUseCase";
 import { ConfirmCampaignImportUseCase } from "#src/modules/import-export/useCase/ConfirmCampaignImportUseCase";
+import { ResumeCampaignImportController } from "#src/modules/import-export/http/controller/ResumeCampaignImportController";
+import { ResumeOwnCampaignImportController } from "#src/modules/import-export/http/controller/ResumeOwnCampaignImportController";
+import { ResumeCampaignImportUseCase } from "#src/modules/import-export/useCase/ResumeCampaignImportUseCase";
+import { ResumeOwnCampaignImportUseCase } from "#src/modules/import-export/useCase/ResumeOwnCampaignImportUseCase";
 import { CreateCampaignImportUseCase } from "#src/modules/import-export/useCase/CreateCampaignImportUseCase";
 import { DeleteCampaignImportUseCase } from "#src/modules/import-export/useCase/DeleteCampaignImportUseCase";
 import { GetCampaignImportTemplateUseCase } from "#src/modules/import-export/useCase/GetCampaignImportTemplateUseCase";
@@ -208,6 +213,8 @@ export type ImportExportModuleDependencies = {
 const EXPORT_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 /** Cleanup of imports past their time and of checks and writes that never finished. */
 const IMPORT_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+/** How often writes whose worker went silent are looked after. */
+const IMPORT_WATCH_INTERVAL_MS = 60 * 1000;
 
 async function registerImportExportModule(app: FastifyInstance, container: AppContainer): Promise<void> {
   container.ports.permissionService.registerDefinitions("import-export", importExportPermissionDefinitions);
@@ -337,6 +344,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     },
     updates,
     datasets,
+    (key) => holdLockForKey(container.pool, key),
   );
   campaigns.registerCreateStep((tx, created) => importsService.startOfficialPackage(tx, created));
   // Campaigns an import is building are read-only until it is done.
@@ -358,6 +366,11 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     name: "import-export.imports.cleanup",
     intervalMs: IMPORT_CLEANUP_INTERVAL_MS,
     run: (now) => importsService.cleanup(now),
+  });
+  container.schedules.register({
+    name: "import-export.imports.watch",
+    intervalMs: IMPORT_WATCH_INTERVAL_MS,
+    run: (now) => importsService.watch(now),
   });
   campaigns.purge.register({ module: "import-export.imports", purge: campaignImportsPurge(importsService) });
   container.accountErasure.register({ module: "import-export", erase: accountImportsErasure(importsService) });
@@ -462,6 +475,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       completeCampaignImportUploadController: new CompleteCampaignImportUploadController(
         new CompleteCampaignImportUploadUseCase(importsService, campaigns.service),
       ),
+      resumeCampaignImportController: new ResumeCampaignImportController(new ResumeCampaignImportUseCase(importsService, campaigns.service)),
       confirmCampaignImportController: new ConfirmCampaignImportController(
         new ConfirmCampaignImportUseCase(importsService, campaigns.service),
       ),
@@ -484,6 +498,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
       uploadOwnCampaignImportPartController: new UploadOwnCampaignImportPartController(new UploadOwnCampaignImportPartUseCase(importsService, campaigns.service)),
       completeOwnCampaignImportUploadController: new CompleteOwnCampaignImportUploadController(new CompleteOwnCampaignImportUploadUseCase(importsService, campaigns.service)),
       confirmOwnCampaignImportController: new ConfirmOwnCampaignImportController(new ConfirmOwnCampaignImportUseCase(importsService, campaigns.service)),
+      resumeOwnCampaignImportController: new ResumeOwnCampaignImportController(new ResumeOwnCampaignImportUseCase(importsService, campaigns.service)),
       deleteOwnCampaignImportController: new DeleteOwnCampaignImportController(new DeleteOwnCampaignImportUseCase(importsService, campaigns.service)),
     });
   });

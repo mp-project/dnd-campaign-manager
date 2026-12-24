@@ -81,6 +81,14 @@ const shownOutcomes = computed(() => OUTCOMES.filter((outcome) => (counts.value[
     </template>
 
     <InfoNote
+      v-else-if="row.status === 'PAUSED'"
+      tone="warn"
+      icon="ui-pause"
+    >
+      {{ t("import-export.import.paused") }}
+    </InfoNote>
+
+    <InfoNote
       v-else-if="row.status === 'FAILED'"
       tone="danger"
       icon="ui-alert"

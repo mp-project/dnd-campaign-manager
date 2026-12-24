@@ -16,6 +16,7 @@ import {
 } from "#src/modules/import-export/domain/dto/ResponseCampaignImportDto";
 import type { CompleteOwnCampaignImportUploadController } from "#src/modules/import-export/http/controller/CompleteOwnCampaignImportUploadController";
 import type { ConfirmOwnCampaignImportController } from "#src/modules/import-export/http/controller/ConfirmOwnCampaignImportController";
+import type { ResumeOwnCampaignImportController } from "#src/modules/import-export/http/controller/ResumeOwnCampaignImportController";
 import type { CreateOwnCampaignImportController } from "#src/modules/import-export/http/controller/CreateOwnCampaignImportController";
 import type { DeleteOwnCampaignImportController } from "#src/modules/import-export/http/controller/DeleteOwnCampaignImportController";
 import type { GetOwnCampaignImportController } from "#src/modules/import-export/http/controller/GetOwnCampaignImportController";
@@ -30,6 +31,7 @@ type OwnCampaignImportsRouteControllers = {
   uploadOwnCampaignImportPartController: UploadOwnCampaignImportPartController;
   completeOwnCampaignImportUploadController: CompleteOwnCampaignImportUploadController;
   confirmOwnCampaignImportController: ConfirmOwnCampaignImportController;
+  resumeOwnCampaignImportController: ResumeOwnCampaignImportController;
   deleteOwnCampaignImportController: DeleteOwnCampaignImportController;
 };
 
@@ -141,6 +143,23 @@ export function registerOwnCampaignImportsRoutes(app: FastifyInstance, controlle
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.confirmOwnCampaignImportController.handle(request)),
+  );
+
+  app.post(
+    "/me/campaign-imports/:importId/resume",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "resumeOwnCampaignImport",
+        description:
+          "Goes on building the campaign of a paused import from where it stopped; 409 `importNotPaused` otherwise. The worker builds the rest.",
+        security,
+        params: RequestOwnCampaignImportParamsSchema,
+        response: { 202: ResponseCampaignImportSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.resumeOwnCampaignImportController.handle(request)),
   );
 
   app.delete(

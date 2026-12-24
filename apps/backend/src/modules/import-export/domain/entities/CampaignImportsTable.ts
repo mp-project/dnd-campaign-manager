@@ -21,7 +21,7 @@ import { assets } from "../../../assets/domain/entities/AssetsTable.js";
 import { campaigns } from "../../../campaigns/domain/entities/CampaignsTable.js";
 import { rulesets } from "../../../ruleset/domain/entities/RulesetTable.js";
 import { users } from "../../../users/domain/entities/UsersTable.js";
-import type { ImportOptions, ImportPreview, ImportResult } from "../CampaignImport.js";
+import type { ImportOptions, ImportPreview, ImportResult, ImportResultEntry } from "../CampaignImport.js";
 
 /** A marketplace package version waiting to be imported after another import of the campaign. */
 export type QueuedPackageImport = {
@@ -35,8 +35,10 @@ export type QueuedPackageImport = {
 /**
  * `UPLOADING` while the parts arrive, `CHECKING` while the worker reads the file, `CHECKED` with a
  * preview waiting for a decision, `APPLYING` while the worker writes, then `DONE` or `FAILED`.
+ * `PAUSED`: the write was cut off more often than it starts again by itself; it waits for the
+ * person to go on (from where it stopped) or to drop it.
  */
-export const CAMPAIGN_IMPORT_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING", "DONE", "FAILED"] as const;
+export const CAMPAIGN_IMPORT_STATUSES = ["UPLOADING", "CHECKING", "CHECKED", "APPLYING", "DONE", "FAILED", "PAUSED"] as const;
 
 export const campaignImportStatusEnum = pgEnum("campaign_import_status", CAMPAIGN_IMPORT_STATUSES);
 
@@ -130,12 +132,15 @@ export const campaignImports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     checkedAt: timestamp("checked_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
-    /**
-     * When the worker began writing a confirmed import, set once (atomically): a job run again
-     * (a worker that died, a deployment) finds it set and fails the import as `interrupted`
-     * instead of writing every entry a second time.
-     */
+    /** When the worker first began writing a confirmed import. */
     writeStartedAt: timestamp("write_started_at", { withTimezone: true }),
+    /**
+     * How often a worker began writing it: a run cut off (a worker that died, a deployment) is
+     * followed by another that goes on from the journal, until the limit pauses it.
+     */
+    writeRuns: integer("write_runs").notNull().default(0),
+    /** Renewed while a worker writes; one that stays old means the write was cut off. */
+    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     /** An unfinished upload or an undecided preview is dropped after a day, a finished import after a week. */
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -151,6 +156,37 @@ export const campaignImports = pgTable(
 );
 
 export type CampaignImportRow = typeof campaignImports.$inferSelect;
+
+/**
+ * What a write already did, noted as it goes, so a run following one that was cut off goes on
+ * instead of writing anything twice: per data file an entry's key (`ENTRY`, with where its content
+ * is now and its result), a row a part wrote (`ROW`, its row id here), a stored media file
+ * (`MEDIA`, the export's file id → the media file here). Gone with the import.
+ */
+export const campaignImportJournal = pgTable(
+  "campaign_import_journal",
+  {
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => campaignImports.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 10 }).$type<"ENTRY" | "ROW" | "MEDIA">().notNull(),
+    file: varchar("file", { length: 60 }).notNull(),
+    /** The entry's key, the row id of the part's record, or the export's media file id. */
+    key: varchar("key", { length: 255 }).notNull(),
+    assetId: uuid("asset_id"),
+    /** The row written here (an entry's row, a part's row) or the stored media file. */
+    targetId: uuid("target_id"),
+    /** An entry's result as the import reports it; for a part written through, its counts. */
+    result: jsonb("result").$type<ImportResultEntry | { written: number; skipped: number; failed: number }>(),
+    /** An entry created whose tags and pictures are still to come (false until they are there). */
+    complete: boolean("complete").notNull().default(true),
+    /** An entry naming content written later, to be written again once that is there. */
+    later: boolean("later").notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.importId, table.kind, table.file, table.key] })],
+);
+
+export type CampaignImportJournalRow = typeof campaignImportJournal.$inferSelect;
 
 /**
  * Where imported content came from: the asset id it had in the file (for content imported a second

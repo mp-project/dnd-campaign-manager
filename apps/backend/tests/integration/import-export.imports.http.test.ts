@@ -14,6 +14,7 @@ import {
   assetTags,
   campaignExports,
   encounters,
+  campaignImportJournal,
   campaignImports,
   eventOutbox,
   feats,
@@ -426,21 +427,119 @@ describe("campaign imports", () => {
     expect(refused).toMatchObject({ status: "FAILED", failure: "tooLarge" });
   });
 
-  it("ends an import whose writing began before as interrupted instead of writing it twice", async () => {
-    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
-    const confirmed = await session.injectAs(GM, {
-      method: "POST",
-      url: `${importsUrl(ID.campaign)}/${checked.id}/confirm`,
-      payload: { strategy: "SKIP", actions: {} },
-    });
+  /** Confirms a checked import without letting the worker write it yet. */
+  async function confirmOnly(campaignId: string, id: string): Promise<void> {
+    const confirmed = await session.injectAs(GM, { method: "POST", url: `${importsUrl(campaignId)}/${id}/confirm`, payload: { strategy: "SKIP", actions: {} } });
 
     expect(confirmed.statusCode).toBe(202);
-    // A worker began, died, and the job runs again.
-    await db.update(campaignImports).set({ writeStartedAt: new Date() }).where(eq(campaignImports.id, checked.id));
+  }
+
+  /** A worker began writing, created the tower without its tags and died: its job comes again. */
+  async function cutOffAfterTower(checked: ImportAnswer, runs: number): Promise<{ assetId: string; id: string }> {
+    const created = await session.injectAs(GM, {
+      method: "POST",
+      url: `/api/v1/campaigns/${ID.campaign}/locations`,
+      payload: { name: "Old tower", type: "BUILDING" },
+    });
+
+    expect(created.statusCode).toBe(201);
+    const tower = created.json<{ id: string; assetId: string }>();
+    const key = checked.preview?.entries.find((entry) => entry.name === "Old tower")?.key as string;
+
+    await db.insert(assetOrigins).values({ assetId: tower.assetId, campaignId: ID.campaign, originAssetId: key });
+    await db.insert(campaignImportJournal).values({
+      importId: checked.id,
+      kind: "ENTRY",
+      file: "locations",
+      key,
+      assetId: tower.assetId,
+      targetId: tower.id,
+      result: { key, name: "Old tower", outcome: "CREATED", assetId: tower.assetId, error: null, issues: [] },
+      complete: false,
+    });
+    await db
+      .update(campaignImports)
+      .set({ writeStartedAt: new Date(Date.now() - 60 * 60 * 1000), writeRuns: runs, heartbeatAt: new Date(Date.now() - 60 * 60 * 1000) })
+      .where(eq(campaignImports.id, checked.id));
+    return tower;
+  }
+
+  it("goes on with a write cut off by a dying worker from its journal, finishing the entry it began instead of writing it twice", async () => {
+    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
+
+    await confirmOnly(ID.campaign, checked.id);
+    const tower = await cutOffAfterTower(checked, 1);
+
+    await runDurableHandlers();
+    const done = await getImport(GM, ID.campaign, checked.id);
+
+    expect(done.status).toBe("DONE");
+    expect(Object.fromEntries(done.result?.entries.map((entry) => [entry.name, entry.outcome]) ?? [])).toEqual({
+      Cellar: "CREATED",
+      "Old tower": "CREATED",
+      harbour: "SKIPPED",
+      Mars: "SKIPPED",
+    });
+    expect(await db.select().from(assets).where(and(eq(assets.title, "Old tower"), isNull(assets.deletedAt)))).toHaveLength(1);
+    const cellar = done.result?.entries.find((entry) => entry.name === "Cellar");
+    const [cellarRow] = await db.select().from(locations).where(eq(locations.assetId, cellar?.assetId ?? ""));
+
+    expect(cellarRow?.parentId).toBe(tower.id);
+    const tagNames = await db
+      .select({ name: tags.name })
+      .from(assetTags)
+      .innerJoin(tags, eq(tags.id, assetTags.tagId))
+      .where(eq(assetTags.assetId, tower.assetId));
+
+    expect(tagNames.map((tag) => tag.name).sort()).toEqual(["Night", "Ruin"]);
+    expect(await db.select().from(campaignImportJournal).where(eq(campaignImportJournal.importId, checked.id))).not.toHaveLength(0);
+  });
+
+  it("pauses a write cut off more often than it starts again by itself, and goes on when the person asks", async () => {
+    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
+
+    await confirmOnly(ID.campaign, checked.id);
+    await cutOffAfterTower(checked, 3);
     await runDurableHandlers();
 
-    expect(await getImport(GM, ID.campaign, checked.id)).toMatchObject({ status: "FAILED", failure: "interrupted" });
-    expect(await db.select().from(assets).where(eq(assets.title, "Old tower"))).toEqual([]);
+    expect(await getImport(GM, ID.campaign, checked.id)).toMatchObject({ status: "PAUSED", failure: null });
+    expect(await db.select().from(assets).where(and(eq(assets.title, "Cellar"), isNull(assets.deletedAt)))).toEqual([]);
+    const refused = await session.injectAs(GM, { method: "POST", url: `${importsUrl(ID.campaign)}/${checked.id}/confirm`, payload: { strategy: "SKIP", actions: {} } });
+
+    expect(refused.statusCode).toBe(409);
+    const resumed = await session.injectAs(GM, { method: "POST", url: `${importsUrl(ID.campaign)}/${checked.id}/resume` });
+
+    expect(resumed.statusCode).toBe(202);
+    expect(resumed.json<ImportAnswer>().status).toBe("APPLYING");
+    await runDurableHandlers();
+
+    expect(await getImport(GM, ID.campaign, checked.id)).toMatchObject({ status: "DONE" });
+    expect(await db.select().from(assets).where(and(eq(assets.title, "Old tower"), isNull(assets.deletedAt)))).toHaveLength(1);
+    expect(await db.select().from(assets).where(and(eq(assets.title, "Cellar"), isNull(assets.deletedAt)))).toHaveLength(1);
+    const again = await session.injectAs(GM, { method: "POST", url: `${importsUrl(ID.campaign)}/${checked.id}/resume` });
+
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({ error: { details: { reason: "importNotPaused" } } });
+  });
+
+  it("starts a write again whose worker went silent and whose job is gone, and pauses it once it was cut off too often", async () => {
+    const watch = appContainerOf(session.app).schedules.list().find((task) => task.name === "import-export.imports.watch");
+    const checked = await upload(GM, ID.campaign, handWritten(), "application/json");
+
+    await confirmOnly(ID.campaign, checked.id);
+    await db.delete(eventOutbox);
+    await cutOffAfterTower(checked, 1);
+    await watch?.run(new Date());
+
+    expect(await db.select({ name: eventOutbox.name }).from(eventOutbox)).toEqual([{ name: "import-export.import.resumed" }]);
+    await db.delete(eventOutbox);
+    await db.update(campaignImports).set({ writeRuns: 3, heartbeatAt: new Date(Date.now() - 60 * 60 * 1000) }).where(eq(campaignImports.id, checked.id));
+    await watch?.run(new Date());
+
+    expect(await getImport(GM, ID.campaign, checked.id)).toMatchObject({ status: "PAUSED" });
+    const dropped = await session.injectAs(GM, { method: "DELETE", url: `${importsUrl(ID.campaign)}/${checked.id}` });
+
+    expect(dropped.statusCode).toBe(204);
   });
 
   it("empties a feat's link to content the other campaign lacks instead of refusing the feat", async () => {

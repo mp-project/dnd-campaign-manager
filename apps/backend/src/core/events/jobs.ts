@@ -35,6 +35,13 @@ const EVENT_JOB_OPTIONS = {
  */
 const OUTBOX_RELAY_AGAIN_MS = 10 * 60 * 1000;
 
+/**
+ * How often a job whose worker died under it (killed for its memory, a deployment) runs again
+ * before the queue gives it up; such a run counts no try. Handlers are idempotent by event id, and
+ * long ones (imports) go on from where they stopped.
+ */
+const STALLED_RUNS_AGAIN = 2;
+
 /** Finished rows (completed or given up) are kept a day for looking into, then deleted. */
 export const OUTBOX_RETENTION_MS = 24 * 3600 * 1000;
 
@@ -271,7 +278,7 @@ export function startEventWorker(params: {
         },
       );
     },
-    { connection: params.connection, concurrency: params.concurrency ?? 5 },
+    { connection: params.connection, concurrency: params.concurrency ?? 5, maxStalledCount: STALLED_RUNS_AGAIN },
   );
 
   worker.on("completed", (job) => {

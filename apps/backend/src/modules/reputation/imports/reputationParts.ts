@@ -42,7 +42,7 @@ export function registerReputationParts(importExport: ImportExportModuleDependen
         try {
           const ids = await takeOver.execute(writer.context, { campaignId: writer.campaignId, account: { id: record.id, subjectAssetId } });
 
-          refs.remember("reputation-accounts", record.id, ids.get(record.id) as string);
+          await refs.remember("reputation-accounts", record.id, ids.get(record.id) as string);
           written += 1;
         } catch (error) {
           warnFallback(error, "A reputation account of a campaign import was refused", { campaignId: writer.campaignId });

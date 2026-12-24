@@ -77,6 +77,7 @@ export function registerItemInstancePart(
           if (ownerType === "ACTOR" && typeof record.quickAccess === "string") {
             await useCases.update.execute(writer.context, { ...path, command: { quickAccess: record.quickAccess, expectedVersion: version } });
           }
+          await refs.written(record.id);
           written += 1;
         } catch (error) {
           warnFallback(error, "An item instance of a campaign import was refused", { campaignId: writer.campaignId });

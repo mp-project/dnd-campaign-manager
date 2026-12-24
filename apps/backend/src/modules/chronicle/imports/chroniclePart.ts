@@ -59,6 +59,7 @@ export function registerChroniclePart(importExport: ImportExportModuleDependenci
             resolvedAt: typeof record.resolvedAt === "string" ? new Date(record.resolvedAt) : null,
             ...(writer.context.actorId ? { createdBy: writer.context.actorId } : {}),
           });
+          await refs.written(record.id);
           written += 1;
         } catch (error) {
           warnFallback(error, "A chronicle entry of a campaign import was refused", { campaignId: writer.campaignId });

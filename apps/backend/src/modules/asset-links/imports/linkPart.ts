@@ -61,6 +61,7 @@ export function registerLinkPart(importExport: ImportExportModuleDependencies, c
               metadata: typeof record.metadata === "object" && record.metadata !== null ? (record.metadata as Record<string, never>) : {},
             },
           });
+          await refs.written(record.id);
           written += 1;
         } catch (error) {
           // A link its relation refuses (metadata, both ends) stays out; the content stands.

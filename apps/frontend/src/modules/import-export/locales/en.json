@@ -97,7 +97,8 @@
     "importRunning": "Another import is running in this campaign. Finish or discard it first.",
     "importNotChecked": "This import is no longer ready to start.",
     "noUpdate": "There is no newer version of this package any more.",
-    "noOfficialContent": "There is no official content for the campaign's ruleset yet."
+    "noOfficialContent": "There is no official content for the campaign's ruleset yet.",
+    "importNotPaused": "This import is no longer waiting to continue."
   },
   "menu": {
     "label": "Bring in",
@@ -240,7 +241,9 @@
     "kind": "Kind",
     "allKinds": "All kinds",
     "packageTitle": "Adopt: {name}",
-    "updateTitle": "Update: {name}"
+    "updateTitle": "Update: {name}",
+    "paused": "The import was cut off several times, for instance because the server restarted under load, and is waiting now. What was taken over stays; “Continue” goes on where it stopped.",
+    "resume": "Continue"
   },
   "imports": {
     "title": "Imports",
@@ -281,7 +284,8 @@
       "decide": "Checked, waiting for your decision",
       "build": "The campaign is being built …",
       "done": "Done",
-      "failed": "Failed"
+      "failed": "Failed",
+      "paused": "Cut off, waiting for “Continue”"
     },
     "resume": "Continue",
     "done": "“{name}” has been imported.",

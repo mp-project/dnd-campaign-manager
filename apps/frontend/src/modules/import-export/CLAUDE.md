@@ -27,6 +27,7 @@ Exports of a campaign, imports of content and of whole campaigns, content update
   - Datei (`ImportFileStep`): ZIP/JSON dropped or chosen, the kind's template downloaded, an open import of the campaign opened or discarded. `uploadCampaignImport` announces, sends the parts, completes and drops the import on failure.
   - Prüfen (`ImportCheckStep`): counts, default for duplicates, a choice per entry (new ones created or left out, duplicates default/skip/overwrite/copy), notes per entry, filter.
   - Importieren (`ImportWriteStep`): live progress, outcome per kind, entries not taken over with the content's reason, entries taken over with notes; a failed import names its `failure`.
+  - A `PAUSED` import (its write cut off more often than it starts again by itself) says so in the write step; the footer offers „Verwerfen“ and „Weitermachen“ (`resumeCampaignImport`, 409 `importNotPaused`). The Daten tab's list offers „Weiter“ for it.
 
 ## Import guide
 
@@ -39,7 +40,7 @@ Exports of a campaign, imports of content and of whole campaigns, content update
 ## Whole campaign from an export (dashboard)
 
 - „Aus Export importieren“ beside „Kampagne erstellen“ (`importExport.importCampaign`) opens `ImportCampaignDialog`: file, the worker's check, what the export holds by area, name and ruleset preselected from the export (`rulesetFor`: code and edition, else the edition), a note when another ruleset is chosen. Confirming closes it; the campaign is on the dashboard at once with the badge „Wird importiert“.
-- `CampaignImportsCard` above the campaigns lists the account's open ones (checked: „Weiter“/„Verwerfen“, building with progress, failed with its reason) and reloads the campaigns when a build ends.
+- `CampaignImportsCard` above the campaigns lists the account's open ones (checked: „Weiter“/„Verwerfen“, building with progress, paused: „Weitermachen“ (`resumeOwnCampaignImport`)/„Verwerfen“, failed with its reason) and reloads the campaigns when a build ends.
 - `CampaignReadOnlyNote` and the general 409 text name `IMPORTING`.
 
 ## Updates (8.2d-3)

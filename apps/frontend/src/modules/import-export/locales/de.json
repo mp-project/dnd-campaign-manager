@@ -97,7 +97,8 @@
     "importRunning": "In dieser Kampagne läuft gerade ein anderer Import. Schließe oder verwirf ihn zuerst.",
     "importNotChecked": "Dieser Import ist nicht mehr bereit zum Starten.",
     "noUpdate": "Für dieses Paket gibt es keine neuere Version mehr.",
-    "noOfficialContent": "Für das Regelwerk der Kampagne gibt es noch keine offiziellen Inhalte."
+    "noOfficialContent": "Für das Regelwerk der Kampagne gibt es noch keine offiziellen Inhalte.",
+    "importNotPaused": "Dieser Import wartet nicht mehr aufs Weitermachen."
   },
   "menu": {
     "label": "Übernehmen",
@@ -240,7 +241,9 @@
     "kind": "Art",
     "allKinds": "Alle Arten",
     "packageTitle": "Übernehmen: {name}",
-    "updateTitle": "Update: {name}"
+    "updateTitle": "Update: {name}",
+    "paused": "Der Import wurde mehrmals unterbrochen, etwa weil der Server unter Last neu gestartet ist, und wartet jetzt. Was schon übernommen ist, bleibt; „Weitermachen“ setzt dort fort, wo er stand.",
+    "resume": "Weitermachen"
   },
   "imports": {
     "title": "Importe",
@@ -281,7 +284,8 @@
       "decide": "Geprüft, wartet auf deine Entscheidung",
       "build": "Die Kampagne wird aufgebaut …",
       "done": "Fertig",
-      "failed": "Gescheitert"
+      "failed": "Gescheitert",
+      "paused": "Unterbrochen, wartet auf „Weitermachen“"
     },
     "resume": "Weiter",
     "done": "„{name}“ ist importiert.",

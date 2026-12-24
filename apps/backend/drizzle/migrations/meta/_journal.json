@@ -862,6 +862,13 @@
       "when": 1798123348233,
       "tag": "0122_users_beta_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1798137565180,
+      "tag": "0123_import_journal",
+      "breakpoints": true
     }
   ]
 }

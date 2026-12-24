@@ -85,6 +85,7 @@ export function registerMapParts(
               visibility: record.visibility === "WITH_LOCATION" ? "WITH_LOCATION" : "GM_ONLY",
             },
           });
+          await refs.written(record.id);
           written += 1;
         } catch (error) {
           warnFallback(error, "A map entry of a campaign import was refused", { campaignId: writer.campaignId });

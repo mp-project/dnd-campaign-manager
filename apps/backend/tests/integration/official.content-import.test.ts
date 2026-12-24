@@ -10,8 +10,10 @@ import { ZipFile } from "yazl";
 import { createDrizzleDb, createPgPool } from "#core/db/pool";
 import {
   assetMedia,
+  assetOrigins,
   assets,
   assetTranslations,
+  campaignImports,
   campaigns,
   entityChangeEvents,
   eventOutbox,
@@ -25,6 +27,7 @@ import {
 } from "#core/db/schema";
 import type { DomainEvent } from "#core/events/DomainEvent";
 import { appContainerOf } from "#src/app";
+import { referenceKey } from "#src/modules/import-export/imports/ImportArchive";
 import type { DatasetImportReport } from "#src/modules/import-export/index";
 import { defaultAppModules } from "#src/modules/index";
 import { type ContentImporter, type ContentImportRequest, createContentImportModule } from "#src/modules/official/contentImport";
@@ -442,6 +445,31 @@ describe("importing content from files as an account", () => {
 
       expect(overwritten.result?.dataset).toMatchObject({ created: 0, updated: 1, kept: { total: 0 } });
       expect((await spellRow("Light"))?.spell.level).toBe(1);
+    });
+
+    it("goes on with a write cut off by a dying worker, finishing what it began instead of failing", async () => {
+      await run(BOTH);
+      const campaignId = await workbenchId();
+      const file = await readFile(await dataset([...BOTH, { id: "srd-en-new", name: "New", picture: "0000ff" }]));
+      const checked = await upload(campaignId, file);
+      const confirmed = await session.injectAs(ADMIN, { method: "POST", url: `${importsUrl(campaignId)}/${checked.id}/confirm`, payload: { strategy: "SKIP", actions: {} } });
+
+      expect(confirmed.statusCode).toBe(202);
+      // The first run planned, created "New" without its picture and died before noting it in step.
+      await run([{ id: "srd-en-new", name: "New" }]);
+      const created = await spellRow("New");
+
+      await db.update(assetOrigins).set({ syncedSeq: null }).where(eq(assetOrigins.assetId, created?.asset.id as string));
+      await db
+        .update(campaignImports)
+        .set({ writeStartedAt: new Date(), options: { strategy: "SKIP", actions: { [referenceKey("srd-en-new")]: "CREATE", [referenceKey("srd-en-light")]: "OVERWRITE" } } })
+        .where(eq(campaignImports.id, checked.id));
+      await runDurableHandlers();
+
+      expect(await answer(campaignId, checked.id)).toMatchObject({ status: "DONE", result: { dataset: { created: 0, kept: { total: 0 } } } });
+      expect((await active()).filter((asset) => asset.title === "New")).toHaveLength(1);
+      expect(await pictureOf(created?.asset.id as string)).toHaveLength(1);
+      expect((await db.select().from(assetOrigins).where(eq(assetOrigins.assetId, created?.asset.id as string)))[0]?.syncedSeq).not.toBeNull();
     });
 
     it("takes datasets only from administrators and only into official content", async () => {

@@ -233,7 +233,7 @@ export function forgetPendingImport(importId: string): void {
 export const importsChanged = ref(0);
 
 /** What an import of a whole campaign is about: building the campaign, waiting for a decision … */
-export function campaignImportStage(row: Pick<OwnCampaignImport, "status">): "upload" | "check" | "decide" | "build" | "done" | "failed" {
+export function campaignImportStage(row: Pick<OwnCampaignImport, "status">): "upload" | "check" | "decide" | "build" | "paused" | "done" | "failed" {
   switch (row.status) {
     case "UPLOADING":
       return "upload";
@@ -243,6 +243,8 @@ export function campaignImportStage(row: Pick<OwnCampaignImport, "status">): "up
       return "decide";
     case "APPLYING":
       return "build";
+    case "PAUSED":
+      return "paused";
     case "DONE":
       return "done";
     default:

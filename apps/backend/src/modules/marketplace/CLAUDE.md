@@ -13,6 +13,7 @@ Packages others adopt, and the account's library. No content type; untracked tab
 - Licences: a `PUBLIC` version needs the author's own `license` (never the SRD; a new version keeps the previous one's, else 409 `licenseRequired`). The build stamps it on every piece stating none and counts what the file holds (`licenses`, shown on the package's page); `PRIVATE` entries need none. Every `PUBLIC` version also needs `rightsConfirmed: true` (the author holds the rights and keeps to law and terms; else 409 `rightsUnconfirmed`), stored as `rights_confirmed_at`; the publish dialog asks for it each time.
 - Others see a package only through its newest `APPROVED` version (`listed_version_id`), so a version in review or `REJECTED` changes nothing they see.
 - A version's file stays while imports may read it; purging the source campaign keeps packages (`source_campaign_id` null).
+- Languages: `language` is the one its texts are written in; a version's `translations` hold title, summary and description in further languages (never its own; left out, a new version keeps the previous one's). Answers carry them beside the originals (list: title and summary; page: with `descriptionHtml`), and `language=` and `q` match them too (through the listed version, so the admin website's listing copy stays as it was). The build keeps the content's own translations: `contents[].translations[lang].names` (same order as `names`), previews' `translations` (name, summary, description; null where the original stands), pictures' `translations` (their names).
 - Edition: a package's `editionYear` (package and version) comes from the rule content it brings of its own (`ImportExportModuleDependencies.packages.ownRuleContent`: the selection's rule content, or a whole campaign's without copies of official content), through `AssetsService.rulesetsOfContents`: one edition when all of it has one, else null (every edition: story content only, edition-free or several editions). `rulesetCode` stays the source's.
 
 ## Routes
@@ -65,6 +66,7 @@ Packages others adopt, and the account's library. No content type; untracked tab
 - A package submitted from a workbench or an official campaign (`from_workbench`, never `PRIVATE`: 409 `visibilityChanged`) is `official`: it counts toward no limit, skips review (built → `APPROVED`, listed and announced at once), and every administrator adds versions to it or withdraws it (`GET /me/marketplace/packages` lists them for administrators).
 - The admin website marks other public packages `official` (a mark only).
 - Offers to new campaigns go through `MarketplaceModuleDependencies.offers` (official module's `PUT /official/packages/:packageId/offered`).
+- `MarketplaceModuleDependencies.official`: `generate` (packages made from official content, `submit` with the content's cover key), `renew` (new versions with a release), `candidates` (one kind with its single packages); described in `../official/CLAUDE.md`.
 
 ## Review
 

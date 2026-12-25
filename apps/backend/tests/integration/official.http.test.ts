@@ -317,11 +317,11 @@ describe("official workbenches", () => {
     }
 
     /** Takes official content over and answers the names the check offered. */
-    async function takeOver(campaign: string, kind?: string): Promise<string[]> {
+    async function takeOver(campaign: string, kind?: string | string[]): Promise<string[]> {
       const started = await session.injectAs(GM, {
         method: "POST",
         url: `/api/v1/campaigns/${campaign}/official-content`,
-        ...(kind ? { payload: { kind } } : {}),
+        ...(Array.isArray(kind) ? { payload: { assetIds: kind } } : kind ? { payload: { kind } } : {}),
       });
       expect(started.statusCode).toBe(202);
       const importId = started.json<{ id: string }>().id;
@@ -337,6 +337,35 @@ describe("official workbenches", () => {
       expect(row?.status).toBe("DONE");
       return (row?.preview as { entries: PreviewEntry[] }).entries.map((entry) => entry.name);
     }
+
+    it("can be taken over piece by piece, with what each piece names, from the list of a kind", async () => {
+      const workbench = (await setUp()).json<{ campaignId: string }>().campaignId;
+      await runDurableHandlers(session.app, db);
+      const campaign = await campaignWithout("Test Einzeln");
+      const add = async (payload: Record<string, unknown>) => {
+        const added = await session.injectAs(ADMIN, { method: "POST", url: `/api/v1/campaigns/${workbench}/monsters`, payload });
+        expect(added.statusCode).toBe(201);
+        return added.json<{ assetId: string }>();
+      };
+      const goblin = await add({ name: "Goblin", challengeRating: "1/4", statBlock: { size: "SMALL", creatureType: "HUMANOID" } });
+      await add({ name: "Kobold", challengeRating: "1/8", statBlock: { size: "SMALL", creatureType: "HUMANOID" } });
+
+      const entries = async () =>
+        (await session.injectAs(GM, { method: "GET", url: `/api/v1/campaigns/${campaign}/official-content?kind=monsters` })).json<{
+          data: { assetId: string; name: string; held: boolean }[];
+        }>().data;
+      expect(await entries()).toEqual([
+        expect.objectContaining({ assetId: goblin.assetId, name: "Goblin", held: false }),
+        expect.objectContaining({ name: "Kobold", held: false }),
+      ]);
+
+      expect(await takeOver(campaign, [goblin.assetId])).toEqual(["Goblin"]);
+      expect((await entries()).map((entry) => entry.held)).toEqual([true, false]);
+
+      await release("1.0");
+      const other = await campaignWithout("Test Einzeln Version");
+      expect(await takeOver(other, [goblin.assetId])).toEqual(["Goblin"]);
+    });
 
     it("are taken over later by a campaign created without them, released to its players", async () => {
       const workbench = (await setUp()).json<{ campaignId: string }>();
@@ -466,6 +495,105 @@ describe("official workbenches", () => {
 
     // `false` filters nothing.
     expect(await browse("?official=false")).toHaveLength(1);
+  });
+
+  it("makes official packages per piece of content in both languages, passes over those it has, and renews them with a new version", async () => {
+    const workbench = (await setUp()).json<{ campaignId: string }>().campaignId;
+    await runDurableHandlers(session.app, db);
+    const monster = async (name: string) =>
+      (
+        await session.injectAs(ADMIN, {
+          method: "POST",
+          url: `/api/v1/campaigns/${workbench}/monsters`,
+          payload: { name, summary: `Test ${name}`, challengeRating: "1/4", statBlock: { size: "SMALL", creatureType: "HUMANOID" } },
+        })
+      ).json<{ id: string; assetId: string; version: number }>();
+    const goblin = await monster("Goblin");
+    const kobold = await monster("Kobold");
+    const asset = `/api/v1/campaigns/${workbench}/assets/${goblin.assetId}`;
+    const stated = (await session.injectAs(ADMIN, { method: "GET", url: `${asset}/license` })).json<{ assetVersion: number }>();
+    expect((await session.injectAs(ADMIN, { method: "PUT", url: `${asset}/language`, payload: { expectedVersion: stated.assetVersion, language: "de" } })).statusCode).toBe(200);
+    expect(
+      (
+        await session.injectAs(ADMIN, {
+          method: "PUT",
+          url: `${asset}/translations/en`,
+          payload: { expectedVersion: null, texts: { title: "Goblin (en)", summary: "A small humanoid" } },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const generate = (as: TestActor, payload: Record<string, unknown>) =>
+      session.injectAs(as, { method: "POST", url: "/api/v1/official/packages", payload: { campaignId: workbench, ...payload } });
+
+    expect((await generate(GM, { assetIds: [goblin.assetId] })).statusCode).toBe(403);
+    const first = await generate(ADMIN, { assetIds: [goblin.assetId] });
+    expect(first.statusCode).toBe(201);
+    const [single] = first.json<{ created: { packageId: string }[] }>().created;
+    const again = await generate(ADMIN, { assetIds: [goblin.assetId, kobold.assetId] });
+    expect(again.json()).toEqual({
+      created: [{ packageId: expect.any(String), assetIds: [kobold.assetId] }],
+      skipped: [{ assetId: goblin.assetId, packageId: single?.packageId }],
+    });
+    const candidates = await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/official/packages/candidates?campaignId=${workbench}&assetType=MONSTER` });
+    expect(candidates.json()).toEqual({
+      data: [
+        { assetId: goblin.assetId, title: "Goblin", summary: "Test Goblin", packageId: single?.packageId },
+        { assetId: kobold.assetId, title: "Kobold", summary: "Test Kobold", packageId: expect.any(String) },
+      ],
+    });
+    expect((await session.injectAs(GM, { method: "GET", url: `/api/v1/official/packages/candidates?campaignId=${workbench}&assetType=MONSTER` })).statusCode).toBe(403);
+
+    const group = await generate(ADMIN, {
+      assetIds: [goblin.assetId, kobold.assetId],
+      together: { title: "Test Kleine Humanoide", summary: "Goblin und Kobold", description: "", language: "de", translations: { en: { title: "Test Small humanoids", summary: "Goblin and kobold" } } },
+    });
+    expect(group.json<{ created: { assetIds: string[] }[] }>().created).toEqual([{ packageId: expect.any(String), assetIds: [goblin.assetId, kobold.assetId] }]);
+    await runDurableHandlers(session.app, db);
+
+    const listed = (await session.injectAs(GM, { method: "GET", url: "/api/v1/marketplace/packages?official=true&sort=name" })).json<{
+      data: { id: string; title: string; summary: string; language: string; translations: Record<string, { title: string; summary: string }> }[];
+    }>().data;
+    expect(listed.find((entry) => entry.id === single?.packageId)).toMatchObject({
+      title: "Goblin",
+      summary: "Test Goblin",
+      language: "de",
+      translations: { en: { title: "Goblin (en)", summary: "A small humanoid" } },
+    });
+    expect(listed).toHaveLength(3);
+
+    const page = async (id: string) =>
+      (await session.injectAs(GM, { method: "GET", url: `/api/v1/marketplace/packages/${id}` })).json<{ version: { label: string; changelog: string | null } }>().version;
+    expect(await page(single?.packageId as string)).toMatchObject({ label: "1.0" });
+
+    const current = (await session.injectAs(ADMIN, { method: "GET", url: `/api/v1/campaigns/${workbench}/monsters/${goblin.id}` })).json<{
+      version: number;
+      assetVersion: number;
+    }>();
+    const changed = await session.injectAs(ADMIN, {
+      method: "PATCH",
+      url: `/api/v1/campaigns/${workbench}/monsters/${goblin.id}`,
+      payload: { expectedVersion: current.version, expectedAssetVersion: current.assetVersion, summary: "Test Goblin, frecher" },
+    });
+    expect({ status: changed.statusCode, body: changed.statusCode === 200 ? null : changed.json() }).toEqual({ status: 200, body: null });
+    const release = await session.injectAs(ADMIN, {
+      method: "POST",
+      url: `/api/v1/official/rulesets/${ID.ruleset}/releases`,
+      payload: { label: "2026.1", note: "Goblin überarbeitet" },
+    });
+    expect(release.statusCode).toBe(201);
+    await runDurableHandlers(session.app, db);
+
+    expect(await page(single?.packageId as string)).toMatchObject({ label: "2026.1", changelog: "Goblin überarbeitet" });
+    const kobolds = listed.find((entry) => entry.title === "Kobold") as { id: string };
+    const humanoids = listed.find((entry) => entry.title === "Test Kleine Humanoide") as { id: string };
+    expect(await page(kobolds.id)).toMatchObject({ label: "1.0" });
+    expect(await page(humanoids.id)).toMatchObject({ label: "2026.1" });
+
+    const later = await generate(ADMIN, { assetIds: [kobold.assetId], together: { title: "Test Kobolde", summary: "Nur Kobolde", description: "", language: "de" } });
+    expect(later.statusCode).toBe(201);
+    await runDurableHandlers(session.app, db);
+    expect(await page(later.json<{ created: { packageId: string }[] }>().created[0]?.packageId as string)).toMatchObject({ label: "2026.1" });
   });
 
   it("lets administrators keep rulesets; deleting one takes its workbench along", async () => {

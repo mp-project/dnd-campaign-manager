@@ -19,11 +19,17 @@ import {
   ResponseOfficialCampaignsSchema,
   SetPackageOfferedSchema,
   ResponseOfficialLibrarySchema,
+  CreateOfficialPackagesSchema,
+  ResponseOfficialPackagesSchema,
+  RequestOfficialCandidatesQuerySchema,
+  ResponseOfficialCandidatesSchema,
 } from "#src/modules/official/domain/dto/OfficialDto";
 import type { GetOfficialLibraryController } from "#src/modules/official/http/controller/GetOfficialLibraryController";
 import type { SetUpOfficialLibraryController } from "#src/modules/official/http/controller/SetUpOfficialLibraryController";
 import type { CreateOfficialCampaignController } from "#src/modules/official/http/controller/CreateOfficialCampaignController";
 import type { ListOfficialCampaignsController } from "#src/modules/official/http/controller/ListOfficialCampaignsController";
+import type { ListOfficialCandidatesController } from "#src/modules/official/http/controller/ListOfficialCandidatesController";
+import type { CreateOfficialPackagesController } from "#src/modules/official/http/controller/CreateOfficialPackagesController";
 import type { SetPackageOfferedController } from "#src/modules/official/http/controller/SetPackageOfferedController";
 import { CreateRulesetSchema } from "#src/modules/ruleset/domain/dto/CreateRulesetDto";
 import { ResponseRulesetSchema } from "#src/modules/ruleset/domain/dto/ResponseRulesetDto";
@@ -55,6 +61,8 @@ type OfficialControllers = {
   listOfficialCampaigns: ListOfficialCampaignsController;
   createOfficialCampaign: CreateOfficialCampaignController;
   setPackageOffered: SetPackageOfferedController;
+  createOfficialPackages: CreateOfficialPackagesController;
+  listOfficialCandidates: ListOfficialCandidatesController;
   getOfficialLibrary: GetOfficialLibraryController;
   setUpOfficialLibrary: SetUpOfficialLibraryController;
 };
@@ -138,6 +146,40 @@ export function registerOfficialRoutes(app: FastifyInstance, controllers: Offici
       },
     },
     async (request, reply) => sendHttpResponse(reply, await controllers.createOfficialCampaign.handle(request)),
+  );
+
+  app.get(
+    "/official/packages/candidates",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "listOfficialPackageCandidates",
+        description:
+          "One kind of active content of a workbench or the official library by name, each with the official package of its own there (administrators).",
+        security,
+        querystring: RequestOfficialCandidatesQuerySchema,
+        response: { 200: ResponseOfficialCandidatesSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listOfficialCandidates.handle(request)),
+  );
+
+  app.post(
+    "/official/packages",
+    {
+      config: { permission },
+      schema: {
+        tags,
+        operationId: "createOfficialPackages",
+        description:
+          "Makes official content packages from content of a workbench or the official library, listed without review (administrators): one per piece of content, passing over content with a package of its own there, or one of all of it.",
+        security,
+        body: CreateOfficialPackagesSchema,
+        response: { 201: ResponseOfficialPackagesSchema, ...errorResponses(400, 401, 403, 404, 409) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.createOfficialPackages.handle(request)),
   );
 
   app.put(

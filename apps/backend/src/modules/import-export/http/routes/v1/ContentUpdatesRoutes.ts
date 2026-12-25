@@ -8,6 +8,8 @@ import {
   RequestContentUpdateParamsSchema,
   RequestContentUpdatesParamsSchema,
   RequestOfficialContentSchema,
+  RequestOfficialEntriesQuerySchema,
+  ResponseOfficialEntriesSchema,
 } from "#src/modules/import-export/domain/dto/RequestContentUpdateDto";
 import { ResponseCampaignImportSchema } from "#src/modules/import-export/domain/dto/ResponseCampaignImportDto";
 import {
@@ -17,6 +19,7 @@ import {
 import type { ListContentOriginsController } from "#src/modules/import-export/http/controller/ListContentOriginsController";
 import type { ListContentUpdatesController } from "#src/modules/import-export/http/controller/ListContentUpdatesController";
 import type { StartContentUpdateController } from "#src/modules/import-export/http/controller/StartContentUpdateController";
+import type { ListOfficialEntriesController } from "#src/modules/import-export/http/controller/ListOfficialEntriesController";
 import type { StartOfficialContentController } from "#src/modules/import-export/http/controller/StartOfficialContentController";
 import { IMPORT_EXPORT_PERMISSIONS } from "#src/modules/import-export/permissions/ImportExportPermissions";
 
@@ -24,6 +27,7 @@ type ContentUpdatesRouteControllers = {
   listContentUpdatesController: ListContentUpdatesController;
   startContentUpdateController: StartContentUpdateController;
   startOfficialContentController: StartOfficialContentController;
+  listOfficialEntriesController: ListOfficialEntriesController;
   listContentOriginsController: ListContentOriginsController;
 };
 
@@ -69,6 +73,24 @@ export function registerContentUpdatesRoutes(app: FastifyInstance, controllers: 
     async (request, reply) => sendHttpResponse(reply, await controllers.startContentUpdateController.handle(request)),
   );
 
+  app.get(
+    "/campaigns/:campaignId/official-content",
+    {
+      config: { permission: { key: IMPORT_EXPORT_PERMISSIONS.import } },
+      schema: {
+        tags,
+        operationId: "listOfficialContentEntries",
+        description:
+          "One kind of the official content of the campaign's ruleset by name (from its workbench, as it is now), each with whether the campaign holds a copy already: what `assetIds` of `POST …/official-content` choose from.",
+        security,
+        params: RequestContentUpdatesParamsSchema,
+        querystring: RequestOfficialEntriesQuerySchema,
+        response: { 200: ResponseOfficialEntriesSchema, ...errorResponses(400, 401, 403, 404) },
+      },
+    },
+    async (request, reply) => sendHttpResponse(reply, await controllers.listOfficialEntriesController.handle(request)),
+  );
+
   app.post(
     "/campaigns/:campaignId/official-content",
     {
@@ -77,7 +99,7 @@ export function registerContentUpdatesRoutes(app: FastifyInstance, controllers: 
         tags,
         operationId: "startOfficialContent",
         description:
-          "Takes the official content of the campaign's ruleset over, all of it or one `kind` with what it names: an import of the newest official version (without one of the content as it is now), checked and confirmed like a package; what the campaign holds already is left as it is (409 `noOfficialContent`, `importRunning`).",
+          "Takes the official content of the campaign's ruleset over, all of it, one `kind` or the pieces `assetIds` names (official ids), with what it names: an import of the newest official version (without one of the content as it is now), checked and confirmed like a package; what the campaign holds already is left as it is (409 `noOfficialContent`, `importRunning`).",
         security,
         params: RequestContentUpdatesParamsSchema,
         body: RequestOfficialContentSchema,

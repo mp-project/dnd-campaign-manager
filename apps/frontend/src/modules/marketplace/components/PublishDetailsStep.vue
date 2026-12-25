@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Step „Details“ of publishing: what others read in the marketplace (title, summary, text,
- * language, tags), the licence of the author's own part, the version's name and for a new version what changed, the cover and the order
+ * language, tags) and the same texts in further languages, the licence of the author's own part, the version's name and for a new version what changed, the cover and the order
  * of the content's pictures on the package's page.
  */
 import FormField from "@/components/base/FormField.vue";
@@ -17,6 +17,7 @@ import { PACKAGE_LANGUAGES } from "../model";
 import type { PublishErrors, PublishForm } from "../publishing";
 import PackageCoverField from "./PackageCoverField.vue";
 import PackagePicturesField from "./PackagePicturesField.vue";
+import PublishTranslationFields from "./PublishTranslationFields.vue";
 
 const form = defineModel<PublishForm>("form", { required: true });
 /** `library`: saving into the own library, which needs no page text, language, tags or cover. */
@@ -107,6 +108,15 @@ const { t } = useAppI18n();
         />
       </FormField>
     </div>
+    <template v-if="!library">
+      <PublishTranslationFields
+        v-for="language in PACKAGE_LANGUAGES.filter((code) => code !== form.language)"
+        :key="language"
+        v-model:form="form"
+        :language="language"
+        :errors="errors"
+      />
+    </template>
     <LicenseFields
       v-if="!library"
       v-model:code="form.license"

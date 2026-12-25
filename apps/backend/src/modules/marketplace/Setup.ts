@@ -76,6 +76,11 @@ async function registerMarketplaceModule(app: FastifyInstance, container: AppCon
   campaigns.registerCreateStep((tx, created) => service.takeAlong(tx, created));
   container.dependencies.set<MarketplaceModuleDependencies>(MARKETPLACE_MODULE_DEPENDENCIES, {
     offers: { set: (packageId, offered) => service.setOffered(packageId, offered) },
+    official: {
+      generate: (actorId, input, now) => service.generateOfficial(actorId, input, now),
+      renew: (actorId, input, now) => service.renewOfficial(actorId, input, now),
+      candidates: (campaignId, assetType) => service.officialCandidates(campaignId, assetType),
+    },
   });
   service.registerUsage();
   service.registerLibraryStorage();
@@ -138,6 +143,12 @@ export const MARKETPLACE_MODULE_DEPENDENCIES = "marketplace.module.dependencies"
 export type MarketplaceModuleDependencies = {
   /** The official module: which official content packages new campaigns may take along. */
   offers: { set: MarketplaceService["setOffered"] };
+  /** The official module: official packages made from official content, and their new versions with a new official version. */
+  official: {
+    generate: MarketplaceService["generateOfficial"];
+    renew: MarketplaceService["renewOfficial"];
+    candidates: MarketplaceService["officialCandidates"];
+  };
 };
 
 /**

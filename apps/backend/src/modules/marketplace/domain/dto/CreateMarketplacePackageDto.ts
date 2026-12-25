@@ -25,6 +25,8 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
     description: MarketplacePackageBaseSchema.shape.description.default(""),
     tags: MarketplacePackageBaseSchema.shape.tags.default([]),
     changelog: MarketplacePackageBaseSchema.shape.changelog.optional(),
+    /** Left out, a new version keeps the translations of the version before. */
+    translations: MarketplacePackageBaseSchema.shape.translations.optional(),
     assetIds: MarketplacePackageBaseSchema.shape.assetIds.default([]),
     /**
      * The author's licence for everything in it that states none of its own. A public package needs
@@ -51,6 +53,9 @@ export const CreateMarketplacePackageSchema = MarketplacePackageBaseSchema.pick(
   .superRefine((value, context) => {
     if (value.kind === "CONTENT" && value.assetIds.length === 0) {
       context.addIssue({ code: "custom", path: ["assetIds"], message: "A content package names its content" });
+    }
+    if (value.translations?.[value.language]) {
+      context.addIssue({ code: "custom", path: ["translations", value.language], message: "A translation is in another language than the package's own" });
     }
     if (value.kind === "CAMPAIGN" && value.assetIds.length > 0) {
       context.addIssue({ code: "custom", path: ["assetIds"], message: "A campaign package takes the whole campaign" });

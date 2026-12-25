@@ -17,6 +17,7 @@ import { useAppI18n } from "@/core/i18n";
 import { useFormat } from "@/core/i18n/format";
 
 import type { MarketplacePackage } from "../api";
+import { packageIn, usePackageLanguage } from "../language";
 import { contentFileIcon, packageKindIcon } from "../model";
 import { usePartLabel } from "../parts";
 import { marketplacePackageQuery } from "../queries";
@@ -30,7 +31,8 @@ const { t } = useAppI18n();
 const format = useFormat();
 const partLabel = usePartLabel();
 
-const featured = computed(() => props.packages[0]);
+const language = usePackageLanguage();
+const featured = computed(() => (props.packages[0] ? packageIn(props.packages[0], language.value) : undefined));
 const others = computed(() => props.packages.slice(1));
 const detail = useQuery(computed(() => ({ ...marketplacePackageQuery(featured.value?.id ?? ""), enabled: !!featured.value })));
 const parts = computed(() => detail.data.value?.version.contents ?? []);

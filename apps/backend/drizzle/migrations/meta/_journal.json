@@ -869,6 +869,20 @@
       "when": 1798137565180,
       "tag": "0123_import_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1798221387056,
+      "tag": "0124_marketplace_translations",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1798230201220,
+      "tag": "0125_official_content_selection",
+      "breakpoints": true
     }
   ]
 }

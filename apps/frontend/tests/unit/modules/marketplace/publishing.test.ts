@@ -45,6 +45,17 @@ describe("publishing form", () => {
     });
   });
 
+  it("checks and sends the texts in further languages, never one in the package's own language", () => {
+    const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a1"], title: "Hafen", summary: "s", license: "QUESTARIA" as const };
+    const english = { title: " Harbour ", summary: " A harbour ", description: "Text" };
+
+    expect(checkStep("details", { ...form, translations: { en: { ...english, summary: " " } } }, false)).toEqual({ "translations.en.summary": "summaryMissing" });
+    expect(checkStep("details", { ...form, translations: { de: { ...english, title: "" } } }, false)).toEqual({});
+    expect(bodyOf({ ...form, translations: { en: english } }, null)).toMatchObject({ translations: { en: { title: "Harbour", summary: "A harbour", description: "Text" } } });
+    expect(bodyOf({ ...form, language: "en", translations: { en: english } }, null)).toMatchObject({ translations: {} });
+    expect(bodyOf({ ...form, translations: { en: english } }, null, true)).not.toHaveProperty("translations");
+  });
+
   it("sends the cover as chosen: kept by leaving it out, none as null", () => {
     const form = { ...blankForm("de"), campaignId: "c1", assetIds: ["a1"], title: " Hafen ", summary: "s", tags: "See, See, Stadt", changelog: " neu " };
 

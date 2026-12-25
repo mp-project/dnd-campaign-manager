@@ -107,7 +107,8 @@
     "library": "Aus meiner Bibliothek …",
     "libraryHeading": "Wiederverwenden",
     "officialHeading": "Offizielle Inhalte",
-    "official": "Aus dem Regelwerk {ruleset} …"
+    "official": "Aus dem Regelwerk {ruleset} …",
+    "officialPick": "Einzelne aus dem Regelwerk …"
   },
   "kinds": {
     "locations": "Orte",
@@ -656,5 +657,16 @@
     "overwrite": "Auch {count} hier geänderte oder gelöschte Inhalte überschreiben",
     "overwriteHint": "Schreibt sie so, wie die Datei sie enthält; Änderungen hier gehen dabei verloren (im Verlauf bleiben sie).",
     "nothing": "Die Datei bringt nichts Neues: Alles ist schon so, wie sie es enthält."
+  },
+  "officialPick": {
+    "title": "Einzelne offizielle Inhalte übernehmen",
+    "intro": "Wähle, was die Kampagne übernehmen soll. Was die Inhalte nennen, kommt mit; Übernommenes bleibt, wie es ist.",
+    "search": "Nach Namen filtern",
+    "list": "Offizielle Inhalte dieser Art",
+    "held": "Schon übernommen",
+    "empty": "Keine offiziellen Inhalte dieser Art.",
+    "none": "Keine Treffer.",
+    "take": "Keinen übernehmen | Einen übernehmen | {count} übernehmen",
+    "tooMany": "Höchstens {max} auf einmal."
   }
 }

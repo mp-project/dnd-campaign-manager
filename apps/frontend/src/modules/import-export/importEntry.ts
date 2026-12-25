@@ -13,6 +13,7 @@ import { useToast } from "@/core/ui/toast";
 import { type OfficialContentKind, startOfficialContent, type TranslatableAssetType } from "./api";
 import { useImportErrorText } from "./errors";
 import { type ImportContentType, importKindOf, importRouteName } from "./model";
+import { openOfficialPick } from "./officialPickRequest";
 import { openTranslationFile, type TranslationFileRequest } from "./translationFileRequest";
 
 const drawer = () => import("./views/ImportDrawerPage.vue");
@@ -73,7 +74,7 @@ export function useOfficialContent() {
   const errorText = useImportErrorText();
 
   return useMutation({
-    mutationFn: (kind: OfficialContentKind | undefined) => startOfficialContent(campaignId.value as string, kind),
+    mutationFn: (choice: { kind?: OfficialContentKind; assetIds?: string[] } = {}) => startOfficialContent(campaignId.value as string, choice),
     onSuccess: (row) => {
       void queryClient.invalidateQueries({ queryKey: campaignKey(campaignId.value as string, "imports") });
       void router.push({ name: "campaign-settings-data-import", params: { campaign: route.params.campaign }, query: { import: row.id } });
@@ -85,7 +86,7 @@ export function useOfficialContent() {
 /**
  * The header menu „Übernehmen“ of a list, for game master and editors of a writable campaign
  * (`menuLabel`, `menuIcon`, `menuItems` of `ListPageHeader`, empty otherwise): the kind from the
- * ruleset's official content, „Importieren …“ for kinds a file brings on their own, „Aus meiner
+ * ruleset's official content, whole or chosen pieces of it, „Importieren …“ for kinds a file brings on their own, „Aus meiner
  * Bibliothek …“ (the library with this campaign as where its entries go) and the translation files.
  * `more` are the module's own ways to import, below „Importieren …“.
  */
@@ -115,8 +116,14 @@ export function useImportMenu(contentType: ImportContentType | OfficialContentKi
         {
           label: t("import-export.menu.official", { ruleset: ruleset.data.value?.name ?? "" }),
           icon: "nav-regelwerk",
-          action: () => official.mutate(officialKind),
+          action: () => official.mutate({ kind: officialKind }),
           track: `import-export.official.${officialKind}`,
+        },
+        {
+          label: t("import-export.menu.officialPick"),
+          icon: "nav-regelwerk",
+          action: () => openOfficialPick({ campaignId: open.id, kind: officialKind }),
+          track: `import-export.officialPick.${officialKind}`,
         },
       ]);
     }

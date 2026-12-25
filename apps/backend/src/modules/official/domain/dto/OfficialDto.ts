@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { isoDateTimeDto, uuidDto } from "#core/http/dto";
+import { AssetBaseSchema } from "#src/modules/assets/domain/dto/BaseAssetDto";
+import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
 
 /** A ruleset's official workbench: the campaign its official content is kept in. */
 export const OfficialWorkbenchSchema = z.strictObject({
@@ -65,6 +67,42 @@ export const RequestOfficialPackageParamsSchema = z.strictObject({ packageId: uu
 
 /** Whether new campaigns may take an official content package along. */
 export const SetPackageOfferedSchema = z.strictObject({ offered: z.boolean() });
+
+/**
+ * Official packages made from content of a workbench or the official library: one per piece of
+ * content (`together` null; content with a package of its own there already is passed over), or
+ * one of all of it with the texts given. `label` defaults to the ruleset's newest official version
+ * (1.0 without one).
+ */
+export const CreateOfficialPackagesSchema = z.strictObject({
+  campaignId: uuidDto,
+  assetIds: z.array(uuidDto).min(1).max(500),
+  label: MarketplacePackageBaseSchema.shape.label.optional(),
+  together: MarketplacePackageBaseSchema.pick({ title: true, summary: true, language: true })
+    .extend({
+      description: MarketplacePackageBaseSchema.shape.description.default(""),
+      translations: MarketplacePackageBaseSchema.shape.translations.default({}),
+    })
+    .nullable()
+    .default(null),
+});
+
+export const ResponseOfficialPackagesSchema = z.strictObject({
+  created: z.array(z.strictObject({ packageId: uuidDto, assetIds: z.array(uuidDto) })),
+  /** Content passed over, with the package it has already. */
+  skipped: z.array(z.strictObject({ assetId: uuidDto, packageId: uuidDto })),
+});
+
+/** One kind of content of a workbench or the official library. */
+export const RequestOfficialCandidatesQuerySchema = z.strictObject({ campaignId: uuidDto, assetType: AssetBaseSchema.shape.assetType });
+
+/** The content of that kind by name, each with the official package of its own there (null without). */
+export const ResponseOfficialCandidatesSchema = z.strictObject({
+  data: z.array(z.strictObject({ assetId: uuidDto, title: z.string(), summary: z.string().nullable(), packageId: uuidDto.nullable() })),
+});
+
+export type CreateOfficialPackagesDto = z.infer<typeof CreateOfficialPackagesSchema>;
+export type ResponseOfficialPackagesDto = z.infer<typeof ResponseOfficialPackagesSchema>;
 
 export type OfficialCampaignDto = z.infer<typeof OfficialCampaignSchema>;
 export type CreateOfficialCampaignDto = z.infer<typeof CreateOfficialCampaignSchema>;

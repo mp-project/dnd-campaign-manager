@@ -41,6 +41,20 @@ export function setPackageOffered(packageId: string, offered: boolean) {
   return unwrap(api.PUT("/api/v1/official/packages/{packageId}/offered", { params: { path: { packageId } }, body: { offered } }));
 }
 
+export type CreateOfficialPackagesBody = BodyOf<"createOfficialPackages">;
+
+/** One kind of content of a workbench or the official library, each with the official package of its own there. */
+export function listOfficialCandidates(campaignId: string, assetType: OfficialCandidateQuery["assetType"]) {
+  return unwrap(api.GET("/api/v1/official/packages/candidates", { params: { query: { campaignId, assetType } } }));
+}
+
+/** Makes official packages, listed at once: one per piece of content, or one of all of it. */
+export function createOfficialPackages(body: CreateOfficialPackagesBody) {
+  return unwrap(api.POST("/api/v1/official/packages", { body }));
+}
+
+type OfficialCandidateQuery = operations["listOfficialPackageCandidates"]["parameters"]["query"];
+
 /** Sets up the ruleset's workbench, which takes over its official content as it is. */
 export function setUpWorkbench(rulesetId: string) {
   return unwrap(api.POST("/api/v1/official/workbenches", { body: { rulesetId } }));

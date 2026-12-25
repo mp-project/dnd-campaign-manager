@@ -32,6 +32,9 @@ export type PublishStep = (typeof PUBLISH_STEPS)[number];
 /** `keep`: a new version keeps the cover of the one before; `none`: no cover; else a picture of the campaign. */
 export type CoverChoice = "keep" | "none" | string;
 
+/** Title, summary and page text of a package in a further language. */
+export type PublishTranslation = { title: string; summary: string; description: string };
+
 export type PublishForm = {
   campaignId: string;
   kind: PackageKind;
@@ -40,6 +43,8 @@ export type PublishForm = {
   summary: string;
   description: string;
   language: PackageLanguage;
+  /** The texts in further languages; the package is found under each of them. */
+  translations: Partial<Record<PackageLanguage, PublishTranslation>>;
   /** Comma separated, as typed. */
   tags: string;
   label: string;
@@ -54,7 +59,11 @@ export type PublishForm = {
   rightsConfirmed: boolean;
 };
 
-export type PublishErrors = Partial<Record<keyof PublishForm, string>>;
+/** A field of a translation, as errors and `FormField`s name it (`translations.en.title`). */
+type TranslationField = `translations.${PackageLanguage}.${keyof PublishTranslation}`;
+type PublishField = keyof PublishForm | TranslationField;
+
+export type PublishErrors = Partial<Record<PublishField, string>>;
 
 /** Error keys of the checks, the same limits as the API's. */
 export type PublishProblem =
@@ -83,6 +92,7 @@ export function blankForm(language: PackageLanguage): PublishForm {
     summary: "",
     description: "",
     language,
+    translations: {},
     tags: "",
     label: "1.0",
     changelog: "",
@@ -135,6 +145,11 @@ export function formForNewVersion(entry: OwnPackage): PublishForm {
     summary: newest?.summary ?? entry.summary,
     description: newest?.description ?? "",
     language: newest?.language ?? entry.language,
+    translations: Object.fromEntries(
+      Object.entries(newest?.translations ?? {}).flatMap(([code, translation]) =>
+        translation ? [[code, { title: translation.title, summary: translation.summary, description: translation.description }]] : [],
+      ),
+    ),
     tags: (newest?.tags ?? []).join(", "),
     label: nextLabel(entry.versions.map((version) => version.label)),
     changelog: "",
@@ -176,6 +191,7 @@ export function formAsNewVersion(entry: OwnPackage, form: PublishForm, filledIn:
     title: form.title.trim() && form.title !== filledIn.title ? form.title : version.title,
     summary: form.summary.trim() && form.summary !== filledIn.summary ? form.summary : version.summary,
     description: form.description.trim() ? form.description : version.description,
+    translations: Object.keys(form.translations).length > 0 ? form.translations : version.translations,
   };
 }
 
@@ -197,9 +213,16 @@ export function tagsOf(text: string): string[] {
   return [...new Set(text.split(",").map((tag) => tag.trim()).filter(Boolean))];
 }
 
+/** The translations the package keeps: those into another language than its own. */
+export function translationsOf(form: Pick<PublishForm, "language" | "translations">): [PackageLanguage, PublishTranslation][] {
+  return (Object.entries(form.translations) as [PackageLanguage, PublishTranslation | undefined][]).flatMap(([code, translation]) =>
+    translation && code !== form.language ? [[code, translation]] : [],
+  );
+}
+
 /** What is wrong in the fields of a step, as error keys; an entry of the library (`library`) needs no licence. */
-export function checkStep(step: PublishStep, form: PublishForm, newVersion: boolean, library = false): Partial<Record<keyof PublishForm, PublishProblem>> {
-  const problems: Partial<Record<keyof PublishForm, PublishProblem>> = {};
+export function checkStep(step: PublishStep, form: PublishForm, newVersion: boolean, library = false): Partial<Record<PublishField, PublishProblem>> {
+  const problems: Partial<Record<PublishField, PublishProblem>> = {};
 
   if (step === "contents" || step === "review") {
     if (!form.campaignId) problems.campaignId = "campaignMissing";
@@ -216,6 +239,16 @@ export function checkStep(step: PublishStep, form: PublishForm, newVersion: bool
     if (!summary) problems.summary = "summaryMissing";
     else if (summary.length > SUMMARY_MAX) problems.summary = "summaryTooLong";
     if (form.description.length > 20000) problems.description = "descriptionTooLong";
+    for (const [code, translation] of library ? [] : translationsOf(form)) {
+      const translatedTitle = translation.title.trim();
+      const translatedSummary = translation.summary.trim();
+
+      if (!translatedTitle) problems[`translations.${code}.title`] = "titleMissing";
+      else if (translatedTitle.length > TITLE_MAX) problems[`translations.${code}.title`] = "titleTooLong";
+      if (!translatedSummary) problems[`translations.${code}.summary`] = "summaryMissing";
+      else if (translatedSummary.length > SUMMARY_MAX) problems[`translations.${code}.summary`] = "summaryTooLong";
+      if (translation.description.length > 20000) problems[`translations.${code}.description`] = "descriptionTooLong";
+    }
     if (tags.length > 10) problems.tags = "tagsTooMany";
     else if (tags.some((tag) => tag.length > 40)) problems.tags = "tagTooLong";
     if (!label) problems.label = "labelMissing";
@@ -241,6 +274,16 @@ export function bodyOf(form: PublishForm, packageId: string | null, library = fa
     summary: form.summary.trim(),
     description: form.description,
     language: form.language,
+    ...(library
+      ? {}
+      : {
+          translations: Object.fromEntries(
+            translationsOf(form).map(([code, translation]) => [
+              code,
+              { title: translation.title.trim(), summary: translation.summary.trim(), description: translation.description },
+            ]),
+          ),
+        }),
     tags: tagsOf(form.tags),
     label: form.label.trim(),
     assetIds: form.kind === "CONTENT" ? form.assetIds : [],

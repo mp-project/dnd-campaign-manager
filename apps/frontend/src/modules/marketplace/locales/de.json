@@ -232,7 +232,14 @@
     "license": "Lizenz für deine Inhalte",
     "licenseHint": "Was andere mit deinem Teil des Pakets tun dürfen. Inhalte mit eigener Angabe, etwa aus dem SRD, behalten ihre.",
     "rightsConfirm": "Ich bestätige, dass ich alle Inhalte und Bilder dieses Pakets veröffentlichen darf, weil sie von mir stammen oder ich die nötigen Rechte daran habe, und dass das Paket weder gegen geltendes Recht noch gegen die Nutzungsbedingungen verstößt.",
-    "rightsTerms": "Nutzungsbedingungen lesen (öffnet in neuem Tab)"
+    "rightsTerms": "Nutzungsbedingungen lesen (öffnet in neuem Tab)",
+    "translation": {
+      "toggle": "Auch auf {language} beschreiben",
+      "hint": "Das Paket erscheint dann auch für Leute, die nach dieser Sprache filtern, mit Titel und Text in ihrer Sprache.",
+      "title": "Titel ({language})",
+      "summary": "Kurzbeschreibung ({language})",
+      "description": "Beschreibung ({language})"
+    }
   },
   "own": {
     "usage": "Veröffentlichte Pakete",

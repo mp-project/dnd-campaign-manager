@@ -106,8 +106,17 @@ export const marketplacePackages = pgTable(
   ],
 );
 
-/** A frozen copy of the cover of one piece of content a version holds. */
-export type PackagePicture = { assetId: string; file: string; name: string; key: string };
+/**
+ * A frozen copy of the cover of one piece of content a version holds; `translations` names it in the
+ * languages its content is translated into.
+ */
+export type PackagePicture = { assetId: string; file: string; name: string; key: string; translations?: Partial<Record<string, string>> };
+
+/** A version's texts in a language other than its own; missing ones are the original's. */
+type PackageTranslation = { title: string; summary: string; description: string };
+
+/** A version's texts by language (`de`, `en`), never in the version's own language. */
+export type PackageTranslations = Partial<Record<string, PackageTranslation>>;
 
 /**
  * One version of a package: its listing and the frozen file in the export format, built by the
@@ -128,6 +137,8 @@ export const marketplacePackageVersions = pgTable(
     /** Markdown; rendered when read. */
     description: text("description").notNull().default(""),
     language: varchar("language", { length: 12 }).notNull(),
+    /** Title, summary and description in further languages; the package is found under each of them. */
+    translations: jsonb("translations").$type<PackageTranslations>().notNull().default({}),
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     /** The content chosen (content packages); what it names comes along when the file is built. */
     assetIds: uuid("asset_ids").array().notNull().default(sql`'{}'::uuid[]`),

@@ -89,6 +89,15 @@ export class OfficialService {
     return this.campaigns.service.findLibraryOf(await this.users.service.systemAccountId());
   }
 
+  /** The label official packages of a campaign take: its ruleset's newest ready version for a workbench, else 1.0. */
+  async packageLabelOf(campaignId: string): Promise<string> {
+    const rulesetId = await this.campaigns.access.findRulesetId(campaignId, this.db);
+    const workbench = rulesetId ? await this.workbenchOf(rulesetId) : null;
+
+    if (!rulesetId || workbench?.id !== campaignId) return "1.0";
+    return (await this.releases(rulesetId)).find((release) => release.status === "READY")?.label ?? "1.0";
+  }
+
   workbenchOf(rulesetId: string, db: AppDatabase = this.db) {
     return this.campaigns.service.listWorkbenches(db, rulesetId).then((found) => found[0] ?? null);
   }

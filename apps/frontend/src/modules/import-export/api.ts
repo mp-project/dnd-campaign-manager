@@ -243,8 +243,15 @@ export type OfficialContentKind = NonNullable<
   NonNullable<NonNullable<operations["startOfficialContent"]["requestBody"]>["content"]["application/json"]>["kind"]
 >;
 
-export function startOfficialContent(campaignId: string, kind?: OfficialContentKind): Promise<CampaignImport> {
-  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/official-content", { params: { path: { campaignId } }, body: { kind } }));
+/** Takes the official content over: all of it, one kind, or chosen pieces (official ids), each with what it names. */
+export function startOfficialContent(campaignId: string, choice: { kind?: OfficialContentKind; assetIds?: string[] } = {}): Promise<CampaignImport> {
+  return unwrap(api.POST("/api/v1/campaigns/{campaignId}/official-content", { params: { path: { campaignId } }, body: choice }));
+}
+
+
+/** One kind of the official content by name, with whether the campaign holds a copy already. */
+export function listOfficialEntries(campaignId: string, kind: OfficialContentKind) {
+  return unwrap(api.GET("/api/v1/campaigns/{campaignId}/official-content", { params: { path: { campaignId }, query: { kind } } }));
 }
 
 export type ContentOrigin = ApiData<"listContentOrigins">["data"][number];

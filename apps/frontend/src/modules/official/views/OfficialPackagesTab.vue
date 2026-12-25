@@ -4,6 +4,7 @@
  * workbench or an official campaign; every administrator keeps them) with its versions, a new
  * version and „Entfernen“ (for good, after asking). A content package can be offered to new
  * campaigns of its edition („Beim Anlegen anbieten“, saved at once), which then take it along.
+ * „Pakete erzeugen“ opens the drawer making packages from official content.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -62,6 +63,15 @@ const offerable = (entry: OwnPackage) => entry.kind === "CONTENT" && entry.visib
 </script>
 
 <template>
+  <div class="mb-4 flex justify-end">
+    <BaseButton
+      icon="nav-marketplace"
+      :to="{ name: 'official-packages-generate' }"
+      data-track="official.package.generate"
+    >
+      {{ t("official.packages.generate.open") }}
+    </BaseButton>
+  </div>
   <SkeletonSwitch :loading="own.isPending.value">
     <template #skeleton>
       <div class="grid gap-4">
@@ -134,4 +144,5 @@ const offerable = (entry: OwnPackage) => entry.kind === "CONTENT" && entry.visib
       </BaseButton>
     </template>
   </ModalDialog>
+  <RouterView />
 </template>

@@ -7,6 +7,10 @@ import { IMPORT_EXPORT_MODULE_DEPENDENCIES, type ImportExportModuleDependencies 
 import { MARKETPLACE_MODULE_DEPENDENCIES, type MarketplaceModuleDependencies } from "#src/modules/marketplace/index";
 import { CreateOfficialCampaignController } from "#src/modules/official/http/controller/CreateOfficialCampaignController";
 import { ListOfficialCampaignsController } from "#src/modules/official/http/controller/ListOfficialCampaignsController";
+import { ListOfficialCandidatesController } from "#src/modules/official/http/controller/ListOfficialCandidatesController";
+import { ListOfficialCandidatesUseCase } from "#src/modules/official/useCase/ListOfficialCandidatesUseCase";
+import { CreateOfficialPackagesController } from "#src/modules/official/http/controller/CreateOfficialPackagesController";
+import { CreateOfficialPackagesUseCase } from "#src/modules/official/useCase/CreateOfficialPackagesUseCase";
 import { SetPackageOfferedController } from "#src/modules/official/http/controller/SetPackageOfferedController";
 import { GetOfficialLibraryController } from "#src/modules/official/http/controller/GetOfficialLibraryController";
 import { SetUpOfficialLibraryController } from "#src/modules/official/http/controller/SetUpOfficialLibraryController";
@@ -76,6 +80,8 @@ async function registerOfficialModule(app: FastifyInstance, container: AppContai
       listOfficialCampaigns: new ListOfficialCampaignsController(new ListOfficialCampaignsUseCase(service)),
       createOfficialCampaign: new CreateOfficialCampaignController(new CreateOfficialCampaignUseCase(service)),
       setPackageOffered: new SetPackageOfferedController(new SetPackageOfferedUseCase(service)),
+      createOfficialPackages: new CreateOfficialPackagesController(new CreateOfficialPackagesUseCase(service)),
+      listOfficialCandidates: new ListOfficialCandidatesController(new ListOfficialCandidatesUseCase(service)),
       getOfficialLibrary: new GetOfficialLibraryController(new GetOfficialLibraryUseCase(service)),
       setUpOfficialLibrary: new SetUpOfficialLibraryController(new SetUpOfficialLibraryUseCase(service)),
     });

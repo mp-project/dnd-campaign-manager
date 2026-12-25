@@ -10,7 +10,7 @@ import { CAMPAIGNS_MODULE_DEPENDENCIES, type CampaignsModuleDependencies } from 
 import { CampaignExportsRepository } from "#src/modules/import-export/domain/repository/CampaignExportsRepository";
 import { BuildCampaignExportHandler } from "#src/modules/import-export/events/BuildCampaignExportHandler";
 import { CampaignExports } from "#src/modules/import-export/exports/CampaignExports";
-import { withOnlyKind } from "#src/modules/import-export/imports/contentClosure";
+import { narrowOfficial } from "#src/modules/import-export/imports/contentClosure";
 import type { ImportArchive } from "#src/modules/import-export/imports/ImportArchive";
 import { DeleteCampaignExportController } from "#src/modules/import-export/http/controller/DeleteCampaignExportController";
 import { CreateCampaignExportController } from "#src/modules/import-export/http/controller/CreateCampaignExportController";
@@ -79,6 +79,8 @@ import type { ExportRecord } from "#src/modules/import-export/exports/CampaignEx
 import { ListContentOriginsController } from "#src/modules/import-export/http/controller/ListContentOriginsController";
 import { ListContentUpdatesController } from "#src/modules/import-export/http/controller/ListContentUpdatesController";
 import { StartContentUpdateController } from "#src/modules/import-export/http/controller/StartContentUpdateController";
+import { ListOfficialEntriesController } from "#src/modules/import-export/http/controller/ListOfficialEntriesController";
+import { ListOfficialEntriesUseCase } from "#src/modules/import-export/useCase/ListOfficialEntriesUseCase";
 import { StartOfficialContentController } from "#src/modules/import-export/http/controller/StartOfficialContentController";
 import { registerContentUpdatesRoutes } from "#src/modules/import-export/http/routes/v1/ContentUpdatesRoutes";
 import { DatasetImportService } from "#src/modules/import-export/service/DatasetImportService";
@@ -328,9 +330,9 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
     isDataFile,
     libraryRulesets,
     {
-      archive: async (db, rulesetId, campaignId, onlyKind) => {
+      archive: async (db, rulesetId, campaignId, only) => {
         const { data: all, workbenchId } = await officialData(db, rulesetId, campaignId, campaigns, imports, builder);
-        const data = onlyKind ? withOnlyKind(all, onlyKind) : all;
+        const data = new Map(narrowOfficial(all, only));
 
         if (workbenchId) await updates.shareMedia(data, workbenchId, null);
         return officialPackage(data);
@@ -341,6 +343,24 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
             .parts()
             .content.listOfficialContent(db, rulesetId, await officialWorkbenchOf(db, campaigns, rulesetId, campaignId))
         ).length,
+      entries: async (db, rulesetId, campaignId, kind) => {
+        const workbenchId = await officialWorkbenchOf(db, campaigns, rulesetId, campaignId);
+        const assetIds = new Set(await imports.parts().content.listOfficialContent(db, rulesetId, workbenchId));
+        const records = (await builder.officialPackage(db, new Set([kind]), assetIds, workbenchId)).get(kind) ?? [];
+        const ids = records.map((record) => record.assetId as string);
+        const origins = await importsRepository.findOriginsOf(db, ids);
+        const held = new Set(
+          (await importsRepository.findByOrigins(db, campaignId, [...ids, ...origins.values()])).map((copy) => copy.originAssetId),
+        );
+        const isHeld = (id: string) => held.has(id) || held.has(origins.get(id) ?? "");
+
+        return records
+          .map((record) => {
+            const asset = record.asset as { title: string; summary: string | null };
+            return { assetId: record.assetId as string, name: asset.title, summary: asset.summary, held: isHeld(record.assetId as string) };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name, "de"));
+      },
     },
     updates,
     datasets,
@@ -490,6 +510,7 @@ async function registerImportExportModule(app: FastifyInstance, container: AppCo
         new StartOfficialContentUseCase(updates, importsService, campaigns.service),
       ),
       listContentOriginsController: new ListContentOriginsController(new ListContentOriginsUseCase(updates)),
+      listOfficialEntriesController: new ListOfficialEntriesController(new ListOfficialEntriesUseCase(importsService)),
     });
     registerOwnCampaignImportsRoutes(importApp, {
       createOwnCampaignImportController: new CreateOwnCampaignImportController(new CreateOwnCampaignImportUseCase(importsService, campaigns.service)),

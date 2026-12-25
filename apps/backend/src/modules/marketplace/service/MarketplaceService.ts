@@ -18,6 +18,7 @@ import { downloadUrlWindow } from "#core/storage/downloadWindow";
 import { StorageError } from "#core/storage/errors";
 import { LinkSigner } from "#core/storage/linkSigner";
 import type { StoragePort } from "#core/storage/port";
+import type { AssetType } from "#src/modules/assets/domain/dto/BaseAssetDto";
 import type { AssetsModuleDependencies } from "#src/modules/assets/index";
 import type { CampaignsModuleDependencies } from "#src/modules/campaigns/index";
 import type { CampaignImportRow } from "#src/modules/import-export/domain/entities/CampaignImportsTable";
@@ -155,6 +156,7 @@ export class MarketplaceService {
     campaignId: string,
     command: CreateMarketplacePackageDto,
     now: Date,
+    coverKey?: string | null,
   ): Promise<{ package: MarketplacePackageRow; version: MarketplacePackageVersionRow }> {
     const limit = (await this.entitlements.forAccount(actorId))[PACKAGES];
     const storageLimit = await this.accountStorage.findLimit(actorId);
@@ -166,9 +168,10 @@ export class MarketplaceService {
       throw new ConflictError("Official content isn't kept in a library", { reason: "visibilityChanged" });
     }
 
-    const pictureKey = command.coverMediaId ? await this.media.displayVariantKey(campaignId, command.coverMediaId) : null;
+    const pictureKey =
+      coverKey !== undefined ? coverKey : command.coverMediaId ? await this.media.displayVariantKey(campaignId, command.coverMediaId) : null;
 
-    if (command.coverMediaId && !pictureKey) {
+    if (coverKey === undefined && command.coverMediaId && !pictureKey) {
       throw new ConflictError("The cover must be a ready picture of the campaign", { reason: "coverUnavailable" });
     }
     if (command.kind === "CONTENT") {
@@ -181,7 +184,7 @@ export class MarketplaceService {
 
     const editionYear = await this.editionOf(campaignId, actorId, command.kind, command.assetIds);
     const sourceSequence =
-      ruleset.kind === "LIBRARY" && command.kind === "CONTENT"
+      (ruleset.kind === "LIBRARY" || workbench) && command.kind === "CONTENT"
         ? await this.packages.sourceSequence(this.db, campaignId, actorId, command.assetIds)
         : null;
     const result = await this.transactionManager.inTransaction(async (tx) => {
@@ -238,6 +241,11 @@ export class MarketplaceService {
           ? await this.repository.findNewestCoverKey(tx, row.id)
           : pictureKey;
       const license = command.license ?? (command.packageId ? await this.repository.findNewestLicense(tx, row.id) : null);
+      const translations = Object.fromEntries(
+        Object.entries(command.translations ?? (command.packageId ? await this.repository.findNewestTranslations(tx, row.id) : {})).filter(
+          ([language]) => language !== command.language,
+        ),
+      );
 
       if (row.visibility === "PUBLIC" && !license) {
         throw new ConflictError("A public package states its licence", { reason: "licenseRequired" });
@@ -255,6 +263,7 @@ export class MarketplaceService {
         summary: command.summary,
         description: command.description,
         language: command.language,
+        translations,
         tags: [...new Set(command.tags)],
         assetIds: [...new Set(command.assetIds)],
         pictureOrder: [...new Set(command.pictureAssetIds ?? [])],
@@ -294,6 +303,141 @@ export class MarketplaceService {
     );
     this.announce(actorId);
     return result;
+  }
+
+  /**
+   * Official content packages made from content of a workbench or the official library, at once
+   * and without review: one package per piece of content (`together` null), titled, described and
+   * pictured like it in its own language and its translations, passing over content that has a
+   * package of its own there already; or one package of all of it with the texts given. Each takes
+   * the label given (the ruleset's newest official version). 404 outside official campaigns.
+   */
+  async generateOfficial(
+    actorId: string,
+    input: { campaignId: string; assetIds: readonly string[]; label: string; together: OfficialGroupTexts | null },
+    now: Date,
+  ): Promise<{ created: { packageId: string; assetIds: string[] }[]; skipped: { assetId: string; packageId: string }[] }> {
+    if (!(await this.rulesetOf(input.campaignId)).official) throw new NotFoundError("Campaign not found");
+    const assetIds = [...new Set(input.assetIds)];
+    const found = [...(await this.assets.findMany(assetIds)).values()].filter((asset) => asset.campaignId === input.campaignId);
+    const missing = assetIds.filter((id) => !found.some((asset) => asset.id === id));
+
+    if (missing.length > 0) {
+      throw new ConflictError("Content can't go into a package", { reason: "contentUnavailable", assetIds: missing });
+    }
+    const covers = await this.media.coverVariantKeys(input.campaignId, assetIds);
+    const base = { kind: "CONTENT" as const, label: input.label, tags: [], rightsConfirmed: true as const, license: OFFICIAL_LICENSE };
+
+    if (input.together) {
+      const cover = assetIds.map((id) => covers.get(id)).find((key) => key !== undefined) ?? null;
+      const { package: row } = await this.submit(
+        actorId,
+        input.campaignId,
+        { ...base, ...input.together, assetIds, pictureAssetIds: assetIds.slice(0, 60) },
+        now,
+        cover,
+      );
+
+      return { created: [{ packageId: row.id, assetIds }], skipped: [] };
+    }
+
+    const singles = new Map(
+      (await this.repository.listOfficialOf(this.db, input.campaignId))
+        .filter(({ newest }) => newest.assetIds.length === 1)
+        .map(({ package: row, newest }) => [newest.assetIds[0] as string, row.id]),
+    );
+    const translations = await this.assets.translations.ofAssets(this.db, assetIds);
+    const created: { packageId: string; assetIds: string[] }[] = [];
+    const skipped: { assetId: string; packageId: string }[] = [];
+
+    for (const asset of found) {
+      const kept = singles.get(asset.id);
+
+      if (kept) {
+        skipped.push({ assetId: asset.id, packageId: kept });
+        continue;
+      }
+      const language = asset.language ?? "de";
+      const texts = (title: string, summary: string | null) => ({
+        title: clip(title, PACKAGE_TITLE_MAX),
+        summary: clip(summary?.trim() || title, PACKAGE_SUMMARY_MAX),
+        description: "",
+      });
+      const further = Object.fromEntries(
+        Object.entries(translations.get(asset.id) ?? {}).flatMap(([other, translation]) =>
+          other === language || !translation ? [] : [[other, texts(translation.title ?? asset.title, translation.summary ?? asset.summary)]],
+        ),
+      );
+      const { package: row } = await this.submit(
+        actorId,
+        input.campaignId,
+        { ...base, ...texts(asset.title, asset.summary), language, translations: further, assetIds: [asset.id] },
+        now,
+        covers.get(asset.id) ?? null,
+      );
+
+      created.push({ packageId: row.id, assetIds: [asset.id] });
+    }
+    return { created, skipped };
+  }
+
+  /**
+   * The active content of one kind of a workbench or the official library, by name, each with the
+   * official package of its own there (null without). 404 outside official campaigns.
+   */
+  async officialCandidates(
+    campaignId: string,
+    assetType: AssetType,
+  ): Promise<{ assetId: string; title: string; summary: string | null; packageId: string | null }[]> {
+    if (!(await this.rulesetOf(campaignId)).official) throw new NotFoundError("Campaign not found");
+    const ids = await this.assets.listActiveIds(this.db, campaignId, [assetType]);
+    const singles = new Map(
+      (await this.repository.listOfficialOf(this.db, campaignId))
+        .filter(({ newest }) => newest.assetIds.length === 1)
+        .map(({ package: row, newest }) => [newest.assetIds[0] as string, row.id]),
+    );
+
+    return [...(await this.assets.findMany(ids)).values()]
+      .map((asset) => ({ assetId: asset.id, title: asset.title, summary: asset.summary, packageId: singles.get(asset.id) ?? null }))
+      .sort((a, b) => a.title.localeCompare(b.title, "de"));
+  }
+
+  /**
+   * With a new official version of a ruleset: every official package of its workbench whose
+   * content changed since its newest version gets a new version under that label, with the texts,
+   * cover and licence it had (none while a version is still built, or under that label already).
+   */
+  async renewOfficial(actorId: string, input: { campaignId: string; label: string; note: string | null }, now: Date): Promise<string[]> {
+    const renewed: string[] = [];
+
+    for (const { package: row, newest } of await this.repository.listOfficialOf(this.db, input.campaignId)) {
+      if (newest.status === "BUILDING" || newest.status === "IN_REVIEW" || newest.assetIds.length === 0) continue;
+      const current = await this.packages.sourceSequence(this.db, input.campaignId, actorId, newest.assetIds);
+
+      if (newest.sourceSequence !== null && current <= newest.sourceSequence) continue;
+      if (await this.repository.findLabel(this.db, row.id, input.label)) continue;
+      await this.submit(
+        actorId,
+        input.campaignId,
+        {
+          kind: "CONTENT",
+          packageId: row.id,
+          title: newest.title,
+          summary: newest.summary,
+          description: newest.description,
+          language: newest.language as CreateMarketplacePackageDto["language"],
+          label: input.label,
+          changelog: input.note ?? undefined,
+          tags: newest.tags,
+          assetIds: newest.assetIds,
+          pictureAssetIds: newest.pictureOrder.slice(0, 60),
+          rightsConfirmed: true,
+        },
+        now,
+      );
+      renewed.push(row.id);
+    }
+    return renewed;
   }
 
   private async assertRoom(tx: AppDatabase, actorId: string, limit: number): Promise<void> {
@@ -470,7 +614,18 @@ export class MarketplaceService {
     contents: PackageContents,
   ): Promise<PackagePicture[]> {
     const entries = contents.flatMap((kind) =>
-      (kind.assetIds ?? []).map((assetId, index) => ({ assetId, file: kind.file, name: kind.names[index] ?? "" })),
+      (kind.assetIds ?? []).map((assetId, index) => {
+        const translations = Object.entries(kind.translations ?? {}).flatMap(([language, translated]) =>
+          translated?.names[index] ? [[language, translated.names[index]] as const] : [],
+        );
+
+        return {
+          assetId,
+          file: kind.file,
+          name: kind.names[index] ?? "",
+          ...(translations.length > 0 ? { translations: Object.fromEntries(translations) } : {}),
+        };
+      }),
     );
     const sources = await this.media.coverVariantKeys(campaignId, entries.map((entry) => entry.assetId));
     const chosen = new Map(version.pictureOrder.map((assetId, index) => [assetId, index]));
@@ -999,6 +1154,18 @@ export class MarketplaceService {
   private announce(userId: string): void {
     this.realtime.invalidate({ kind: "user", userId }, { resource: "marketplace", campaignId: null });
   }
+}
+
+/** The texts of a package made of several pieces of official content, in its language and further ones. */
+type OfficialGroupTexts = Pick<CreateMarketplacePackageDto, "title" | "summary" | "description" | "language" | "translations">;
+
+/** Official packages allow their use within the app; the content they hold names its own licence (the SRD). */
+const OFFICIAL_LICENSE = { code: "QUESTARIA", attribution: null } as const;
+const PACKAGE_TITLE_MAX = 120;
+const PACKAGE_SUMMARY_MAX = 200;
+
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
 function versionInfo(version: MarketplacePackageVersionRow, row: Pick<MarketplacePackageRow, "visibility" | "official">) {

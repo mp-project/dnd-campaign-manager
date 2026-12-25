@@ -392,6 +392,11 @@ export class AssetsService {
       : this.repository.listActiveSystemIds(db, rulesetId, this.types.ruleTypes());
   }
 
+  /** The campaign's active content of these types, by id. */
+  listActiveIds(db: AppDatabase, campaignId: string, assetTypes: readonly string[]): Promise<string[]> {
+    return this.repository.listActiveCampaignIds(db, campaignId, assetTypes);
+  }
+
   /**
    * Keeps assets from being archived until the transaction ends, for callers that make them depend
    * on each other. Does not block other callers of this method.

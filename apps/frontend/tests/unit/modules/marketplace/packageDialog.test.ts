@@ -13,7 +13,7 @@ import { chooseOption } from "../../helpers/select";
 const part = (file: string, names: string[]) => ({ file, count: names.length + 5, names, entries: [] });
 const ENTRY = {
   id: "p1", kind: "CONTENT", visibility: "PUBLIC", title: "Grundregeln", summary: "Alles", language: "de", official: true, own: false, reported: false, adopted: false,
-  tags: [], pictures: [], cover: null, usedIn: [], adoptionCount: 0, author: { displayName: "Questaria" }, versions: [], descriptionHtml: null,
+  tags: [], translations: {}, pictures: [], cover: null, usedIn: [], adoptionCount: 0, author: { displayName: "Questaria" }, versions: [], descriptionHtml: null,
   version: { label: "1.0", approvedAt: "2026-12-01T10:00:00.000Z", sizeBytes: 10, editionYear: 2024, licenses: [], contents: [part("spells", ["Feuerball", "Schild"]), part("items", ["Langschwert"])] },
 };
 

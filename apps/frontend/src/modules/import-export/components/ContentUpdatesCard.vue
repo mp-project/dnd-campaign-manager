@@ -125,7 +125,7 @@ function titleOf(install: ContentInstall): string {
             icon="aktion-import"
             :loading="takeOver.isPending.value"
             data-track="import-export.updates.takeOverOfficial"
-            @click="takeOver.mutate(undefined)"
+            @click="takeOver.mutate({})"
           >
             {{ t("import-export.updates.takeOver") }}
           </BaseButton>
@@ -224,7 +224,7 @@ function titleOf(install: ContentInstall): string {
                 icon="aktion-import"
                 :loading="takeOver.isPending.value"
                 data-track="import-export.updates.takeMissing"
-                @click="takeOver.mutate(undefined)"
+                @click="takeOver.mutate({})"
               >
                 {{ t("import-export.updates.takeMissing") }}
               </BaseButton>

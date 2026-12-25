@@ -7,7 +7,7 @@ import type { CampaignImportsService } from "#src/modules/import-export/service/
 import type { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
 
 /**
- * Takes the official content of the campaign's ruleset over, whole or one kind of it: an import of
+ * Takes the official content of the campaign's ruleset over, whole, one kind or chosen pieces of it: an import of
  * the newest official version (else of the content as it is now) the worker checks right away,
  * confirmed like any import.
  */
@@ -18,7 +18,10 @@ export class StartOfficialContentUseCase {
     private readonly campaigns: CampaignsModuleDependencies["service"],
   ) {}
 
-  async execute(context: RequestContext, input: { campaignId: string; kind: OfficialContentKind | null }): Promise<ResponseCampaignImportDto> {
+  async execute(
+    context: RequestContext,
+    input: { campaignId: string; kind: OfficialContentKind | null; assetIds: string[] | null },
+  ): Promise<ResponseCampaignImportDto> {
     const actorId = await this.campaigns.requireActorId(context);
     const rulesetId = context.campaign?.rulesetId;
 
@@ -31,7 +34,8 @@ export class StartOfficialContentUseCase {
         packageId: null,
         packageVersionId: null,
         officialReleaseId: file.officialReleaseId,
-        onlyKind: input.kind,
+        onlyKind: input.assetIds ? null : input.kind,
+        onlyAssetIds: input.assetIds,
         storageKey: file.storageKey,
         sizeBytes: file.sizeBytes,
         fileName: file.fileName,

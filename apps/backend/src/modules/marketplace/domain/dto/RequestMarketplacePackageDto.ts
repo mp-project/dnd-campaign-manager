@@ -17,6 +17,7 @@ export const RequestMarketplaceCampaignParamsSchema = z.strictObject({ campaignI
 export const RequestMarketplacePackageListQuerySchema = paginationDto.extend({
   q: z.string().trim().max(100).optional(),
   kind: enumListQueryDto(z.enum(PACKAGE_KINDS)).optional(),
+  /** Packages written in any of these languages or translated into one. */
   language: enumListQueryDto(z.enum(PACKAGE_LANGUAGES)).optional(),
   /** Packages of any of these edition years (neutral packages, without one, match every year). */
   editionYear: valueListQueryDto(z.coerce.number().int().min(1970).max(2200), 10).optional(),

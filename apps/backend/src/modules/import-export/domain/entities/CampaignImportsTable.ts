@@ -109,6 +109,8 @@ export const campaignImports = pgTable(
     officialReleaseId: uuid("official_release_id").references((): AnyPgColumn => officialReleases.id, { onDelete: "set null" }),
     /** Only this kind of the official content, with what it names; null for all of it. */
     onlyKind: varchar("only_kind", { length: 60 }),
+    /** Only these pieces of the official content (by their official id), with what they name; null for all of it. */
+    onlyAssetIds: uuid("only_asset_ids").array(),
     /**
      * Started by the app rather than a person's choice (packages chosen when the campaign was
      * created): confirmed right after its check with nothing doubled, while the campaign stays

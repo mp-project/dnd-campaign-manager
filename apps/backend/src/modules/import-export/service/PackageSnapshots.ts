@@ -1,4 +1,6 @@
+import type { ContentLanguage } from "#core/content/language";
 import type { ContentLicense, ContentLicenseCount } from "#core/content/license";
+import { type ContentTranslations, ContentTranslationsSchema } from "#core/content/translations";
 import type { AppDatabase } from "#core/db/pool";
 import type { CampaignImportsRepository } from "#src/modules/import-export/domain/repository/CampaignImportsRepository";
 import type {
@@ -92,11 +94,16 @@ export type PackageContents = {
   assetType: string;
   count: number;
   names: string[];
+  /** `names` in the languages the content is translated into, in the same order (untranslated ones as they are). */
+  translations?: Partial<Record<string, { names: string[] }>>;
   assetIds?: string[];
   entries?: PackagePreview[];
 }[];
 
 type BuiltPackage = { sizeBytes: number; counts: Record<string, number>; contents: PackageContents; overview: PackageOverview; licenses: ContentLicenseCount[] };
+
+/** Content as a package's page names it. */
+type ShownAsset = { title: string; summary: string | null; translations: ContentTranslations };
 
 type Indexed = { file: string; record: ExportRecord; assetType: string; title: string };
 
@@ -214,18 +221,29 @@ export class PackageSnapshots {
       if (!definition) continue;
       const rows = (rowsByFile.get(file.name) ?? []).filter((row) => assets.has(row.assetId as string));
       const byName = rows
-        .map((row) => ({ row, asset: assets.get(row.assetId as string) as { title: string; summary: string | null } }))
+        .map((row) => ({ row, asset: assets.get(row.assetId as string) as ShownAsset }))
         .sort((first, second) => first.asset.title.localeCompare(second.asset.title));
       const named = byName.slice(0, NAMES_PER_KIND);
+      const languages = [...new Set(named.flatMap(({ asset }) => Object.keys(asset.translations)))].sort();
 
       contents.push({
         file: file.name,
         assetType: definition.assetType,
         count: rowsByFile.get(file.name)?.length ?? 0,
         names: named.map(({ asset }) => asset.title),
+        ...(languages.length > 0
+          ? {
+              translations: Object.fromEntries(
+                languages.map((language) => [
+                  language,
+                  { names: named.map(({ asset }) => asset.translations[language as ContentLanguage]?.title ?? asset.title) },
+                ]),
+              ),
+            }
+          : {}),
         assetIds: named.map(({ row }) => row.assetId as string),
         entries: byName.slice(0, PREVIEWS_PER_KIND).map(({ row, asset }) =>
-          previewOf(file.name, row, { name: asset.title, summary: asset.summary }, lookup),
+          previewOf(file.name, row, { name: asset.title, summary: asset.summary, translations: asset.translations }, lookup),
         ),
       });
     }
@@ -239,16 +257,23 @@ export class PackageSnapshots {
     return new Map([...rows.values()].map((row) => [row.id, row.title]));
   }
 
-  /** Name and short text of content, read through the export's own asset part. */
-  private async assetsOf(context: ExportContext, assetIds: readonly string[]): Promise<Map<string, { title: string; summary: string | null }>> {
+  /** Name, short text and translations of content, read through the export's own asset part. */
+  private async assetsOf(context: ExportContext, assetIds: readonly string[]): Promise<Map<string, ShownAsset>> {
     const part = this.exports.assetParts().find((candidate) => candidate.key === "asset");
     const found = part ? await part.of(context, [...new Set(assetIds)]) : new Map<string, unknown>();
-    const assets = new Map<string, { title: string; summary: string | null }>();
+    const assets = new Map<string, ShownAsset>();
 
     for (const [assetId, value] of found) {
-      const asset = value as { title?: unknown; summary?: unknown };
+      const asset = value as { title?: unknown; summary?: unknown; translations?: unknown };
+      const translations = ContentTranslationsSchema.safeParse(asset.translations ?? {});
 
-      if (typeof asset.title === "string") assets.set(assetId, { title: asset.title, summary: typeof asset.summary === "string" ? asset.summary : null });
+      if (typeof asset.title === "string") {
+        assets.set(assetId, {
+          title: asset.title,
+          summary: typeof asset.summary === "string" ? asset.summary : null,
+          translations: translations.success ? translations.data : {},
+        });
+      }
     }
     return assets;
   }

@@ -40,6 +40,7 @@ import { useToast } from "@/core/ui/toast";
 import { adoptAsCampaign, adoptIntoCampaign, type PackageEntry, reportMarketplacePackage, type ReportReason } from "../api";
 import { useMarketplaceErrorText } from "../errors";
 import { usePackageFacts } from "../facts";
+import { packageDetailIn, packageLanguages, usePackageLanguage } from "../language";
 import { useLibraryCopy } from "../libraryCopy";
 import { contentFileIcon, packageKindIcon, REPORT_REASONS } from "../model";
 import { usePartLabel } from "../parts";
@@ -67,7 +68,10 @@ const { canGlobally } = useCan();
 const errorText = useMarketplaceErrorText();
 
 const query = useQuery(computed(() => marketplacePackageQuery(props.packageId)));
-const entry = computed(() => query.data.value);
+const language = usePackageLanguage();
+const entry = computed(() => (query.data.value ? packageDetailIn(query.data.value, language.value) : undefined));
+/** The package's own language first, then those it is translated into. */
+const languages = computed(() => (entry.value ? [entry.value.language, ...packageLanguages(entry.value)] : []));
 /** The package left the marketplace (locked, withdrawn) while the dialog was open, or before. */
 const gone = computed(() => isApiError(query.error.value) && query.error.value.status === 404);
 const mode = ref<"detail" | "adopt" | "report">("detail");
@@ -282,7 +286,7 @@ const title = computed(() => {
         />
         <PackageGallery
           v-else
-          :pictures="entry.pictures.length ? entry.pictures : entry.cover ? [{ file: '', name: entry.title, ...entry.cover }] : []"
+          :pictures="entry.pictures.length ? entry.pictures : entry.cover ? [{ file: '', name: entry.title, translations: {}, ...entry.cover }] : []"
           :kind="entry.kind"
           :icon="entry.version.contents[0] ? contentFileIcon(entry.version.contents[0].file) : undefined"
           :label="t('marketplace.gallery.label', { name: entry.title })"
@@ -302,7 +306,7 @@ const title = computed(() => {
             {{ t(`marketplace.kinds.${entry.kind}`) }}
           </Badge>
           <Badge tone="neutral">
-            {{ t(`marketplace.languages.${entry.language}`) }}
+            {{ format.list(languages.map((code) => t(`marketplace.languages.${code}`))) }}
           </Badge>
           <Badge
             v-if="entry.version.editionYear"

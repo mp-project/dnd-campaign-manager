@@ -12,8 +12,10 @@ export class StartOfficialContentController extends AbstractController {
     this.execute(async () => {
       const params = RequestContentUpdatesParamsSchema.parse(request.params);
 
-      const kind = RequestOfficialContentSchema.parse(request.body)?.kind ?? null;
+      const body = RequestOfficialContentSchema.parse(request.body);
 
-      return this.accepted(await this.useCase.execute(request.requestContext, { ...params, kind }));
+      return this.accepted(
+        await this.useCase.execute(request.requestContext, { ...params, kind: body?.kind ?? null, assetIds: body?.assetIds ?? null }),
+      );
     });
 }

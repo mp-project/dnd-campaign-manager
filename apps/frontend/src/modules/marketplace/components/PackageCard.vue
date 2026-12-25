@@ -18,6 +18,7 @@ import { useFormat } from "@/core/i18n/format";
 import { meQuery } from "@/core/auth/session";
 
 import type { MarketplacePackage } from "../api";
+import { packageIn, usePackageLanguage } from "../language";
 import { packageKindIcon } from "../model";
 import PackageCover from "./PackageCover.vue";
 
@@ -28,6 +29,8 @@ const { t } = useAppI18n();
 const format = useFormat();
 const route = useRoute();
 const me = useQuery(meQuery);
+const language = usePackageLanguage();
+const shown = computed(() => packageIn(props.entry, language.value));
 
 const to = computed(() => ({ name: "marketplace-package", params: { package: toRefSegment(props.entry.id) }, query: route.query }));
 const own = computed(() => me.data.value?.id === props.entry.author.id);
@@ -49,7 +52,7 @@ const own = computed(() => me.data.value?.id === props.entry.author.id);
           :to="to"
           data-track="marketplace.open"
         >
-          {{ entry.title }}
+          {{ shown.title }}
         </RouterLink>
       </h3>
       <p class="meta flex items-center gap-1.5">
@@ -61,7 +64,7 @@ const own = computed(() => me.data.value?.id === props.entry.author.id);
         <span>{{ t(`marketplace.kinds.${entry.kind}`) }}<template v-if="entry.contentCount"> · {{ t("marketplace.card.contents", entry.contentCount, { count: format.number(entry.contentCount) }) }}</template></span>
       </p>
       <p class="line-clamp-2 text-[0.9375rem] text-ink-2">
-        {{ entry.summary }}
+        {{ shown.summary }}
       </p>
       <div class="flex flex-wrap items-center gap-1.5">
         <Badge

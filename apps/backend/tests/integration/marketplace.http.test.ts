@@ -282,6 +282,56 @@ describe("the marketplace", () => {
     expect(next.versions.find((entry) => entry.label === "1.1")).toMatchObject({ license: own });
   }, 30_000);
 
+  it("describes a package in further languages, finds it under each and names its content in theirs", async () => {
+    const source = await createCampaign(AUTHOR, "Test Sprachen");
+    const { innkeeper } = await harbourWithInnkeeper(source);
+    const asset = `/api/v1/campaigns/${source}/assets/${innkeeper.assetId}`;
+    const stated = (await session.injectAs(AUTHOR, { method: "GET", url: `${asset}/license` })).json<{ assetVersion: number }>();
+
+    expect((await session.injectAs(AUTHOR, { method: "PUT", url: `${asset}/language`, payload: { expectedVersion: stated.assetVersion, language: "de" } })).statusCode).toBe(200);
+    const translated = await session.injectAs(AUTHOR, {
+      method: "PUT",
+      url: `${asset}/translations/en`,
+      payload: { expectedVersion: null, texts: { title: "Test Innkeeper", description: "Knows the harbour like nobody else." } },
+    });
+    expect(translated.statusCode).toBe(200);
+
+    const english = { title: "Test Harbour Package", summary: "A harbour with an innkeeper", description: "With **one** innkeeper." };
+    expect((await submit(AUTHOR, source, { assetIds: [innkeeper.assetId], translations: { de: english } })).statusCode).toBe(400);
+    const created = await publishApproved(source, { assetIds: [innkeeper.assetId], translations: { en: english } });
+
+    expect((await browse(ADOPTER, "?language=en")).map((entry) => entry.id)).toEqual([created.id]);
+    expect((await browse(ADOPTER, "?language=de")).map((entry) => entry.id)).toEqual([created.id]);
+    expect((await browse(ADOPTER, "?q=innkeeper")).map((entry) => entry.id)).toEqual([created.id]);
+    expect(await browse(ADOPTER, "?q=Lighthouse")).toEqual([]);
+    expect((await browse())[0]).toMatchObject({ translations: { en: { title: english.title, summary: english.summary } } });
+
+    const page = (await session.injectAs(ADOPTER, { method: "GET", url: `/api/v1/marketplace/packages/${created.id}` })).json<{
+      title: string;
+      translations: Record<string, { title: string; descriptionHtml: string }>;
+      version: { contents: { file: string; names: string[]; translations: Record<string, { names: string[] }>; entries: { name: string; translations: Record<string, unknown> }[] }[] };
+    }>();
+    expect(page.title).toBe("Test Hafenpaket");
+    expect(page.translations.en).toMatchObject({ title: english.title, descriptionHtml: expect.stringContaining("<strong>one</strong>") });
+    const people = page.version.contents.find((kind) => kind.file === "npcs");
+    expect(people?.names).toEqual(["Test Wirt"]);
+    expect(people?.translations).toEqual({ en: { names: ["Test Innkeeper"] } });
+    expect(people?.entries[0]).toMatchObject({
+      name: "Test Wirt",
+      translations: { en: { name: "Test Innkeeper", summary: null, descriptionHtml: "<p>Knows the harbour like nobody else.</p>\n" } },
+    });
+    expect(page.version.contents.find((kind) => kind.file === "locations")?.translations).toEqual({});
+
+    const next = await submitted(AUTHOR, source, { packageId: created.id, assetIds: [innkeeper.assetId], label: "1.1" });
+    const kept = next.versions.find((entry) => entry.label === "1.1");
+    expect(kept).toMatchObject({ translations: { en: english } });
+    await runDurableHandlers();
+    await review().approve(kept?.id as string);
+    const switched = await submitted(AUTHOR, source, { packageId: created.id, assetIds: [innkeeper.assetId], label: "1.2", language: "en", title: english.title });
+    await runDurableHandlers();
+    expect(switched.versions.find((entry) => entry.label === "1.2")).toMatchObject({ language: "en", translations: {} });
+  }, 30_000);
+
   it("publishes chosen content with what it names, shows it only once approved, and adopts it as an import", async () => {
     const source = await createCampaign(AUTHOR, "Test Quelle");
     const { harbour, innkeeper } = await harbourWithInnkeeper(source);
@@ -390,6 +440,7 @@ describe("the marketplace", () => {
       facts: expect.objectContaining({ role: "MERCHANT", location: "Test Hafen", statBlock: false }),
       descriptionHtml: expect.stringContaining("Kennt Test Hafen wie kein anderer."),
       secret: true,
+      translations: {},
     });
     expect(JSON.stringify(page.json())).not.toMatch(/Schmuggelt|Hehler/);
 

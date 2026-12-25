@@ -3,17 +3,24 @@ import { z } from "zod";
 import { ContentLicenseCountSchema } from "#core/content/license";
 import { isoDateTimeDto, jsonValueDto, standardListResponseDto, uuidDto } from "#core/http/dto";
 import { renderSafeMarkdown } from "#core/text/safeMarkdown";
-import { MarketplacePackageBaseSchema } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
+import { MarketplacePackageBaseSchema, PACKAGE_LANGUAGES } from "#src/modules/marketplace/domain/dto/BaseMarketplacePackageDto";
 import type {
   MarketplacePackageRow,
   MarketplacePackageVersionRow,
   PackagePicture,
+  PackageTranslations,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import type { ListedPackage } from "#src/modules/marketplace/domain/repository/MarketplaceRepository";
 import type { CoverLink } from "#src/modules/marketplace/service/MarketplaceService";
 import type { PackageSelection } from "#src/modules/import-export/index";
 
 const base = MarketplacePackageBaseSchema.shape;
+
+/** Something by the further languages it is translated into; a language missing shows the original. */
+const byLanguage = <T extends z.ZodType>(schema: T) => z.partialRecord(z.enum(PACKAGE_LANGUAGES), schema);
+
+/** A piece of content's names in further languages, in the order of `names` (untranslated ones as they are). */
+const NamesTranslationsSchema = byLanguage(z.strictObject({ names: z.array(z.string()) }));
 
 const ContentsSchema = z.array(
   z.strictObject({
@@ -23,6 +30,7 @@ const ContentsSchema = z.array(
     count: z.number().int().min(0),
     /** Names, by name, at most 100 per kind. */
     names: z.array(z.string()),
+    translations: NamesTranslationsSchema,
   }),
 );
 
@@ -37,6 +45,10 @@ const EntrySchema = z.strictObject({
   descriptionHtml: z.string().nullable(),
   /** It holds a secret the page doesn't tell. */
   secret: z.boolean(),
+  /** Name, summary and description where the content is translated; missing ones are the original's. */
+  translations: byLanguage(
+    z.strictObject({ name: z.string().nullable(), summary: z.string().nullable(), descriptionHtml: z.string().nullable() }),
+  ),
 });
 
 /** The kinds with the first of each by name as previews (none in versions built before them). */
@@ -46,6 +58,7 @@ const DetailContentsSchema = z.array(
     assetType: z.string(),
     count: z.number().int().min(0),
     names: z.array(z.string()),
+    translations: NamesTranslationsSchema,
     entries: z.array(EntrySchema),
   }),
 );
@@ -75,6 +88,8 @@ const PictureSchema = z.strictObject({
   /** The kind, named like the export's data file. */
   file: z.string(),
   name: z.string(),
+  /** Its name in further languages. */
+  translations: byLanguage(z.string()),
   url: z.string(),
   expiresInSeconds: z.number().int().min(0),
 });
@@ -86,6 +101,8 @@ const ResponseMarketplacePackageListItemSchema = z.strictObject({
   title: base.title,
   summary: base.summary,
   language: base.language,
+  /** Title and summary in further languages. */
+  translations: byLanguage(z.strictObject({ title: base.title, summary: base.summary })),
   tags: base.tags,
   editionYear: base.editionYear,
   adoptionCount: base.adoptionCount,
@@ -113,6 +130,8 @@ export const ResponseMarketplacePackageSchema = ResponseMarketplacePackageListIt
   visibility: base.visibility,
   description: base.description,
   descriptionHtml: z.string(),
+  /** Title, summary and description in further languages. */
+  translations: byLanguage(z.strictObject({ title: base.title, summary: base.summary, description: base.description, descriptionHtml: z.string() })),
   pictures: z.array(PictureSchema),
   version: z.strictObject({
     id: uuidDto,
@@ -155,6 +174,7 @@ const OwnVersionSchema = z.strictObject({
   summary: base.summary,
   description: base.description,
   language: base.language,
+  translations: base.translations,
   tags: base.tags,
   /** The author's licence for what states none of its own. */
   license: base.license,
@@ -241,24 +261,53 @@ type Language = ResponseMarketplacePackageListItemDto["language"];
 
 type UsedIn = ResponseMarketplacePackageListItemDto["usedIn"];
 
+type Translated<T> = Partial<Record<Language, T>>;
+
+/** Translations as stored, keyed by the languages packages know. */
+function translatedBy<T, R>(translations: Partial<Record<string, T>> | undefined, map: (translation: T) => R): Translated<R> {
+  return Object.fromEntries(
+    Object.entries(translations ?? {}).flatMap(([language, translation]) =>
+      translation !== undefined && (PACKAGE_LANGUAGES as readonly string[]).includes(language) ? [[language, map(translation)]] : [],
+    ),
+  ) as Translated<R>;
+}
+
+const listTranslations = (translations: PackageTranslations) => translatedBy(translations, ({ title, summary }) => ({ title, summary }));
+
 /** Stored contents without the asset ids the build keeps for the pictures. */
 function contentsOf(contents: MarketplacePackageVersionRow["contents"]) {
-  return contents?.map(({ file, assetType, count, names }) => ({ file, assetType, count, names })) ?? null;
+  return (
+    contents?.map(({ file, assetType, count, names, translations }) => ({
+      file,
+      assetType,
+      count,
+      names,
+      translations: translatedBy(translations, (translation) => translation),
+    })) ?? null
+  );
 }
+
+const html = (markdown: string | null | undefined) => (markdown ? renderSafeMarkdown("MARKDOWN", markdown) : null);
 
 /** Stored contents with their previews, descriptions rendered. */
 function detailContentsOf(contents: MarketplacePackageVersionRow["contents"]) {
-  return (contents ?? []).map(({ file, assetType, count, names, entries }) => ({
+  return (contents ?? []).map(({ file, assetType, count, names, translations, entries }) => ({
     file,
     assetType,
     count,
     names,
+    translations: translatedBy(translations, (translation) => translation),
     entries: (entries ?? []).map((entry) => ({
       name: entry.name,
       summary: entry.summary,
       facts: entry.facts,
-      descriptionHtml: entry.description ? renderSafeMarkdown("MARKDOWN", entry.description) : null,
+      descriptionHtml: html(entry.description),
       secret: entry.secret,
+      translations: translatedBy(entry.translations, (translation) => ({
+        name: translation.name,
+        summary: translation.summary,
+        descriptionHtml: html(translation.description),
+      })),
     })),
   }));
 }
@@ -274,6 +323,7 @@ export function toMarketplacePackageListItem(
     title: row.title,
     summary: row.summary,
     language: row.language as Language,
+    translations: listTranslations(row.translations),
     tags: row.tags,
     editionYear: row.editionYear,
     adoptionCount: row.adoptionCount,
@@ -302,10 +352,17 @@ export function toMarketplacePackageResponse(
 
   return {
     ...toMarketplacePackageListItem(row, covers, usedIn),
-    pictures: pictures.map(({ file, name, url, expiresInSeconds }) => ({ file, name, url, expiresInSeconds })),
+    pictures: pictures.map(({ file, name, translations, url, expiresInSeconds }) => ({
+      file,
+      name,
+      translations: translatedBy(translations, (translated) => translated),
+      url,
+      expiresInSeconds,
+    })),
     visibility: row.visibility,
     description: listed.description,
     descriptionHtml: renderSafeMarkdown("MARKDOWN", listed.description),
+    translations: translatedBy(listed.translations, (translation) => ({ ...translation, descriptionHtml: renderSafeMarkdown("MARKDOWN", translation.description) })),
     version: {
       id: listed.id,
       label: listed.label,
@@ -362,6 +419,7 @@ export function toOwnMarketplacePackageResponse(
       summary: version.summary,
       description: version.description,
       language: version.language as Language,
+      translations: translatedBy(version.translations, (translation) => translation),
       tags: version.tags,
       license: version.license ?? null,
       assetIds: version.assetIds,

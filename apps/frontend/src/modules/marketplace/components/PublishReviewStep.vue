@@ -16,7 +16,7 @@ import { useFormat } from "@/core/i18n/format";
 import MediaImage from "@/modules/media/components/MediaImage.vue";
 
 import { packageKindIcon } from "../model";
-import { type PublishErrors, type PublishForm, tagsOf } from "../publishing";
+import { type PublishErrors, type PublishForm, tagsOf, translationsOf } from "../publishing";
 import { packageSelectionQuery } from "../queries";
 
 /**
@@ -66,7 +66,7 @@ const coverText = computed(() =>
           v-if="!library"
           tone="neutral"
         >
-          {{ t(`marketplace.languages.${form.language}`) }}
+          {{ format.list([form.language, ...translationsOf(form).map(([code]) => code)].map((code) => t(`marketplace.languages.${code}`))) }}
         </Badge>
         <Badge
           v-for="tag in tagsOf(form.tags)"

@@ -50,7 +50,7 @@ import {
 } from "#src/modules/import-export/imports/ImportArchive";
 import type { ContentUpdatesService } from "#src/modules/import-export/service/ContentUpdatesService";
 import { type DatasetImportService, datasetSummaryOf } from "#src/modules/import-export/service/DatasetImportService";
-import { withOnlyKind } from "#src/modules/import-export/imports/contentClosure";
+import { narrowOfficial, type OfficialSelection } from "#src/modules/import-export/imports/contentClosure";
 import { PACKAGE_CONTENT_FILES, PACKAGE_PART_FILES } from "#src/modules/import-export/service/PackageSnapshots";
 import type { UsersModuleDependencies } from "#src/modules/users/index";
 
@@ -116,8 +116,15 @@ export class CampaignImportsService {
      * has: from its workbench, else the global rule content fitting it (`campaignId`: for whom).
      */
     private readonly officialPackage: {
-      archive: (db: AppDatabase, rulesetId: string, campaignId: string, onlyKind: string | null) => Promise<ImportArchive>;
+      archive: (db: AppDatabase, rulesetId: string, campaignId: string, only: OfficialSelection) => Promise<ImportArchive>;
       count: (db: AppDatabase, rulesetId: string, campaignId: string) => Promise<number>;
+      /** One kind of it by name, with whether the campaign holds a copy of each already. */
+      entries: (
+        db: AppDatabase,
+        rulesetId: string,
+        campaignId: string,
+        kind: string,
+      ) => Promise<{ assetId: string; name: string; summary: string | null; held: boolean }[]>;
     },
     private readonly updates: ContentUpdatesService,
     private readonly datasets: DatasetImportService,
@@ -998,19 +1005,26 @@ export class CampaignImportsService {
     return (await this.officialPackage.count(this.db, rulesetId, campaignId)) > 0;
   }
 
-  /** The file of an import; official content without a released version is read as it is now. */
-  private async openArchive(row: CampaignImportRow): Promise<ImportArchive> {
-    if (!row.storageKey) return this.currentOfficialContent(row.campaignId as string, row.onlyKind);
-    const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
-
-    return row.onlyKind ? { ...archive, files: withOnlyKind(archive.files, row.onlyKind) } : archive;
+  /** One kind of the official content of the campaign's ruleset by name, with what the campaign holds already. */
+  officialEntries(rulesetId: string, campaignId: string, kind: string) {
+    return this.officialPackage.entries(this.db, rulesetId, campaignId, kind);
   }
 
-  private async currentOfficialContent(campaignId: string, onlyKind: string | null): Promise<ImportArchive> {
+  /** The file of an import; official content without a released version is read as it is now. */
+  private async openArchive(row: CampaignImportRow): Promise<ImportArchive> {
+    const only = { kind: row.onlyKind, assetIds: row.onlyAssetIds };
+
+    if (!row.storageKey) return this.currentOfficialContent(row.campaignId as string, only);
+    const archive = await openImportArchive(this.storage, row.storageKey, row.mimeType, this.isDataFile);
+
+    return only.kind || only.assetIds ? { ...archive, files: narrowOfficial(archive.files, only) } : archive;
+  }
+
+  private async currentOfficialContent(campaignId: string, only: OfficialSelection): Promise<ImportArchive> {
     const campaign = await this.campaigns.findExportedCampaign(this.db, campaignId);
 
     if (!campaign) throw new ImportFileError("unexpected", "The campaign is gone");
-    return this.officialPackage.archive(this.db, campaign.rulesetId, campaignId, onlyKind);
+    return this.officialPackage.archive(this.db, campaign.rulesetId, campaignId, only);
   }
 
   /** The kinds a marketplace package or an update brings (rule content included); other imports their usual ones. */
@@ -1045,6 +1059,8 @@ export class CampaignImportsService {
     officialReleaseId?: string | null;
     /** Only this kind of the official content, with what it names. */
     onlyKind?: string | null;
+    /** Only these pieces of the official content (official ids), with what they name. */
+    onlyAssetIds?: string[] | null;
     storageKey: string;
     sizeBytes: number;
     fileName: string;
@@ -1076,6 +1092,7 @@ export class CampaignImportsService {
         packageVersionId: input.packageVersionId,
         officialReleaseId: input.update?.officialReleaseId ?? input.officialReleaseId ?? null,
         onlyKind: input.onlyKind ?? null,
+        onlyAssetIds: input.onlyAssetIds ?? null,
         updateInstallId: input.update?.installId ?? null,
         status: "CHECKING",
         createdAt: input.now,

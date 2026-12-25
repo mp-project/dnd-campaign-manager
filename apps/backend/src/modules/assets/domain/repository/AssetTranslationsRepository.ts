@@ -28,6 +28,16 @@ export class AssetTranslationsRepository {
       .orderBy(asc(assetTranslations.language));
   }
 
+  async listOfAssets(db: AppDatabase, assetIds: readonly string[]): Promise<AssetTranslationRow[]> {
+    if (assetIds.length === 0) return [];
+
+    return db
+      .select()
+      .from(assetTranslations)
+      .where(and(inArray(assetTranslations.assetId, [...assetIds]), isNull(assetTranslations.deletedAt)))
+      .orderBy(asc(assetTranslations.language));
+  }
+
   /** The campaign's content of these types that can be translated into the language, one page in id order after `after`. */
   async listTranslatableIds(
     db: AppDatabase,

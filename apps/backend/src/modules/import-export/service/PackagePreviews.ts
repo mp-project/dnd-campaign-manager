@@ -1,3 +1,4 @@
+import type { ContentTranslations } from "#core/content/translations";
 import { CHALLENGE_RATINGS, challengeValue, type ChallengeRating } from "#core/rules/vocabulary";
 import type { ExportRecord } from "#src/modules/import-export/exports/CampaignExports";
 
@@ -17,6 +18,8 @@ export type PackagePreview = {
   /** Markdown with mentions turned into plain names, cut to `DESCRIPTION_LIMIT` characters. */
   description: string | null;
   secret: boolean;
+  /** Name, summary and description in the languages the content is translated into; null where the original stands. */
+  translations?: Partial<Record<string, { name: string | null; summary: string | null; description: string | null }>>;
 };
 
 /** What a whole campaign holds, so its page tells whether it is worth taking over. */
@@ -284,9 +287,13 @@ function factsOf(file: string, record: ExportRecord, lookup: PreviewLookup): Rec
 export function previewOf(
   file: string,
   record: ExportRecord,
-  asset: { name: string; summary: string | null },
+  asset: { name: string; summary: string | null; translations: ContentTranslations },
   lookup: PreviewLookup,
 ): PackagePreview {
+  const translations = Object.entries(asset.translations).flatMap(([language, translation]) =>
+    translation ? [[language, { name: translation.title, summary: translation.summary, description: text(translation.texts.description) }] as const] : [],
+  );
+
   return {
     assetId: record.assetId as string,
     name: asset.name,
@@ -294,6 +301,7 @@ export function previewOf(
     facts: factsOf(file, record, lookup),
     description: text(record.description),
     secret: typeof record.secret === "string" && record.secret.trim().length > 0,
+    ...(translations.length > 0 ? { translations: Object.fromEntries(translations) } : {}),
   };
 }
 

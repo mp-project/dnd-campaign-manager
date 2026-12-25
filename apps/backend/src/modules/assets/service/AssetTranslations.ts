@@ -37,6 +37,16 @@ export class AssetTranslations {
     return this.repository.listOfAsset(db, assetId).then((rows) => rows.map((row) => row.language));
   }
 
+  /** The translations of these assets as files carry them, by asset id; assets without one are left out. */
+  async ofAssets(db: AppDatabase, assetIds: readonly string[]): Promise<Map<string, ContentTranslations>> {
+    const byAsset = new Map<string, AssetTranslationRow[]>();
+
+    for (const row of await this.repository.listOfAssets(db, assetIds)) {
+      byAsset.set(row.assetId, [...(byAsset.get(row.assetId) ?? []), row]);
+    }
+    return new Map([...byAsset].map(([assetId, rows]) => [assetId, portable(rows)]));
+  }
+
   /** The id the content has in its own module's table. */
   contentIdOf(db: AppDatabase, assetId: string, table: ContentTable): Promise<string | null> {
     return this.repository.findContentId(db, assetId, table);

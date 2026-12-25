@@ -107,7 +107,8 @@
     "library": "From my library …",
     "libraryHeading": "Reuse",
     "officialHeading": "Official content",
-    "official": "From the ruleset {ruleset} …"
+    "official": "From the ruleset {ruleset} …",
+    "officialPick": "Single pieces from the ruleset …"
   },
   "kinds": {
     "locations": "Places",
@@ -656,5 +657,16 @@
     "overwrite": "Also overwrite {count} entries changed or deleted here",
     "overwriteHint": "Writes them as the file holds them; the changes made here are lost (the history keeps them).",
     "nothing": "The file brings nothing new: everything is as it holds it already."
+  },
+  "officialPick": {
+    "title": "Take over single official content",
+    "intro": "Choose what the campaign takes over. What it names comes along; what it holds already stays as it is.",
+    "search": "Filter by name",
+    "list": "Official content of this kind",
+    "held": "Taken over",
+    "empty": "No official content of this kind.",
+    "none": "Nothing found.",
+    "take": "Take over none | Take over one | Take over {count}",
+    "tooMany": "At most {max} at once."
   }
 }

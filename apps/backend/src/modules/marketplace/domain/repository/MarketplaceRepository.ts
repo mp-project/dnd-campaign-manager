@@ -13,10 +13,13 @@ import {
   type MarketplacePackageVersionRow,
   type MarketplaceReportRow,
   type PackagePicture,
+  type PackageTranslations,
 } from "#src/modules/marketplace/domain/entities/MarketplaceTables";
 import { users } from "#src/modules/users/domain/entities/UsersTable";
 
 export type ListedPackage = MarketplacePackageRow & {
+  /** The listed version's texts in further languages. */
+  translations: PackageTranslations;
   authorName: string;
   versionLabel: string;
   coverKey: string | null;
@@ -58,6 +61,7 @@ export class MarketplaceRepository {
       row: marketplacePackages,
       authorName: users.displayName,
       versionLabel: marketplacePackageVersions.label,
+      translations: marketplacePackageVersions.translations,
       coverKey: marketplacePackageVersions.coverKey,
       firstPicture: sql<PackagePicture | null>`${marketplacePackageVersions.pictures} -> 0`,
       contentCount: sql<number>`coalesce((select sum((part ->> 'count')::int) from jsonb_array_elements(coalesce(${marketplacePackageVersions.contents}, '[]'::jsonb)) part), 0)::int`,
@@ -110,7 +114,7 @@ export class MarketplaceRepository {
         ),
       );
 
-    return row ? { ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey, firstPicture: row.firstPicture, contentCount: row.contentCount } : null;
+    return row ? this.toListed(row) : null;
   }
 
   /** One page of the listed packages, in the order asked for (keyset over that order and the id). */
@@ -125,11 +129,24 @@ export class MarketplaceRepository {
           sql`${marketplacePackages.title} ilike ${pattern}`,
           sql`${marketplacePackages.summary} ilike ${pattern}`,
           sql`array_to_string(${marketplacePackages.tags}, ' ') ilike ${pattern}`,
+          sql`exists (select 1 from jsonb_each(${marketplacePackageVersions.translations}) as translated where translated.value ->> 'title' ilike ${pattern} or translated.value ->> 'summary' ilike ${pattern})`,
         ),
       );
     }
     if (filter.kinds?.length) conditions.push(inArray(marketplacePackages.kind, filter.kinds as ("CONTENT" | "CAMPAIGN")[]));
-    if (filter.languages?.length) conditions.push(inArray(marketplacePackages.language, [...filter.languages]));
+    if (filter.languages?.length) {
+      const languages = sql.join(
+        filter.languages.map((language) => sql`${language}`),
+        sql`, `,
+      );
+
+      conditions.push(
+        or(
+          inArray(marketplacePackages.language, [...filter.languages]),
+          sql`jsonb_exists_any(${marketplacePackageVersions.translations}, array[${languages}]::text[])`,
+        ),
+      );
+    }
     if (filter.editionYear?.length) {
       conditions.push(or(inArray(marketplacePackages.editionYear, filter.editionYear), isNull(marketplacePackages.editionYear)) as SQL);
     }
@@ -163,7 +180,11 @@ export class MarketplaceRepository {
       .orderBy(...order)
       .limit(filter.limit);
 
-    return rows.map((row) => ({ ...row.row, authorName: row.authorName, versionLabel: row.versionLabel, coverKey: row.coverKey, firstPicture: row.firstPicture, contentCount: row.contentCount }));
+    return rows.map((row) => this.toListed(row));
+  }
+
+  private toListed({ row, ...listing }: { row: MarketplacePackageRow } & Omit<ListedPackage, keyof MarketplacePackageRow>): ListedPackage {
+    return { ...row, ...listing };
   }
 
   /** The value a package sorts by, as its cursor carries it. */
@@ -352,6 +373,47 @@ export class MarketplaceRepository {
       .limit(1);
 
     return row?.license ?? null;
+  }
+
+  /** The translations of the package's newest version. */
+  async findNewestTranslations(db: AppDatabase, packageId: string): Promise<PackageTranslations> {
+    const [row] = await db
+      .select({ translations: marketplacePackageVersions.translations })
+      .from(marketplacePackageVersions)
+      .where(eq(marketplacePackageVersions.packageId, packageId))
+      .orderBy(desc(marketplacePackageVersions.submittedAt))
+      .limit(1);
+
+    return row?.translations ?? {};
+  }
+
+  /**
+   * The official content packages kept from a workbench or the official library, not withdrawn,
+   * each with its newest version, oldest first.
+   */
+  async listOfficialOf(db: AppDatabase, campaignId: string): Promise<{ package: MarketplacePackageRow; newest: MarketplacePackageVersionRow }[]> {
+    const rows = await db
+      .select()
+      .from(marketplacePackages)
+      .where(
+        and(
+          eq(marketplacePackages.sourceCampaignId, campaignId),
+          eq(marketplacePackages.fromWorkbench, true),
+          eq(marketplacePackages.kind, "CONTENT"),
+          isNull(marketplacePackages.withdrawnAt),
+        ),
+      )
+      .orderBy(asc(marketplacePackages.createdAt), asc(marketplacePackages.id));
+    const newest = new Map<string, MarketplacePackageVersionRow>();
+
+    for (const version of await this.listVersions(db, rows.map((row) => row.id))) {
+      const known = newest.get(version.packageId);
+      if (!known || known.submittedAt < version.submittedAt) newest.set(version.packageId, version);
+    }
+    return rows.flatMap((row) => {
+      const version = newest.get(row.id);
+      return version ? [{ package: row, newest: version }] : [];
+    });
   }
 
   async findLabel(db: AppDatabase, packageId: string, label: string): Promise<boolean> {

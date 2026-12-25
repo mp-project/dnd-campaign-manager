@@ -6,7 +6,7 @@ Official content for administrators: account area, nav „Offizielle Inhalte“ 
 
 - „Inhalte“ `/offiziell`: the official library („Bibliothek einrichten“/„Bibliothek öffnen“); below „Grundpaket je Regelwerk“, each ruleset's workbench („Werkbank einrichten“/„Werkbank öffnen“, newest version).
 - „Kampagnen“ `/offiziell/kampagnen`: official campaigns (open, publish as a whole campaign); drawer `…/neu`.
-- „Pakete“ `/offiziell/pakete`: official packages through `OwnPackageCard`, whose default slot holds the switch „Beim Anlegen anbieten“ for public content packages (saved at once); delete after asking.
+- „Pakete“ `/offiziell/pakete`: official packages through `OwnPackageCard`, whose default slot holds the switch „Beim Anlegen anbieten“ for public content packages (saved at once); delete after asking. „Pakete erzeugen“ opens the drawer `…/pakete/erzeugen` (`OfficialPackagesGenerateView`): source (a workbench or the official library), kind, „Je Inhalt ein Paket“ (content with a package of its own marked and passed over) or „Ein Paket für die Auswahl“ (title and summary, English optional), the content ticked off by name; monsters, items and spells suggest groups (`generation.ts`: creature type, category, spell list, read from the modules' lists) that tick their content and name the package.
 - „Regelwerke“ `/offiziell/regelwerke`: code, status, version, usage; drawer `…/neu`.
 
 ## Rulesets

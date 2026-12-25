@@ -232,7 +232,14 @@
     "license": "Licence for your content",
     "licenseHint": "What others may do with your part of the package. Content with its own statement, such as from the SRD, keeps it.",
     "rightsConfirm": "I confirm that I may publish all content and pictures in this package, because they are my own or I hold the rights needed, and that the package breaks neither applicable law nor the terms of use.",
-    "rightsTerms": "Read the terms of use (opens in a new tab)"
+    "rightsTerms": "Read the terms of use (opens in a new tab)",
+    "translation": {
+      "toggle": "Also describe it in {language}",
+      "hint": "The package then also shows for people filtering by that language, with title and text in their language.",
+      "title": "Title ({language})",
+      "summary": "Summary ({language})",
+      "description": "Description ({language})"
+    }
   },
   "own": {
     "usage": "Published packages",

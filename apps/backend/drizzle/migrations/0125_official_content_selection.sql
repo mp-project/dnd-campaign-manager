@@ -1,0 +1,1 @@
+ALTER TABLE "campaign_imports" ADD COLUMN "only_asset_ids" uuid[];
